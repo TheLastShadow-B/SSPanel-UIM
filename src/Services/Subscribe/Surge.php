@@ -6,6 +6,7 @@ namespace App\Services\Subscribe;
 
 use App\Services\Subscribe;
 use App\Utils\Tools;
+use function filter_var;
 use function implode;
 use function in_array;
 use function is_array;
@@ -104,6 +105,9 @@ final class Surge extends Base
                 case 11:
                     $line = $this->buildVmessLine($user, $node_raw, $node_custom_config);
                     break;
+                case 12:
+                    $line = $this->buildVlessLine($user, $node_raw, $node_custom_config);
+                    break;
                 case 14:
                     $line = $this->buildTrojanLine($user, $node_raw, $node_custom_config);
                     break;
@@ -111,10 +115,9 @@ final class Surge extends Base
                     $line = $this->buildHysteria2Line($user, $node_raw, $node_custom_config);
                     break;
                 default:
-                    // sort=2 (TUIC), sort=3 (WireGuard), sort=12 (VLESS), and any other value.
+                    // sort=2 (TUIC), sort=3 (WireGuard), and any other value.
                     // Surge itself supports TUIC and WireGuard as protocols — the panel simply
-                    // has no generator branch for them yet. VLESS is the one genuinely
-                    // unsupported by Surge (no REALITY/flow equivalent).
+                    // has no generator branch for them yet.
                     $line = null;
             }
 
@@ -281,6 +284,123 @@ final class Surge extends Base
 
         $udp = (bool) ($custom['udp'] ?? true);
         $parts[] = 'udp-relay=' . ($udp ? 'true' : 'false');
+
+        return implode(', ', $parts);
+    }
+
+    /**
+     * VLESS (Surge iOS 6.0.0+ / Mac 6.12.0+).
+     *
+     * Supported: RAW(TCP) with none/TLS/REALITY, WebSocket and HTTPUpgrade with
+     * none/TLS, gRPC with TLS/REALITY. XTLS Vision only rides RAW with TLS or
+     * REALITY here (Surge allows it elsewhere only with VLESS Encryption, which
+     * the panel does not configure). UDP goes over XUDP with no parameter.
+     *
+     * client-fingerprint is left out: Surge's values (auto/apple-26/chromium-155)
+     * do not map onto Xray's, and the key needs iOS 6.1.0+ / Mac 6.13.0+.
+     */
+    private function buildVlessLine($user, $node_raw, array $custom): ?string
+    {
+        $port = $custom['offset_port_user'] ?? $custom['offset_port_node'] ?? 443;
+        $security = $custom['security'] ?? 'none';
+        $network = $custom['network'] ?? 'tcp';
+        $host = $custom['header']['request']['headers']['Host'][0] ?? $custom['host'] ?? '';
+        $flow = (string) ($custom['flow'] ?? '');
+        $allow_insecure = filter_var($custom['allow_insecure'] ?? false, FILTER_VALIDATE_BOOLEAN);
+
+        $is_reality = $security === 'reality';
+        $is_tls = $security === 'tls' || $security === 'xtls';
+
+        if (! $is_reality && ! $is_tls && $security !== 'none') {
+            return null;
+        }
+
+        $parts = [
+            'vless',
+            $node_raw->server,
+            (string) $port,
+            'username=' . $user->uuid,
+        ];
+
+        switch ($network) {
+            case 'tcp':
+                break;
+            case 'ws':
+            case 'httpupgrade':
+                if ($is_reality) {
+                    return null;
+                }
+                $parts[] = 'ws=true';
+                if ($network === 'httpupgrade') {
+                    $parts[] = 'ws-http-upgrade=true';
+                }
+                $ws_opts = $custom['ws-opts'] ?? $custom['ws_opts'] ?? null;
+                $ws_path = is_array($ws_opts) && isset($ws_opts['path'])
+                    ? (string) $ws_opts['path']
+                    : (string) ($custom['path'] ?? '');
+                $ws_host = is_array($ws_opts) && isset($ws_opts['headers']['Host'])
+                    ? (string) $ws_opts['headers']['Host']
+                    : (string) $host;
+                if ($ws_path !== '') {
+                    $parts[] = 'ws-path=' . $ws_path;
+                }
+                if ($ws_host !== '') {
+                    $parts[] = 'ws-headers=Host:' . $ws_host;
+                }
+                break;
+            case 'grpc':
+                if (! $is_reality && ! $is_tls) {
+                    return null;
+                }
+                $parts[] = 'grpc=true';
+                $grpc_opts = $custom['grpc-opts'] ?? $custom['grpc_opts'] ?? null;
+                $service_name = is_array($grpc_opts)
+                    ? (string) ($grpc_opts['grpc-service-name'] ?? $grpc_opts['serviceName'] ?? '')
+                    : (string) ($custom['servicename'] ?? '');
+                if ($service_name !== '') {
+                    $parts[] = 'grpc-service-name=' . $service_name;
+                }
+                break;
+            default:
+                // h2 / kcp / quic / xhttp: not generated for Surge.
+                return null;
+        }
+
+        // Vision needs TLS 1.3 on RAW; on any other transport Surge would need
+        // VLESS Encryption, so drop the flow rather than emit a broken line.
+        if ($flow !== '' && $network === 'tcp' && ($is_tls || $is_reality)) {
+            $parts[] = 'flow=' . $flow;
+        }
+
+        if ($is_reality) {
+            $reality = $custom['reality-opts'] ?? [];
+            $reality = is_array($reality) ? $reality : [];
+
+            $public_key = Tools::genRealityPublicKey((string) ($reality['private_key'] ?? ''));
+            if ($public_key === '') {
+                $public_key = (string) ($reality['public_key'] ?? '');
+            }
+            if ($public_key === '') {
+                return null;
+            }
+
+            $sni = (string) ($reality['server_names'][0] ?? $host);
+            if ($sni !== '') {
+                $parts[] = 'sni=' . $sni;
+            }
+            // reality-public-key implies TLS; skip-cert-verify does not apply.
+            $parts[] = 'reality-public-key=' . $public_key;
+            $short_id = (string) ($reality['short_ids'][0] ?? '');
+            if ($short_id !== '') {
+                $parts[] = 'reality-short-id=' . $short_id;
+            }
+        } elseif ($is_tls) {
+            $parts[] = 'tls=true';
+            if ($host !== '') {
+                $parts[] = 'sni=' . $host;
+            }
+            $parts[] = 'skip-cert-verify=' . ($allow_insecure ? 'true' : 'false');
+        }
 
         return implode(', ', $parts);
     }
