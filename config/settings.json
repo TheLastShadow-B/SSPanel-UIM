@@ -1602,6 +1602,15 @@
         "mark": "上次执行每日任务的时间"
     },
     {
+        "item": "subscription_renewal_days",
+        "value": "7",
+        "class": "cron",
+        "is_public": 0,
+        "type": "int",
+        "default": "7",
+        "mark": "订阅到期前X天生成续费账单"
+    },
+    {
         "item": "db_version",
         "value": "2023020100",
         "class": "db",
