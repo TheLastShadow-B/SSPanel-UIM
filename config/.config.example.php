@@ -104,6 +104,13 @@ $_ENV['keep_connect'] = false;            // 流量耗尽用户限速至 1Mbps
 // 统计同时在线 IP 数时忽略的地址：自家中转的出口 IP（UDP / Hysteria 2 经中转不带 PROXY 头，节点只看得到中转机）
 // 非公网地址（如本机反代的 127.0.0.1）总是忽略；IPv4 按 /24、IPv6 按 /64 合并计数
 $_ENV['iplimit_ignore_ips'] = [];
+// 中转入口分组：节点地址等于 entry_shared_domain 时，订阅里换成用户所在分组的入口域名
+// 用户默认按 ID 平均分配，可在后台用户编辑页指定分组；任一项留空则不启用。分组编号 1-255
+// entry_shared_domain 及其解析要保留，未刷新的旧订阅仍在使用
+// 只有换地址不影响握手的节点才换：SS / SS2022（无插件）、带 server_names 的 REALITY、填了 host 的 TCP / QUIC TLS 节点；
+// 未填 host 的 TLS 节点和 WebSocket / gRPC 等节点仍用 entry_shared_domain，以免 SNI 和 Host 跟着变
+$_ENV['entry_shared_domain'] = '';        // 例：'entry.example.com'
+$_ENV['entry_group_domains'] = [];        // 例：[1 => 'a.example.com', 2 => 'b.example.com']
 
 //Other-----------------------------------------------------------------------------------------------------------------
 // cdn.jsdelivr.net / fastly.jsdelivr.net / testingcf.jsdelivr.net

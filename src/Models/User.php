@@ -50,6 +50,7 @@ use const PHP_EOL;
  * @property string $theme 网站主题
  * @property string $remark 备注
  * @property int    $node_group 节点分组
+ * @property int    $entry_group 中转入口分组，0 为按用户 ID 自动分配
  * @property int    $is_banned 是否封禁
  * @property string $banned_reason 封禁理由
  * @property int    $is_shadow_banned 是否处于账户异常状态

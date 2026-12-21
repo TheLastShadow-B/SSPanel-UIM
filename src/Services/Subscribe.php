@@ -8,6 +8,7 @@ use App\Models\Link;
 use App\Models\Node;
 use App\Services\Subscribe\Clash;
 use App\Services\Subscribe\Cmfa;
+use App\Services\Subscribe\EntryGroup;
 use App\Services\Subscribe\Hako;
 use App\Services\Subscribe\Json;
 use App\Services\Subscribe\Stash;
@@ -51,6 +52,14 @@ final class Subscribe
         })->orderBy('node_class')
             ->orderBy('name')
             ->get();
+    }
+
+    /**
+     * The user's nodes as written into a subscription: relayed nodes point at the user's entry group.
+     */
+    public static function getSubscribeNodes($user): Collection
+    {
+        return EntryGroup::apply(self::getUserNodes($user), $user);
     }
 
     public static function getContent($user, string $type): string

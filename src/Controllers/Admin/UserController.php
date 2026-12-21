@@ -12,6 +12,7 @@ use App\Models\MFADevice;
 use App\Models\User;
 use App\Models\UserMoneyLog;
 use App\Services\I18n;
+use App\Services\Subscribe\EntryGroup;
 use App\Utils\Cookie as CookieUtils;
 use App\Utils\Hash;
 use App\Utils\Tools;
@@ -77,6 +78,7 @@ final class UserController extends BaseController
         'method',
         'transfer_enable',
         'node_group',
+        'entry_group',
         'class',
         'class_expire',
         'auto_reset_day',
@@ -173,6 +175,9 @@ final class UserController extends BaseController
                 ->assign('ss_methods', Tools::getSsMethod())
                 ->assign('locales', I18n::getLocaleList())
                 ->assign('mfa_devices', $mfa_devices)
+                ->assign('entry_groups', EntryGroup::domains())
+                ->assign('current_entry_group', EntryGroup::groupOf($user))
+                ->assign('entry_group_ready', EntryGroup::columnReady($user))
                 ->fetch('admin/user/edit.tpl')
         );
     }
@@ -208,6 +213,7 @@ final class UserController extends BaseController
         $user->method = $request->getParam('method');
         $user->transfer_enable = Tools::autoBytesR($request->getParam('transfer_enable'));
         $user->node_group = $request->getParam('node_group');
+        EntryGroup::applyPick($user, $request->getParam('entry_group'));
         $user->class = $request->getParam('class');
         $user->class_expire = $request->getParam('class_expire');
         $user->auto_reset_day = $request->getParam('auto_reset_day');

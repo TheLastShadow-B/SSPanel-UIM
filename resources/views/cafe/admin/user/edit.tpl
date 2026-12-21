@@ -103,6 +103,23 @@
             <input id="node_group" type="text" class="field-input" value="{$edit_user->node_group}">
         </div>
         <div class="mb-3">
+            <label class="field-label" for="entry_group">中转入口分组</label>
+            <select id="entry_group" class="field-input" {if ! $entry_group_ready}disabled{/if}>
+                <option value="0" {if $edit_user->entry_group == 0}selected{/if}>自动分配</option>
+                {foreach $entry_groups as $group => $domain}
+                <option value="{$group}" {if $edit_user->entry_group == $group}selected{/if}>{$group} 组（{$domain}）</option>
+                {/foreach}
+                {if $edit_user->entry_group > 0 && ! isset($entry_groups[$edit_user->entry_group])}
+                <option value="{$edit_user->entry_group}" selected>{$edit_user->entry_group} 组（不在当前配置中，暂按自动分配）</option>
+                {/if}
+            </select>
+            {if ! $entry_group_ready}
+            <div class="text-faint mt-1 text-xs">数据库迁移尚未运行，暂不能指定分组</div>
+            {elseif $current_entry_group !== null}
+            <div class="text-faint mt-1 text-xs">当前在 {$current_entry_group} 组，修改后用户刷新订阅才生效</div>
+            {/if}
+        </div>
+        <div class="mb-3">
             <label class="field-label" for="class">账户等级</label>
             <input id="class" type="text" class="field-input" value="{$edit_user->class}">
         </div>
