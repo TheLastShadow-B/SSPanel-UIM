@@ -58,7 +58,7 @@
       }
     },
     {
-      "name": "Surge 5",
+      "name": "Surge",
       "description": "iOS / macOS 商业级网络调试与代理工具",
       "format": "surge",
       "importUrl": "surge:///install-config?url={sub}/surge",

@@ -114,6 +114,29 @@ describe('Surge buildVlessLine', function () {
             ->not->toContain('flow=');
     });
 
+    it('accepts both Vision flows and leaves out a node with any other flow', function () {
+        $line = static fn (string $flow): ?string => buildSurgeVlessLine([
+            'security' => 'tls',
+            'host' => 'tls.example.com',
+            'flow' => $flow,
+        ]);
+
+        expect($line('xtls-rprx-vision-udp443'))->toContain('flow=xtls-rprx-vision-udp443')
+            ->and($line('xtls-rprx-direct'))->toBeNull()
+            ->and($line('xtls-rprx-vison'))->toBeNull();
+    });
+
+    it('drops an unknown flow on transports that never carry one', function () {
+        expect(buildSurgeVlessLine(['security' => 'tls', 'network' => 'ws', 'flow' => 'xtls-rprx-direct']))
+            ->not->toBeNull()
+            ->not->toContain('flow=');
+    });
+
+    it('leaves out a RAW node with the HTTP header obfuscation', function () {
+        expect(buildSurgeVlessLine(['header' => ['type' => 'http']]))->toBeNull()
+            ->and(buildSurgeVlessLine(['header' => ['type' => 'none']]))->not->toBeNull();
+    });
+
     it('skips unsupported combinations', function () {
         expect(buildSurgeVlessLine(['network' => 'grpc']))->toBeNull()
             ->and(buildSurgeVlessLine(['network' => 'h2', 'security' => 'tls']))->toBeNull()

@@ -10,13 +10,16 @@ use function filter_var;
 use function implode;
 use function in_array;
 use function is_array;
+use function is_string;
 use function json_decode;
 use function mb_strpos;
 
 final class Surge extends Base
 {
     /**
-     * Surge 5 supported Shadowsocks ciphers.
+     * Shadowsocks ciphers Surge accepts that the panel can hand out: every AEAD method of
+     * Tools::getSsMethod() and the two AES Shadowsocks 2022 methods (Surge has no
+     * 2022-blake3-chacha*). https://manual.nssurge.com/policies/shadowsocks.html
      * Nodes with methods outside this list are skipped to prevent Surge rejecting the whole config.
      */
     private const SS_CIPHER_WHITELIST = [
@@ -24,9 +27,15 @@ final class Surge extends Base
         'aes-192-gcm',
         'aes-256-gcm',
         'chacha20-ietf-poly1305',
+        'xchacha20-ietf-poly1305',
         '2022-blake3-aes-128-gcm',
         '2022-blake3-aes-256-gcm',
     ];
+
+    /**
+     * The XTLS Vision flows Surge's VLESS accepts. https://manual.nssurge.com/policies/vless.html
+     */
+    private const VLESS_FLOWS = ['xtls-rprx-vision', 'xtls-rprx-vision-udp443'];
 
     /**
      * Region keyword priority order — first match wins when a node name hits multiple regions.
@@ -102,6 +111,9 @@ final class Surge extends Base
                 case 1:
                     $line = $this->buildShadowsocks2022Line($user, $node_raw, $node_custom_config);
                     break;
+                case 2:
+                    $line = $this->buildTuicLine($user, $node_raw, $node_custom_config);
+                    break;
                 case 11:
                     $line = $this->buildVmessLine($user, $node_raw, $node_custom_config);
                     break;
@@ -115,9 +127,10 @@ final class Surge extends Base
                     $line = $this->buildHysteria2Line($user, $node_raw, $node_custom_config);
                     break;
                 default:
-                    // sort=2 (TUIC), sort=3 (WireGuard), and any other value.
-                    // Surge itself supports TUIC and WireGuard as protocols — the panel simply
-                    // has no generator branch for them yet.
+                    // sort=3 (WireGuard) and any other value. Surge's WireGuard policy needs a
+                    // [WireGuard <name>] section with a client private key, a tunnel address and
+                    // the peer's public key and endpoint, and the panel stores none of these per
+                    // user (Clash and Stash emit nothing for sort=3 either).
                     $line = null;
             }
 
@@ -213,6 +226,41 @@ final class Surge extends Base
         ]);
     }
 
+    /**
+     * TUIC v5 (sort=2) with the same credentials and SNI as Clash and Stash: uuid is the
+     * user's UUID, password the user's passwd, sni the node's `host`.
+     *
+     * The type is `tuic-v5`: plain `tuic` means TUIC v4 (token) on every Surge version
+     * before iOS 6.0.0 / Mac 6.12.0, which only then started reading a `tuic` line with
+     * a uuid as v5. ALPN is left at Surge's default `h3`, and UDP needs no parameter.
+     * https://manual.nssurge.com/policies/tuic.html
+     */
+    private function buildTuicLine($user, $node_raw, array $custom): string
+    {
+        $port = $custom['offset_port_user'] ?? $custom['offset_port_node'] ?? 443;
+        $sni = is_string($custom['host'] ?? null) ? $custom['host'] : '';
+        $allow_insecure = filter_var($custom['allow_insecure'] ?? false, FILTER_VALIDATE_BOOLEAN);
+
+        $parts = [
+            'tuic-v5',
+            $node_raw->server,
+            (string) $port,
+            'uuid=' . $user->uuid,
+            'password=' . $user->passwd,
+        ];
+
+        if ($sni !== '') {
+            $parts[] = 'sni=' . $sni;
+        }
+        $parts[] = 'skip-cert-verify=' . ($allow_insecure ? 'true' : 'false');
+
+        return implode(', ', $parts);
+    }
+
+    /**
+     * VMess over TCP or WebSocket / HTTPUpgrade, with or without TLS.
+     * https://manual.nssurge.com/policies/vmess.html
+     */
     private function buildVmessLine($user, $node_raw, array $custom): ?string
     {
         $network = $custom['network'] ?? 'tcp';
@@ -222,7 +270,12 @@ final class Surge extends Base
             return null;
         }
 
-        if ($network === 'httpupgrade') {
+        // HTTPUpgrade is not WebSocket: after the 101 the data carries no WebSocket
+        // framing, so it needs ws-http-upgrade=true (iOS 6.0.0+ / Mac 6.12.0+). A plain
+        // ws=true line would send frames the server does not expect.
+        $http_upgrade = $network === 'httpupgrade';
+
+        if ($http_upgrade) {
             $network = 'ws';
         }
 
@@ -230,8 +283,20 @@ final class Surge extends Base
             return null;
         }
 
+        // Xray's TCP HTTP header obfuscation has no Surge counterpart.
+        if ($network === 'tcp' && ($custom['header']['type'] ?? 'none') === 'http') {
+            return null;
+        }
+
         $port = $custom['offset_port_user'] ?? $custom['offset_port_node'] ?? 443;
         $security = $custom['security'] ?? 'none';
+
+        // Surge has REALITY for VLESS only, and no XTLS. Treated as no TLS, these nodes
+        // would go out as plain lines that cannot connect.
+        if ($security === 'reality' || $security === 'xtls') {
+            return null;
+        }
+
         $tls = $security === 'tls';
         $allow_insecure = (bool) ($custom['allow_insecure'] ?? false);
 
@@ -260,10 +325,16 @@ final class Surge extends Base
             $node_raw->server,
             (string) $port,
             'username=' . $user->uuid,
+            // Surge defaults to the legacy (MD5) VMess header, which Xray-core removed in
+            // v1.8.3; the backend only accepts the AEAD header. alterId is always 0 here.
+            'vmess-aead=true',
         ];
 
         if ($network === 'ws') {
             $parts[] = 'ws=true';
+            if ($http_upgrade) {
+                $parts[] = 'ws-http-upgrade=true';
+            }
             if ($ws_path !== '') {
                 $parts[] = 'ws-path=' . $ws_path;
             }
@@ -324,6 +395,10 @@ final class Surge extends Base
 
         switch ($network) {
             case 'tcp':
+                // Xray's TCP HTTP header obfuscation has no Surge counterpart.
+                if (($custom['header']['type'] ?? 'none') === 'http') {
+                    return null;
+                }
                 break;
             case 'ws':
             case 'httpupgrade':
@@ -369,6 +444,11 @@ final class Surge extends Base
         // Vision needs TLS 1.3 on RAW; on any other transport Surge would need
         // VLESS Encryption, so drop the flow rather than emit a broken line.
         if ($flow !== '' && $network === 'tcp' && ($is_tls || $is_reality)) {
+            // Surge knows only the Vision flows; the server would refuse the user
+            // without the flow it was configured with, so leave the node out.
+            if (! in_array($flow, self::VLESS_FLOWS, true)) {
+                return null;
+            }
             $parts[] = 'flow=' . $flow;
         }
 
@@ -405,6 +485,9 @@ final class Surge extends Base
         return implode(', ', $parts);
     }
 
+    /**
+     * Trojan over TCP or WebSocket / HTTPUpgrade. https://manual.nssurge.com/policies/trojan.html
+     */
     private function buildTrojanLine($user, $node_raw, array $custom): ?string
     {
         $network = $custom['header']['type'] ?? $custom['network'] ?? 'tcp';
@@ -412,7 +495,9 @@ final class Surge extends Base
         if ($network === 'grpc' || $network === 'h2') {
             return null;
         }
-        if ($network === 'httpupgrade') {
+        // HTTPUpgrade needs ws-http-upgrade=true, as for VMess.
+        $http_upgrade = $network === 'httpupgrade';
+        if ($http_upgrade) {
             $network = 'ws';
         }
         if ($network !== 'tcp' && $network !== 'ws') {
@@ -437,6 +522,9 @@ final class Surge extends Base
 
         if ($network === 'ws') {
             $parts[] = 'ws=true';
+            if ($http_upgrade) {
+                $parts[] = 'ws-http-upgrade=true';
+            }
             $ws_opts = $custom['ws-opts'] ?? $custom['ws_opts'] ?? null;
             if (is_array($ws_opts) && isset($ws_opts['path'])) {
                 $parts[] = 'ws-path=' . $ws_opts['path'];
@@ -474,10 +562,11 @@ final class Surge extends Base
             // Surge names each obfuscation with its own parameter rather than an
             // `obfs` type field, and the two are mutually exclusive.
             //
-            // Availability differs by platform, which decides which one a node can
-            // use: salamander-password is Mac 6.4.3+ only, while gecko-password is
-            // iOS 5.20.0+ / Mac 6.7.0+. A Salamander node therefore has no Surge iOS
-            // story at all — Gecko is the only obfs that reaches every client.
+            // Availability differs by version: gecko-password is iOS 5.20.0+ /
+            // Mac 6.7.0+, and the manual tags salamander-password Mac 6.4.3+ with no
+            // iOS version. Surge iOS 6 takes Salamander too (its share-link import
+            // maps obfs=salamander to it); the first iOS 5 release that does is not
+            // documented. https://manual.nssurge.com/policies/hysteria2.html
             //
             // Surge takes no fragment bounds; it follows whatever the server sends.
             $obfs_param = match ($obfs) {

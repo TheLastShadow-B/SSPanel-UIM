@@ -71,9 +71,9 @@ describe('Surge buildHysteria2Line', function () {
         expect($line)->toContain('salamander-password=sala-pass');
     });
 
-    // Gecko is the only obfs Surge iOS can speak (iOS 5.20.0+ / Mac 6.7.0+);
-    // salamander-password is Mac-only, so a Salamander node is invisible to every
-    // iOS client. Surge takes no fragment bounds — it follows the server.
+    // gecko-password is iOS 5.20.0+ / Mac 6.7.0+; the manual tags salamander-password
+    // Mac 6.4.3+ only, though Surge iOS 6 takes it as well. Surge takes no fragment
+    // bounds — it follows the server.
     it('emits gecko-password for gecko obfs', function () {
         $line = buildHy2Line([
             'Hy2Opts' => ['obfs' => 'gecko', 'obfs_password' => 'gecko-pass'],

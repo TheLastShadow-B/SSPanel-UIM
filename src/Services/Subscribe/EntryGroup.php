@@ -204,6 +204,7 @@ final class EntryGroup
         }
 
         // Clash, Stash and Surge turn on TLS for VMess only with `tls`, for VLESS also with `xtls`
+        // (Surge leaves VMess with `xtls` or `reality` out instead of sending it without TLS)
         $tls = $sort === 11 ? $security === 'tls' : in_array($security, ['tls', 'xtls'], true);
 
         if (! $tls) {

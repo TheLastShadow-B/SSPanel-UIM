@@ -148,7 +148,7 @@ describe('EntryGroup', function () {
         'VMess over TCP with TLS, no host' => [11, ['security' => 'tls'], false],
         'VMess over WebSocket' => [11, ['network' => 'ws', 'host' => 'cert.example.com'], false],
         'VMess with an HTTP header' => [11, ['header' => ['type' => 'http']], false],
-        'VMess with xtls, which Clash and Surge treat as no TLS' => [11, ['security' => 'xtls'], true],
+        'VMess with xtls, which Clash and Stash treat as no TLS and Surge leaves out' => [11, ['security' => 'xtls'], true],
         'VMess over TLS named only by the header Host' => [11, ['security' => 'tls', 'header' => ['request' => ['headers' => ['Host' => ['cert.example.com']]]]], true],
         'VMess over TLS with host but an empty header Host' => [11, ['security' => 'tls', 'host' => 'cert.example.com', 'header' => ['request' => ['headers' => ['Host' => ['']]]]], false],
         'VMess over TLS with host but an empty ws-opts Host left over' => [11, ['security' => 'tls', 'host' => 'cert.example.com', 'ws-opts' => ['headers' => ['Host' => '']]], false],
@@ -186,6 +186,21 @@ describe('EntryGroup', function () {
         'REALITY' => [['security' => 'reality', 'reality-opts' => ['private_key' => str_repeat('A', 43), 'server_names' => ['www.example.com']]], 'www.example.com'],
         'TLS' => [['security' => 'tls', 'host' => 'cert.example.com'], 'cert.example.com'],
     ]);
+
+    it('moves a TUIC node only when Surge gets its TLS name from host', function () {
+        $surge = static function (array $custom): string {
+            $node = entryNode('entry.example.com', 2, $custom + ['offset_port_user' => 20001]);
+            $nodes = EntryGroup::apply(collect([$node]), entryUser(1, 1));
+
+            return (new ReflectionMethod(Surge::class, 'buildProxies'))->invoke(new Surge(), entryUser(1, 1), $nodes)[0][0];
+        };
+
+        // Without an sni parameter Surge sends the address, so that node keeps the shared domain
+        expect($surge(['host' => 'cert.example.com']))
+            ->toStartWith('n = tuic-v5, a.example.com, 20001,')->toContain('sni=cert.example.com')
+            ->and($surge([]))
+            ->toStartWith('n = tuic-v5, entry.example.com, 20001,')->not->toContain('sni=');
+    });
 
     it('changes nothing when the settings are absent from the config file', function () {
         unset($_ENV['entry_shared_domain'], $_ENV['entry_group_domains']);
