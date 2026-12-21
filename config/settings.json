@@ -1485,33 +1485,6 @@
         "mark": "用户修改账户登录密码时，是否强制更换订阅地址"
     },
     {
-        "item": "enable_ss_sub",
-        "value": "1",
-        "class": "subscribe",
-        "is_public": 1,
-        "type": "bool",
-        "default": "1",
-        "mark": "Shadowsocks 订阅开关"
-    },
-    {
-        "item": "enable_v2_sub",
-        "value": "1",
-        "class": "subscribe",
-        "is_public": 1,
-        "type": "bool",
-        "default": "1",
-        "mark": "V2Ray 订阅开关"
-    },
-    {
-        "item": "enable_trojan_sub",
-        "value": "1",
-        "class": "subscribe",
-        "is_public": 1,
-        "type": "bool",
-        "default": "1",
-        "mark": "Trojan 订阅开关"
-    },
-    {
         "item": "enable_daily_finance_mail",
         "value": "0",
         "class": "cron",

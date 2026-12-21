@@ -699,34 +699,6 @@ final class Callback
                     'text' => 'Clash',
                     'callback_data' => 'user.subscribe|clash',
                 ],
-                [
-                    'text' => 'Json',
-                    'callback_data' => 'user.subscribe|json',
-                ],
-                [
-                    'text' => 'SIP008',
-                    'callback_data' => 'user.subscribe|sip008',
-                ],
-            ],
-            [
-                [
-                    'text' => 'Shadowsocks',
-                    'callback_data' => 'user.subscribe|ss',
-                ],
-            ],
-            [
-                [
-                    'text' => 'SIP002',
-                    'callback_data' => 'user.subscribe|sip002',
-                ],
-                [
-                    'text' => 'V2Ray',
-                    'callback_data' => 'user.subscribe|v2',
-                ],
-                [
-                    'text' => 'Trojan',
-                    'callback_data' => 'user.subscribe|trojan',
-                ],
             ],
             [
                 [
@@ -736,22 +708,9 @@ final class Callback
             ],
         ];
 
-        if (! Config::obtain('enable_ss_sub')) {
-            unset($keyboard[0][2]);
-            unset($keyboard[1][0]);
-        }
-
-        if (! Config::obtain('enable_v2_sub')) {
-            unset($keyboard[2][0]);
-        }
-
-        if (! Config::obtain('enable_trojan_sub')) {
-            unset($keyboard[2][1]);
-        }
-
         return [
             'text' => $text,
-            'keyboard' => array_values($keyboard),
+            'keyboard' => $keyboard,
         ];
     }
 
@@ -783,20 +742,8 @@ final class Callback
             $UniversalSub_Url = Subscribe::getUniversalSubLink($this->user);
 
             $text = match ($CallbackDataExplode[1]) {
-                'json' => 'Json 通用订阅地址：' . PHP_EOL . PHP_EOL .
-                    '<code>' . $UniversalSub_Url . '/json</code>' . PHP_EOL . PHP_EOL,
                 'clash' => 'Clash 通用订阅地址：' . PHP_EOL . PHP_EOL .
                     '<code>' . $UniversalSub_Url . '/clash</code>' . PHP_EOL . PHP_EOL,
-                'sip008' => 'SIP008 通用订阅地址：' . PHP_EOL . PHP_EOL .
-                    '<code>' . $UniversalSub_Url . '/sip008</code>' . PHP_EOL . PHP_EOL,
-                'ss' => 'Shadowsocks 客户端订阅地址：' . PHP_EOL . PHP_EOL .
-                    '<code>' . $UniversalSub_Url . '/ss</code>' . PHP_EOL . PHP_EOL,
-                'sip002' => 'SIP002 客户端订阅地址：' . PHP_EOL . PHP_EOL .
-                    '<code>' . $UniversalSub_Url . '/sip002</code>' . PHP_EOL . PHP_EOL,
-                'v2' => 'V2Ray 客户端订阅地址：' . PHP_EOL . PHP_EOL .
-                    '<code>' . $UniversalSub_Url . '/v2ray</code>' . PHP_EOL . PHP_EOL,
-                'trojan' => 'Trojan 客户端订阅地址：' . PHP_EOL . PHP_EOL .
-                    '<code>' . $UniversalSub_Url . '/trojan</code>' . PHP_EOL . PHP_EOL,
                 default => '未知参数' . PHP_EOL . PHP_EOL,
             };
 

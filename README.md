@@ -92,8 +92,8 @@ SSPanel-UIM is a PHP-based multi-purpose proxy service management system designe
 
 - 支持 Shadowsocks 2022、V2Ray、Trojan、TUIC 等主流协议
 - Support for Shadowsocks 2022, V2Ray, Trojan, TUIC and other mainstream protocols
-- 通用订阅接口，一键分发 json/clash/sip008/sing-box 格式订阅
-- Universal subscription interface, one-click json/clash/sip008/sing-box format subscription distribution
+- 通用订阅接口，一键分发 Clash/CMFA/Hako/Stash/Surge 格式订阅
+- Universal subscription interface, one-click Clash/CMFA/Hako/Stash/Surge format subscription distribution
 
 ### 支付系统 | Payment System  
 

@@ -10,13 +10,8 @@ use App\Services\Subscribe\Clash;
 use App\Services\Subscribe\Cmfa;
 use App\Services\Subscribe\Hako;
 use App\Services\Subscribe\Json;
-use App\Services\Subscribe\SIP002;
-use App\Services\Subscribe\SIP008;
-use App\Services\Subscribe\SS;
 use App\Services\Subscribe\Stash;
 use App\Services\Subscribe\Surge;
-use App\Services\Subscribe\Trojan;
-use App\Services\Subscribe\V2Ray;
 use App\Utils\Tools;
 use Illuminate\Support\Collection;
 
@@ -63,18 +58,13 @@ final class Subscribe
         return self::getClient($type)->getContent($user);
     }
 
-    public static function getClient(string $type): Json|SS|SIP002|V2Ray|Trojan|Clash|Cmfa|Hako|Stash|SIP008|Surge
+    public static function getClient(string $type): Json|Clash|Cmfa|Hako|Stash|Surge
     {
         return match ($type) {
-            'ss' => new SS(),
-            'sip002' => new SIP002(),
-            'v2ray' => new V2Ray(),
-            'trojan' => new Trojan(),
             'clash' => new Clash(),
             'cmfa' => new Cmfa(),
             'calsh-hako' => new Hako(),
             'stash' => new Stash(),
-            'sip008' => new SIP008(),
             'surge' => new Surge(),
             default => new Json(),
         };

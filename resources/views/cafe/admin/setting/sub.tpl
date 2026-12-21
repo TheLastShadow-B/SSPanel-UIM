@@ -9,7 +9,7 @@
             hx-post="/admin/setting/sub" hx-swap="none"
             hx-vals='js:{
                 {foreach $update_field as $key}
-                {$key}: document.getElementById("{$key}").value,
+                {$key}: document.getElementById("{$key}")?.value ?? "",
                 {/foreach}
 
             }'>
@@ -32,54 +32,6 @@
                             <div class="tab-content">
                                 <div id="sub" x-show="stab === 'sub'" >
                                     <div class="">
-                                        <div class="form-row">
-                                            <label class="">
-                                                Enable Shadowsocks Subscription
-                                            </label>
-                                            <div class="col">
-                                                <select id="enable_ss_sub" class="field-input"
-                                                        value="{$settings['enable_ss_sub']}">
-                                                    <option value="0" {if ! $settings['enable_ss_sub']}selected{/if}>
-                                                        False
-                                                    </option>
-                                                    <option value="1" {if $settings['enable_ss_sub']}selected{/if}>
-                                                        True
-                                                    </option>
-                                                </select>
-                                            </div>
-                                        </div>
-                                        <div class="form-row">
-                                            <label class="">
-                                                Enable Vmess Subscription
-                                            </label>
-                                            <div class="col">
-                                                <select id="enable_v2_sub" class="field-input"
-                                                        value="{$settings['enable_v2_sub']}">
-                                                    <option value="0" {if ! $settings['enable_v2_sub']}selected{/if}>
-                                                        False
-                                                    </option>
-                                                    <option value="1" {if $settings['enable_v2_sub']}selected{/if}>
-                                                        True
-                                                    </option>
-                                                </select>
-                                            </div>
-                                        </div>
-                                        <div class="form-row">
-                                            <label class="">
-                                                Enable Trojan Subscription
-                                            </label>
-                                            <div class="col">
-                                                <select id="enable_trojan_sub" class="field-input"
-                                                        value="{$settings['enable_trojan_sub']}">
-                                                    <option value="0" {if ! $settings['enable_trojan_sub']}selected{/if}>
-                                                        False
-                                                    </option>
-                                                    <option value="1" {if $settings['enable_trojan_sub']}selected{/if}>
-                                                        True
-                                                    </option>
-                                                </select>
-                                            </div>
-                                        </div>
                                         <div class="form-row">
                                             <label class="">
                                                 修改账户登录密码时重置订阅地址
