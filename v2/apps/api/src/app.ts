@@ -1,0 +1,222 @@
+import type { HttpBindings } from '@hono/node-server';
+import { RESPONSE_ALREADY_SENT } from '@hono/node-server/utils/response';
+import { Hono, type Context } from 'hono';
+import { matchedRoutes } from 'hono/route';
+import { refuseForgedRequest, changesState } from './access/forgery.ts';
+import { admit } from './access/gate.ts';
+import { ProblemError, problemResponse } from './errors/problem.ts';
+import { once, type StoredAnswer } from './idempotency/idempotency.ts';
+import { describeFailure, valuesOf } from './log/failure.ts';
+import type { Log } from './log/log.ts';
+import { newRequestId } from './log/request-id.ts';
+import { answerChecker, AnswerMismatch } from './routing/answer.ts';
+import { faultsOf } from './routing/faults.ts';
+import type { Feature } from './routing/feature.ts';
+import { checkInput, isJson, parseJsonBody, readBody } from './routing/input.ts';
+import type { RawCall, RawMount, RawReply } from './routing/raw.ts';
+import type { Answer, Route } from './routing/route.ts';
+import type { Services } from './services.ts';
+
+interface Env {
+  Bindings: Partial<HttpBindings>;
+  Variables: {
+    requestId: string;
+    log: Log;
+    /** The address as the route wrote it, never as it was asked for: that can hold a token. */
+    route: string | null;
+    /** The status of an answer that did not go through Hono. */
+    rawStatus: number | undefined;
+    /** What was read of the body, so that it can be kept out of the log. */
+    body: Uint8Array | undefined;
+  };
+}
+export type App = Hono<Env>;
+
+export interface AppOptions {
+  readonly features: readonly Feature[];
+  /** Told about every answer that was compared with its description. */
+  readonly onAnswer?: (route: Route, status: number, wrong: readonly string[]) => void;
+}
+
+const defaultBodyLimit = 1024 * 1024;
+const honoPath = (path: string): string => path.replaceAll(/\{([^}]*)\}/g, ':$1');
+
+/** The secrets that the installation itself holds. */
+const ownSecrets = ({ config }: Services): string[] =>
+  [config.key, config.nodeApi.key, config.database.password, config.redis.login?.password].filter(
+    (value) => value !== undefined,
+  );
+
+function logFailure(context: Context<Env>, services: Services, error: unknown): void {
+  const body = context.var.body && new TextDecoder().decode(context.var.body);
+  const secrets = [...ownSecrets(services), ...valuesOf(context.req.raw, body, context.var.route)];
+  context.var.log.error({ route: context.var.route, error: describeFailure(error, secrets) }, 'unexpected error');
+}
+
+function answerHeaders(requestId: string, more: Answer['headers']): Headers {
+  const headers = new Headers({ 'cache-control': 'no-store', 'x-request-id': requestId });
+  for (const [name, value] of Object.entries(more ?? {})) {
+    headers.delete(name);
+    for (const one of typeof value === 'string' ? [value] : value) headers.append(name, one);
+  }
+  return headers;
+}
+
+function mountRoute(app: App, route: Route, services: Services, onAnswer: AppOptions['onAnswer']): void {
+  const checkAnswer = answerChecker(route);
+  const strict = services.config.environment !== 'production';
+
+  app.on(route.method.toUpperCase(), honoPath(route.path), async (context) => {
+    const { requestId, log } = context.var;
+    const { raw } = context.req;
+    context.set('route', route.path);
+    const principal = await admit(route.access, context, services);
+
+    let bytes: Uint8Array = new Uint8Array();
+    if (changesState(route.method.toUpperCase())) {
+      const type = raw.headers.get('content-type');
+      if (type === null ? route.body !== undefined : !isJson(type)) throw new ProblemError('unsupported_media_type');
+      bytes = await readBody(raw, route.bodyLimit ?? defaultBodyLimit);
+      context.set('body', bytes);
+    }
+    const input = checkInput(route, context, route.body ? parseJsonBody(bytes) : undefined);
+
+    const perform = async (): Promise<StoredAnswer> => {
+      const answer = await route.handle({ ...input, principal, services, log, requestId, request: raw });
+      const { status, text, wrong } = checkAnswer(answer);
+      onAnswer?.(route, status, wrong);
+      if (wrong.length > 0) {
+        if (strict)
+          throw new AnswerMismatch(`the answer ${status} does not match its description: ${wrong.join('; ')}`);
+        log.error({ route: route.path, status, wrong }, 'an answer does not match its description');
+      }
+      return { status, text, headers: answer.headers ?? {} };
+    };
+
+    const idempotencyKey = raw.headers.get('idempotency-key');
+    let answer: StoredAnswer & { repeated?: boolean };
+    if (route.method === 'post' && principal && idempotencyKey !== null) {
+      const { pathname, search } = new URL(raw.url);
+      const request = [route.method, pathname + search, bytes];
+      const { redis, config } = services;
+      answer = await once({ redis, log, key: config.key, idempotencyKey, caller: principal.id, request }, perform);
+    } else {
+      answer = await perform();
+    }
+    const headers = answerHeaders(requestId, answer.headers);
+    if (answer.text !== null) headers.set('content-type', 'application/json');
+    if (answer.repeated === true) headers.set('idempotency-replayed', 'true');
+    return new Response(answer.text, { status: answer.status, headers });
+  });
+}
+
+/** Node's own answer object. There is none when a test calls the application without a server. */
+const outgoingOf = (env: Partial<HttpBindings> | undefined): HttpBindings['outgoing'] | undefined => env?.outgoing;
+
+/** Sends a raw answer past everything that would complete or correct it. */
+function sendRaw(context: Context<Env>, { status, headers, body }: RawReply): Response {
+  context.set('rawStatus', status);
+  const outgoing = outgoingOf(context.env);
+  if (!outgoing) {
+    const bytes = Buffer.from(body);
+    return new Response(bytes.length > 0 ? bytes : null, { status, headers: headers.map(([n, v]) => [n, v]) });
+  }
+  outgoing.writeHead(status, headers.flat());
+  outgoing.end(body);
+  return RESPONSE_ALREADY_SENT;
+}
+
+function mountRaw(app: App, mount: RawMount, services: Services): void {
+  const answer =
+    (route: string, handle: RawMount['otherwise']) =>
+    async (context: Context<Env>): Promise<Response> => {
+      context.set('route', route);
+      const call: RawCall = {
+        params: context.req.param(),
+        request: context.req.raw,
+        body: async () => {
+          const bytes = context.var.body ?? (await readBody(context.req.raw, mount.bodyLimit));
+          context.set('body', bytes);
+          return bytes;
+        },
+        services,
+        log: context.var.log,
+      };
+      try {
+        return sendRaw(context, await handle(call));
+      } catch (error) {
+        if (!(error instanceof ProblemError)) logFailure(context, services, error);
+        return sendRaw(context, mount.failure(error));
+      }
+    };
+  for (const { method, path, handle } of mount.routes) {
+    app.on(method.toUpperCase(), honoPath(mount.prefix + path), answer(mount.prefix + path, handle));
+  }
+  app.all(`${mount.prefix}/*`, answer(`${mount.prefix}/*`, mount.otherwise));
+}
+
+/** For every address that has a route: the methods it has none for get 405 and hear which ones there are. */
+function refuseOtherMethods(app: App, routes: readonly Route[]): void {
+  const methods = new Map<string, Set<string>>();
+  for (const { method, path } of routes) {
+    const known = methods.get(honoPath(path)) ?? new Set();
+    known.add(method.toUpperCase());
+    if (method === 'get') known.add('HEAD');
+    methods.set(honoPath(path), known);
+  }
+  for (const path of methods.keys()) {
+    app.all(path, (context) => {
+      const allowed = new Set(matchedRoutes(context).flatMap((matched) => [...(methods.get(matched.path) ?? [])]));
+      context.set('route', routes.find((route) => honoPath(route.path) === path)?.path ?? null);
+      throw new ProblemError('method_not_allowed', { headers: { allow: [...allowed].sort().join(', ') } });
+    });
+  }
+}
+
+/** Puts the server's application together. Refuses features that do not describe themselves completely. */
+export function createApp(services: Services, { features, onAnswer }: AppOptions): App {
+  const faults = faultsOf(features);
+  if (faults.length > 0) {
+    throw new Error(
+      `these routes cannot be served:\n${faults.map(({ where, fault }) => `${where} ${fault}`).join('\n')}`,
+    );
+  }
+  const { clock, config } = services;
+  const app: App = new Hono<Env>();
+
+  app.use(async (context, next) => {
+    const start = clock.now().getTime();
+    const requestId = newRequestId(clock);
+    const log = services.log.child({ requestId });
+    context.set('requestId', requestId);
+    context.set('log', log);
+    context.set('route', null);
+    await next();
+    log.info(
+      {
+        method: context.req.method,
+        route: context.var.route,
+        status: context.var.rawStatus ?? context.res.status,
+        ms: clock.now().getTime() - start,
+      },
+      'request',
+    );
+  });
+  app.use(async (context, next) => {
+    refuseForgedRequest(context.req.raw, context.req.path, config.baseUrl);
+    await next();
+  });
+
+  for (const mount of features.flatMap((feature) => feature.raw ?? [])) mountRaw(app, mount, services);
+  const routes = features.flatMap((feature) => feature.routes ?? []);
+  for (const route of routes) mountRoute(app, route, services, onAnswer);
+  refuseOtherMethods(app, routes);
+
+  app.notFound((context) => problemResponse(new ProblemError('not_found'), context.var.requestId));
+  app.onError((error, context) => {
+    if (error instanceof ProblemError) return problemResponse(error, context.var.requestId);
+    logFailure(context, services, error);
+    return problemResponse(new ProblemError('internal_error'), context.var.requestId);
+  });
+  return app;
+}

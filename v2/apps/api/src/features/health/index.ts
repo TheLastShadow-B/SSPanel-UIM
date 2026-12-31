@@ -1,0 +1,35 @@
+import { health as answer } from '@panel/contract';
+import type { Feature } from '../../routing/feature.ts';
+import { defineRoute } from '../../routing/route.ts';
+import type { Probe } from '../../services.ts';
+
+const patienceMs = 2000;
+
+/** Whether something answers in time. Why it does not is no concern of the public. */
+async function answers(probe: Probe): Promise<boolean> {
+  const { promise: late, resolve } = Promise.withResolvers<boolean>();
+  const timer = setTimeout(resolve, patienceMs, false);
+  try {
+    return await Promise.race([probe.ping().then(() => true), late]);
+  } catch {
+    return false;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+const read = defineRoute(
+  {
+    method: 'get',
+    path: '/api/v1/health',
+    access: 'public',
+    summary: 'Whether the panel is up, and whether its database and Redis answer',
+    answers: { 200: { description: 'The panel is up', schema: answer } },
+  },
+  async ({ services }) => {
+    const [database, redis] = await Promise.all([answers(services.database), answers(services.redis)]);
+    return { status: 200, body: { data: { up: true, database, redis } } };
+  },
+);
+
+export const health: Feature = { name: 'health', routes: [read] };

@@ -9,14 +9,14 @@
 | `packages/core` | business rules: no HTTP, no SQL, no system time | started: the clock and exact money |
 | `packages/cli` | the `panel` command and the checks | started |
 | `packages/db` | table types, queries, migrations | not created yet |
-| `packages/contract` | schemas shared by the server and the web apps | not created yet |
+| `packages/contract` | schemas shared by the server and the web apps, and the published description of the API (`openapi.json`) | started: modules, failures, health |
 | `packages/legacy` | encoders whose output is the same as the old panel's, byte for byte | not created yet |
-| `apps/api` | the HTTP server: the API, `/mod_mu`, `/sub`, incoming messages from other services | not created yet |
+| `apps/api` | the HTTP server: the API, `/mod_mu`, `/sub`, incoming messages from other services | started: the foundation and the health answer; see `api.md` |
 | `apps/worker` | scheduled jobs and queues | not created yet |
 | `apps/web` | the customers' app and the operator's app | not created yet |
 | `recordings/` | recorded answers of the old panel, which the new one is compared with | not created yet |
 | `tools/` | what runs beside the panel: the test machine's scripts, the reference panel, stand-ins | started |
-| `docs/` | this file, `differences.md`, and the ledger | started |
+| `docs/` | this file, `api.md`, `configuration.md`, `differences.md`, and the ledger | started |
 
 A package is created by the task that has something to put in it, never ahead of time.
 
@@ -55,11 +55,15 @@ v2/bin/panel run --pull v2/pnpm-lock.yaml -- bash -c 'cd v2 && pnpm install --lo
 - Never print a secret: the output of the workflow on GitHub is public.
 - A check that accepts arguments, such as one group of recordings, says so in `usage`.
 
-What the present ones make sure of is printed by `panel check --list`. Three things about them:
+What the present ones make sure of is printed by `panel check --list`. Some things about them:
 
 - **lint**: comments that switch a rule off have no effect. An exception is made in `eslint.config.ts`, with its reason.
 - **clock** looks at `packages/core`, `apps/api` and `apps/worker`. Only `core/src/clock/system-clock.ts` may read the system's time.
 - **money** goes by names. A value whose name ends in a word such as price, amount, balance, fee or refund must not have the type `number`. It cannot recognise money under another name.
+- **openapi** compares `packages/contract/openapi.json` with what the routes say. When it fails, the new one is in `v2/.out/openapi.json`.
+- **api** runs the tests of the features and counts the answers they got: every status that a route describes, at least once.
+
+The tests of `apps/api` need a Redis. In a slot, its address is in the environment (`PANEL_REDIS_*`).
 
 ## The ledger
 

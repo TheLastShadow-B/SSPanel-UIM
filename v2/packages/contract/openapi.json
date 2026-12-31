@@ -1,0 +1,131 @@
+{
+  "openapi": "3.1.0",
+  "info": { "title": "Panel", "version": "1" },
+  "components": {
+    "securitySchemes": {
+      "session": {
+        "type": "apiKey",
+        "in": "cookie",
+        "name": "session",
+        "description": "The login of the panel. What changes something needs its token in X-CSRF-Token too."
+      },
+      "key": { "type": "http", "scheme": "bearer" }
+    },
+    "schemas": {
+      "Health": {
+        "type": "object",
+        "properties": {
+          "up": { "type": "boolean", "enum": [true] },
+          "database": { "type": "boolean", "description": "Whether the database answers" },
+          "redis": { "type": "boolean", "description": "Whether Redis answers" }
+        },
+        "required": ["up", "database", "redis"]
+      },
+      "Problem": {
+        "type": "object",
+        "properties": {
+          "type": { "type": "string", "enum": ["about:blank"] },
+          "title": { "type": "string" },
+          "status": { "type": "integer" },
+          "code": {
+            "type": "string",
+            "enum": [
+              "invalid_request",
+              "invalid_json",
+              "invalid_idempotency_key",
+              "not_signed_in",
+              "insufficient_scope",
+              "customers_only",
+              "cross_site_request",
+              "invalid_csrf_token",
+              "not_found",
+              "method_not_allowed",
+              "conflict",
+              "request_in_progress",
+              "body_too_large",
+              "unsupported_media_type",
+              "validation_failed",
+              "idempotency_key_reused",
+              "version_required",
+              "too_many_requests",
+              "internal_error",
+              "unavailable"
+            ]
+          },
+          "errors": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "field": { "type": "string", "description": "Where it is, such as speed_limit_mbps or hosts.0.name" },
+                "code": {
+                  "type": "string",
+                  "description": "Such as required, too_large, too_small, invalid_type, invalid_format"
+                },
+                "message": { "type": "string", "description": "For people, in the language of the panel" }
+              },
+              "required": ["field", "code", "message"]
+            },
+            "description": "With validation_failed: one entry for each field"
+          },
+          "required": {
+            "type": "object",
+            "properties": {
+              "module": {
+                "type": "string",
+                "enum": [
+                  "nodes",
+                  "probes",
+                  "customers",
+                  "sales",
+                  "money",
+                  "support",
+                  "content",
+                  "mail",
+                  "records",
+                  "settings",
+                  "secrets",
+                  "system"
+                ]
+              },
+              "level": { "type": "string", "enum": ["read", "edit"] }
+            },
+            "required": ["module", "level"],
+            "description": "With insufficient_scope: what the access would have to include"
+          },
+          "request_id": { "type": "string", "description": "The same as in the log of the server" }
+        },
+        "required": ["type", "title", "status", "code", "request_id"]
+      }
+    },
+    "parameters": {}
+  },
+  "paths": {
+    "/api/v1/health": {
+      "get": {
+        "summary": "Whether the panel is up, and whether its database and Redis answer",
+        "x-access": "public",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "The panel is up",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": { "data": { "$ref": "#/components/schemas/Health" } },
+                  "required": ["data"]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Any other failure",
+            "content": { "application/problem+json": { "schema": { "$ref": "#/components/schemas/Problem" } } }
+          }
+        }
+      }
+    }
+  },
+  "webhooks": {}
+}
