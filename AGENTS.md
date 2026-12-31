@@ -42,6 +42,7 @@ Nothing is installed on your own machine: no Node, no packages, no database. Eve
 10. Report what was measured, from the output of the last run, and say what was not. A check that did not run is not a pass.
 11. Three rounds without a better score means stop and report what you tried.
 12. Each feature lives in its own folder and adds one line to a registry, so that parallel work does not collide.
+13. Never push to, or open a pull request against, the project this panel was forked from. Nothing goes to any repository but this one, and only the coordinator of the work pushes.
 
 Where the new panel behaves differently from the old one on purpose, add a row to `v2/docs/differences.md`. Describe the new behaviour only.
 
