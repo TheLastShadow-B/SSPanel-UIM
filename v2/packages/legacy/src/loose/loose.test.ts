@@ -48,6 +48,8 @@ const converted: readonly (readonly [json: string, int: string, bool: boolean, t
   ['"+7"', '7', true, '+7', true],
   ['".5"', '0', true, '.5', true],
   ['"1e20"', '9223372036854775807', true, '1e20', true],
+  ['"1e999"', '0', true, '1e999', true],
+  ['"-1e999 Mbps"', '0', true, '-1e999 Mbps', false],
   ['"-99999999999999999999"', '-9223372036854775808', true, '-99999999999999999999', false],
   ['[]', '0', false, 'Array', true],
   ['{}', '0', false, 'Array', true],
@@ -63,6 +65,10 @@ test.each(converted)('%s is converted as PHP does', (json, int, bool, text, posi
     text,
     positive,
   ]);
+});
+
+test('a text with more digits than a float can hold is 0, like one that is infinite', () => {
+  expect([308, 309].map((digits) => String(phpInt('9'.repeat(digits))))).toEqual(['9223372036854775807', '0']);
 });
 
 const settings = fromPhpJson(
