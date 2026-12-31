@@ -60,6 +60,8 @@ export const nodes: Feature = { name: 'nodes', routes: [list] };
 The program has one thread, so whatever it does for one request, all others wait for. `src/load/` has what helps:
 
 - `shared(work)` lets everybody who asks at about the same moment share one piece of work that begins after they asked. One runs and one waits at most. The work belongs to no single request, so it opens a unit of its own, `services.database.unit({ newest: true })`.
+
+  Work that is not done after 10 seconds is abandoned, because everybody who asks later waits for it: those who share it get an error, and the next one begins. The work itself cannot be ended from here. It stays open until it ends by itself, and as long as that takes it keeps the connection on which it waits for the database. At most five may be open like that, half of the connections of the program; until one of them ends, whoever asks gets an error at once. Work gets an `AbortSignal` that says it was abandoned. Look at it before each further question to the database.
 - `inPieces(items, each)` goes through a long list and lets others have a turn after every few hundred items. Use it for everything that can be thousands of rows.
 - `oneByOne()` lets those who are ready at the same moment go on one after the other, with a turn for others in between.
 

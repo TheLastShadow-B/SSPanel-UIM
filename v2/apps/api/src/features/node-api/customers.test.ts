@@ -1,6 +1,6 @@
 import { openDatabase, sql } from '@panel/db';
 import { testDatabase } from '@panel/db/testing';
-import { afterAll, beforeEach, expect, test } from 'vitest';
+import { afterAll, beforeEach, expect, test, vi } from 'vitest';
 import { z } from 'zod';
 import { createHttpServer, listen, stop } from '../../server.ts';
 import { watched, withoutSetting } from '../../testing/database.ts';
@@ -260,11 +260,13 @@ function stoppedAfterReading() {
   const has = Promise.withResolvers<undefined>();
   const goOn = Promise.withResolvers<undefined>();
   const readings: boolean[] = [];
+  let alive = 0;
   const stopping = watched(database, {
     sent: (what, newest) => {
       if (what === 'Select user') readings.push(newest);
     },
     answered: async (what) => {
+      if (what === 'Update node') alive++;
       if (what !== 'Select user') return;
       has.resolve(undefined);
       await goOn.promise;
@@ -274,19 +276,24 @@ function stoppedAfterReading() {
   const release = (): void => {
     goOn.resolve(undefined);
   };
-  return { on, hasRead: has.promise, goOn: release, readings };
+  /** Waits until so many nodes have shown that they are alive. Right after that they ask for their list. */
+  const haveAsked = async (nodes: number): Promise<void> => {
+    await expect.poll(() => alive).toBe(nodes);
+    await turn();
+  };
+  return { on, hasRead: has.promise, goOn: release, readings, haveAsked };
 }
-const later = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 100));
+const turn = (): Promise<void> => new Promise((resolve) => setImmediate(resolve));
 
 test('a change counts for the next request, also while the lists of others are being made', async () => {
   await node(11);
   await people(person(1), person(2));
-  const { on, hasRead, goOn, readings } = stoppedAfterReading();
+  const { on, hasRead, goOn, readings, haveAsked } = stoppedAfterReading();
   const before = send('1', {}, on);
   await hasRead;
   await db.updateTable('user').set({ is_banned: 1 }).where('id', '=', '1').execute();
   const after = [send('1', {}, on), send('1', {}, on)];
-  await later();
+  await haveAsked(3);
   goOn();
   const listed = async (response: Promise<Response>): Promise<number[]> =>
     answer.parse(await (await response).json()).data.map(({ id }) => id);
@@ -294,6 +301,46 @@ test('a change counts for the next request, also while the lists of others are b
   for (const response of after) expect(await listed(response)).toEqual([2]);
   // two readings for three requests, both from the server that is written to
   expect(readings).toEqual([true, true]);
+});
+
+test('a table that stays locked fails those who wait for it, and not those who ask later', async () => {
+  await node(11);
+  await people(person(1), person(2));
+  const sent: string[] = [];
+  const watching = watched(database, { sent: (what) => void sent.push(what) });
+  const on = testApp({ features: [nodeApi], config, redis, database: watching });
+  const count = (what: string): number => sent.filter((one) => one === what).length;
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+  try {
+    const [later] = await db.connection().execute(async (own) => {
+      await sql`LOCK TABLES user WRITE`.execute(own);
+      try {
+        const got: Response[] = [];
+        void send('1', {}, on).then((response) => got.push(response));
+        await expect.poll(() => count('Select user')).toBe(1);
+        const second = send('1', {}, on);
+        await expect.poll(() => count('Update node')).toBe(2);
+        await vi.advanceTimersByTimeAsync(10_000);
+        await expect.poll(() => got.map(({ status }) => status)).toEqual([500]);
+        expect(got[0]?.headers.get('content-type')).toBe('text/html; charset=UTF-8');
+        expect(on.logged()).toContain('not done after 10 s');
+        // the next reading does not wait for the first, which has not ended
+        await expect.poll(() => count('Select user')).toBe(2);
+        await own.updateTable('user').set({ is_banned: 1 }).where('id', '=', '1').execute();
+        // it can only be answered once the table is free
+        return [second] as const;
+      } finally {
+        await sql`UNLOCK TABLES`.execute(own);
+      }
+    });
+    expect(answer.parse(await (await later).json()).data.map(({ id }) => id)).toEqual([2]);
+  } finally {
+    vi.useRealTimers();
+  }
+  const third = await send('1', {}, on);
+  expect(answer.parse(await third.json()).data.map(({ id }) => id)).toEqual([2]);
+  // the abandoned reading has had its answer too, and asked nothing more
+  expect([count('Select user'), count('Select online_log')]).toEqual([3, 2]);
 });
 
 test('nodes that are to hear the same share the bytes of the answer', async () => {
@@ -332,7 +379,15 @@ test('a node that gives up while it waits is alive, and no list is written for i
     await hasRead;
     leaving.abort();
     await expect(given).rejects.toThrow();
-    await later();
+    const connections = (): Promise<number> =>
+      new Promise((resolve, reject) => {
+        server.getConnections((error, count) => {
+          if (error) reject(error);
+          else resolve(count);
+        });
+      });
+    await expect.poll(connections).toBe(0);
+    await turn();
     goOn();
     await expect.poll(() => on.logged()).toContain('"status":');
   } finally {

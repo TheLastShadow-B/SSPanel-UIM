@@ -124,14 +124,17 @@ export class CustomerLists {
     this.#customers = customers;
   }
 
-  static async read({ database, clock, config }: Services): Promise<CustomerLists> {
+  /** Asks the database nothing more once the signal is aborted. */
+  static async read({ database, clock, config }: Services, signal: AbortSignal): Promise<CustomerLists> {
     // it belongs to no single request, and what a server for reading does not know yet has to count too
     const db = database.unit({ newest: true });
     const now = clock.now();
     const settings = await readSettings(db, ['keep_connect', 'iplimit_ignore_ips']);
+    signal.throwIfAborted();
     const keepsConnected = settings.yesOrNo('keep_connect', false);
     const deviceOf = deviceFinder(settings.list('iplimit_ignore_ips', []));
     const customers = await customersAt(db, phpDateTime(now, config.timeZone));
+    signal.throwIfAborted();
     const addresses = await addressesSince(db, phpTime(now) - 90);
 
     /** Whether somebody uses more devices than allowed. There are never more devices than addresses. */
@@ -178,7 +181,7 @@ const readings = new WeakMap<Services, () => Promise<CustomerLists>>();
 
 /** The lists for a node that asks now: read after it asked, together with every other node that waits. */
 export function customerLists(services: Services): Promise<CustomerLists> {
-  const read = readings.get(services) ?? shared(() => CustomerLists.read(services));
+  const read = readings.get(services) ?? shared((signal) => CustomerLists.read(services, signal));
   readings.set(services, read);
   return read();
 }

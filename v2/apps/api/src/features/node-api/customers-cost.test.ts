@@ -20,10 +20,12 @@ const db = database.unit();
 
 /** The statements that were sent. */
 const sent: string[] = [];
+/** What has to happen before the database's answer to a statement is given out. */
+let hold: ((what: string) => Promise<void> | void) | undefined;
 const panel = testApp({
   features: [nodeApi],
   config: testConfig({ PANEL_NODE_KEY: 'the-node-key-of-the-tests' }),
-  database: watched(database, { sent: (what) => void sent.push(what) }),
+  database: watched(database, { sent: (what) => void sent.push(what), answered: (what) => hold?.(what) }),
 });
 const now = panel.clock.now().getTime() / 1000;
 
@@ -99,7 +101,15 @@ beforeEach(() => {
 });
 
 test('however many nodes ask at once, the customers are read twice at most', async () => {
+  // at once: the last node asks before the first reading is done, however slow the machine is
+  const everybody = Promise.withResolvers<undefined>();
+  let alive = 0;
+  hold = async (what) => {
+    if (what === 'Update node' && ++alive === nodes) setImmediate(everybody.resolve, undefined);
+    if (what === 'Select user') await everybody.promise;
+  };
   await askTogether(nodes);
+  hold = undefined;
   const count = (what: string): number => sent.filter((one) => one === what).length;
   expect(count('Update node')).toBe(nodes);
   for (const table of ['user', 'online_log']) {
@@ -111,11 +121,17 @@ test('however many nodes ask at once, the customers are read twice at most', asy
 });
 
 test('a list waits for the database and for nothing else', async () => {
+  // A timer that is set is no waiting yet: the limit of the reading is one, and it is taken away when the reading is
+  // done. Whoever waits goes on when a timer has run out. So no timer that a list sets may do that.
   const inside = new AsyncLocalStorage<boolean>();
-  let timers = 0;
+  const timers = new Set<number>();
+  let ranOut = 0;
   const hook = createHook({
-    init: (_id, type) => {
-      if (type === 'Timeout' && inside.getStore() === true) timers++;
+    init: (id, type) => {
+      if (type === 'Timeout' && inside.getStore() === true) timers.add(id);
+    },
+    before: (id) => {
+      if (timers.has(id)) ranOut++;
     },
   }).enable();
   try {
@@ -123,7 +139,9 @@ test('a list waits for the database and for nothing else', async () => {
   } finally {
     hook.disable();
   }
-  expect(timers).toBe(0);
+  // the limit is seen, so another timer would be too
+  expect(timers.size).toBeGreaterThan(0);
+  expect(ranOut).toBe(0);
 });
 
 /**
