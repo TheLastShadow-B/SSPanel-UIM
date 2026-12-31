@@ -49,8 +49,8 @@ effect	invoice_pay_saved_card	Pays an invoice at once with the card saved at Str
 effect	keep_connect	Slows out-of-traffic customers to 1 Mbps instead of cutting them off [keep_connect]	src/Controllers/WebAPI/UserController.php:104	M1	rebuild			open
 effect	llm_none	Answers "No LLM backend configured" when no AI service is set up	src/Services/LLM.php:34	M8	rebuild			open
 effect	llm_reply	Adds a reply written by the AI service to a ticket	src/Controllers/Admin/TicketController.php:98	M8	rebuild			open
-effect	login_binding	Logs the customer out when their IP or browser changes [enable_login_bind_ip, enable_login_bind_device; node IPs exempt]	src/Services/Auth/Cookie.php:56	M2	rebuild			open
-effect	login_log	Records each login attempt with its IP [login_log]	src/Models/LoginIp.php:54	M2	rebuild			open
+effect	login_binding	Logs the customer out when their IP or browser changes [enable_login_bind_ip, enable_login_bind_device; node IPs exempt]	src/Services/Auth/Cookie.php:56	M2	rebuild	v2/apps/api/src/sessions/authenticate.ts	sign-in	closed
+effect	login_log	Records each login attempt with its IP [login_log]	src/Models/LoginIp.php:54	M2	rebuild	v2/apps/api/src/sessions/session.ts	sign-in	closed
 effect	low_traffic_flag	Clears the low-traffic flag once traffic is back above the limit [Lets the notice go out again]	src/Services/Cron.php:622	M10	rebuild			open
 effect	mark_inactive	Marks customers inactive, or active again, by last login and last use [enable_detect_inactive_user; detect_inactive_user_login_days, detect_inactive_user_use_days]	src/Services/Cron.php:61	M10	rebuild			open
 effect	mfa_devices	Adds and removes authenticator apps, passkeys and security keys of an account [an operator can remove them too]	src/Controllers/User/MFAController.php:61	M5	rebuild			open
@@ -95,12 +95,12 @@ effect	referral_rebate	Pays the inviter a share of the invited customer's gatewa
 effect	referral_signup_money	Gives the invited customer a starting balance [invite_reg_money_reward not 0; inviter not banned or shadow-banned]	src/Services/Reward.php:100	M5	rebuild			open
 effect	referral_signup_traffic	Gives the inviter extra traffic for each sign-up [invite_reg_traffic_reward not 0; inviter not banned or shadow-banned]	src/Services/Reward.php:114	M5	rebuild			open
 effect	register_defaults	Gives a new customer the default level, traffic, limits, group and reset day and logs them in for an hour [reg_* settings, random_group, free_user_reset_day, free_user_reset_bandwidth]	src/Controllers/AuthController.php:233	M5	rebuild			open
-effect	remember_me	Keeps a sign-in for an hour, or for rememberMeDuration days when the customer asks for it	src/Controllers/AuthController.php:112	M2	rebuild			open
+effect	remember_me	Keeps a sign-in for an hour, or for rememberMeDuration days when the customer asks for it	src/Controllers/AuthController.php:112	M2	rebuild	v2/apps/api/src/sessions/session.ts	sign-in	closed
 effect	renew_from_balance	Pays a due renewal from the balance and extends the period [balance_auto_renew_enabled; auto_renew = 1; balance covers the full price]	src/Services/SubscriptionService.php:483	M7	rebuild			open
 effect	renew_from_card	Charges the saved Stripe card for a due renewal and extends the period [stripe_auto_billing_enabled; tried after balance]	src/Services/SubscriptionService.php:555	M7	rebuild			open
 effect	renewal_activate	Moves a paid renewal to the next period without resetting traffic [Manual payment of a renewal invoice]	src/Services/OrderActivation.php:229	M7	rebuild			open
 effect	renewal_order_create	Creates the renewal order and invoice and sets the subscription to pending renewal [Daily job; subscription_renewal_days before end_date]	src/Services/SubscriptionService.php:296	M7	rebuild			open
-effect	session_invalidate	Signs every device out when the password or the email address changes	src/Services/Auth/Cookie.php:81	M2	rebuild			open
+effect	session_invalidate	Signs every device out when the password or the email address changes	src/Services/Auth/Cookie.php:81	M2	rebuild	v2/apps/api/src/sessions/authenticate.ts	sign-in	closed
 effect	shadow_ban	Answers a shadow-banned customer's orders, gift cards, balance payments, new tickets and profile changes with a general error [is_shadow_banned; also OrderController:295, MoneyController:55, InvoiceController:138, TicketController:66, InfoController:63 and 116]	src/Controllers/User/OrderController.php:160	M5	rebuild			open
 effect	staff_page_signed_in	Shows the about page to signed-in customers only and answers 404 to others	src/Controllers/HomeController.php:39	M6	rebuild			open
 effect	stripe_amount_limits	Refuses a Stripe payment below or above the set amounts [stripe_min_recharge, stripe_max_recharge]	src/Services/Gateway/Stripe.php:69	M7	rebuild			open

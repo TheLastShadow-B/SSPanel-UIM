@@ -16,7 +16,7 @@ setting	aws_ses_access_key_secret	Amazon SES: access key secret [email, text]	co
 setting	aws_ses_region	Amazon SES: region [email, text]	config/settings.json:525	M10	rebuild			open
 setting	aws_ses_sender	Amazon SES: sender's address [email, text]	config/settings.json:534	M10	rebuild			open
 setting	balance_auto_renew_enabled	Pay renewals from the balance [billing, yes or no]	config/settings.json:120	M7	rebuild			open
-setting	captcha_provider	Captcha service in use [captcha, text]	config/settings.json:669	M2	rebuild			open
+setting	captcha_provider	Captcha service in use [captcha, text]	config/settings.json:669	M5	rebuild			open
 setting	cf_workers_ai_account_id	Cloudflare Workers AI: account [llm, text]	config/settings.json:1767	M8	rebuild			open
 setting	cf_workers_ai_api_token	Cloudflare Workers AI: token [llm, text]	config/settings.json:1776	M8	rebuild			open
 setting	cf_workers_ai_model_id	Cloudflare Workers AI: model [llm, text]	config/settings.json:1785	M8	rebuild			open
@@ -56,7 +56,7 @@ setting	enable_detect_gfw	Test every hour whether nodes are blocked [cron, yes o
 setting	enable_detect_inactive_user	Mark inactive customers [cron, yes or no]	config/settings.json:1533	M10	rebuild			open
 setting	enable_discord_channel_notify	Discord: send group notices [im, yes or no]	config/settings.json:1047	M10	rebuild			open
 setting	enable_forced_replacement	Replace the subscription link when the password changes [subscribe, yes or no]	config/settings.json:1479	M5	rebuild			open
-setting	enable_login_captcha	Ask for a captcha at sign-in [captcha, yes or no]	config/settings.json:687	M2	rebuild			open
+setting	enable_login_captcha	Ask for a captcha at sign-in [captcha, yes or no]	config/settings.json:687	M5	rebuild			open
 setting	enable_monthly_finance_mail	Send operators the monthly finance report [cron, yes or no]	config/settings.json:1506	M10	rebuild			open
 setting	enable_reg_captcha	Ask for a captcha at registration [captcha, yes or no]	config/settings.json:678	M5	rebuild			open
 setting	enable_reset_password_captcha	Ask for a captcha at a password reset [captcha, yes or no]	config/settings.json:705	M5	rebuild			open
@@ -80,13 +80,13 @@ setting	f2f_pay_private_key	Alipay face to face: private key [billing, text]	con
 setting	f2f_pay_public_key	Alipay face to face: public key [billing, text]	config/settings.json:30	M7	drop			open
 setting	free_user_reset_bandwidth	Free traffic given on that day, in GB [reg, whole number]	config/settings.json:1218	M5	rebuild			open
 setting	free_user_reset_day	Day of the month a new customer's free traffic starts again [reg, whole number]	config/settings.json:1209	M5	rebuild			open
-setting	geetest_id	Geetest: number used in the browser [captcha, text]	config/settings.json:732	M2	rebuild			open
-setting	geetest_key	Geetest: secret [captcha, text]	config/settings.json:741	M2	rebuild			open
+setting	geetest_id	Geetest: number used in the browser [captcha, text]	config/settings.json:732	M5	rebuild			open
+setting	geetest_key	Geetest: secret [captcha, text]	config/settings.json:741	M5	rebuild			open
 setting	google_ai_api_key	Google AI: key [llm, text]	config/settings.json:1695	M8	rebuild			open
 setting	google_ai_model_id	Google AI: model [llm, text]	config/settings.json:1704	M8	rebuild			open
 setting	group_id_allowed_to_join	Telegram: groups the bot may join [im, list]	config/settings.json:975	M10	rebuild			open
-setting	hcaptcha_secret	hCaptcha: secret [captcha, text]	config/settings.json:759	M2	rebuild			open
-setting	hcaptcha_sitekey	hCaptcha: key used in the browser [captcha, text]	config/settings.json:750	M2	rebuild			open
+setting	hcaptcha_secret	hCaptcha: secret [captcha, text]	config/settings.json:759	M5	rebuild			open
+setting	hcaptcha_sitekey	hCaptcha: key used in the browser [captcha, text]	config/settings.json:750	M5	rebuild			open
 setting	help_any_command	Telegram: answer unknown commands with the help text [im, yes or no]	config/settings.json:984	M10	rebuild			open
 setting	huggingface_api_key	Hugging Face: key [llm, text]	config/settings.json:1749	M8	rebuild			open
 setting	huggingface_endpoint_url	Hugging Face: address of the model [llm, text]	config/settings.json:1758	M8	rebuild			open
@@ -112,7 +112,7 @@ setting	last_daily_job_time	When the daily job last ran [cron, whole number]	con
 setting	live_chat	Live chat service in use [support, text]	config/settings.json:1128	M8	rebuild			open
 setting	livechat_license	LiveChat: licence number [support, text]	config/settings.json:1119	M8	rebuild			open
 setting	llm_backend	AI service in use [llm, text]	config/settings.json:1668	M8	rebuild			open
-setting	login_log	Keep a log of sign-in attempts [feature, yes or no]	config/settings.json:1434	M2	rebuild			open
+setting	login_log	Keep a log of sign-in attempts [feature, yes or no]	config/settings.json:1434	M2	rebuild	v2/apps/api/src/sessions/session.ts	sign-in	closed
 setting	mail_ticket	Tell operators about new tickets and replies [support, yes or no]	config/settings.json:1146	M8	rebuild			open
 setting	mailchimp_from_email	Mailchimp: sender's address [email, text]	config/settings.json:552	M10	rebuild			open
 setting	mailchimp_from_name	Mailchimp: sender's name [email, text]	config/settings.json:561	M10	rebuild			open
@@ -141,9 +141,9 @@ setting	postmark_key	Postmark: key [email, text]	config/settings.json:444	M10	re
 setting	postmark_sender	Postmark: sender's address [email, text]	config/settings.json:453	M10	rebuild			open
 setting	postmark_stream	Postmark: message stream [email, text]	config/settings.json:462	M10	rebuild			open
 setting	random_group	Groups a new customer may be put in [reg, text]	config/settings.json:1182	M5	rebuild			open
-setting	recaptcha_enterprise_api_key	reCAPTCHA Enterprise: secret [captcha, text]	config/settings.json:786	M2	rebuild			open
-setting	recaptcha_enterprise_key_id	reCAPTCHA Enterprise: key used in the browser [captcha, text]	config/settings.json:768	M2	rebuild			open
-setting	recaptcha_enterprise_project_id	reCAPTCHA Enterprise: project [captcha, text]	config/settings.json:777	M2	rebuild			open
+setting	recaptcha_enterprise_api_key	reCAPTCHA Enterprise: secret [captcha, text]	config/settings.json:786	M5	rebuild			open
+setting	recaptcha_enterprise_key_id	reCAPTCHA Enterprise: key used in the browser [captcha, text]	config/settings.json:768	M5	rebuild			open
+setting	recaptcha_enterprise_project_id	reCAPTCHA Enterprise: project [captcha, text]	config/settings.json:777	M5	rebuild			open
 setting	reg_class	Level of a new customer [reg, whole number]	config/settings.json:1254	M5	rebuild			open
 setting	reg_class_time	Days until a new customer's level ends [reg, whole number]	config/settings.json:1263	M5	rebuild			open
 setting	reg_daily_report	Whether a new customer gets the daily traffic report [reg, yes or no]	config/settings.json:1281	M5	rebuild			open
@@ -198,8 +198,8 @@ setting	telegram_webhook_token	Telegram: secret in the webhook address [im, text
 setting	ticket_limit	Tickets a customer may open in 30 days [support, whole number]	config/settings.json:1155	M8	rebuild			open
 setting	traffic_log	Keep each customer's traffic by hour [feature, yes or no]	config/settings.json:1389	M1	rebuild			open
 setting	traffic_log_retention_days	Days the hourly traffic is kept [feature, whole number]	config/settings.json:1398	M10	rebuild			open
-setting	turnstile_secret	Turnstile: secret [captcha, text]	config/settings.json:723	M2	rebuild			open
-setting	turnstile_sitekey	Turnstile: key used in the browser [captcha, text]	config/settings.json:714	M2	rebuild			open
+setting	turnstile_secret	Turnstile: secret [captcha, text]	config/settings.json:723	M5	rebuild			open
+setting	turnstile_sitekey	Turnstile: key used in the browser [captcha, text]	config/settings.json:714	M5	rebuild			open
 setting	vertex_ai_access_token	Vertex AI: access token [llm, text]	config/settings.json:1713	M8	rebuild			open
 setting	vertex_ai_location	Vertex AI: region [llm, text]	config/settings.json:1722	M8	rebuild			open
 setting	vertex_ai_model_id	Vertex AI: model [llm, text]	config/settings.json:1740	M8	rebuild			open

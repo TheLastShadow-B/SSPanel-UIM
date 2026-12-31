@@ -24,8 +24,8 @@ config	enable_change_email	Customers may change their email address	config/.conf
 config	enable_db_rw_split	Database: read from other servers than the one written to	config/.config.example.php:29	M1	rebuild			open
 config	enable_detect_offline	Notice when a node goes offline or comes back	config/.config.example.php:93	M10	rebuild			open
 config	enable_kill	Customers may delete their own account	config/.config.example.php:69	M5	rebuild			open
-config	enable_login_bind_device	Tie a sign-in to the browser	config/.config.example.php:97	M2	rebuild			open
-config	enable_login_bind_ip	Tie a sign-in to the IP address	config/.config.example.php:96	M2	rebuild			open
+config	enable_login_bind_device	Tie a sign-in to the browser	config/.config.example.php:97	M2	rebuild	v2/apps/api/src/sessions/authenticate.ts	sign-in	closed
+config	enable_login_bind_ip	Tie a sign-in to the IP address	config/.config.example.php:96	M2	rebuild	v2/apps/api/src/sessions/authenticate.ts	sign-in	closed
 config	enable_r2_client_download	Offer client programs from R2 storage	config/.config.example.php:128	M6	rebuild			open
 config	enable_rate_limit	Limit how often subscriptions and the node interface may be asked	config/.config.example.php:49	M1	rebuild			open
 config	entry_group_domains	Entry address of each customer group	config/.config.example.php:113	M1	rebuild			open
@@ -71,8 +71,8 @@ config	redis_read_timeout	Redis: seconds to wait for an answer	config/.config.ex
 config	redis_ssl	Redis: use TLS	config/.config.example.php:45	M1	rebuild			open
 config	redis_ssl_context	Redis: TLS options	config/.config.example.php:46	M1	rebuild			open
 config	redis_username	Redis: user name	config/.config.example.php:43	M1	rebuild			open
-config	rememberMeDuration	Days a remembered sign-in lasts	config/.config.example.php:98	M2	rebuild			open
-config	salt	Text mixed into passwords stored in the older ways	config/.config.example.php:6	M2	rebuild			open
+config	rememberMeDuration	Days a remembered sign-in lasts	config/.config.example.php:98	M2	rebuild	v2/packages/db/migrations/0003-add-session.sql	sign-in	closed
+config	salt	Text mixed into passwords stored in the older ways	config/.config.example.php:6	M2	rebuild	v2/apps/api/src/passwords/password.ts	sign-in	closed
 config	sentry_dsn	Address of the error reporting service	config/.config.example.php:119	M9	rebuild			open
 config	subUrl	Address of the subscription links	config/.config.example.php:77	M1	rebuild			open
 config	sub_token_len	Length of the secret in a subscription link	config/.config.example.php:78	M1	rebuild			open

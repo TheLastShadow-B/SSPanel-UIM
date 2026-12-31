@@ -1,6 +1,6 @@
 kind	key	what	old_code	area	decision	new_code	check	status
 external	alipay_api	Creates QR payments and checks their state at Alipay [f2f_pay_*]	src/Services/Gateway/AlipayF2F.php:110	M7	drop			open
-external	browser_captcha_js	Pages with a captcha load the script of Turnstile, Geetest, hCaptcha or reCAPTCHA Enterprise [captcha_provider]	resources/views/cafe/captcha/js.tpl:2	M2	rebuild			open
+external	browser_captcha_js	Pages with a captcha load the script of Turnstile, Geetest, hCaptcha or reCAPTCHA Enterprise [captcha_provider]	resources/views/cafe/captcha/js.tpl:2	M5	rebuild			open
 external	browser_icons	Every page loads the Tabler icons from the jsDelivr server [jsdelivr_url; also shell/admin_header.tpl:12, shell/auth_top.tpl:12, user/banned.tpl:11]	resources/views/cafe/shell/header.tpl:12	M6	rebuild			open
 external	browser_json_editor	The pages to add and change a node load a JSON editor from the jsDelivr server [jsdelivr_url]	resources/views/cafe/admin/node/edit.tpl:3	M4	rebuild			open
 external	browser_passkey_js	Sign-in, second step and settings load the passkey script from unpkg [also auth/mfa.tpl:3, user/edit.tpl:3]	resources/views/cafe/auth/login.tpl:3	M5	rebuild changed			open
@@ -8,7 +8,7 @@ external	browser_paypal_js	The payment page loads PayPal's script	resources/view
 external	browser_stripe_js	The page for the saved card loads Stripe's script	resources/views/cafe/user/payment_method.tpl:80	M7	rebuild			open
 external	browser_telegram_js	The settings page loads the Telegram sign-in widget [when Telegram is offered]	resources/views/cafe/user/edit.tpl:552	M5	rebuild			open
 external	browser_text_editor	The pages to write announcements and documents load the TinyMCE editor from cdnjs	resources/views/cafe/tinymce.tpl:1	M9	rebuild			open
-external	captcha_api	Checks captcha answers at Turnstile, Geetest, hCaptcha or reCAPTCHA Enterprise [captcha_provider]	src/Services/Captcha.php:42	M2	rebuild			open
+external	captcha_api	Checks captcha answers at Turnstile, Geetest, hCaptcha or reCAPTCHA Enterprise [captcha_provider]	src/Services/Captcha.php:42	M5	rebuild			open
 external	client_config_files	Reads config/client_display.json for the download page and config/clients.json for the download command [ClientDownload.php:44]	src/Services/Config/ClientConfig.php:14	M6	rebuild			open
 external	client_files	Writes downloaded client programs to public/clients/ [Removed after upload when R2 is on]	src/Command/ClientDownload.php:82	M6	rebuild			open
 external	client_rule_sources	Subscription files make client programs download rule lists and place files from other servers; the addresses are part of the file [also config/appprofile.php, config/clash-verge.php:19, config/cmfa.php:20, config/hako.php:184]	src/Services/Subscribe/Surge.php:55	M1	rebuild			open
