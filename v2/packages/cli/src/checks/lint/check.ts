@@ -8,6 +8,7 @@ const check: Check = {
   name: 'lint',
   goal: 'no file breaks a rule of eslint.config.ts (unawaited promises, any, unchecked casts and more)',
   needs: [],
+  heavy: true,
   async run() {
     // the flag lets Node read the TypeScript settings file by itself
     const { code, stdout, output } = await tool('eslint', [

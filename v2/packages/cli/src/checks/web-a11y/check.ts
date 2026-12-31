@@ -12,6 +12,7 @@ const check: Check = {
   goal: 'the web apps have no accessibility violation and no message in the console, on phone and computer, light and dark',
   // it looks at what that check built
   needs: ['web-build'],
+  heavy: true,
   async run() {
     rmSync(report, { force: true });
     const { code, output } = await exec('timeout', [
