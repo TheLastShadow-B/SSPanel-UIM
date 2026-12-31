@@ -7,6 +7,8 @@ This repository holds a panel for selling and running network access: customers,
 
 Read `v2/docs/structure.md` before you add a package, a check, a command or a dependency.
 
+Read `Design.md` before you write or change anything that people see. It is the owner's design spec, in the owner's words: follow it to the letter, and do not edit it.
+
 ## Running things
 
 Nothing is installed on your own machine: no Node, no packages, no database. Every command is sent to a test machine by one script, run from anywhere in your worktree:
