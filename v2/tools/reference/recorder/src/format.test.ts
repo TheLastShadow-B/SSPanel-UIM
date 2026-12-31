@@ -89,6 +89,26 @@ const job: Recording = {
   exitCode: 0,
   changes: [],
 };
+const later: Recording = {
+  name: 'users/later',
+  about: 'half a minute later',
+  shows: [],
+  clock: 1_772_328_630,
+  zone: 'UTC',
+  config: {},
+  settings: {},
+  after: 'users/job',
+  waits: 30,
+  client: '2001:db8::10',
+  times: 2,
+  request: { method: 'GET', target: '/', headers: [], body: Buffer.of() },
+  answer: { status: 401, headers: [], body: Buffer.of() },
+  counts: [
+    { of: 'address', value: '2001:db8::10', count: 2 },
+    { of: 'key', value: 'a = 1\n', count: 1 },
+  ],
+  changes: [],
+};
 const file: RecordingFile = {
   origin: {
     group: 'example',
@@ -98,7 +118,7 @@ const file: RecordingFile = {
     dataset: 'def',
     versions: { php: '8.4', 'yaml extension': '2' },
   },
-  recordings: [recording, job],
+  recordings: [recording, job, later, { ...later, name: 'users/none', counts: [] }],
 };
 
 const written = `recordings 1
@@ -144,6 +164,33 @@ start after users/example
 job Tool resetTodayBandwidth
 exit 0
 changes nothing
+
+=== users/later
+about half a minute later
+clock 1772328630 = 2026-03-01T01:30:30+00:00
+zone UTC
+start after users/job
+waits 30
+client 2001:db8::10
+times 2
+request GET /
+answer 401
+counted address 2001:db8::10 = 2
+counted key a = 1%0A = 1
+changes nothing
+
+=== users/none
+about half a minute later
+clock 1772328630 = 2026-03-01T01:30:30+00:00
+zone UTC
+start after users/job
+waits 30
+client 2001:db8::10
+times 2
+request GET /
+answer 401
+counted nothing
+changes nothing
 `;
 
 test('a file comes back as it was', () => {
@@ -161,6 +208,9 @@ test('a file that the recorder would not write is refused, with the line', () =>
     text.replace('answer 200', 'answer ok'),
     text.replace('is null', 'null'),
     text.replace('changes nothing\n', ''),
+    text.replace('counted address', 'counted node'),
+    text.replace('waits 30', 'waits long'),
+    text.replace('counted nothing\n', 'counted nothing\ncounted key a = 1\n'),
     `${text}\n`,
     text.trimEnd(),
   ]) {

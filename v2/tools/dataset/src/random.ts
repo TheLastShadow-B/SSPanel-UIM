@@ -35,6 +35,12 @@ export class Random {
     return list[this.whole(0, list.length - 1)] ?? list[0];
   }
 
+  /** Two different places in a list of this length, which is at least 2. */
+  twoOf(length: number): readonly [number, number] {
+    const first = this.whole(0, length - 1);
+    return [first, (first + this.whole(1, length - 1)) % length];
+  }
+
   /** A number of bytes: mostly some gigabytes, sometimes next to nothing. */
   bytes(): bigint {
     return BigInt(this.next()) * BigInt(this.whole(0, 64));

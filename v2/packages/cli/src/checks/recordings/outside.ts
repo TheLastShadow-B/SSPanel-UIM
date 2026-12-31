@@ -17,6 +17,8 @@ for (const [first, length] of [
 const madeUp = /(^|\.)example(\.(com|net|org))?$|\.(css|ico|lock|torrent|tpl|txt)$/i;
 
 const names = /(?<![\w@%\\.-])(?:[a-z0-9_](?:[a-z0-9_-]*[a-z0-9_])?\.)+[a-z]{2,}(?![\w-])/gi;
+/** An e-mail address, also as it stands in the address of a request, with its domain apart. */
+const mails = /[\w.+-]+(?:@|%40)((?:[a-z0-9_-]+\.)+[a-z]{2,})(?![\w-])/gi;
 const sixes = /(?<![\w:.])[0-9a-f]{0,4}(?::[0-9a-f]{0,4}){2,7}(?![\w:])/gi;
 
 const isReal = (address: string): boolean =>
@@ -24,7 +26,7 @@ const isReal = (address: string): boolean =>
 
 /** Every address and name in this text, each exactly as it stands there. */
 export const written = (text: string): ReadonlySet<string> =>
-  new Set([...addresses(text), ...(text.match(names) ?? []), ...(text.match(sixes) ?? [])]);
+  new Set([...addresses(text), ...[names, mails, sixes].flatMap((pattern) => text.match(pattern) ?? [])]);
 
 /** Addresses and names in this text that could belong to somebody, except those that are `accepted`. */
 export function outside(
@@ -38,6 +40,9 @@ export function outside(
         ...(content.match(names) ?? [])
           .filter((name) => !madeUp.test(name) && !accepted.has(name))
           .map(() => 'a name that is not made up'),
+        ...[...content.matchAll(mails)]
+          .filter(([whole, domain = '']) => !madeUp.test(domain) && !accepted.has(whole))
+          .map(() => 'an e-mail address that is not made up'),
         ...(content.match(sixes) ?? [])
           .filter((address) => isReal(address) && !accepted.has(address))
           .map(() => 'a public IPv6 address'),

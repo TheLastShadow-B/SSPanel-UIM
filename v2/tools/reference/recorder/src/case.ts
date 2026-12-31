@@ -24,6 +24,10 @@ export interface Case {
   readonly settings?: Readonly<Record<string, string>>;
   /** Starts from what the case before it left. Without it, from the dataset and with fresh rate limits. */
   readonly follows?: true;
+  /** Seconds of real time to let pass before the request, for the end of a minute that is counted. Needs `follows`. */
+  readonly waits?: number;
+  /** Record what the limits of /mod_mu have counted afterwards. */
+  readonly counts?: true;
   /** The address of whoever asks. Without it, 127.0.0.1. */
   readonly client?: string;
   /** Send the request so often. Every answer has to be the same. */

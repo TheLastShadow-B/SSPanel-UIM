@@ -92,8 +92,8 @@ export const aliveIp: CaseFile = {
     },
     {
       name: 'first',
-      about: 'a customer with one device allowed comes with it',
-      shows: ['report-inserts'],
+      about: 'a customer with one device allowed comes back with it after two hours: its row is there, and changes',
+      shows: ['report-updates'],
       request: send([{ user_id: 57, ip: '239.1.57.1' }]),
     },
     {
@@ -114,8 +114,8 @@ export const aliveIp: CaseFile = {
     },
     {
       name: 'second-device',
-      about: 'a second device comes',
-      shows: ['report-inserts'],
+      about: 'a second device comes back: its row is there too, and changes',
+      shows: ['report-updates'],
       follows: true,
       clock: moment + 61,
       request: send([{ user_id: 57, ip: '239.2.57.1' }]),
@@ -126,6 +126,36 @@ export const aliveIp: CaseFile = {
       shows: ['customer-over-ip-limit'],
       follows: true,
       clock: moment + 62,
+      request: ask('/users', 'node_id=7'),
+    },
+    {
+      name: 'new-first',
+      about: 'a customer with one device allowed comes with one that was never seen: it gets a row',
+      shows: ['report-inserts'],
+      request: send([{ user_id: 57, ip: '239.3.57.1' }]),
+    },
+    {
+      name: 'new-listed',
+      about: 'the customer is in the list',
+      shows: ['customer-at-ip-limit'],
+      follows: true,
+      clock: moment + 1,
+      request: ask('/users', 'node_id=7'),
+    },
+    {
+      name: 'new-second',
+      about: 'a second one that was never seen gets a row too',
+      shows: ['report-inserts'],
+      follows: true,
+      clock: moment + 2,
+      request: send([{ user_id: 57, ip: '239.4.57.1' }]),
+    },
+    {
+      name: 'new-not-listed',
+      about: 'and the customer is no longer in the list',
+      shows: ['customer-over-ip-limit'],
+      follows: true,
+      clock: moment + 3,
       request: ask('/users', 'node_id=7'),
     },
     {

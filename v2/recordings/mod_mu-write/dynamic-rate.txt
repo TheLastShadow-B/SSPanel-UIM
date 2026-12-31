@@ -3,7 +3,7 @@ group mod_mu-write
 commit 9175298e1d1af187233d2b620628f6d8a3b5778f
 seed 1
 size small
-dataset f888e4470aaaef4f7151e748a29a2f505187cb39d878f693d20df292f776b7fc
+dataset 10812cd6a18c80359621ad1ee2d33ed6e5322a6f56519b6f83c487915ee178ab
 version php = 8.4.29
 version yaml extension = 2.3.0
 version libyaml = 0.2.5
@@ -2636,6 +2636,1302 @@ changed user id=2
 - last_use_time = 1772325000
 + last_use_time = 1772330399
 
+=== dynamic-rate/other-curve-00
+about a curve between other hours, hour 0
+shows dynamic-rate-curve hour-0 zone-shanghai
+clock 1772294400 = 2026-03-01T00:00:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request POST /mod_mu/users/traffic?key=reference-node-key&node_id=95
+header Host: panel.example.com
+header Content-Type: application/json
+> {"data":[{"user_id":2,"u":1000000,"d":0}]}
+answer 200
+header Content-Type: application/json
+> {"ret":1,"msg":"ok"}
+changed node id=95
+- node_bandwidth = 536870912000
++ node_bandwidth = 536871912000
+changed user id=2
+- u = 2147483648
++ u = 2150333648
+- transfer_today = 1073741824
++ transfer_today = 1076591824
+- transfer_total = 75161927680
++ transfer_total = 75162927680
+- last_use_time = 1772325000
++ last_use_time = 1772294400
+
+=== dynamic-rate/other-curve-01
+about a curve between other hours, hour 1
+shows dynamic-rate-curve hour-1 zone-shanghai
+clock 1772298000 = 2026-03-01T01:00:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request POST /mod_mu/users/traffic?key=reference-node-key&node_id=95
+header Host: panel.example.com
+header Content-Type: application/json
+> {"data":[{"user_id":2,"u":1000000,"d":0}]}
+answer 200
+header Content-Type: application/json
+> {"ret":1,"msg":"ok"}
+changed node id=95
+- node_bandwidth = 536870912000
++ node_bandwidth = 536871912000
+changed user id=2
+- u = 2147483648
++ u = 2149703648
+- transfer_today = 1073741824
++ transfer_today = 1075961824
+- transfer_total = 75161927680
++ transfer_total = 75162927680
+- last_use_time = 1772325000
++ last_use_time = 1772298000
+
+=== dynamic-rate/other-curve-02
+about a curve between other hours, hour 2
+shows dynamic-rate-curve hour-2 zone-shanghai
+clock 1772301600 = 2026-03-01T02:00:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request POST /mod_mu/users/traffic?key=reference-node-key&node_id=95
+header Host: panel.example.com
+header Content-Type: application/json
+> {"data":[{"user_id":2,"u":1000000,"d":0}]}
+answer 200
+header Content-Type: application/json
+> {"ret":1,"msg":"ok"}
+changed node id=95
+- node_bandwidth = 536870912000
++ node_bandwidth = 536871912000
+changed user id=2
+- u = 2147483648
++ u = 2148813648
+- transfer_today = 1073741824
++ transfer_today = 1075071824
+- transfer_total = 75161927680
++ transfer_total = 75162927680
+- last_use_time = 1772325000
++ last_use_time = 1772301600
+
+=== dynamic-rate/other-curve-03
+about a curve between other hours, hour 3
+shows dynamic-rate-curve hour-3 zone-shanghai
+clock 1772305200 = 2026-03-01T03:00:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request POST /mod_mu/users/traffic?key=reference-node-key&node_id=95
+header Host: panel.example.com
+header Content-Type: application/json
+> {"data":[{"user_id":2,"u":1000000,"d":0}]}
+answer 200
+header Content-Type: application/json
+> {"ret":1,"msg":"ok"}
+changed node id=95
+- node_bandwidth = 536870912000
++ node_bandwidth = 536871912000
+changed user id=2
+- u = 2147483648
++ u = 2148183648
+- transfer_today = 1073741824
++ transfer_today = 1074441824
+- transfer_total = 75161927680
++ transfer_total = 75162927680
+- last_use_time = 1772325000
++ last_use_time = 1772305200
+
+=== dynamic-rate/other-curve-04
+about a curve between other hours, hour 4
+shows dynamic-rate-curve hour-4 zone-shanghai
+clock 1772308800 = 2026-03-01T04:00:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request POST /mod_mu/users/traffic?key=reference-node-key&node_id=95
+header Host: panel.example.com
+header Content-Type: application/json
+> {"data":[{"user_id":2,"u":1000000,"d":0}]}
+answer 200
+header Content-Type: application/json
+> {"ret":1,"msg":"ok"}
+changed node id=95
+- node_bandwidth = 536870912000
++ node_bandwidth = 536871912000
+changed user id=2
+- u = 2147483648
++ u = 2147943648
+- transfer_today = 1073741824
++ transfer_today = 1074201824
+- transfer_total = 75161927680
++ transfer_total = 75162927680
+- last_use_time = 1772325000
++ last_use_time = 1772308800
+
+=== dynamic-rate/other-curve-05
+about a curve between other hours, hour 5
+shows dynamic-rate-curve hour-5 zone-shanghai
+clock 1772312400 = 2026-03-01T05:00:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request POST /mod_mu/users/traffic?key=reference-node-key&node_id=95
+header Host: panel.example.com
+header Content-Type: application/json
+> {"data":[{"user_id":2,"u":1000000,"d":0}]}
+answer 200
+header Content-Type: application/json
+> {"ret":1,"msg":"ok"}
+changed node id=95
+- node_bandwidth = 536870912000
++ node_bandwidth = 536871912000
+changed user id=2
+- u = 2147483648
++ u = 2147863648
+- transfer_today = 1073741824
++ transfer_today = 1074121824
+- transfer_total = 75161927680
++ transfer_total = 75162927680
+- last_use_time = 1772325000
++ last_use_time = 1772312400
+
+=== dynamic-rate/other-curve-06
+about a curve between other hours, hour 6
+shows dynamic-rate-curve hour-6 zone-shanghai
+clock 1772316000 = 2026-03-01T06:00:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request POST /mod_mu/users/traffic?key=reference-node-key&node_id=95
+header Host: panel.example.com
+header Content-Type: application/json
+> {"data":[{"user_id":2,"u":1000000,"d":0}]}
+answer 200
+header Content-Type: application/json
+> {"ret":1,"msg":"ok"}
+changed node id=95
+- node_bandwidth = 536870912000
++ node_bandwidth = 536871912000
+changed user id=2
+- u = 2147483648
++ u = 2147843648
+- transfer_today = 1073741824
++ transfer_today = 1074101824
+- transfer_total = 75161927680
++ transfer_total = 75162927680
+- last_use_time = 1772325000
++ last_use_time = 1772316000
+
+=== dynamic-rate/other-curve-07
+about a curve between other hours, hour 7
+shows dynamic-rate-curve hour-7 zone-shanghai
+clock 1772319600 = 2026-03-01T07:00:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request POST /mod_mu/users/traffic?key=reference-node-key&node_id=95
+header Host: panel.example.com
+header Content-Type: application/json
+> {"data":[{"user_id":2,"u":1000000,"d":0}]}
+answer 200
+header Content-Type: application/json
+> {"ret":1,"msg":"ok"}
+changed node id=95
+- node_bandwidth = 536870912000
++ node_bandwidth = 536871912000
+changed user id=2
+- u = 2147483648
++ u = 2147833648
+- transfer_today = 1073741824
++ transfer_today = 1074091824
+- transfer_total = 75161927680
++ transfer_total = 75162927680
+- last_use_time = 1772325000
++ last_use_time = 1772319600
+
+=== dynamic-rate/other-curve-08
+about a curve between other hours, hour 8
+shows dynamic-rate-curve hour-8 zone-shanghai
+clock 1772323200 = 2026-03-01T08:00:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request POST /mod_mu/users/traffic?key=reference-node-key&node_id=95
+header Host: panel.example.com
+header Content-Type: application/json
+> {"data":[{"user_id":2,"u":1000000,"d":0}]}
+answer 200
+header Content-Type: application/json
+> {"ret":1,"msg":"ok"}
+changed node id=95
+- node_bandwidth = 536870912000
++ node_bandwidth = 536871912000
+changed user id=2
+- u = 2147483648
++ u = 2147893648
+- transfer_today = 1073741824
++ transfer_today = 1074151824
+- transfer_total = 75161927680
++ transfer_total = 75162927680
+- last_use_time = 1772325000
++ last_use_time = 1772323200
+
+=== dynamic-rate/other-curve-09
+about a curve between other hours, hour 9
+shows dynamic-rate-curve hour-9 zone-shanghai
+clock 1772326800 = 2026-03-01T09:00:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request POST /mod_mu/users/traffic?key=reference-node-key&node_id=95
+header Host: panel.example.com
+header Content-Type: application/json
+> {"data":[{"user_id":2,"u":1000000,"d":0}]}
+answer 200
+header Content-Type: application/json
+> {"ret":1,"msg":"ok"}
+changed node id=95
+- node_bandwidth = 536870912000
++ node_bandwidth = 536871912000
+changed user id=2
+- u = 2147483648
++ u = 2147953648
+- transfer_today = 1073741824
++ transfer_today = 1074211824
+- transfer_total = 75161927680
++ transfer_total = 75162927680
+- last_use_time = 1772325000
++ last_use_time = 1772326800
+
+=== dynamic-rate/other-curve-10
+about a curve between other hours, hour 10
+shows dynamic-rate-curve hour-10 zone-shanghai
+clock 1772330400 = 2026-03-01T10:00:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request POST /mod_mu/users/traffic?key=reference-node-key&node_id=95
+header Host: panel.example.com
+header Content-Type: application/json
+> {"data":[{"user_id":2,"u":1000000,"d":0}]}
+answer 200
+header Content-Type: application/json
+> {"ret":1,"msg":"ok"}
+changed node id=95
+- node_bandwidth = 536870912000
++ node_bandwidth = 536871912000
+changed user id=2
+- u = 2147483648
++ u = 2148063648
+- transfer_today = 1073741824
++ transfer_today = 1074321824
+- transfer_total = 75161927680
++ transfer_total = 75162927680
+- last_use_time = 1772325000
++ last_use_time = 1772330400
+
+=== dynamic-rate/other-curve-11
+about a curve between other hours, hour 11
+shows dynamic-rate-curve hour-11 zone-shanghai
+clock 1772334000 = 2026-03-01T11:00:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request POST /mod_mu/users/traffic?key=reference-node-key&node_id=95
+header Host: panel.example.com
+header Content-Type: application/json
+> {"data":[{"user_id":2,"u":1000000,"d":0}]}
+answer 200
+header Content-Type: application/json
+> {"ret":1,"msg":"ok"}
+changed node id=95
+- node_bandwidth = 536870912000
++ node_bandwidth = 536871912000
+changed user id=2
+- u = 2147483648
++ u = 2148253648
+- transfer_today = 1073741824
++ transfer_today = 1074511824
+- transfer_total = 75161927680
++ transfer_total = 75162927680
+- last_use_time = 1772325000
++ last_use_time = 1772334000
+
+=== dynamic-rate/other-curve-12
+about a curve between other hours, hour 12
+shows dynamic-rate-curve hour-12 zone-shanghai
+clock 1772337600 = 2026-03-01T12:00:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request POST /mod_mu/users/traffic?key=reference-node-key&node_id=95
+header Host: panel.example.com
+header Content-Type: application/json
+> {"data":[{"user_id":2,"u":1000000,"d":0}]}
+answer 200
+header Content-Type: application/json
+> {"ret":1,"msg":"ok"}
+changed node id=95
+- node_bandwidth = 536870912000
++ node_bandwidth = 536871912000
+changed user id=2
+- u = 2147483648
++ u = 2148573648
+- transfer_today = 1073741824
++ transfer_today = 1074831824
+- transfer_total = 75161927680
++ transfer_total = 75162927680
+- last_use_time = 1772325000
++ last_use_time = 1772337600
+
+=== dynamic-rate/other-curve-13
+about a curve between other hours, hour 13
+shows dynamic-rate-curve hour-13 zone-shanghai
+clock 1772341200 = 2026-03-01T13:00:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request POST /mod_mu/users/traffic?key=reference-node-key&node_id=95
+header Host: panel.example.com
+header Content-Type: application/json
+> {"data":[{"user_id":2,"u":1000000,"d":0}]}
+answer 200
+header Content-Type: application/json
+> {"ret":1,"msg":"ok"}
+changed node id=95
+- node_bandwidth = 536870912000
++ node_bandwidth = 536871912000
+changed user id=2
+- u = 2147483648
++ u = 2149013648
+- transfer_today = 1073741824
++ transfer_today = 1075271824
+- transfer_total = 75161927680
++ transfer_total = 75162927680
+- last_use_time = 1772325000
++ last_use_time = 1772341200
+
+=== dynamic-rate/other-curve-14
+about a curve between other hours, hour 14
+shows dynamic-rate-curve hour-14 zone-shanghai
+clock 1772344800 = 2026-03-01T14:00:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request POST /mod_mu/users/traffic?key=reference-node-key&node_id=95
+header Host: panel.example.com
+header Content-Type: application/json
+> {"data":[{"user_id":2,"u":1000000,"d":0}]}
+answer 200
+header Content-Type: application/json
+> {"ret":1,"msg":"ok"}
+changed node id=95
+- node_bandwidth = 536870912000
++ node_bandwidth = 536871912000
+changed user id=2
+- u = 2147483648
++ u = 2149503648
+- transfer_today = 1073741824
++ transfer_today = 1075761824
+- transfer_total = 75161927680
++ transfer_total = 75162927680
+- last_use_time = 1772325000
++ last_use_time = 1772344800
+
+=== dynamic-rate/other-curve-15
+about a curve between other hours, hour 15
+shows dynamic-rate-curve hour-15 zone-shanghai
+clock 1772348400 = 2026-03-01T15:00:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request POST /mod_mu/users/traffic?key=reference-node-key&node_id=95
+header Host: panel.example.com
+header Content-Type: application/json
+> {"data":[{"user_id":2,"u":1000000,"d":0}]}
+answer 200
+header Content-Type: application/json
+> {"ret":1,"msg":"ok"}
+changed node id=95
+- node_bandwidth = 536870912000
++ node_bandwidth = 536871912000
+changed user id=2
+- u = 2147483648
++ u = 2149943648
+- transfer_today = 1073741824
++ transfer_today = 1076201824
+- transfer_total = 75161927680
++ transfer_total = 75162927680
+- last_use_time = 1772325000
++ last_use_time = 1772348400
+
+=== dynamic-rate/other-curve-16
+about a curve between other hours, hour 16
+shows dynamic-rate-curve hour-16 zone-shanghai
+clock 1772352000 = 2026-03-01T16:00:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request POST /mod_mu/users/traffic?key=reference-node-key&node_id=95
+header Host: panel.example.com
+header Content-Type: application/json
+> {"data":[{"user_id":2,"u":1000000,"d":0}]}
+answer 200
+header Content-Type: application/json
+> {"ret":1,"msg":"ok"}
+changed node id=95
+- node_bandwidth = 536870912000
++ node_bandwidth = 536871912000
+changed user id=2
+- u = 2147483648
++ u = 2150263648
+- transfer_today = 1073741824
++ transfer_today = 1076521824
+- transfer_total = 75161927680
++ transfer_total = 75162927680
+- last_use_time = 1772325000
++ last_use_time = 1772352000
+
+=== dynamic-rate/other-curve-17
+about a curve between other hours, hour 17
+shows dynamic-rate-curve hour-17 zone-shanghai
+clock 1772355600 = 2026-03-01T17:00:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request POST /mod_mu/users/traffic?key=reference-node-key&node_id=95
+header Host: panel.example.com
+header Content-Type: application/json
+> {"data":[{"user_id":2,"u":1000000,"d":0}]}
+answer 200
+header Content-Type: application/json
+> {"ret":1,"msg":"ok"}
+changed node id=95
+- node_bandwidth = 536870912000
++ node_bandwidth = 536871912000
+changed user id=2
+- u = 2147483648
++ u = 2150453648
+- transfer_today = 1073741824
++ transfer_today = 1076711824
+- transfer_total = 75161927680
++ transfer_total = 75162927680
+- last_use_time = 1772325000
++ last_use_time = 1772355600
+
+=== dynamic-rate/other-curve-18
+about a curve between other hours, hour 18
+shows dynamic-rate-curve hour-18 zone-shanghai
+clock 1772359200 = 2026-03-01T18:00:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request POST /mod_mu/users/traffic?key=reference-node-key&node_id=95
+header Host: panel.example.com
+header Content-Type: application/json
+> {"data":[{"user_id":2,"u":1000000,"d":0}]}
+answer 200
+header Content-Type: application/json
+> {"ret":1,"msg":"ok"}
+changed node id=95
+- node_bandwidth = 536870912000
++ node_bandwidth = 536871912000
+changed user id=2
+- u = 2147483648
++ u = 2150563648
+- transfer_today = 1073741824
++ transfer_today = 1076821824
+- transfer_total = 75161927680
++ transfer_total = 75162927680
+- last_use_time = 1772325000
++ last_use_time = 1772359200
+
+=== dynamic-rate/other-curve-19
+about a curve between other hours, hour 19
+shows dynamic-rate-curve hour-19 zone-shanghai
+clock 1772362800 = 2026-03-01T19:00:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request POST /mod_mu/users/traffic?key=reference-node-key&node_id=95
+header Host: panel.example.com
+header Content-Type: application/json
+> {"data":[{"user_id":2,"u":1000000,"d":0}]}
+answer 200
+header Content-Type: application/json
+> {"ret":1,"msg":"ok"}
+changed node id=95
+- node_bandwidth = 536870912000
++ node_bandwidth = 536871912000
+changed user id=2
+- u = 2147483648
++ u = 2150623648
+- transfer_today = 1073741824
++ transfer_today = 1076881824
+- transfer_total = 75161927680
++ transfer_total = 75162927680
+- last_use_time = 1772325000
++ last_use_time = 1772362800
+
+=== dynamic-rate/other-curve-20
+about a curve between other hours, hour 20
+shows dynamic-rate-curve hour-20 zone-shanghai
+clock 1772366400 = 2026-03-01T20:00:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request POST /mod_mu/users/traffic?key=reference-node-key&node_id=95
+header Host: panel.example.com
+header Content-Type: application/json
+> {"data":[{"user_id":2,"u":1000000,"d":0}]}
+answer 200
+header Content-Type: application/json
+> {"ret":1,"msg":"ok"}
+changed node id=95
+- node_bandwidth = 536870912000
++ node_bandwidth = 536871912000
+changed user id=2
+- u = 2147483648
++ u = 2150683648
+- transfer_today = 1073741824
++ transfer_today = 1076941824
+- transfer_total = 75161927680
++ transfer_total = 75162927680
+- last_use_time = 1772325000
++ last_use_time = 1772366400
+
+=== dynamic-rate/other-curve-21
+about a curve between other hours, hour 21
+shows dynamic-rate-curve hour-21 zone-shanghai
+clock 1772370000 = 2026-03-01T21:00:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request POST /mod_mu/users/traffic?key=reference-node-key&node_id=95
+header Host: panel.example.com
+header Content-Type: application/json
+> {"data":[{"user_id":2,"u":1000000,"d":0}]}
+answer 200
+header Content-Type: application/json
+> {"ret":1,"msg":"ok"}
+changed node id=95
+- node_bandwidth = 536870912000
++ node_bandwidth = 536871912000
+changed user id=2
+- u = 2147483648
++ u = 2150673648
+- transfer_today = 1073741824
++ transfer_today = 1076931824
+- transfer_total = 75161927680
++ transfer_total = 75162927680
+- last_use_time = 1772325000
++ last_use_time = 1772370000
+
+=== dynamic-rate/other-curve-22
+about a curve between other hours, hour 22
+shows dynamic-rate-curve hour-22 zone-shanghai
+clock 1772373600 = 2026-03-01T22:00:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request POST /mod_mu/users/traffic?key=reference-node-key&node_id=95
+header Host: panel.example.com
+header Content-Type: application/json
+> {"data":[{"user_id":2,"u":1000000,"d":0}]}
+answer 200
+header Content-Type: application/json
+> {"ret":1,"msg":"ok"}
+changed node id=95
+- node_bandwidth = 536870912000
++ node_bandwidth = 536871912000
+changed user id=2
+- u = 2147483648
++ u = 2150653648
+- transfer_today = 1073741824
++ transfer_today = 1076911824
+- transfer_total = 75161927680
++ transfer_total = 75162927680
+- last_use_time = 1772325000
++ last_use_time = 1772373600
+
+=== dynamic-rate/other-curve-23
+about a curve between other hours, hour 23
+shows dynamic-rate-curve hour-23 zone-shanghai
+clock 1772377200 = 2026-03-01T23:00:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request POST /mod_mu/users/traffic?key=reference-node-key&node_id=95
+header Host: panel.example.com
+header Content-Type: application/json
+> {"data":[{"user_id":2,"u":1000000,"d":0}]}
+answer 200
+header Content-Type: application/json
+> {"ret":1,"msg":"ok"}
+changed node id=95
+- node_bandwidth = 536870912000
++ node_bandwidth = 536871912000
+changed user id=2
+- u = 2147483648
++ u = 2150573648
+- transfer_today = 1073741824
++ transfer_today = 1076831824
+- transfer_total = 75161927680
++ transfer_total = 75162927680
+- last_use_time = 1772325000
++ last_use_time = 1772377200
+
+=== dynamic-rate/other-line-00
+about a line between other hours, hour 0
+shows dynamic-rate-line hour-0 zone-shanghai
+clock 1772294400 = 2026-03-01T00:00:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request POST /mod_mu/users/traffic?key=reference-node-key&node_id=96
+header Host: panel.example.com
+header Content-Type: application/json
+> {"data":[{"user_id":2,"u":1000000,"d":0}]}
+answer 200
+header Content-Type: application/json
+> {"ret":1,"msg":"ok"}
+changed node id=96
+- node_bandwidth = 536870912000
++ node_bandwidth = 536871912000
+changed user id=2
+- u = 2147483648
++ u = 2149643648
+- transfer_today = 1073741824
++ transfer_today = 1075901824
+- transfer_total = 75161927680
++ transfer_total = 75162927680
+- last_use_time = 1772325000
++ last_use_time = 1772294400
+
+=== dynamic-rate/other-line-01
+about a line between other hours, hour 1
+shows dynamic-rate-line hour-1 zone-shanghai
+clock 1772298000 = 2026-03-01T01:00:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request POST /mod_mu/users/traffic?key=reference-node-key&node_id=96
+header Host: panel.example.com
+header Content-Type: application/json
+> {"data":[{"user_id":2,"u":1000000,"d":0}]}
+answer 200
+header Content-Type: application/json
+> {"ret":1,"msg":"ok"}
+changed node id=96
+- node_bandwidth = 536870912000
++ node_bandwidth = 536871912000
+changed user id=2
+- u = 2147483648
++ u = 2149383648
+- transfer_today = 1073741824
++ transfer_today = 1075641824
+- transfer_total = 75161927680
++ transfer_total = 75162927680
+- last_use_time = 1772325000
++ last_use_time = 1772298000
+
+=== dynamic-rate/other-line-02
+about a line between other hours, hour 2
+shows dynamic-rate-line hour-2 zone-shanghai
+clock 1772301600 = 2026-03-01T02:00:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request POST /mod_mu/users/traffic?key=reference-node-key&node_id=96
+header Host: panel.example.com
+header Content-Type: application/json
+> {"data":[{"user_id":2,"u":1000000,"d":0}]}
+answer 200
+header Content-Type: application/json
+> {"ret":1,"msg":"ok"}
+changed node id=96
+- node_bandwidth = 536870912000
++ node_bandwidth = 536871912000
+changed user id=2
+- u = 2147483648
++ u = 2149133648
+- transfer_today = 1073741824
++ transfer_today = 1075391824
+- transfer_total = 75161927680
++ transfer_total = 75162927680
+- last_use_time = 1772325000
++ last_use_time = 1772301600
+
+=== dynamic-rate/other-line-03
+about a line between other hours, hour 3
+shows dynamic-rate-line hour-3 zone-shanghai
+clock 1772305200 = 2026-03-01T03:00:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request POST /mod_mu/users/traffic?key=reference-node-key&node_id=96
+header Host: panel.example.com
+header Content-Type: application/json
+> {"data":[{"user_id":2,"u":1000000,"d":0}]}
+answer 200
+header Content-Type: application/json
+> {"ret":1,"msg":"ok"}
+changed node id=96
+- node_bandwidth = 536870912000
++ node_bandwidth = 536871912000
+changed user id=2
+- u = 2147483648
++ u = 2148873648
+- transfer_today = 1073741824
++ transfer_today = 1075131824
+- transfer_total = 75161927680
++ transfer_total = 75162927680
+- last_use_time = 1772325000
++ last_use_time = 1772305200
+
+=== dynamic-rate/other-line-04
+about a line between other hours, hour 4
+shows dynamic-rate-line hour-4 zone-shanghai
+clock 1772308800 = 2026-03-01T04:00:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request POST /mod_mu/users/traffic?key=reference-node-key&node_id=96
+header Host: panel.example.com
+header Content-Type: application/json
+> {"data":[{"user_id":2,"u":1000000,"d":0}]}
+answer 200
+header Content-Type: application/json
+> {"ret":1,"msg":"ok"}
+changed node id=96
+- node_bandwidth = 536870912000
++ node_bandwidth = 536871912000
+changed user id=2
+- u = 2147483648
++ u = 2148613648
+- transfer_today = 1073741824
++ transfer_today = 1074871824
+- transfer_total = 75161927680
++ transfer_total = 75162927680
+- last_use_time = 1772325000
++ last_use_time = 1772308800
+
+=== dynamic-rate/other-line-05
+about a line between other hours, hour 5
+shows dynamic-rate-line hour-5 zone-shanghai
+clock 1772312400 = 2026-03-01T05:00:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request POST /mod_mu/users/traffic?key=reference-node-key&node_id=96
+header Host: panel.example.com
+header Content-Type: application/json
+> {"data":[{"user_id":2,"u":1000000,"d":0}]}
+answer 200
+header Content-Type: application/json
+> {"ret":1,"msg":"ok"}
+changed node id=96
+- node_bandwidth = 536870912000
++ node_bandwidth = 536871912000
+changed user id=2
+- u = 2147483648
++ u = 2148353648
+- transfer_today = 1073741824
++ transfer_today = 1074611824
+- transfer_total = 75161927680
++ transfer_total = 75162927680
+- last_use_time = 1772325000
++ last_use_time = 1772312400
+
+=== dynamic-rate/other-line-06
+about a line between other hours, hour 6
+shows dynamic-rate-line hour-6 zone-shanghai
+clock 1772316000 = 2026-03-01T06:00:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request POST /mod_mu/users/traffic?key=reference-node-key&node_id=96
+header Host: panel.example.com
+header Content-Type: application/json
+> {"data":[{"user_id":2,"u":1000000,"d":0}]}
+answer 200
+header Content-Type: application/json
+> {"ret":1,"msg":"ok"}
+changed node id=96
+- node_bandwidth = 536870912000
++ node_bandwidth = 536871912000
+changed user id=2
+- u = 2147483648
++ u = 2148093648
+- transfer_today = 1073741824
++ transfer_today = 1074351824
+- transfer_total = 75161927680
++ transfer_total = 75162927680
+- last_use_time = 1772325000
++ last_use_time = 1772316000
+
+=== dynamic-rate/other-line-07
+about a line between other hours, hour 7
+shows dynamic-rate-line hour-7 zone-shanghai
+clock 1772319600 = 2026-03-01T07:00:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request POST /mod_mu/users/traffic?key=reference-node-key&node_id=96
+header Host: panel.example.com
+header Content-Type: application/json
+> {"data":[{"user_id":2,"u":1000000,"d":0}]}
+answer 200
+header Content-Type: application/json
+> {"ret":1,"msg":"ok"}
+changed node id=96
+- node_bandwidth = 536870912000
++ node_bandwidth = 536871912000
+changed user id=2
+- u = 2147483648
++ u = 2147833648
+- transfer_today = 1073741824
++ transfer_today = 1074091824
+- transfer_total = 75161927680
++ transfer_total = 75162927680
+- last_use_time = 1772325000
++ last_use_time = 1772319600
+
+=== dynamic-rate/other-line-08
+about a line between other hours, hour 8
+shows dynamic-rate-line hour-8 zone-shanghai
+clock 1772323200 = 2026-03-01T08:00:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request POST /mod_mu/users/traffic?key=reference-node-key&node_id=96
+header Host: panel.example.com
+header Content-Type: application/json
+> {"data":[{"user_id":2,"u":1000000,"d":0}]}
+answer 200
+header Content-Type: application/json
+> {"ret":1,"msg":"ok"}
+changed node id=96
+- node_bandwidth = 536870912000
++ node_bandwidth = 536871912000
+changed user id=2
+- u = 2147483648
++ u = 2148053648
+- transfer_today = 1073741824
++ transfer_today = 1074311824
+- transfer_total = 75161927680
++ transfer_total = 75162927680
+- last_use_time = 1772325000
++ last_use_time = 1772323200
+
+=== dynamic-rate/other-line-09
+about a line between other hours, hour 9
+shows dynamic-rate-line hour-9 zone-shanghai
+clock 1772326800 = 2026-03-01T09:00:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request POST /mod_mu/users/traffic?key=reference-node-key&node_id=96
+header Host: panel.example.com
+header Content-Type: application/json
+> {"data":[{"user_id":2,"u":1000000,"d":0}]}
+answer 200
+header Content-Type: application/json
+> {"ret":1,"msg":"ok"}
+changed node id=96
+- node_bandwidth = 536870912000
++ node_bandwidth = 536871912000
+changed user id=2
+- u = 2147483648
++ u = 2148273648
+- transfer_today = 1073741824
++ transfer_today = 1074531824
+- transfer_total = 75161927680
++ transfer_total = 75162927680
+- last_use_time = 1772325000
++ last_use_time = 1772326800
+
+=== dynamic-rate/other-line-10
+about a line between other hours, hour 10
+shows dynamic-rate-line hour-10 zone-shanghai
+clock 1772330400 = 2026-03-01T10:00:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request POST /mod_mu/users/traffic?key=reference-node-key&node_id=96
+header Host: panel.example.com
+header Content-Type: application/json
+> {"data":[{"user_id":2,"u":1000000,"d":0}]}
+answer 200
+header Content-Type: application/json
+> {"ret":1,"msg":"ok"}
+changed node id=96
+- node_bandwidth = 536870912000
++ node_bandwidth = 536871912000
+changed user id=2
+- u = 2147483648
++ u = 2148493648
+- transfer_today = 1073741824
++ transfer_today = 1074751824
+- transfer_total = 75161927680
++ transfer_total = 75162927680
+- last_use_time = 1772325000
++ last_use_time = 1772330400
+
+=== dynamic-rate/other-line-11
+about a line between other hours, hour 11
+shows dynamic-rate-line hour-11 zone-shanghai
+clock 1772334000 = 2026-03-01T11:00:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request POST /mod_mu/users/traffic?key=reference-node-key&node_id=96
+header Host: panel.example.com
+header Content-Type: application/json
+> {"data":[{"user_id":2,"u":1000000,"d":0}]}
+answer 200
+header Content-Type: application/json
+> {"ret":1,"msg":"ok"}
+changed node id=96
+- node_bandwidth = 536870912000
++ node_bandwidth = 536871912000
+changed user id=2
+- u = 2147483648
++ u = 2148713648
+- transfer_today = 1073741824
++ transfer_today = 1074971824
+- transfer_total = 75161927680
++ transfer_total = 75162927680
+- last_use_time = 1772325000
++ last_use_time = 1772334000
+
+=== dynamic-rate/other-line-12
+about a line between other hours, hour 12
+shows dynamic-rate-line hour-12 zone-shanghai
+clock 1772337600 = 2026-03-01T12:00:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request POST /mod_mu/users/traffic?key=reference-node-key&node_id=96
+header Host: panel.example.com
+header Content-Type: application/json
+> {"data":[{"user_id":2,"u":1000000,"d":0}]}
+answer 200
+header Content-Type: application/json
+> {"ret":1,"msg":"ok"}
+changed node id=96
+- node_bandwidth = 536870912000
++ node_bandwidth = 536871912000
+changed user id=2
+- u = 2147483648
++ u = 2148933648
+- transfer_today = 1073741824
++ transfer_today = 1075191824
+- transfer_total = 75161927680
++ transfer_total = 75162927680
+- last_use_time = 1772325000
++ last_use_time = 1772337600
+
+=== dynamic-rate/other-line-13
+about a line between other hours, hour 13
+shows dynamic-rate-line hour-13 zone-shanghai
+clock 1772341200 = 2026-03-01T13:00:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request POST /mod_mu/users/traffic?key=reference-node-key&node_id=96
+header Host: panel.example.com
+header Content-Type: application/json
+> {"data":[{"user_id":2,"u":1000000,"d":0}]}
+answer 200
+header Content-Type: application/json
+> {"ret":1,"msg":"ok"}
+changed node id=96
+- node_bandwidth = 536870912000
++ node_bandwidth = 536871912000
+changed user id=2
+- u = 2147483648
++ u = 2149153648
+- transfer_today = 1073741824
++ transfer_today = 1075411824
+- transfer_total = 75161927680
++ transfer_total = 75162927680
+- last_use_time = 1772325000
++ last_use_time = 1772341200
+
+=== dynamic-rate/other-line-14
+about a line between other hours, hour 14
+shows dynamic-rate-line hour-14 zone-shanghai
+clock 1772344800 = 2026-03-01T14:00:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request POST /mod_mu/users/traffic?key=reference-node-key&node_id=96
+header Host: panel.example.com
+header Content-Type: application/json
+> {"data":[{"user_id":2,"u":1000000,"d":0}]}
+answer 200
+header Content-Type: application/json
+> {"ret":1,"msg":"ok"}
+changed node id=96
+- node_bandwidth = 536870912000
++ node_bandwidth = 536871912000
+changed user id=2
+- u = 2147483648
++ u = 2149363648
+- transfer_today = 1073741824
++ transfer_today = 1075621824
+- transfer_total = 75161927680
++ transfer_total = 75162927680
+- last_use_time = 1772325000
++ last_use_time = 1772344800
+
+=== dynamic-rate/other-line-15
+about a line between other hours, hour 15
+shows dynamic-rate-line hour-15 zone-shanghai
+clock 1772348400 = 2026-03-01T15:00:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request POST /mod_mu/users/traffic?key=reference-node-key&node_id=96
+header Host: panel.example.com
+header Content-Type: application/json
+> {"data":[{"user_id":2,"u":1000000,"d":0}]}
+answer 200
+header Content-Type: application/json
+> {"ret":1,"msg":"ok"}
+changed node id=96
+- node_bandwidth = 536870912000
++ node_bandwidth = 536871912000
+changed user id=2
+- u = 2147483648
++ u = 2149583648
+- transfer_today = 1073741824
++ transfer_today = 1075841824
+- transfer_total = 75161927680
++ transfer_total = 75162927680
+- last_use_time = 1772325000
++ last_use_time = 1772348400
+
+=== dynamic-rate/other-line-16
+about a line between other hours, hour 16
+shows dynamic-rate-line hour-16 zone-shanghai
+clock 1772352000 = 2026-03-01T16:00:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request POST /mod_mu/users/traffic?key=reference-node-key&node_id=96
+header Host: panel.example.com
+header Content-Type: application/json
+> {"data":[{"user_id":2,"u":1000000,"d":0}]}
+answer 200
+header Content-Type: application/json
+> {"ret":1,"msg":"ok"}
+changed node id=96
+- node_bandwidth = 536870912000
++ node_bandwidth = 536871912000
+changed user id=2
+- u = 2147483648
++ u = 2149803648
+- transfer_today = 1073741824
++ transfer_today = 1076061824
+- transfer_total = 75161927680
++ transfer_total = 75162927680
+- last_use_time = 1772325000
++ last_use_time = 1772352000
+
+=== dynamic-rate/other-line-17
+about a line between other hours, hour 17
+shows dynamic-rate-line hour-17 zone-shanghai
+clock 1772355600 = 2026-03-01T17:00:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request POST /mod_mu/users/traffic?key=reference-node-key&node_id=96
+header Host: panel.example.com
+header Content-Type: application/json
+> {"data":[{"user_id":2,"u":1000000,"d":0}]}
+answer 200
+header Content-Type: application/json
+> {"ret":1,"msg":"ok"}
+changed node id=96
+- node_bandwidth = 536870912000
++ node_bandwidth = 536871912000
+changed user id=2
+- u = 2147483648
++ u = 2150023648
+- transfer_today = 1073741824
++ transfer_today = 1076281824
+- transfer_total = 75161927680
++ transfer_total = 75162927680
+- last_use_time = 1772325000
++ last_use_time = 1772355600
+
+=== dynamic-rate/other-line-18
+about a line between other hours, hour 18
+shows dynamic-rate-line hour-18 zone-shanghai
+clock 1772359200 = 2026-03-01T18:00:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request POST /mod_mu/users/traffic?key=reference-node-key&node_id=96
+header Host: panel.example.com
+header Content-Type: application/json
+> {"data":[{"user_id":2,"u":1000000,"d":0}]}
+answer 200
+header Content-Type: application/json
+> {"ret":1,"msg":"ok"}
+changed node id=96
+- node_bandwidth = 536870912000
++ node_bandwidth = 536871912000
+changed user id=2
+- u = 2147483648
++ u = 2150243648
+- transfer_today = 1073741824
++ transfer_today = 1076501824
+- transfer_total = 75161927680
++ transfer_total = 75162927680
+- last_use_time = 1772325000
++ last_use_time = 1772359200
+
+=== dynamic-rate/other-line-19
+about a line between other hours, hour 19
+shows dynamic-rate-line hour-19 zone-shanghai
+clock 1772362800 = 2026-03-01T19:00:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request POST /mod_mu/users/traffic?key=reference-node-key&node_id=96
+header Host: panel.example.com
+header Content-Type: application/json
+> {"data":[{"user_id":2,"u":1000000,"d":0}]}
+answer 200
+header Content-Type: application/json
+> {"ret":1,"msg":"ok"}
+changed node id=96
+- node_bandwidth = 536870912000
++ node_bandwidth = 536871912000
+changed user id=2
+- u = 2147483648
++ u = 2150463648
+- transfer_today = 1073741824
++ transfer_today = 1076721824
+- transfer_total = 75161927680
++ transfer_total = 75162927680
+- last_use_time = 1772325000
++ last_use_time = 1772362800
+
+=== dynamic-rate/other-line-20
+about a line between other hours, hour 20
+shows dynamic-rate-line hour-20 zone-shanghai
+clock 1772366400 = 2026-03-01T20:00:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request POST /mod_mu/users/traffic?key=reference-node-key&node_id=96
+header Host: panel.example.com
+header Content-Type: application/json
+> {"data":[{"user_id":2,"u":1000000,"d":0}]}
+answer 200
+header Content-Type: application/json
+> {"ret":1,"msg":"ok"}
+changed node id=96
+- node_bandwidth = 536870912000
++ node_bandwidth = 536871912000
+changed user id=2
+- u = 2147483648
++ u = 2150683648
+- transfer_today = 1073741824
++ transfer_today = 1076941824
+- transfer_total = 75161927680
++ transfer_total = 75162927680
+- last_use_time = 1772325000
++ last_use_time = 1772366400
+
+=== dynamic-rate/other-line-21
+about a line between other hours, hour 21
+shows dynamic-rate-line hour-21 zone-shanghai
+clock 1772370000 = 2026-03-01T21:00:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request POST /mod_mu/users/traffic?key=reference-node-key&node_id=96
+header Host: panel.example.com
+header Content-Type: application/json
+> {"data":[{"user_id":2,"u":1000000,"d":0}]}
+answer 200
+header Content-Type: application/json
+> {"ret":1,"msg":"ok"}
+changed node id=96
+- node_bandwidth = 536870912000
++ node_bandwidth = 536871912000
+changed user id=2
+- u = 2147483648
++ u = 2150423648
+- transfer_today = 1073741824
++ transfer_today = 1076681824
+- transfer_total = 75161927680
++ transfer_total = 75162927680
+- last_use_time = 1772325000
++ last_use_time = 1772370000
+
+=== dynamic-rate/other-line-22
+about a line between other hours, hour 22
+shows dynamic-rate-line hour-22 zone-shanghai
+clock 1772373600 = 2026-03-01T22:00:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request POST /mod_mu/users/traffic?key=reference-node-key&node_id=96
+header Host: panel.example.com
+header Content-Type: application/json
+> {"data":[{"user_id":2,"u":1000000,"d":0}]}
+answer 200
+header Content-Type: application/json
+> {"ret":1,"msg":"ok"}
+changed node id=96
+- node_bandwidth = 536870912000
++ node_bandwidth = 536871912000
+changed user id=2
+- u = 2147483648
++ u = 2150163648
+- transfer_today = 1073741824
++ transfer_today = 1076421824
+- transfer_total = 75161927680
++ transfer_total = 75162927680
+- last_use_time = 1772325000
++ last_use_time = 1772373600
+
+=== dynamic-rate/other-line-23
+about a line between other hours, hour 23
+shows dynamic-rate-line hour-23 zone-shanghai
+clock 1772377200 = 2026-03-01T23:00:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request POST /mod_mu/users/traffic?key=reference-node-key&node_id=96
+header Host: panel.example.com
+header Content-Type: application/json
+> {"data":[{"user_id":2,"u":1000000,"d":0}]}
+answer 200
+header Content-Type: application/json
+> {"ret":1,"msg":"ok"}
+changed node id=96
+- node_bandwidth = 536870912000
++ node_bandwidth = 536871912000
+changed user id=2
+- u = 2147483648
++ u = 2149903648
+- transfer_today = 1073741824
++ transfer_today = 1076161824
+- transfer_total = 75161927680
++ transfer_total = 75162927680
+- last_use_time = 1772325000
++ last_use_time = 1772377200
+
 === dynamic-rate/node-77
 about an unknown type counts as a curve
 clock 1772328600 = 2026-03-01T09:30:00+08:00
@@ -2927,3 +4223,341 @@ changed user id=2
 + transfer_total = 75162927680
 - last_use_time = 1772325000
 + last_use_time = 1772328600
+
+=== dynamic-rate/node-89
+about the highest rate that is allowed
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request POST /mod_mu/users/traffic?key=reference-node-key&node_id=89
+header Host: panel.example.com
+header Content-Type: application/json
+> {"data":[{"user_id":2,"u":1000000,"d":0}]}
+answer 200
+header Content-Type: application/json
+> {"ret":1,"msg":"ok"}
+changed node id=89
+- node_bandwidth = 536870912000
++ node_bandwidth = 536871912000
+changed user id=2
+- u = 2147483648
++ u = 2425343648
+- transfer_today = 1073741824
++ transfer_today = 1351601824
+- transfer_total = 75161927680
++ transfer_total = 75162927680
+- last_use_time = 1772325000
++ last_use_time = 1772328600
+
+=== dynamic-rate/node-90
+about a rate below 0
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request POST /mod_mu/users/traffic?key=reference-node-key&node_id=90
+header Host: panel.example.com
+header Content-Type: application/json
+> {"data":[{"user_id":2,"u":1000000,"d":0}]}
+answer 200
+header Content-Type: application/json
+> {"ret":1,"msg":"ok"}
+changed node id=90
+- node_bandwidth = 536870912000
++ node_bandwidth = 536871912000
+changed user id=2
+- u = 2147483648
++ u = 2148483648
+- transfer_today = 1073741824
++ transfer_today = 1074741824
+- transfer_total = 75161927680
++ transfer_total = 75162927680
+- last_use_time = 1772325000
++ last_use_time = 1772328600
+
+=== dynamic-rate/node-91
+about an hour above 24
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request POST /mod_mu/users/traffic?key=reference-node-key&node_id=91
+header Host: panel.example.com
+header Content-Type: application/json
+> {"data":[{"user_id":2,"u":1000000,"d":0}]}
+answer 200
+header Content-Type: application/json
+> {"ret":1,"msg":"ok"}
+changed node id=91
+- node_bandwidth = 536870912000
++ node_bandwidth = 536871912000
+changed user id=2
+- u = 2147483648
++ u = 2148483648
+- transfer_today = 1073741824
++ transfer_today = 1074741824
+- transfer_total = 75161927680
++ transfer_total = 75162927680
+- last_use_time = 1772325000
++ last_use_time = 1772328600
+
+=== dynamic-rate/node-92
+about an hour below 0
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request POST /mod_mu/users/traffic?key=reference-node-key&node_id=92
+header Host: panel.example.com
+header Content-Type: application/json
+> {"data":[{"user_id":2,"u":1000000,"d":0}]}
+answer 200
+header Content-Type: application/json
+> {"ret":1,"msg":"ok"}
+changed node id=92
+- node_bandwidth = 536870912000
++ node_bandwidth = 536871912000
+changed user id=2
+- u = 2147483648
++ u = 2148483648
+- transfer_today = 1073741824
++ transfer_today = 1074741824
+- transfer_total = 75161927680
++ transfer_total = 75162927680
+- last_use_time = 1772325000
++ last_use_time = 1772328600
+
+=== dynamic-rate/node-93-04
+about the lowest rate is above the highest, hour 4
+clock 1772308800 = 2026-03-01T04:00:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request POST /mod_mu/users/traffic?key=reference-node-key&node_id=93
+header Host: panel.example.com
+header Content-Type: application/json
+> {"data":[{"user_id":2,"u":1000000,"d":0}]}
+answer 200
+header Content-Type: application/json
+> {"ret":1,"msg":"ok"}
+changed node id=93
+- node_bandwidth = 536870912000
++ node_bandwidth = 536871912000
+changed user id=2
+- u = 2147483648
++ u = 2150983648
+- transfer_today = 1073741824
++ transfer_today = 1077241824
+- transfer_total = 75161927680
++ transfer_total = 75162927680
+- last_use_time = 1772325000
++ last_use_time = 1772308800
+
+=== dynamic-rate/node-93-09
+about the lowest rate is above the highest, hour 9
+clock 1772326800 = 2026-03-01T09:00:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request POST /mod_mu/users/traffic?key=reference-node-key&node_id=93
+header Host: panel.example.com
+header Content-Type: application/json
+> {"data":[{"user_id":2,"u":1000000,"d":0}]}
+answer 200
+header Content-Type: application/json
+> {"ret":1,"msg":"ok"}
+changed node id=93
+- node_bandwidth = 536870912000
++ node_bandwidth = 536871912000
+changed user id=2
+- u = 2147483648
++ u = 2150923648
+- transfer_today = 1073741824
++ transfer_today = 1077181824
+- transfer_total = 75161927680
++ transfer_total = 75162927680
+- last_use_time = 1772325000
++ last_use_time = 1772326800
+
+=== dynamic-rate/node-93-22
+about the lowest rate is above the highest, hour 22
+clock 1772373600 = 2026-03-01T22:00:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request POST /mod_mu/users/traffic?key=reference-node-key&node_id=93
+header Host: panel.example.com
+header Content-Type: application/json
+> {"data":[{"user_id":2,"u":1000000,"d":0}]}
+answer 200
+header Content-Type: application/json
+> {"ret":1,"msg":"ok"}
+changed node id=93
+- node_bandwidth = 536870912000
++ node_bandwidth = 536871912000
+changed user id=2
+- u = 2147483648
++ u = 2149983648
+- transfer_today = 1073741824
++ transfer_today = 1076241824
+- transfer_total = 75161927680
++ transfer_total = 75162927680
+- last_use_time = 1772325000
++ last_use_time = 1772373600
+
+=== dynamic-rate/node-93-23
+about the lowest rate is above the highest, hour 23
+clock 1772377200 = 2026-03-01T23:00:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request POST /mod_mu/users/traffic?key=reference-node-key&node_id=93
+header Host: panel.example.com
+header Content-Type: application/json
+> {"data":[{"user_id":2,"u":1000000,"d":0}]}
+answer 200
+header Content-Type: application/json
+> {"ret":1,"msg":"ok"}
+changed node id=93
+- node_bandwidth = 536870912000
++ node_bandwidth = 536871912000
+changed user id=2
+- u = 2147483648
++ u = 2150053648
+- transfer_today = 1073741824
++ transfer_today = 1076311824
+- transfer_total = 75161927680
++ transfer_total = 75162927680
+- last_use_time = 1772325000
++ last_use_time = 1772377200
+
+=== dynamic-rate/node-94-04
+about hours with decimals, hour 4
+clock 1772308800 = 2026-03-01T04:00:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request POST /mod_mu/users/traffic?key=reference-node-key&node_id=94
+header Host: panel.example.com
+header Content-Type: application/json
+> {"data":[{"user_id":2,"u":1000000,"d":0}]}
+answer 200
+header Content-Type: application/json
+> {"ret":1,"msg":"ok"}
+changed node id=94
+- node_bandwidth = 536870912000
++ node_bandwidth = 536871912000
+changed user id=2
+- u = 2147483648
++ u = 2147983648
+- transfer_today = 1073741824
++ transfer_today = 1074241824
+- transfer_total = 75161927680
++ transfer_total = 75162927680
+- last_use_time = 1772325000
++ last_use_time = 1772308800
+
+=== dynamic-rate/node-94-05
+about hours with decimals, hour 5
+clock 1772312400 = 2026-03-01T05:00:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request POST /mod_mu/users/traffic?key=reference-node-key&node_id=94
+header Host: panel.example.com
+header Content-Type: application/json
+> {"data":[{"user_id":2,"u":1000000,"d":0}]}
+answer 200
+header Content-Type: application/json
+> {"ret":1,"msg":"ok"}
+changed node id=94
+- node_bandwidth = 536870912000
++ node_bandwidth = 536871912000
+changed user id=2
+- u = 2147483648
++ u = 2148093648
+- transfer_today = 1073741824
++ transfer_today = 1074351824
+- transfer_total = 75161927680
++ transfer_total = 75162927680
+- last_use_time = 1772325000
++ last_use_time = 1772312400
+
+=== dynamic-rate/node-94-09
+about hours with decimals, hour 9
+clock 1772326800 = 2026-03-01T09:00:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request POST /mod_mu/users/traffic?key=reference-node-key&node_id=94
+header Host: panel.example.com
+header Content-Type: application/json
+> {"data":[{"user_id":2,"u":1000000,"d":0}]}
+answer 200
+header Content-Type: application/json
+> {"ret":1,"msg":"ok"}
+changed node id=94
+- node_bandwidth = 536870912000
++ node_bandwidth = 536871912000
+changed user id=2
+- u = 2147483648
++ u = 2148543648
+- transfer_today = 1073741824
++ transfer_today = 1074801824
+- transfer_total = 75161927680
++ transfer_total = 75162927680
+- last_use_time = 1772325000
++ last_use_time = 1772326800
+
+=== dynamic-rate/node-94-22
+about hours with decimals, hour 22
+clock 1772373600 = 2026-03-01T22:00:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request POST /mod_mu/users/traffic?key=reference-node-key&node_id=94
+header Host: panel.example.com
+header Content-Type: application/json
+> {"data":[{"user_id":2,"u":1000000,"d":0}]}
+answer 200
+header Content-Type: application/json
+> {"ret":1,"msg":"ok"}
+changed node id=94
+- node_bandwidth = 536870912000
++ node_bandwidth = 536871912000
+changed user id=2
+- u = 2147483648
++ u = 2149983648
+- transfer_today = 1073741824
++ transfer_today = 1076241824
+- transfer_total = 75161927680
++ transfer_total = 75162927680
+- last_use_time = 1772325000
++ last_use_time = 1772373600
+
+=== dynamic-rate/node-94-23
+about hours with decimals, hour 23
+clock 1772377200 = 2026-03-01T23:00:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request POST /mod_mu/users/traffic?key=reference-node-key&node_id=94
+header Host: panel.example.com
+header Content-Type: application/json
+> {"data":[{"user_id":2,"u":1000000,"d":0}]}
+answer 200
+header Content-Type: application/json
+> {"ret":1,"msg":"ok"}
+changed node id=94
+- node_bandwidth = 536870912000
++ node_bandwidth = 536871912000
+changed user id=2
+- u = 2147483648
++ u = 2149653648
+- transfer_today = 1073741824
++ transfer_today = 1075911824
+- transfer_total = 75161927680
++ transfer_total = 75162927680
+- last_use_time = 1772325000
++ last_use_time = 1772377200

@@ -1,7 +1,9 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { loadDataset, parseDataset } from '@panel/db/tools';
 import { testDatabase } from '@panel/db/testing';
 import { describe, expect, test } from 'vitest';
-import { canaries, checksum, holds, makeDataset, Random, themesOf } from './index.ts';
+import { canaries, checksum, derivedKeys, holds, makeDataset, Random, themesOf, withoutCanary } from './index.ts';
 import { plainPasswords } from './subscriptions/people.ts';
 
 const { options } = await testDatabase();
@@ -28,7 +30,7 @@ test('the numbers from a seed never change, because recordings are made from the
 });
 
 const seeds = [1, 2, 3, 4, 5, 6, 7, 8];
-describe.each(seeds.flatMap((seed) => (['small', 'sub'] as const).map((size) => ({ seed, size }))))(
+describe.each(seeds.flatMap((seed) => (['small', 'targets', 'sub'] as const).map((size) => ({ seed, size }))))(
   '$size with the seed $seed',
   ({ seed, size }) => {
     const dataset = makeDataset(seed, size);
@@ -62,6 +64,20 @@ test('every value of a secret column is a canary', () => {
       .filter((value) => !plainPasswords.has(value ?? '') && value?.includes(text) !== true);
     expect(others, where).toEqual([]);
   }
+});
+
+test('the keys worked out from a password are those that the old panel worked out', () => {
+  // the lists of the nodes 2 and 21 to 25 have them
+  const text = readFileSync(resolve(import.meta.dirname, '../../../recordings/mod_mu-read/users.txt'), 'utf8');
+  const keys = derivedKeys(makeDataset(1, 'small'));
+  const recorded = new Set([...text.matchAll(/"passwd":"([A-Za-z0-9+/]+=*)"/g)].map(([, key = '']) => key));
+  expect(recorded.size).toBeGreaterThan(20);
+  expect([...recorded].filter((key) => !keys.has(key))).toEqual([]);
+});
+
+test('a secret without a canary has a reason', () => {
+  expect(withoutCanary.length).toBeGreaterThan(0);
+  for (const { kind, where, why } of withoutCanary) expect([kind, where, why]).not.toContain('');
 });
 
 test('a theme has a number, a customer and nodes of its own', () => {

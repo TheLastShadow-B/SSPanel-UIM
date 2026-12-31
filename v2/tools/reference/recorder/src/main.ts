@@ -4,6 +4,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync
 import { join } from 'node:path';
 import { checksum, makeDataset } from '@panel/dataset';
 import { inSession, type DatabaseOptions } from '@panel/db/tools';
+import { checksumOf, checksumsFile, readChecksums, writeChecksums, type Checksums } from './checksums.ts';
 import { writeCoverage, type LinesOf } from './coverage.ts';
 import { PanelDatabase } from './database.ts';
 import { writeFile } from './format.ts';
@@ -63,8 +64,27 @@ const measured = existsSync(coverageFolder)
   ? linesOf([readFileSync(join(coverageFolder, 'lines.json'), 'utf8')])
   : undefined;
 const ran = new Map<string, LinesOf>();
-// so that nobody takes an old one for the coverage of these recordings
-rmSync(join(out, 'coverage.txt'), { force: true });
+/** The checksums of the groups that are recorded now. */
+const sums = new Map<string, string>();
+/** The checksums that a folder has. One that nothing was recorded into has none. */
+const sumsIn = (from: string): Checksums => {
+  const file = join(from, checksumsFile);
+  return existsSync(file) ? readChecksums(readFileSync(file, 'utf8')) : new Map();
+};
+const [before, committed] = [sumsIn(out), sumsIn('v2/recordings')];
+// so that nobody takes old ones for those of these recordings
+for (const name of ['coverage.txt', checksumsFile]) rmSync(join(out, name), { force: true });
+
+/** What was not recorded now has the checksum of the file that stands beside it, or else of the one in v2/recordings. */
+function allSums(): Checksums {
+  const kept = groups
+    .filter(({ name }) => !chosen.some((one) => one.name === name))
+    .flatMap(({ name }) =>
+      [...(existsSync(join(out, name)) ? before : committed)].filter(([path]) => path.startsWith(`${name}/`)),
+    );
+  const place = (path: string): number => groups.findIndex(({ name }) => path.startsWith(`${name}/`));
+  return new Map([...sums, ...kept].sort(([a], [b]) => place(a) - place(b)));
+}
 try {
   await inSession(options, async (session) => {
     let recorder: Recorder | undefined;
@@ -87,6 +107,7 @@ try {
         const recordings = await recorder.file(file);
         const text = writeFile({ origin, recordings });
         writeFileSync(join(where, `${file.name}.txt`), text);
+        for (const recording of recordings) sums.set(`${group}/${recording.name}`, checksumOf(recording));
         count += recordings.length;
         bytes += Buffer.byteLength(text);
       }
@@ -97,6 +118,7 @@ try {
     }
   });
   if (measured) writeFileSync(join(out, 'coverage.txt'), writeCoverage({ commit, seed, lines: measured, ran }));
+  writeFileSync(join(out, checksumsFile), writeChecksums(allSums()));
 } finally {
   panel.close();
 }

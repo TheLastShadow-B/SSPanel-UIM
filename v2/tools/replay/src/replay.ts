@@ -1,10 +1,11 @@
+import { setTimeout as wait } from 'node:timers/promises';
 import { checksum, isSize, makeDataset } from '@panel/dataset';
 import type { Recording } from '@panel/recorder';
 import type { Chain, Step } from './choose.ts';
 import { compareAnswers } from './compare/answer.ts';
 import type { Difference } from './compare/difference.ts';
 import { compareRows } from './compare/rows.ts';
-import { lessStrictFor } from './less-strict.ts';
+import { lessStrictFor, type LessStrict } from './less-strict.ts';
 import { Bench, environmentOf } from './panel/bench.ts';
 import { carryOver, PlaceError, type Places, type Settings } from './panel/places.ts';
 import { ProgramError, runToEnd, Server } from './panel/program.ts';
@@ -128,8 +129,13 @@ class Worker {
     return outcomes;
   }
 
+  /** The entries of less-strict.ts are about the new panel. The test server does exactly what is recorded. */
+  #lenient(recording: Recording): LessStrict | undefined {
+    return this.#subject.isNewPanel ? lessStrictFor(recording) : undefined;
+  }
+
   async #step({ name, recording }: Step): Promise<Outcome> {
-    const lenient = lessStrictFor(recording);
+    const lenient = this.#lenient(recording);
     const outcome = { name, about: recording.about, remarks: [], lessStrict: lenient !== undefined };
     try {
       const { keys, settings } = settingsFor(recording, this.#subject);
@@ -152,10 +158,12 @@ class Worker {
     recording: Extract<Recording, { request: unknown }>,
     keys: Readonly<Record<string, string>>,
   ): Promise<Pick<Outcome, 'differences' | 'remarks'>> {
-    const { request, answer: old, client, times } = recording;
-    const lenient = lessStrictFor(recording);
+    const { request, answer: old, client, times, waits = 0 } = recording;
+    const lenient = this.#lenient(recording);
     const server = await this.#serverWith(keys);
     server.takeErrors();
+    // the test server does not count, so it needs no time to forget
+    if (this.#subject.isNewPanel) await wait(waits * 1000);
     let differences: readonly Difference[] = [];
     let first = 0;
     for (let turn = 1; turn <= times; turn++) {
@@ -206,6 +214,9 @@ class Worker {
   }
 }
 
+/** Seconds that a chain waits in all. */
+const waitOf = ({ steps }: Chain): number => steps.reduce((sum, { recording: { waits = 0 } }) => sum + waits, 0);
+
 /** Sends chains of recordings to a panel and says of each recording in what the panel is different. */
 export async function replay(
   chains: readonly Chain[],
@@ -215,7 +226,8 @@ export async function replay(
   const outcomes = new Map<Chain, readonly Outcome[]>();
   const refused = new Map<string, ProgramError>();
   for (const data of new Set(chains.map((chain) => JSON.stringify(chain.data)))) {
-    const queue = chains.filter((chain) => JSON.stringify(chain.data) === data);
+    // those that wait come first, so that all others are sent beside them
+    const queue = chains.filter((chain) => JSON.stringify(chain.data) === data).sort((a, b) => waitOf(b) - waitOf(a));
     const [{ data: { seed, size, dataset: expected } } = { data: { seed: 0, size: '', dataset: '' } }] = queue;
     const dataset = isSize(size) ? makeDataset(seed, size) : undefined;
     if (!dataset || checksum(dataset) !== expected) {

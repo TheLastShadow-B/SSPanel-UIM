@@ -1,0 +1,669 @@
+recordings 1
+group mod_mu-read
+commit 9175298e1d1af187233d2b620628f6d8a3b5778f
+seed 1
+size small
+dataset 10812cd6a18c80359621ad1ee2d33ed6e5322a6f56519b6f83c487915ee178ab
+version php = 8.4.29
+version yaml extension = 2.3.0
+version libyaml = 0.2.5
+version redis extension = 6.4.0
+version pcov = 1.0.12
+version time zone data = 2026.6
+version nginx = 1.22.1
+version debian = 12.15
+version composer.lock = bda83b79e19e62991b31ecf202cd8504
+version mariadb = 11.8.10-MariaDB-ubu2404
+version redis = 7.4.12
+version libfaketime = 0.9.14
+
+=== limits/address-1
+about as many requests as an address is allowed
+shows limit
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+config rate_limit_webapi_ip = 3
+config rate_limit_webapi = 100
+start dataset
+client 192.0.2.10
+times 3
+request GET /mod_mu/func/ping?key=reference-node-key
+header Host: panel.example.com
+answer 200
+header Content-Type: application/json
+> {"ret":1,"msg":"Pong? Pong!"}
+counted address 192.0.2.10 = 3
+counted key reference-node-key = 3
+changes nothing
+
+=== limits/address-2
+about one more is refused, and counts for nobody
+shows limit
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+config rate_limit_webapi_ip = 3
+config rate_limit_webapi = 100
+start after limits/address-1
+client 192.0.2.10
+request GET /mod_mu/func/ping?key=reference-node-key
+header Host: panel.example.com
+answer 401
+header Content-Type: application/json
+> {"ret":0,"msg":"Invalid request."}
+counted address 192.0.2.10 = 3
+counted key reference-node-key = 3
+changes nothing
+
+=== limits/address-3
+about with a wrong key too, and it does not count for that key
+shows limit
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+config rate_limit_webapi_ip = 3
+config rate_limit_webapi = 100
+start after limits/address-2
+client 192.0.2.10
+request GET /mod_mu/func/ping?key=wrong
+header Host: panel.example.com
+answer 401
+header Content-Type: application/json
+> {"ret":0,"msg":"Invalid request."}
+counted address 192.0.2.10 = 3
+counted key reference-node-key = 3
+changes nothing
+
+=== limits/address-4
+about another address has a count of its own; the key is the same
+shows limit
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+config rate_limit_webapi_ip = 3
+config rate_limit_webapi = 100
+start after limits/address-3
+client 2001:db8::10
+request GET /mod_mu/func/ping?key=reference-node-key
+header Host: panel.example.com
+answer 200
+header Content-Type: application/json
+> {"ret":1,"msg":"Pong? Pong!"}
+counted address 192.0.2.10 = 3
+counted address 2001:db8::10 = 1
+counted key reference-node-key = 4
+changes nothing
+
+=== limits/key-1
+about as many requests as a key is allowed
+shows limit
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+config rate_limit_webapi_ip = 100
+config rate_limit_webapi = 3
+start dataset
+client 192.0.2.10
+times 3
+request GET /mod_mu/func/ping?key=reference-node-key
+header Host: panel.example.com
+answer 200
+header Content-Type: application/json
+> {"ret":1,"msg":"Pong? Pong!"}
+counted address 192.0.2.10 = 3
+counted key reference-node-key = 3
+changes nothing
+
+=== limits/key-2
+about one more is refused; it counts for the address and not for the key
+shows limit
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+config rate_limit_webapi_ip = 100
+config rate_limit_webapi = 3
+start after limits/key-1
+client 192.0.2.10
+request GET /mod_mu/func/ping?key=reference-node-key
+header Host: panel.example.com
+answer 401
+header Content-Type: application/json
+> {"ret":0,"msg":"Invalid request."}
+counted address 192.0.2.10 = 4
+counted key reference-node-key = 3
+changes nothing
+
+=== limits/key-3
+about from another address it is refused as well
+shows limit
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+config rate_limit_webapi_ip = 100
+config rate_limit_webapi = 3
+start after limits/key-2
+client 2001:db8::10
+request GET /mod_mu/func/ping?key=reference-node-key
+header Host: panel.example.com
+answer 401
+header Content-Type: application/json
+> {"ret":0,"msg":"Invalid request."}
+counted address 192.0.2.10 = 4
+counted address 2001:db8::10 = 1
+counted key reference-node-key = 3
+changes nothing
+
+=== limits/wrong-key-1
+about a wrong key counts for the address, and for a count of that wrong key
+shows limit
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+config rate_limit_webapi_ip = 100
+config rate_limit_webapi = 3
+start dataset
+client 192.0.2.10
+times 3
+request GET /mod_mu/func/ping?key=wrong
+header Host: panel.example.com
+answer 401
+header Content-Type: application/json
+> {"ret":0,"msg":"Invalid request."}
+counted address 192.0.2.10 = 3
+counted key wrong = 3
+changes nothing
+
+=== limits/wrong-key-2
+about one more is refused with the same answer; it counts only for the address
+shows limit
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+config rate_limit_webapi_ip = 100
+config rate_limit_webapi = 3
+start after limits/wrong-key-1
+client 192.0.2.10
+request GET /mod_mu/func/ping?key=wrong
+header Host: panel.example.com
+answer 401
+header Content-Type: application/json
+> {"ret":0,"msg":"Invalid request."}
+counted address 192.0.2.10 = 4
+counted key wrong = 3
+changes nothing
+
+=== limits/wrong-key-3
+about another wrong key has a count of its own
+shows limit
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+config rate_limit_webapi_ip = 100
+config rate_limit_webapi = 3
+start after limits/wrong-key-2
+client 192.0.2.10
+request GET /mod_mu/func/ping?key=other
+header Host: panel.example.com
+answer 401
+header Content-Type: application/json
+> {"ret":0,"msg":"Invalid request."}
+counted address 192.0.2.10 = 5
+counted key other = 1
+counted key wrong = 3
+changes nothing
+
+=== limits/wrong-key-4
+about the right key has lost nothing
+shows limit
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+config rate_limit_webapi_ip = 100
+config rate_limit_webapi = 3
+start after limits/wrong-key-3
+client 192.0.2.10
+times 3
+request GET /mod_mu/func/ping?key=reference-node-key
+header Host: panel.example.com
+answer 200
+header Content-Type: application/json
+> {"ret":1,"msg":"Pong? Pong!"}
+counted address 192.0.2.10 = 8
+counted key other = 1
+counted key reference-node-key = 3
+counted key wrong = 3
+changes nothing
+
+=== limits/wrong-key-5
+about and is then at its limit
+shows limit
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+config rate_limit_webapi_ip = 100
+config rate_limit_webapi = 3
+start after limits/wrong-key-4
+client 192.0.2.10
+request GET /mod_mu/func/ping?key=reference-node-key
+header Host: panel.example.com
+answer 401
+header Content-Type: application/json
+> {"ret":0,"msg":"Invalid request."}
+counted address 192.0.2.10 = 9
+counted key other = 1
+counted key reference-node-key = 3
+counted key wrong = 3
+changes nothing
+
+=== limits/key-cleaned-1
+about a tag behind the key makes it wrong, but is taken away before it is counted: it counts for the right key
+shows limit
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+config rate_limit_webapi_ip = 100
+config rate_limit_webapi = 3
+start dataset
+client 192.0.2.10
+times 3
+request GET /mod_mu/func/ping?key=reference-node-key%3Cscript%3E
+header Host: panel.example.com
+answer 401
+header Content-Type: application/json
+> {"ret":0,"msg":"Invalid request."}
+counted address 192.0.2.10 = 3
+counted key reference-node-key = 3
+changes nothing
+
+=== limits/key-cleaned-2
+about so the right key is at its limit
+shows limit key-with-markup
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+config rate_limit_webapi_ip = 100
+config rate_limit_webapi = 3
+start after limits/key-cleaned-1
+client 192.0.2.10
+request GET /mod_mu/func/ping?key=reference-node-key
+header Host: panel.example.com
+answer 401
+header Content-Type: application/json
+> {"ret":0,"msg":"Invalid request."}
+counted address 192.0.2.10 = 4
+counted key reference-node-key = 3
+changes nothing
+
+=== limits/not-counted-1
+about a request without a key does not count
+shows limit
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+config rate_limit_webapi_ip = 3
+config rate_limit_webapi = 100
+start dataset
+client 192.0.2.10
+times 5
+request GET /mod_mu/func/ping
+header Host: panel.example.com
+answer 401
+header Content-Type: application/json
+> {"ret":0,"msg":"Invalid request."}
+counted nothing
+changes nothing
+
+=== limits/not-counted-2
+about nor does one for an address that is not there
+shows limit
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+config rate_limit_webapi_ip = 3
+config rate_limit_webapi = 100
+start after limits/not-counted-1
+client 192.0.2.10
+times 5
+request GET /mod_mu/func/pong?key=reference-node-key
+header Host: panel.example.com
+answer 404
+header Content-Type: text/html; charset=UTF-8
+| <!doctype html>
+| <html lang="zh">
+|
+| <head>
+|     <meta charset="utf-8"/>
+|     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
+|     <meta name="referrer" content="never">
+|     <title>404 - SSPanel-UIM</title>
+|     <link rel="icon" href="/favicon.ico">
+|     <link href="/theme/cafe/app.css?v=1798678080" rel="stylesheet"/>
+| </head>
+|
+| <body class="bg-canvas min-h-screen">
+| <div class="flex min-h-screen items-center justify-center px-4">
+|     <div class="w-full max-w-md text-center">
+|         <div class="text-primary text-7xl font-semibold tracking-tight">404</div>
+|         <h1 class="mt-4 text-xl font-semibold tracking-tight">你所尝试访问的页面不存在</h1>
+|         <p class="text-faint mt-2 text-sm leading-relaxed">
+|             Take me home, country roads, to the place, I belong...
+|         </p>
+|         <a href="/" class="btn-primary btn-sm mt-6">返回主页</a>
+|     </div>
+| </div>
+| </body>
+|
+| </html>
+counted nothing
+changes nothing
+
+=== limits/not-counted-3
+about nor one with a method that is not allowed
+shows limit
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+config rate_limit_webapi_ip = 3
+config rate_limit_webapi = 100
+start after limits/not-counted-2
+client 192.0.2.10
+times 5
+request POST /mod_mu/func/ping?key=reference-node-key
+header Host: panel.example.com
+header Content-Type: application/json
+answer 405
+header Content-Type: text/html; charset=UTF-8
+| <!doctype html>
+| <html lang="zh">
+|
+| <head>
+|     <meta charset="utf-8"/>
+|     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
+|     <meta name="referrer" content="never">
+|     <title>405 - SSPanel-UIM</title>
+|     <link rel="icon" href="/favicon.ico">
+|     <link href="/theme/cafe/app.css?v=1798678080" rel="stylesheet"/>
+| </head>
+|
+| <body class="bg-canvas min-h-screen">
+| <div class="flex min-h-screen items-center justify-center px-4">
+|     <div class="w-full max-w-md text-center">
+|         <div class="text-primary text-7xl font-semibold tracking-tight">405</div>
+|         <h1 class="mt-4 text-xl font-semibold tracking-tight">不允许的请求方式</h1>
+|         <p class="text-faint mt-2 text-sm leading-relaxed">
+|             Wanna try something stupid I see, now go back to the home page.
+|         </p>
+|         <a href="/" class="btn-primary btn-sm mt-6">返回主页</a>
+|     </div>
+| </div>
+| </body>
+|
+| </html>
+counted nothing
+changes nothing
+
+=== limits/not-counted-4
+about so as many as an address is allowed come through
+shows limit
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+config rate_limit_webapi_ip = 3
+config rate_limit_webapi = 100
+start after limits/not-counted-3
+client 192.0.2.10
+times 3
+request GET /mod_mu/func/ping?key=reference-node-key
+header Host: panel.example.com
+answer 200
+header Content-Type: application/json
+> {"ret":1,"msg":"Pong? Pong!"}
+counted address 192.0.2.10 = 3
+counted key reference-node-key = 3
+changes nothing
+
+=== limits/counted-1
+about a request with HEAD counts
+shows limit
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+config rate_limit_webapi_ip = 3
+config rate_limit_webapi = 100
+start dataset
+client 192.0.2.10
+request HEAD /mod_mu/func/ping?key=reference-node-key
+header Host: panel.example.com
+answer 200
+header Content-Type: application/json
+counted address 192.0.2.10 = 1
+counted key reference-node-key = 1
+changes nothing
+
+=== limits/counted-2
+about one to another route counts together with it, though there is no such node
+shows limit
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+config rate_limit_webapi_ip = 3
+config rate_limit_webapi = 100
+start after limits/counted-1
+client 192.0.2.10
+request GET /mod_mu/nodes/999/info?key=reference-node-key
+header Host: panel.example.com
+answer 200
+header Content-Type: application/json
+> {"ret":0,"msg":"Node not found."}
+counted address 192.0.2.10 = 2
+counted key reference-node-key = 2
+changes nothing
+
+=== limits/counted-3
+about one for the list of customers counts as well
+shows limit
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+config rate_limit_webapi_ip = 3
+config rate_limit_webapi = 100
+start after limits/counted-2
+client 192.0.2.10
+request GET /mod_mu/users?key=reference-node-key&node_id=7
+header Host: panel.example.com
+answer 200
+header Content-Type: application/json
+header ETag: W/"c5292476fa6aa0da"
+> {
+> "ret":1,
+> "data":[
+> {"id":1,"node_speedlimit":0,"uuid":"ca9a4700-0000-4000-8000-000000000001"},
+> {"id":2,"node_speedlimit":0,"uuid":"ca9a4700-0000-4000-8000-000000000002"},
+> {"id":3,"node_speedlimit":100,"uuid":"ca9a4700-0000-4000-8000-000000000003"},
+> {"id":4,"node_speedlimit":65535,"uuid":"ca9a4700-0000-4000-8000-000000000004"},
+> {"id":6,"node_speedlimit":0,"uuid":"ca9a4700-0000-4000-8000-000000000006"},
+> {"id":8,"node_speedlimit":0,"uuid":"ca9a4700-0000-4000-8000-000000000008"},
+> {"id":10,"node_speedlimit":0,"uuid":"ca9a4700-0000-4000-8000-000000000010"},
+> {"id":15,"node_speedlimit":0,"uuid":"ca9a4700-0000-4000-8000-000000000015"},
+> {"id":20,"node_speedlimit":0,"uuid":"ca9a4700-0000-4000-8000-000000000020"},
+> {"id":24,"node_speedlimit":0,"uuid":"ca9a4700-0000-4000-8000-000000000024"},
+> {"id":26,"node_speedlimit":0,"uuid":"ca9a4700-0000-4000-8000-000000000026"},
+> {"id":27,"node_speedlimit":0,"uuid":"ca9a4700-0000-4000-8000-000000000027"},
+> {"id":28,"node_speedlimit":0,"uuid":"ca9a4700-0000-4000-8000-000000000028"},
+> {"id":29,"node_speedlimit":0,"uuid":"ca9a4700-0000-4000-8000-000000000029"},
+> {"id":30,"node_speedlimit":0,"uuid":"ca9a4700-0000-4000-8000-000000000030"},
+> {"id":31,"node_speedlimit":0,"uuid":"ca9a4700-0000-4000-8000-000000000031"},
+> {"id":32,"node_speedlimit":0,"uuid":"ca9a4700-0000-4000-8000-000000000032"},
+> {"id":33,"node_speedlimit":0,"uuid":"ca9a4700-0000-4000-8000-000000000033"},
+> {"id":34,"node_speedlimit":0,"uuid":"ca9a4700-0000-4000-8000-000000000034"},
+> {"id":35,"node_speedlimit":0,"uuid":"ca9a4700-0000-4000-8000-000000000035"},
+> {"id":36,"node_speedlimit":0,"uuid":"ca9a4700-0000-4000-8000-000000000036"},
+> {"id":37,"node_speedlimit":0,"uuid":"ca9a4700-0000-4000-8000-000000000037"},
+> {"id":38,"node_speedlimit":0,"uuid":"ca9a4700-0000-4000-8000-000000000038"},
+> {"id":41,"node_speedlimit":0,"uuid":"ca9a4700-0000-4000-8000-000000000041"},
+> {"id":43,"node_speedlimit":0,"uuid":"ca9a4700-0000-4000-8000-000000000043"},
+> {"id":45,"node_speedlimit":0,"uuid":"ca9a4700-0000-4000-8000-000000000045"},
+> {"id":46,"node_speedlimit":0,"uuid":"ca9a4700-0000-4000-8000-000000000046"},
+> {"id":49,"node_speedlimit":0,"uuid":"ca9a4700-0000-4000-8000-000000000049"},
+> {"id":51,"node_speedlimit":0,"uuid":"ca9a4700-0000-4000-8000-000000000051"},
+> {"id":57,"node_speedlimit":0,"uuid":"ca9a4700-0000-4000-8000-000000000057"},
+> {"id":58,"node_speedlimit":0,"uuid":"ca9a4700-0000-4000-8000-000000000058"},
+> {"id":61,"node_speedlimit":0,"uuid":"ca9a4700-0000-4000-8000-000000000061"},
+> {"id":62,"node_speedlimit":0,"uuid":"ca9a4700-0000-4000-8000-000000000062"},
+> {"id":63,"node_speedlimit":0,"uuid":"ca9a4700-0000-4000-8000-000000000063"},
+> {"id":64,"node_speedlimit":0,"uuid":"ca9a4700-0000-4000-8000-000000000064"},
+> {"id":65,"node_speedlimit":0,"uuid":"ca9a4700-0000-4000-8000-000000000065"},
+> {"id":66,"node_speedlimit":0,"uuid":"ca9a4700-0000-4000-8000-000000000066"},
+> {"id":67,"node_speedlimit":0,"uuid":"ca9a4700-0000-4000-8000-000000000067"},
+> {"id":303,"node_speedlimit":0,"uuid":"ca9a4700-0000-4000-8000-000000000303"},
+> {"id":306,"node_speedlimit":0,"uuid":"ca9a4700-0000-4000-8000-000000000306"},
+> {"id":308,"node_speedlimit":623,"uuid":"ca9a4700-0000-4000-8000-000000000308"},
+> {"id":309,"node_speedlimit":0,"uuid":"ca9a4700-0000-4000-8000-000000000309"},
+> {"id":313,"node_speedlimit":0,"uuid":"ca9a4700-0000-4000-8000-000000000313"},
+> {"id":316,"node_speedlimit":0,"uuid":"ca9a4700-0000-4000-8000-000000000316"},
+> {"id":317,"node_speedlimit":0,"uuid":"ca9a4700-0000-4000-8000-000000000317"},
+> {"id":318,"node_speedlimit":871,"uuid":"ca9a4700-0000-4000-8000-000000000318"},
+> {"id":319,"node_speedlimit":931,"uuid":"ca9a4700-0000-4000-8000-000000000319"},
+> {"id":323,"node_speedlimit":0,"uuid":"ca9a4700-0000-4000-8000-000000000323"},
+> {"id":324,"node_speedlimit":0,"uuid":"ca9a4700-0000-4000-8000-000000000324"}
+> ]
+> }
+counted address 192.0.2.10 = 3
+counted key reference-node-key = 3
+changed node id=7
+- node_heartbeat = 0
++ node_heartbeat = 1772328600
+
+=== limits/counted-4
+about so this one is over the limit
+shows limit
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+config rate_limit_webapi_ip = 3
+config rate_limit_webapi = 100
+start after limits/counted-3
+client 192.0.2.10
+request GET /mod_mu/func/ping?key=reference-node-key
+header Host: panel.example.com
+answer 401
+header Content-Type: application/json
+> {"ret":0,"msg":"Invalid request."}
+counted address 192.0.2.10 = 3
+counted key reference-node-key = 3
+changes nothing
+
+=== limits/other-host-1
+about a request to another Host counts, and is refused
+shows limit
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+config rate_limit_webapi_ip = 3
+config rate_limit_webapi = 100
+start dataset
+client 192.0.2.10
+times 3
+request GET /mod_mu/func/ping?key=reference-node-key
+header Host: other.example.com
+answer 401
+header Content-Type: application/json
+> {"ret":0,"msg":"Invalid request."}
+counted address 192.0.2.10 = 3
+counted key reference-node-key = 3
+changes nothing
+
+=== limits/other-host-2
+about so the right one is refused after them
+shows limit
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+config rate_limit_webapi_ip = 3
+config rate_limit_webapi = 100
+start after limits/other-host-1
+client 192.0.2.10
+request GET /mod_mu/func/ping?key=reference-node-key
+header Host: panel.example.com
+answer 401
+header Content-Type: application/json
+> {"ret":0,"msg":"Invalid request."}
+counted address 192.0.2.10 = 3
+counted key reference-node-key = 3
+changes nothing
+
+=== limits/unknown-address-1
+about a request from an address that no node has counts, and is refused because of the address
+shows limit
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+config rate_limit_webapi_ip = 3
+config rate_limit_webapi = 100
+start dataset
+client 192.0.2.99
+times 3
+request GET /mod_mu/func/ping?key=reference-node-key
+header Host: panel.example.com
+answer 401
+header Content-Type: application/json
+> {"ret":0,"msg":"Invalid request IP."}
+counted address 192.0.2.99 = 3
+counted key reference-node-key = 3
+changes nothing
+
+=== limits/unknown-address-2
+about one more is refused because of the limit
+shows limit
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+config rate_limit_webapi_ip = 3
+config rate_limit_webapi = 100
+start after limits/unknown-address-1
+client 192.0.2.99
+request GET /mod_mu/func/ping?key=reference-node-key
+header Host: panel.example.com
+answer 401
+header Content-Type: application/json
+> {"ret":0,"msg":"Invalid request."}
+counted address 192.0.2.99 = 3
+counted key reference-node-key = 3
+changes nothing
+
+=== limits/switched-off-1
+about a request counts while the interface is switched off
+shows limit
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+config rate_limit_webapi_ip = 3
+config rate_limit_webapi = 100
+config webAPI = false
+start dataset
+client 192.0.2.10
+times 3
+request GET /mod_mu/func/ping?key=reference-node-key
+header Host: panel.example.com
+answer 401
+header Content-Type: application/json
+> {"ret":0,"msg":"Invalid request."}
+counted address 192.0.2.10 = 3
+counted key reference-node-key = 3
+changes nothing
+
+=== limits/zero-1
+about both limits are 0: nothing comes through
+shows limit error-500
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+config rate_limit_webapi_ip = 0
+config rate_limit_webapi = 0
+start dataset
+client 192.0.2.10
+request GET /mod_mu/func/ping?key=reference-node-key
+header Host: panel.example.com
+answer 500
+header Content-Type: text/html; charset=UTF-8
+| <!doctype html>
+| <html lang="zh">
+|
+| <head>
+|     <meta charset="utf-8"/>
+|     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
+|     <meta name="referrer" content="never">
+|     <title>500 - SSPanel-UIM</title>
+|     <link rel="icon" href="/favicon.ico">
+|     <link href="/theme/cafe/app.css?v=1798678080" rel="stylesheet"/>
+| </head>
+|
+| <body class="bg-canvas min-h-screen">
+| <div class="flex min-h-screen items-center justify-center px-4">
+|     <div class="w-full max-w-md text-center">
+|         <div class="text-danger text-7xl font-semibold tracking-tight">500</div>
+|         <h1 class="mt-4 text-xl font-semibold tracking-tight">服务器内部错误</h1>
+|         <p class="text-faint mt-2 text-sm leading-relaxed">
+|             Take me home, country roads, to the place, I belong... Oh wait the server is down.
+|         </p>
+|         <a href="/" class="btn-primary btn-sm mt-6">返回主页</a>
+|     </div>
+| </div>
+| </body>
+|
+| </html>
+counted nothing
+changes nothing

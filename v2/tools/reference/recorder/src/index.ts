@@ -1,11 +1,13 @@
 export type { Case, CaseFile, Group } from './case.ts';
+export { checksumOf, checksumsFile, readChecksums, type Checksums } from './checksums.ts';
 export { judge as judgeCoverage, readCoverage, writeRanges, type Coverage } from './coverage.ts';
 export { changedTables, differences, type State } from './database.ts';
-export { FormatError, readFile, writeFile } from './format.ts';
+export { FormatError, readFile, writeFile, writeRequest } from './format.ts';
 export { groups } from './groups/index.ts';
 export { default as headersLeftOut } from './headers-left-out.json' with { type: 'json' };
+export { factsOf, falseShows } from './labels.ts';
 export { committedSeed, readVersions } from './origin.ts';
 export type { Change, Origin, Recording, RecordingFile } from './recording.ts';
 export type { Answer, Header, Request } from './recording.ts';
-export { plannedOf } from './record.ts';
+export { plannedOf, type PlannedRecording } from './record.ts';
 export { required } from './required.ts';

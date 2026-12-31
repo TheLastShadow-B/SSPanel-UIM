@@ -22,3 +22,4 @@ Where the new panel behaves differently from the old one on purpose. One row for
 | When the database cannot be reached, a node gets status 500 and the page for a failure | The nodes keep what they have, and whoever watches the panel sees a failure as one | not yet approved |
 | An address below `/mod_mu` that no route has gets 404, whatever words it contains | Nodes have no use for the pages of the operator | not yet approved |
 | The limits for nodes, the name of the panel and whether a node's address is checked are settings in the database | They can be changed while the panel runs | not yet approved |
+| A node's key is counted for the limit as it was sent, markup in it included | No node sends such a key, and only somebody who has the right one can see the difference | not yet approved |

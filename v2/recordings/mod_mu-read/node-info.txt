@@ -3,7 +3,7 @@ group mod_mu-read
 commit 9175298e1d1af187233d2b620628f6d8a3b5778f
 seed 1
 size small
-dataset f888e4470aaaef4f7151e748a29a2f505187cb39d878f693d20df292f776b7fc
+dataset 10812cd6a18c80359621ad1ee2d33ed6e5322a6f56519b6f83c487915ee178ab
 version php = 8.4.29
 version yaml extension = 2.3.0
 version libyaml = 0.2.5
@@ -1695,6 +1695,70 @@ header ETag: W/"61851cee9a560364"
 > }
 changes nothing
 
+=== node-info/node-67
+about node 67, hidden, with an address of its own
+shows route-node-info node-hidden
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request GET /mod_mu/nodes/67/info?key=reference-node-key
+header Host: panel.example.com
+answer 200
+header Content-Type: application/json
+> {"ret":0,"msg":"Node is not enabled."}
+changes nothing
+
+=== node-info/node-68
+about node 68, type 2, which nobody knows
+shows route-node-info
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request GET /mod_mu/nodes/68/info?key=reference-node-key
+header Host: panel.example.com
+answer 200
+header Content-Type: application/json
+header ETag: W/"4614245bb1441a87"
+> {
+> "ret":1,
+> "data":{
+> "node_speedlimit":0,
+> "sort":14,
+> "server":"node-68.example.com",
+> "custom_config":[],
+> "type":"SSPanel-UIM",
+> "version":"2025.1.0"
+> }
+> }
+changes nothing
+
+=== node-info/node-69
+about node 69, kind 99, which nobody knows
+shows route-node-info
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request GET /mod_mu/nodes/69/info?key=reference-node-key
+header Host: panel.example.com
+answer 200
+header Content-Type: application/json
+header ETag: W/"745b5f14e126cf4f"
+> {
+> "ret":1,
+> "data":{
+> "node_speedlimit":0,
+> "sort":99,
+> "server":"node-69.example.com",
+> "custom_config":[],
+> "type":"SSPanel-UIM",
+> "version":"2025.1.0"
+> }
+> }
+changes nothing
+
 === node-info/node-71
 about node 71, rate 0
 shows route-node-info
@@ -2138,6 +2202,206 @@ header ETag: W/"05567ee54cc323b8"
 > "node_speedlimit":0,
 > "sort":14,
 > "server":"node-88.example.com",
+> "custom_config":[],
+> "type":"SSPanel-UIM",
+> "version":"2025.1.0"
+> }
+> }
+changes nothing
+
+=== node-info/node-89
+about node 89, rate moves, as high as is allowed
+shows route-node-info
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request GET /mod_mu/nodes/89/info?key=reference-node-key
+header Host: panel.example.com
+answer 200
+header Content-Type: application/json
+header ETag: W/"670166b454216c02"
+> {
+> "ret":1,
+> "data":{
+> "node_speedlimit":0,
+> "sort":14,
+> "server":"node-89.example.com",
+> "custom_config":[],
+> "type":"SSPanel-UIM",
+> "version":"2025.1.0"
+> }
+> }
+changes nothing
+
+=== node-info/node-90
+about node 90, rate moves, below 0
+shows route-node-info
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request GET /mod_mu/nodes/90/info?key=reference-node-key
+header Host: panel.example.com
+answer 200
+header Content-Type: application/json
+header ETag: W/"805acecc5a4b72f1"
+> {
+> "ret":1,
+> "data":{
+> "node_speedlimit":0,
+> "sort":14,
+> "server":"node-90.example.com",
+> "custom_config":[],
+> "type":"SSPanel-UIM",
+> "version":"2025.1.0"
+> }
+> }
+changes nothing
+
+=== node-info/node-91
+about node 91, rate moves, an hour above 24
+shows route-node-info
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request GET /mod_mu/nodes/91/info?key=reference-node-key
+header Host: panel.example.com
+answer 200
+header Content-Type: application/json
+header ETag: W/"44825530fa1cc98c"
+> {
+> "ret":1,
+> "data":{
+> "node_speedlimit":0,
+> "sort":14,
+> "server":"node-91.example.com",
+> "custom_config":[],
+> "type":"SSPanel-UIM",
+> "version":"2025.1.0"
+> }
+> }
+changes nothing
+
+=== node-info/node-92
+about node 92, rate moves, an hour below 0
+shows route-node-info
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request GET /mod_mu/nodes/92/info?key=reference-node-key
+header Host: panel.example.com
+answer 200
+header Content-Type: application/json
+header ETag: W/"b85e2d674328f351"
+> {
+> "ret":1,
+> "data":{
+> "node_speedlimit":0,
+> "sort":14,
+> "server":"node-92.example.com",
+> "custom_config":[],
+> "type":"SSPanel-UIM",
+> "version":"2025.1.0"
+> }
+> }
+changes nothing
+
+=== node-info/node-93
+about node 93, rate moves, the lowest is above the highest
+shows route-node-info
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request GET /mod_mu/nodes/93/info?key=reference-node-key
+header Host: panel.example.com
+answer 200
+header Content-Type: application/json
+header ETag: W/"f9785aa126ec7458"
+> {
+> "ret":1,
+> "data":{
+> "node_speedlimit":0,
+> "sort":14,
+> "server":"node-93.example.com",
+> "custom_config":[],
+> "type":"SSPanel-UIM",
+> "version":"2025.1.0"
+> }
+> }
+changes nothing
+
+=== node-info/node-94
+about node 94, rate moves, hours with decimals
+shows route-node-info
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request GET /mod_mu/nodes/94/info?key=reference-node-key
+header Host: panel.example.com
+answer 200
+header Content-Type: application/json
+header ETag: W/"64f94bc998b22589"
+> {
+> "ret":1,
+> "data":{
+> "node_speedlimit":0,
+> "sort":14,
+> "server":"node-94.example.com",
+> "custom_config":[],
+> "type":"SSPanel-UIM",
+> "version":"2025.1.0"
+> }
+> }
+changes nothing
+
+=== node-info/node-95
+about node 95, rate moves in a curve, other hours
+shows route-node-info
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request GET /mod_mu/nodes/95/info?key=reference-node-key
+header Host: panel.example.com
+answer 200
+header Content-Type: application/json
+header ETag: W/"787ac191d04f2edb"
+> {
+> "ret":1,
+> "data":{
+> "node_speedlimit":0,
+> "sort":14,
+> "server":"node-95.example.com",
+> "custom_config":[],
+> "type":"SSPanel-UIM",
+> "version":"2025.1.0"
+> }
+> }
+changes nothing
+
+=== node-info/node-96
+about node 96, rate moves in a line, other hours
+shows route-node-info
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request GET /mod_mu/nodes/96/info?key=reference-node-key
+header Host: panel.example.com
+answer 200
+header Content-Type: application/json
+header ETag: W/"ac04c80c3471363c"
+> {
+> "ret":1,
+> "data":{
+> "node_speedlimit":0,
+> "sort":14,
+> "server":"node-96.example.com",
 > "custom_config":[],
 > "type":"SSPanel-UIM",
 > "version":"2025.1.0"
@@ -2884,7 +3148,7 @@ changes nothing
 
 === node-info/node-202
 about a node made from the seed
-shows route-node-info
+shows route-node-info node-hidden
 clock 1772328600 = 2026-03-01T09:30:00+08:00
 zone Asia/Shanghai
 start dataset
@@ -2893,18 +3157,7 @@ request GET /mod_mu/nodes/202/info?key=reference-node-key
 header Host: panel.example.com
 answer 200
 header Content-Type: application/json
-header ETag: W/"20e462df26912220"
-> {
-> "ret":1,
-> "data":{
-> "node_speedlimit":0,
-> "sort":2,
-> "server":"node-202.example.com",
-> "custom_config":{"offset_port_user":38849,"host":"static.example.com"},
-> "type":"SSPanel-UIM",
-> "version":"2025.1.0"
-> }
-> }
+> {"ret":0,"msg":"Node is not enabled."}
 changes nothing
 
 === node-info/node-203
@@ -3019,7 +3272,7 @@ changes nothing
 
 === node-info/node-207
 about a node made from the seed
-shows route-node-info
+shows route-node-info node-hidden
 clock 1772328600 = 2026-03-01T09:30:00+08:00
 zone Asia/Shanghai
 start dataset
@@ -3028,18 +3281,7 @@ request GET /mod_mu/nodes/207/info?key=reference-node-key
 header Host: panel.example.com
 answer 200
 header Content-Type: application/json
-header ETag: W/"d4a470a3d1d289c0"
-> {
-> "ret":1,
-> "data":{
-> "node_speedlimit":0,
-> "sort":0,
-> "server":"node-207.example.com",
-> "custom_config":[],
-> "type":"SSPanel-UIM",
-> "version":"2025.1.0"
-> }
-> }
+> {"ret":0,"msg":"Node is not enabled."}
 changes nothing
 
 === node-info/node-208
