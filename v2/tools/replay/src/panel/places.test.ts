@@ -1,5 +1,6 @@
 import { expect, test } from 'vitest';
-import { carryOver, PlaceError, readPlaces, type Place } from './places.ts';
+import { newPlaces } from '../new-panel.ts';
+import { carryOver, PlaceError, readPlaces, splitSettings, type Place } from './places.ts';
 
 test('the documentation says of the keys that recordings change where they went', () => {
   const places = readPlaces();
@@ -48,4 +49,23 @@ test('values are written as each place reads them', () => {
   });
   expect(() => carryOver(places, { gone: 'true' })).toThrow(new PlaceError('gone = true cannot be set: it is gone'));
   expect(() => carryOver(places, { unknown: '1' })).toThrow('does not have this key');
+});
+
+test('a profile is a whole row: what a recording does not say is as the panel ships it', () => {
+  const { settings } = carryOver(newPlaces(), {
+    appName: '"x"',
+    // as it was recorded: 1.0 is another number for PHP than 1, and 7 stays behind b
+    Clash_Config: '{"b":1.0,"7":{},"a":[]}',
+    Clash_Group_Indexes: '[0]',
+    Stash_Group_Config: '{}',
+  });
+  const { config, profiles } = splitSettings(settings);
+  expect(config).toEqual({ app_name: 'x' });
+  expect([...profiles.keys()]).toEqual(['clash', 'stash']);
+  const [clash, stash] = [profiles.get('clash') ?? {}, profiles.get('stash') ?? {}];
+  expect([clash['config'], clash['group_indexes']]).toEqual(['{"b":1.0,"7":{},"a":[]}', '[0]']);
+  expect(clash['group_config']).toMatch(/^\{"proxy-groups":\[/);
+  expect([stash['group_indexes'], stash['group_config']]).toEqual(['[]', '{}']);
+  expect(stash['config']).toMatch(/^\{"mode":/);
+  expect(splitSettings(carryOver(newPlaces(), {}).settings)).toEqual({ config: {}, profiles: new Map() });
 });

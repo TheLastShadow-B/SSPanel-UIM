@@ -54,6 +54,8 @@ Every key of `config/.config.example.php`, in its order. A test compares this ta
 - **later task**: stays part of the start configuration, and gets its key from the task that builds the feature.
 - **no longer needed**: nothing takes its place, for the reason given.
 
+The profiles of the subscriptions had a file of their own, `config/appprofile.php`. `Clash_Config`, `Clash_Group_Indexes`, `Clash_Group_Config` and the same three for Stash are now a row of the table `app_profile` for each format; see `database.md`. Whoever changed that file writes the rows when the new panel takes over.
+
 | Old key | Where it went | Note |
 | --- | --- | --- |
 | `key` | `PANEL_KEY` | The value `ChangeMe` is refused |
@@ -88,8 +90,8 @@ Every key of `config/.config.example.php`, in its order. A test compares this ta
 | `redis_ssl` | `PANEL_REDIS_TLS` | |
 | `redis_ssl_context` | `PANEL_REDIS_TLS_CA_FILE` | Of its options only the certificate file; the server's certificate is always checked |
 | `enable_rate_limit` | database setting `enable_rate_limit` | Limits of requests |
-| `rate_limit_sub_ip` | database setting | Limits of requests: subscriptions, for each address |
-| `rate_limit_sub` | database setting | Limits of requests: subscriptions, for each customer |
+| `rate_limit_sub_ip` | database setting `rate_limit_sub_ip` | Limits of requests: subscriptions, for each address. At least 1 |
+| `rate_limit_sub` | database setting `rate_limit_sub` | Limits of requests: subscriptions, for each token. At least 1 |
 | `rate_limit_webapi_ip` | database setting `rate_limit_webapi_ip` | Limits of requests: nodes, for each address. At least 1 |
 | `rate_limit_webapi` | database setting `rate_limit_webapi` | Limits of requests: nodes, for the node key. At least 1 |
 | `rate_limit_user_api_ip` | database setting | Limits of requests: customers, for each address |
@@ -105,7 +107,7 @@ Every key of `config/.config.example.php`, in its order. A test compares this ta
 | `enable_change_email` | database setting | Whether customers may change their address |
 | `notify_limit_mode` | database setting | When a customer hears that little traffic is left |
 | `notify_limit_value` | database setting | When a customer hears that little traffic is left |
-| `Subscribe` | database setting | Whether subscriptions are answered |
+| `Subscribe` | database setting `subscribe_enabled` | Whether subscriptions are answered |
 | `subUrl` | `PANEL_SUB_URL` | Not given: the same as `PANEL_BASE_URL` |
 | `sub_token_len` | database setting | The length of new subscription tokens |
 | `auto_detect_ban_allow_admin` | database setting | Bans by the audit rules |
@@ -124,8 +126,8 @@ Every key of `config/.config.example.php`, in its order. A test compares this ta
 | `jump_delay` | no longer needed | The new pages do not wait before they change to another page |
 | `keep_connect` | database setting `keep_connect` | Whether an account without traffic is slowed down instead of cut off |
 | `iplimit_ignore_ips` | database setting `iplimit_ignore_ips` | Addresses that do not count as a customer's device |
-| `entry_shared_domain` | database setting | Entry groups in subscriptions |
-| `entry_group_domains` | database setting | Entry groups in subscriptions |
+| `entry_shared_domain` | database setting `entry_shared_domain` | Entry groups in subscriptions: the address that nodes behind a relay have in common. Empty: no groups |
+| `entry_group_domains` | database setting `entry_group_domains` | Entry groups in subscriptions: the address of each group, as JSON such as `{"1":"a.example.com","2":"b.example.com"}`. The numbers go up to 255, and a list counts from 1. A setting holds 2,048 characters |
 | `jsdelivr_url` | no longer needed | The new pages bring their own files and load none from another server |
 | `sentry_dsn` | later task | Reporting errors to a service outside; until then they are in the log |
 | `maxmind_account_id` | later task | The task that looks up where an address is |
