@@ -10,13 +10,13 @@
 | `packages/cli` | the `panel` command and the checks | started |
 | `packages/db` | table types, queries, migrations | started: the baseline, connections, migrations, test databases; see `database.md` |
 | `packages/contract` | schemas shared by the server and the web apps, and the published description of the API (`openapi.json`) | started: modules, failures, health |
-| `packages/legacy` | encoders whose output is the same as the old panel's, byte for byte | not created yet |
+| `packages/legacy` | JSON, ETags, YAML and times whose text is the same as the old panel's, byte for byte | complete; see `legacy.md` |
 | `apps/api` | the HTTP server: the API, `/mod_mu`, `/sub`, incoming messages from other services | started: the foundation and the health answer; see `api.md` |
 | `apps/worker` | scheduled jobs and queues | not created yet |
 | `apps/web` | the customers' app and the operator's app | started: the frame, the components and sample pages |
 | `recordings/` | recorded answers of the old panel, which the new one is compared with | not created yet |
-| `tools/` | what runs beside the panel: the test machine's scripts, the reference panel, the local copy (`copy`) and the stand-in node (`node`), see `local-copy.md`. A tool written in TypeScript is a package like the others | started |
-| `docs/` | this file, `api.md`, `configuration.md`, `database.md`, `differences.md`, `local-copy.md`, `web.md`, and the ledger | started |
+| `tools/` | what runs beside the panel: the test machine's scripts, the reference panel, the comparison with PHP (`legacy`), the local copy (`copy`) and the stand-in node (`node`), see `local-copy.md`. A tool written in TypeScript is a package like the others; only `legacy` is not, because it reaches into the tests of `packages/legacy` | started |
+| `docs/` | this file, `api.md`, `configuration.md`, `database.md`, `differences.md`, `legacy.md`, `local-copy.md`, `web.md`, and the ledger | started |
 
 A package is created by the task that has something to put in it, never ahead of time.
 
@@ -64,6 +64,7 @@ What the present ones make sure of is printed by `panel check --list`. Some thin
 - **openapi** compares `packages/contract/openapi.json` with what the routes say. When it fails, the new one is in `v2/.out/openapi.json`.
 - **api** runs the tests of the features and counts the answers they got: every status that a route describes, at least once.
 - **database** makes databases of its own on the server for tests. When the table types differ, the new ones are in `v2/.out/database/tables.ts`.
+- **legacy** compares with what PHP printed once. The comparison with PHP itself is `v2/bin/panel host v2/tools/legacy/compare.sh`; run it after every change to `packages/legacy`.
 
 The tests of `apps/api` need a Redis, and those of `packages/db` and `apps/api` a MariaDB on which they can make databases. In a slot, the addresses are in the environment (`PANEL_REDIS_*`, `PANEL_DB_*`).
 
