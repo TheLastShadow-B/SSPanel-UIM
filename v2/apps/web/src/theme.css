@@ -1,0 +1,158 @@
+@import 'tailwindcss' source(none);
+@import 'tw-animate-css';
+@import 'sonner/dist/styles.css' layer(base);
+@import './ui/variants.css';
+
+/*
+ * The colours of both apps. Colour other than grey means a state and nothing else: normal, slow, down.
+ * Light or dark follows the device.
+ */
+:root {
+  color-scheme: light dark;
+
+  --background: #ffffff;
+  --foreground: #111827;
+  --card: #ffffff;
+  --card-foreground: #111827;
+  --popover: #ffffff;
+  --popover-foreground: #111827;
+  --primary: #111827;
+  --primary-foreground: #ffffff;
+  --secondary: #f1f3f5;
+  --secondary-foreground: #111827;
+  --muted: #f1f3f5;
+  --muted-foreground: #5b6472;
+  --accent: #f1f3f5;
+  --accent-foreground: #111827;
+  --destructive: #a61b27;
+  --border: #e4e7eb;
+  --input: #cdd2d9;
+  --ring: #4b5563;
+  --sidebar: #f7f8fa;
+  --normal: #0e8a5f;
+  --slow: #b45309;
+  --down: #b4232f;
+  --unknown: #6b7280;
+  --radius: 0.5rem;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --background: #111418;
+    --foreground: #f3f4f6;
+    --card: #111418;
+    --card-foreground: #f3f4f6;
+    --popover: #1a1e24;
+    --popover-foreground: #f3f4f6;
+    --primary: #f3f4f6;
+    --primary-foreground: #111827;
+    --secondary: #232830;
+    --secondary-foreground: #f3f4f6;
+    --muted: #232830;
+    --muted-foreground: #a0a8b4;
+    --accent: #2a303a;
+    --accent-foreground: #f3f4f6;
+    --destructive: #ffb3b0;
+    --border: #2a303a;
+    --input: #434b58;
+    --ring: #9ca3af;
+    --sidebar: #0c0e12;
+    --normal: #3dbe8b;
+    --slow: #f0a04b;
+    --down: #f58a88;
+    --unknown: #9ca3af;
+  }
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-sidebar: var(--sidebar);
+  --color-normal: var(--normal);
+  --color-slow: var(--slow);
+  --color-down: var(--down);
+  --color-unknown: var(--unknown);
+  --radius-sm: calc(var(--radius) * 0.5);
+  --radius-md: calc(var(--radius) * 0.75);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.5);
+}
+
+@theme {
+  /* the device's own letters, so nothing is downloaded */
+  --font-sans:
+    system-ui, -apple-system, 'PingFang SC', 'Microsoft YaHei UI', 'Noto Sans SC', 'WenQuanYi Zen Hei', sans-serif;
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+
+  body {
+    position: relative;
+    @apply bg-background text-foreground;
+  }
+
+  /* pop-ups are placed next to this element, and must always lie above it */
+  #root {
+    isolation: isolate;
+  }
+
+  /* a finger needs more room than a mouse pointer */
+  @media (pointer: coarse) {
+    :is(
+      [data-slot='alert-dialog-cancel'],
+      [data-slot='button'],
+      [data-slot='dialog-close'],
+      [data-slot='dropdown-menu-checkbox-item'],
+      [data-slot='dropdown-menu-item'],
+      [data-slot='dropdown-menu-radio-item'],
+      [data-slot='dropdown-menu-trigger'],
+      [data-slot='input'],
+      [data-slot='select-item'],
+      [data-slot='select-trigger'],
+      [data-slot='sheet-close'],
+      [data-slot='sheet-trigger'],
+      [data-slot='tabs-list']
+    ) {
+      min-height: 2.75rem;
+      min-width: 2.75rem;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    ::before,
+    ::after {
+      animation-duration: 1ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 1ms !important;
+    }
+  }
+}
+
+/* Base UI would write this into the page as an inline style, which the security policy forbids. */
+.base-ui-disable-scrollbar {
+  scrollbar-width: none;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}

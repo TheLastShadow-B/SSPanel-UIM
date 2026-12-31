@@ -8,6 +8,7 @@ const check: Check = {
   name: 'types',
   goal: 'every TypeScript file is covered by a tsconfig.json and has no type error',
   needs: [],
+  heavy: true,
   async run() {
     const settings = await compilerSettings();
     const runs = await Promise.all(

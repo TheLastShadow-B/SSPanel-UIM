@@ -8,14 +8,6 @@ interface Command {
   readonly run: (args: readonly string[]) => Promise<number>;
 }
 
-const notBuilt = (summary: string): Command => ({
-  summary: `${summary} (not built yet)`,
-  run: () => {
-    console.error('panel: not built yet');
-    return Promise.resolve(2);
-  },
-});
-
 // One line per command.
 const commands: Readonly<Record<string, Command>> = {
   check: {
@@ -23,7 +15,14 @@ const commands: Readonly<Record<string, Command>> = {
     run: async (args) => (await import('./commands/check.ts')).check(args),
   },
   status: { summary: 'the scoreboard', run: async () => (await import('./commands/status.ts')).status() },
-  up: notBuilt('start a complete local copy with made-up data'),
+  db: {
+    summary: 'the database: `db` alone lists what it can do',
+    run: async (args) => (await import('./commands/db.ts')).db(args),
+  },
+  up: {
+    summary: 'used by the runner: makes what a local copy needs before it starts',
+    run: async (args) => (await import('./commands/up.ts')).up(args),
+  },
 };
 
 const [name = '', ...args] = process.argv.slice(2);

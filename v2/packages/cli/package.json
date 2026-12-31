@@ -4,6 +4,8 @@
   "license": "MIT",
   "type": "module",
   "dependencies": {
+    "@panel/copy": "workspace:*",
+    "@panel/db": "workspace:*",
     "prettier": "catalog:",
     "typescript": "catalog:"
   }

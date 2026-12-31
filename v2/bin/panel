@@ -30,10 +30,14 @@ Usage: panel <command>
       --timeout <seconds>        stop the run after this long (default 1200)
       --memory <size>            memory limit of the run (default 4g)
   host <script> [args]           run a script of this worktree on the test machine itself, outside a container
+  up [--clock <time>] [--data <file>]
+                                 start a local copy of the whole new panel with made-up data, a mailbox and its own clock
+  clock <time> [--running]       move the clock of the copy; `now` says what time it has
+  down                           remove the copy
   reference <command>            the reference panel: up, down, suite, record, coverage
   slot name | info | list        this worktree's slot, its ports and names; all slots
   slot clean [<slot>]            remove a slot and everything it left behind
-  <anything else>                handed to the panel program inside a container (check, status, up, ...)
+  <anything else>                handed to the panel program inside a container (check, status, db, ...)
 TXT
 }
 
@@ -141,6 +145,7 @@ case ${1:-} in
   run) shift; run "$@" ;;
   host) shift; [ $# -gt 0 ] || die "host needs a script"; sync_up; remote_attached host "$slot" --commit "$commit" -- "$@" ;;
   reference) shift; sync_up; remote_attached host "$slot" --commit "$commit" -- v2/tools/reference/reference.sh "$@" ;;
+  up|down|clock|now) sync_up; remote_attached host "$slot" --commit "$commit" -- v2/tools/copy/copy.sh "$@" ;;
   slot)
     case ${2:-info} in
       name) echo "$slot" ;;

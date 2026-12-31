@@ -25,6 +25,8 @@ export interface Check {
   readonly goal: string;
   /** Names of the checks that must pass before this one can run. Empty: it runs at once, next to the others. */
   readonly needs: readonly string[];
+  /** It needs several hundred MB or more, so only a few of these run at the same time. */
+  readonly heavy?: true;
   /** What `panel check <name> <...>` accepts, if anything. Without arguments the check covers everything. */
   readonly usage?: string;
   run(args: readonly string[]): Promise<Report | NotRun>;
