@@ -20,7 +20,7 @@ const feature: Feature = {
         method: 'get',
         path: '/api/v1/count',
         access: 'public',
-        summary: 'How many settings there are',
+        summary: 'How many settings there are about payments',
         answers: { 200: { description: 'The number', schema: single(z.int()) } },
       },
       async (call) => ({ status: 200, body: { data: await work.count(call) } }),
@@ -36,7 +36,7 @@ const feature: Feature = {
           method: 'get',
           path: '/count',
           handle: async ({ db }) => {
-            const rows = await db.selectFrom('config').select('item').execute();
+            const rows = await db.selectFrom('config').select('item').where('class', '=', 'billing').execute();
             return { status: 200, headers: [], body: String(rows.length) };
           },
         },
@@ -47,7 +47,7 @@ const feature: Feature = {
   ],
 };
 const countSettings = async ({ db }: Call): Promise<number> =>
-  (await db.selectFrom('config').select('item').execute()).length;
+  (await db.selectFrom('config').select('item').where('class', '=', 'billing').execute()).length;
 
 test('a handler asks the database, with one unit for each request', async () => {
   const units: unknown[] = [];
@@ -63,7 +63,7 @@ test('a handler asks the database, with one unit for each request', async () => 
   for (const path of ['/api/v1/count', '/api/v1/count', '/mod_mu/count']) {
     const response = await app.request(path);
     expect(response.status).toBe(200);
-    expect(await response.text()).toMatch(/^6$|"data":12/);
+    expect(await response.text()).toMatch(/^4$|"data":8/);
   }
   expect(new Set(units).size).toBe(3);
 });
