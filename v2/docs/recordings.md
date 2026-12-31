@@ -42,6 +42,7 @@ changed user id=2
 - **`config <name>`** and **`setting <name>`** are there when a setting of `config/.config.php` (as JSON) or of the table `config` is not the usual one.
 - **`start`** is `dataset`, with nothing counted for the rate limits yet, or `after <name>`: the database and the limits are as the recording before left them.
 - **`client`** is the address that the request comes from. **`times 120`** means that the same request was sent so often, and every answer was this one.
+- **A request** goes to the panel over a plain socket, exactly as it stands here: no library mends the method, the address or a header on the way. What the web server refuses before the panel sees it is not recorded.
 - **`header`** lines of an answer are sorted by name. `src/headers-left-out.json` lists those that are left out, each with its reason. `Content-Length` of a request is left out too: it follows from the body.
 - **A body** has a line for each piece: `> text`, `| text` with a line break after it, `% text` with bytes written as `%0D`. Put together, the pieces are the exact bytes. Long JSON is cut after commas and brackets, so that a difference is one line.
 - **Changes** are `added`, `changed` or `removed`, with the table and its key, then `-` before and `+` after. A value is `= text`, `% text` with `%XX`, `is empty` or `is null`: the text that MariaDB prints. `changes nothing` stands alone.
