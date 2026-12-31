@@ -22,7 +22,7 @@ const node = (kind: number, settings = '{}', name = 'node'): SubscribedNode => (
   settings: fromPhpJson(settings),
 });
 const file = (format: typeof stash, nodes: readonly SubscribedNode[], around = profile()): string =>
-  format.write({ customer: customer(), nodes, link: 'unused' }, around);
+  String(format.write({ customer: customer(), nodes, link: 'unused' }, around));
 /** The lines of the file about the only node. */
 const linesOf = (kind: number, settings?: string): readonly string[] =>
   file(stash, [node(kind, settings)])
