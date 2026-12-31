@@ -12,6 +12,7 @@ import { createRedis } from '../redis/client.ts';
 import { nameOf } from '../routing/faults.ts';
 import type { Feature } from '../routing/feature.ts';
 import type { Services } from '../services.ts';
+import type { Web } from '../web/web.ts';
 
 export const baseUrl = 'https://panel.example.com';
 
@@ -77,6 +78,7 @@ export interface TestApp {
 
 export interface TestOptions {
   readonly features: readonly Feature[];
+  readonly web?: Web;
   readonly callers?: Callers;
   readonly config?: Config;
   readonly redis?: Redis;
@@ -87,7 +89,7 @@ export interface TestOptions {
  * The application as it runs in production, with a clock that stands still, a log that can be read, and
  * callers that the test names. An answer that does not match its description becomes a 500.
  */
-export function testApp({ features, callers, config = testConfig(), redis, database }: TestOptions): TestApp {
+export function testApp({ features, web, callers, config = testConfig(), redis, database }: TestOptions): TestApp {
   const clock = fixedClock(new Date('2026-01-31T12:00:00Z'));
   let lines = '';
   const services: Services = {
@@ -100,6 +102,7 @@ export function testApp({ features, callers, config = testConfig(), redis, datab
   };
   const app = createApp(services, {
     features,
+    ...(web && { web }),
     onAnswer: (route, status, wrong) => {
       // `panel check api` collects these, to see that the answers of every route have been tried
       const file = process.env['PANEL_ANSWERS_FILE'];

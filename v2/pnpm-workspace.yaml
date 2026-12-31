@@ -1,6 +1,7 @@
 packages:
   - apps/*
   - packages/*
+  - tools/*
 
 # One version of each package for the whole workspace. A package.json names it as "catalog:".
 catalogMode: strict

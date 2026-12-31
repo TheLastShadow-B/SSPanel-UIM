@@ -13,6 +13,7 @@ What belongs here is what the program needs before it can reach its database, an
 | `PANEL_LOG_LEVEL` | `fatal`, `error`, `warn`, `info`, `debug` or `trace` | `info` |
 | `PANEL_HTTP_HOST` | The address the server listens on | `127.0.0.1` |
 | `PANEL_HTTP_PORT` | The port it listens on; 0 takes any free one | `3000` |
+| `PANEL_WEB_DIR` | The folder with the built web apps: the customers' in `customer/`, the operator's in `admin/`. They are read once, at the start | only the API is answered |
 | `PANEL_KEY` | The secret that signatures and tokens are made with | required |
 | `PANEL_BASE_URL` | The address of the panel, such as `https://example.com`: small letters, no path, no `/` at the end | required |
 | `PANEL_TIME_ZONE` | The name of the time zone that days begin and end in | `Asia/Shanghai` |
