@@ -12,6 +12,9 @@ afterEach(cleanup);
 
 const labels = { idle: 'save', working: 'saving', done: 'saved', failed: 'again' };
 
+// an icon's drawing brings line breaks of its own
+const words = (element: HTMLElement): string => element.textContent.trim();
+
 function show(action: () => Promise<unknown>) {
   render(
     createElement(ComponentWordingProvider, { value: componentsZh }, createElement(ActionButton, { labels, action })),
@@ -31,14 +34,14 @@ describe('a button for a piece of work', () => {
     const button = show(action);
     await userEvent.click(button);
     await userEvent.click(button);
-    expect(button.textContent).toBe('saving');
+    expect(words(button)).toBe('saving');
     expect(button.getAttribute('aria-disabled')).toBe('true');
     expect(action).toHaveBeenCalledTimes(1);
     act(() => {
       finish();
     });
     await vi.waitFor(() => {
-      expect(button.textContent).toBe('saved');
+      expect(words(button)).toBe('saved');
     });
   });
 
@@ -47,8 +50,8 @@ describe('a button for a piece of work', () => {
     const action = vi.fn(() => Promise.reject(problem));
     const button = show(action);
     await userEvent.click(button);
-    expect((await screen.findByRole('alert')).textContent).toBe('服务器出错了，请稍后再试。 编号 01J0');
-    expect(button.textContent).toBe('again');
+    expect(words(await screen.findByRole('alert'))).toBe('服务器出错了，请稍后再试。编\u2060号\u00a001J0');
+    expect(words(button)).toBe('again');
     await userEvent.click(button);
     expect(action).toHaveBeenCalledTimes(2);
   });

@@ -1,3 +1,4 @@
+@import '../shared/chinese.css';
 @import '../../src/customer/app.css';
 @source './';
 @source '../shared';

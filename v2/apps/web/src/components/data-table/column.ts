@@ -18,11 +18,11 @@ export interface Column<Row extends object> {
   /** Leave the column out when the list is narrower than this many pixels. */
   readonly fromWidth?: number;
   /**
-   * On a phone: "title" is the first line, "state" stands at its right, "detail" is in the second line. Leave it out
+   * On a phone a row has three places: "title" at the left, then "state", then one "detail" at the right. Leave it out
    * for columns that only matter on a wide screen; the item itself shows them.
    */
   readonly phone?: 'title' | 'state' | 'detail';
-  /** How the value reads in the second line on a phone, where no header explains it: "18 people". */
+  /** How the value reads on a phone, where no header explains it: "18 people". */
   readonly phoneText?: (row: Row) => string | null;
 }
 

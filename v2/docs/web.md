@@ -22,9 +22,22 @@
 
 The last part of a page's address has no dot in it: the server takes such an address for a file.
 
+## How things look
+
+`Design.md` at the root of the repository decides it, and `web-design` measures it in the browser. Every value it names stands once, in `src/theme.css`: colours, sizes of type, corners, the shadow. Tailwind's own values are switched off, so a class such as `text-xs` or `bg-red-500` makes nothing. `tools/design-spec.ts` holds what the check permits; the two change together.
+
+- **Colour.** Everything is grey but one accent, for the main action, the chosen item, links, the focus and the key figure. A page has one main action. While an item is open beside its list, saving it is the main action, and that of the list becomes `secondary`.
+- **States** have no colour. `StateBadge` gives each a word, an icon and a weight. What needs attention stands first.
+- **Type** is Geist in 18, 16 and 14 px; 18 is a heading or the key figure and is bold. Chinese letters come from the device. The sample pages load a Chinese font of their own, because the test machine has none with a bold weight; the apps never do.
+- **Space** separates things, in multiples of 4 px: no lines between rows or sections, no box inside a box. A field has a fill, and an outline instead of it when something is wrong.
+- **Words.** A title has no line below it and a field no hint. A second fact about a row is a column. An empty or failed part is one sentence and one action.
+- **Icons** come from Reicon, one by one, and are drawn by `Icon`: `import Home from 'reicon-react/icons/Home'`, then `<Icon of={Home} />`. It sets the size, the frame and the stroke. Some drawings of Reicon are too fine for 18 px; look at the picture.
+- **Shadow**: `shadow-float`, for what floats above the page and nothing else.
+- **Secondary actions** have the class `reveal`, and the part of the page they belong to has `reveal-area`. They appear when the pointer is there, when the keyboard is there, and while the area has `data-busy`. A device whose pointer cannot rest on anything always shows them. Never use `hidden` and `hover:` for this: the keyboard does not reach what is not there.
+- **A menu inside a menu** is a `Submenu`. It waits before it opens and closes, and stays open while the pointer is on its way to it.
+
 ## Rules for components
 
-- Colour other than grey means a state: normal, slow or down. Use `StateBadge`, which requires the word as well.
 - A button that does work is an `ActionButton`: it shows progress, then the result, and the reason when it fails. Use `useMessages()` only for a result that cannot be seen on the page.
 - A small change that can be taken back happens at once: `useMessages().undoable`. One that cuts people off, spends money or cannot be undone asks first: `ConfirmDialog`, whose `effect` names what will happen.
 - "Nothing there", "nothing matches", "loading" and "could not be loaded" are four different things. `DataTable` shows all four; elsewhere use `EmptyState`, `LoadingRows` and `FailedState`.
@@ -34,10 +47,12 @@ The last part of a page's address has no dot in it: the server takes such an add
 
 ## The security policy
 
-`server/static.ts` sends a Content-Security-Policy that allows only the panel's own files, and no script or style written into the page. A library that writes a `<style>` element into the page breaks it: `vite.config.ts` takes that out of Sonner, and `CSPProvider` in `src/shell/start.tsx` turns it off in Base UI. Styles set through React's `style` are allowed.
+`server/static.ts` sends a Content-Security-Policy that allows only the panel's own files, and no script or style written into the page. The font is one of those files; the build puts a line into the page that asks for it at once. A library that writes a `<style>` element into the page breaks it: `vite.config.ts` takes that out of Sonner, and `CSPProvider` in `src/shell/start.tsx` turns it off in Base UI. Styles set through React's `style` are allowed.
 
 ## What the checks measure
 
-`web-build` writes the size of every file to `.out/web-build.txt` and leaves the built apps in `.out/web/`. The limit for the customers' first page counts the page, its styles and every script it loads, compressed with gzip. What the frame around every page imports is part of the first page too. An account menu in it adds about 45 KB, and the windows and form fields of `SignInAgain` about 20 KB more, so load that window with `lazy` when it is needed; the client only needs `sign-in-request.ts` from the start.
+`web-build` writes the size of every file to `.out/web-build.txt` and leaves the built apps in `.out/web/`. The limit for the customers' first page counts the page, its styles, the font and every script it loads, compressed with gzip. Of its 200 KB, 173 are used; the font is 30 of them. What the frame around every page imports is part of the first page too. An account menu in it adds about 45 KB, which no longer fits, and the windows and form fields of `SignInAgain` about 20 KB more. So load both with `lazy`: the menu once the page is there, the window when it is needed. The client only needs `sign-in-request.ts` from the start.
 
 `web-a11y` does what `tools/steps.ts` lists, on a phone and on a computer, light and dark, and looks at the result with axe. A step that cannot be done is a failure too. Add one for every new way to use a component. The pictures are in `.out/screens/`.
+
+`web-design` opens every step that has a picture and measures what the browser made of it: type, colours, spacing, corners, shadows and icons; whether anything is cut off, lies over its neighbour or runs out of its box; and whether the keyboard reaches everything a pointer does. On the pages marked `main` it also measures how much of the picture is in colour. It names the element, the property and the value. An exception is a line in `tools/design-spec.ts` with its reason; so far there is none. After `web-build`, `panel run -- node v2/apps/web/tools/design.ts v2/.out/web v2/.out/design.json <part of a name>` looks at a few steps only.

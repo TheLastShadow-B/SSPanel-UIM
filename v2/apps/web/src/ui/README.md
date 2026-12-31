@@ -1,14 +1,16 @@
 # Copied components
 
-These files come from shadcn/ui 4.24.1 (style `base-nova`, built on Base UI) and stay as close to the originals as
-possible, so that a newer version can be compared and merged by hand. Put anything of our own in `../components`.
+These files come from shadcn/ui 4.24.1 (style `base-nova`, built on Base UI). Their parts, names and behaviour are the
+originals'; their look is ours, from Design.md. A newer version is therefore compared for behaviour, not for classes.
+Put anything of our own in `../components`.
 
-What was changed, in every file: the import paths, the icons (lucide), and the layout of the code (prettier).
-
-| File | Change |
+| File | Change, besides the look, the icons and the import paths |
 | --- | --- |
-| `dialog.tsx`, `sheet.tsx` | the close button takes its text from `closeLabel` and is left out without one |
-| `field.tsx` | two lines that our lint rules refuse, with the same meaning |
+| all | parts and variants that Design.md has no use for are gone: lines between things, descriptions, badges of keys, buttons in outline and in red |
+| `dialog.tsx`, `sheet.tsx` | the close button takes its text from `closeLabel` and is left out without one; a sheet slides in from the left only |
+| `button.tsx` | `strong` is new; `link` stays for an action inside a sentence |
+| `input.tsx` | `fieldLook` is what all fields share |
+| `field.tsx` | an error has an icon |
 | `spinner.tsx` | it is decoration; the words beside it say what is going on |
 | `variants.css` | only the part of `shadcn/tailwind.css` that these files use |
 

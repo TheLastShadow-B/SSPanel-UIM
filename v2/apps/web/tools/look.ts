@@ -1,0 +1,150 @@
+/** What the checks that look at the built apps share: the devices, and opening one page the way a person would. */
+import { availableParallelism } from 'node:os';
+import type { Browser, Page } from 'playwright';
+import { serve, type Site } from './open.ts';
+import { steps, type Step } from './steps.ts';
+
+export interface Look {
+  readonly name: string;
+  readonly problems: readonly string[];
+}
+
+export interface Device {
+  readonly width: number;
+  readonly height: number;
+  readonly phone: boolean;
+  readonly colorScheme: 'light' | 'dark';
+}
+
+/** Both widths, each in light and in dark. */
+export const devices: readonly Device[] = [
+  { width: 390, height: 844, phone: true },
+  { width: 1440, height: 900, phone: false },
+].flatMap((size) => (['light', 'dark'] as const).map((colorScheme) => ({ ...size, colorScheme })));
+
+/** Everything the page says or does that it should not. */
+export function watch(page: Page, origin: string): string[] {
+  const problems: string[] = [];
+  page.on('console', (message) => {
+    if (message.type() === 'error' || message.type() === 'warning') problems.push(`console: ${message.text()}`);
+  });
+  page.on('pageerror', (error) => problems.push(`exception: ${error.message}`));
+  page.on('request', (request) => {
+    if (new URL(request.url()).origin !== origin) problems.push(`asks another server: ${request.url()}`);
+  });
+  return problems;
+}
+
+/**
+ * Waits until nothing moves any more and every letter has its shape, so that a half faded window is not judged. Gives
+ * up after two seconds. The result is thrown away in the browser: an animation leads to the whole page, and copying
+ * that out never ends.
+ */
+export async function settle(page: Page): Promise<void> {
+  await page.evaluate(`Promise.race([
+    new Promise((done) => setTimeout(done, 2000)),
+    Promise.all([
+      document.fonts.ready,
+      ...document
+        .getAnimations()
+        .filter((animation) => animation.effect?.getComputedTiming().iterations !== Infinity)
+        .map((animation) => animation.finished.catch(() => null)),
+    ]),
+  ]).then(() => null)`);
+}
+
+/** Makes the window as high as the page: what stays in place would else stand in the middle of the picture. */
+export async function showWholePage(page: Page, { width, height }: Device): Promise<void> {
+  const whole = await page.evaluate<number>('document.documentElement.scrollHeight');
+  await page.setViewportSize({ width, height: Math.max(height, whole) });
+}
+
+/**
+ * One look, in a browser profile of its own: pages that share one get in each other's way. "judge" says what is wrong
+ * with the page once everything on it is done.
+ */
+export async function look(
+  browser: Browser,
+  { name, address, step, device }: Scene,
+  judge: (page: Page) => Promise<readonly string[]>,
+  { calm = false, failed }: { readonly calm?: boolean; readonly failed?: string } = {},
+): Promise<Look> {
+  const { width, height, phone, colorScheme } = device;
+  const context = await browser.newContext({
+    viewport: { width, height },
+    colorScheme,
+    locale: 'zh-CN',
+    isMobile: phone,
+    hasTouch: phone,
+    reducedMotion: calm ? 'reduce' : 'no-preference',
+  });
+  // everything here is on this machine; what is not there after this long will not come
+  context.setDefaultTimeout(8000);
+  const page = await context.newPage();
+  const problems = watch(page, new URL(address).origin);
+  const late = setTimeout(() => {
+    problems.push('it was not done after 20 seconds');
+    void context.close();
+  }, 20_000);
+  try {
+    await page.goto(new URL(step.path, address).href);
+    // not by its role: an open item covers the page on a phone, and the heading is then hidden from everybody
+    await page.locator('h1').waitFor();
+    await step.act?.(page);
+    await settle(page);
+    problems.push(...(await judge(page)));
+  } catch (error) {
+    problems.push(`it could not be done: ${String(error).split('\n').slice(0, 3).join(' ')}`);
+    if (failed !== undefined) await page.screenshot({ path: failed }).catch(() => null);
+  }
+  clearTimeout(late);
+  await context.close();
+  return { name, problems };
+}
+
+/**
+ * Does the jobs, a few at a time: more pages at once than the machine has cores for would only be late, and each takes
+ * about 100 MB of the memory that all checks of a run share.
+ */
+export async function pool<Result>(jobs: readonly (() => Promise<Result>)[], most: number): Promise<Result[]> {
+  const results: Result[] = [];
+  const left = [...jobs];
+  const work = async (): Promise<void> => {
+    for (let job = left.shift(); job; job = left.shift()) results.push(await job());
+  };
+  await Promise.all(Array.from({ length: Math.min(most, availableParallelism() * 2) }, work));
+  return results;
+}
+
+export interface Scene {
+  readonly name: string;
+  readonly address: string;
+  readonly step: Step;
+  readonly device: Device;
+}
+
+/** The sample pages with made-up data, each step of them on every device it is meant for. */
+export async function openScenes(
+  folder: string,
+  wanted: (step: Step) => boolean = () => true,
+): Promise<{ readonly scenes: readonly Scene[]; readonly close: () => void }> {
+  const scenes: Scene[] = [];
+  const sites: Site[] = [];
+  for (const target of ['customer-sample', 'admin-sample'] as const) {
+    const site = await serve(target, folder);
+    sites.push(site);
+    for (const device of devices) {
+      for (const step of steps[target]) {
+        if ((step.only !== undefined && step.only !== device.width) || !wanted(step)) continue;
+        const name = `${target}-${step.name}-${device.width}-${device.colorScheme}`;
+        scenes.push({ name, address: site.address, step, device });
+      }
+    }
+  }
+  return {
+    scenes,
+    close: () => {
+      for (const site of sites) site.close();
+    },
+  };
+}

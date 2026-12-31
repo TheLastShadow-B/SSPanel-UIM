@@ -6,7 +6,7 @@ export function Page() {
   const wording = useWording();
   return (
     <>
-      <PageHeader title={wording.menu.home} />
+      <PageHeader title={wording.menu.home} namedByMenu />
       <EmptyState {...wording.empty} />
     </>
   );

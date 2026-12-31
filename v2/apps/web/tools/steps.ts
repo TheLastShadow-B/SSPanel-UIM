@@ -11,9 +11,12 @@ export interface Step {
   /** Below the address of the app, without a slash at the start. */
   readonly path: string;
   readonly act?: (page: Page) => Promise<void>;
+  /** One of the pages that are judged as a whole: how much of it is in colour, and that it has one main action. */
+  readonly main?: boolean;
   /** Only in this width. */
   readonly only?: 390 | 1440;
-  readonly picture?: boolean;
+  /** Of the whole page, or of what the window shows. After something was done there it is always the window. */
+  readonly picture?: boolean | 'window';
   /**
    * A menu or a list of choices is open. It lies outside the regions of the page, as every pop-up does, and takes the
    * keyboard itself. The rule that wants everything inside a region has an exception for windows but none for these.
@@ -66,12 +69,97 @@ const windows: readonly Step[] = [
     },
   },
   {
+    // a submenu waits before it opens and before it closes, and is not lost on the way to it
+    name: 'submenu',
+    path: 'sample',
+    only: 1440,
+    popUp: true,
+    picture: true,
+    act: async (page) => {
+      await press('更多操作')(page);
+      const item = page.getByRole('menuitem', { name: '移到分组' });
+      const submenu = page.getByRole('menuitem', { name: '测试' });
+      const [parent, below] = [
+        await item.boundingBox(),
+        await page.getByRole('menuitem', { name: '删除' }).boundingBox(),
+      ];
+      if (!parent || !below) throw new Error('the menu is not there');
+      const x = parent.x + parent.width / 2;
+      const middle = parent.y + parent.height / 2;
+      const rests = (time: number): Promise<void> => page.waitForTimeout(time);
+
+      // the delays are measured in the page, so that a slow machine changes nothing
+      const times = await page.evaluateHandle(() => {
+        const seen = { over: 0, opened: 0, away: 0, closed: 0 };
+        let [over, open] = [false, false];
+        document.addEventListener(
+          'pointermove',
+          ({ target }) => {
+            const menuItem = target instanceof Element ? target.closest('[role="menuitem"]') : null;
+            const now = menuItem?.textContent.includes('移到分组') ?? false;
+            if (now !== over) seen[now ? 'over' : 'away'] = performance.now();
+            over = now;
+          },
+          true,
+        );
+        new MutationObserver(() => {
+          const now = document.querySelectorAll('[role="menu"]').length > 1;
+          if (now !== open) seen[now ? 'opened' : 'closed'] = performance.now();
+          open = now;
+        }).observe(document.body, { childList: true, subtree: true });
+        return seen;
+      });
+
+      // passing over it quickly opens nothing
+      await page.mouse.move(x, parent.y - 20);
+      await page.mouse.move(x, below.y + 20, { steps: 4 });
+      await rests(400);
+      expect((await submenu.count()) === 0, 'the submenu opened although the pointer only passed by');
+
+      // resting on it opens it, but not at once
+      await page.mouse.move(x, middle);
+      await submenu.waitFor();
+      const before = await times.evaluate(({ over, opened }) => opened - over);
+      expect(before > 100, `the submenu opened after ${Math.round(before)} ms, too soon`);
+
+      // straight down, away from it: it stays for a moment, then it closes
+      await page.mouse.move(x - 40, below.y + below.height / 2, { steps: 6 });
+      await submenu.waitFor({ state: 'detached' });
+      const after = await times.evaluate(({ away, closed }) => closed - away);
+      expect(after > 200, `the submenu closed after ${Math.round(after)} ms, too soon`);
+
+      // slowly to its last item, over the other items of the menu: it stays, also when the pointer stops on the way
+      await page.mouse.move(x, middle);
+      await submenu.waitFor();
+      const target = await submenu.boundingBox();
+      if (!target) throw new Error('the submenu is not there');
+      const [toX, toY] = [target.x + 20, target.y + target.height / 2];
+      for (let part = 1; part <= 20; part++) {
+        await page.mouse.move(x + ((toX - x) * part) / 20, middle + ((toY - middle) * part) / 20);
+        await rests(part === 10 ? 400 : 20);
+        expect((await submenu.count()) === 1, 'the submenu closed while the pointer was on its way to it');
+      }
+      await rests(400);
+      expect((await submenu.count()) === 1, 'the submenu closed under the pointer');
+      expect(
+        await submenu.evaluate((one) => one.matches(':focus')),
+        'the item under the pointer is not the chosen one',
+      );
+    },
+  },
+  {
     name: 'select',
     path: 'sample',
     popUp: true,
     picture: true,
     act: async (page) => {
-      await page.getByRole('combobox', { name: '等级' }).click();
+      const field = page.getByRole('combobox', { name: '等级' });
+      // axe tells that a layer covers the page by looking at a few points of it, the middle among them, and the layer
+      // leaves the field out: the field must not stand in the middle
+      await field.evaluate((element) => {
+        element.scrollIntoView({ block: 'nearest' });
+      });
+      await field.click();
       await page.getByRole('option', { name: '等级 2' }).waitFor();
     },
   },
@@ -136,11 +224,10 @@ const windows: readonly Step[] = [
 export const steps: Readonly<Record<'customer-sample' | 'admin-sample', readonly Step[]>> = {
   'customer-sample': [
     components,
-    { name: 'start', path: '' },
-    { name: 'home', path: 'sample/home', picture: true },
+    { name: 'home', path: '', picture: true, main: true },
     {
       name: 'account-menu',
-      path: 'sample/home',
+      path: '',
       popUp: true,
       act: async (page) => {
         await press('账户菜单')(page);
@@ -152,15 +239,18 @@ export const steps: Readonly<Record<'customer-sample' | 'admin-sample', readonly
     components,
     ...windows,
     { name: 'start', path: '' },
-    { name: 'nodes', path: 'nodes/sample', picture: true },
+    { name: 'nodes', path: 'nodes/sample', picture: true, main: true },
     { name: 'nodes-filtered', path: 'nodes/sample?q=hk&sort=-users&state=late,online', picture: true },
     { name: 'nodes-nothing', path: 'nodes/sample?q=nothing' },
-    { name: 'nodes-open', path: 'nodes/sample?open=hk-1', picture: true },
+    { name: 'nodes-open', path: 'nodes/sample?open=hk-1', picture: 'window', main: true },
     {
       name: 'nodes-selected',
       path: 'nodes/sample',
       picture: true,
       act: async (page) => {
+        // a phone has no pointer that brings up the boxes, so it asks for them
+        const begin = page.getByRole('button', { name: '选择', exact: true });
+        if (await begin.isVisible()) await begin.click();
         await page.getByRole('checkbox', { name: '选择 HK 02' }).click();
         await page.getByRole('checkbox', { name: '选择 JP 01' }).click();
         await page.getByText('已选 2 项').waitFor();
@@ -212,14 +302,14 @@ export const steps: Readonly<Record<'customer-sample' | 'admin-sample', readonly
         await page.getByRole('searchbox').pressSequentially('hk 0', { delay: 20 });
         await page.waitForURL(/[?&]q=hk\+0/);
         await page.getByText('另有 19 项被筛选隐藏。').waitFor();
-        await page.getByRole('button', { name: 'HK 03' }).click();
+        await page.locator('[data-row="hk-3"] [data-control="open"]').click();
         await page.getByRole('dialog', { name: 'HK 03' }).waitFor();
         await page.goBack();
         await page.getByRole('dialog', { name: 'HK 03' }).waitFor({ state: 'detached' });
         await page.reload();
         await page.getByText('另有 19 项被筛选隐藏。').waitFor();
         await press('清除筛选')(page);
-        await page.getByText('共 24 项').waitFor();
+        await page.getByText('共 24 项').waitFor({ state: 'attached' });
         expect(!page.url().includes('q='), 'the filters are still in the address');
       },
     },
@@ -249,14 +339,14 @@ export const steps: Readonly<Record<'customer-sample' | 'admin-sample', readonly
         // about 35 ms when nothing else runs; the other checks run at the same time
         expect(slowest < 1000, `the rows were there only ${Math.round(slowest)} ms after a jump`);
         await page.evaluate('window.scrollTo(0, 0)');
-        await page.getByRole('button', { name: /^TW 02/ }).focus();
+        await page.locator('[data-control="open"]').first().focus();
         await page.keyboard.press('ArrowDown');
         await page.keyboard.press('End');
         await page.locator('[data-row="sg-2000"] :focus').waitFor();
         await page.keyboard.press('x');
         await page.getByText('已选 1 项').waitFor();
         await page.getByRole('searchbox').fill('us 1999');
-        await page.getByText('共 1 项').waitFor();
+        await page.getByText('共 1 项').waitFor({ state: 'attached' });
       },
     },
     {

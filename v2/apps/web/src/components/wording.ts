@@ -7,11 +7,15 @@ export interface ComponentWording {
   readonly undo: string;
   readonly undone: string;
   readonly back: string;
-  readonly optional: string;
+  /** The name of a field that may stay empty. */
+  readonly optional: (label: string) => string;
   readonly retry: string;
   readonly loading: string;
   readonly notifications: string;
-  readonly requestId: (id: string) => string;
+  /** What went wrong, and the number under which the server wrote it down. */
+  readonly requestId: (text: string, id: string) => string;
+  /** The first half of the sentence for something that could not be loaded: what it is. Why follows. */
+  readonly failed: (what: string) => string;
   /** What went wrong, for the person who sees it. */
   readonly problems: {
     readonly noConnection: string;
@@ -35,17 +39,18 @@ export interface ComponentWording {
     readonly hidden: (hidden: number) => string;
     readonly clearFilters: string;
     readonly noMatch: string;
-    readonly noMatchHelp: string;
     readonly keys: string;
     readonly selectAll: string;
     readonly selectRow: (name: string) => string;
     readonly selected: (count: number) => string;
     readonly clearSelection: string;
     readonly actions: string;
+    /** Begins a selection where there is no pointer that could bring up the boxes. */
+    readonly select: string;
+    readonly rowActions: (name: string) => string;
   };
   readonly signIn: {
     readonly title: string;
-    readonly help: string;
     readonly account: string;
     readonly password: string;
     readonly submit: string;

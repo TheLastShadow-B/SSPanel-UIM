@@ -19,18 +19,18 @@ export function CustomerShell({
 }) {
   // what sticks to the bottom of the window stays above the menu
   return (
-    <div className="min-h-dvh max-lg:[--bottom-menu:3.5rem] lg:flex">
+    <div className="min-h-dvh max-lg:[--bottom-menu:5rem] lg:flex">
       <SkipLink text={wording.skip} />
-      <header className="sticky top-0 hidden h-dvh w-56 shrink-0 flex-col gap-4 border-r bg-sidebar p-3 lg:flex">
-        <p className="truncate px-2.5 pt-2 text-base font-semibold">{panelName()}</p>
+      <header className="sticky top-0 hidden h-dvh w-58 shrink-0 flex-col gap-6 bg-sidebar p-4 lg:flex">
+        <p className="mt-6 flex h-12 items-center truncate px-4 text-lg font-bold">{panelName()}</p>
         <SideMenu items={items} label={wording.menu} />
-        <div className="mt-auto">{account}</div>
+        <div className="mt-auto ml-1">{account}</div>
       </header>
-      <header className="flex h-14 items-center justify-between gap-3 border-b px-4 lg:hidden">
-        <p className="truncate text-base font-semibold">{panelName()}</p>
+      <header className="flex h-16 items-center justify-between gap-2 pr-3 pl-6 lg:hidden">
+        <p className="truncate text-base font-medium">{panelName()}</p>
         {account}
       </header>
-      <main id="content" tabIndex={-1} className="min-w-0 flex-1 px-4 pt-5 pb-24 outline-none lg:px-8 lg:py-7">
+      <main id="content" tabIndex={-1} className="min-w-0 flex-1 px-6 pt-4 pb-32 outline-none lg:px-12 lg:py-10">
         <div className="mx-auto w-full max-w-5xl">{children}</div>
       </main>
       <BottomMenu items={items} label={wording.menu} />

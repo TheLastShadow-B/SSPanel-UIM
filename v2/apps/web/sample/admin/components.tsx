@@ -5,7 +5,7 @@ export function Page() {
   return (
     <div className="flex">
       <div className="min-w-0 flex-1">
-        <PageHeader title="组件" summary="每个组件和它的每种状态，数据都是虚构的。" />
+        <PageHeader title="组件" />
         <Buttons />
         <Fields />
         <Windows />

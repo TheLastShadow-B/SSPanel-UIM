@@ -13,5 +13,5 @@ export const zh = {
     records: '记录',
     settings: '设置',
   },
-  empty: { title: '这里还没有内容', help: '这个页面正在制作中。' },
+  empty: { title: '这个页面正在制作中。' },
 };

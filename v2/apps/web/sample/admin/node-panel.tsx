@@ -19,37 +19,28 @@ export function NodePanel({ node, onClose }: { readonly node: Node | undefined; 
     >
       {node && (
         <Tabs defaultValue="settings" key={node.id}>
-          <TabsList variant="line" className="w-full">
+          <TabsList>
             <TabsTrigger value="overview">概览</TabsTrigger>
             <TabsTrigger value="settings">设置</TabsTrigger>
             <TabsTrigger value="connection">连通情况</TabsTrigger>
             <TabsTrigger value="history">记录</TabsTrigger>
           </TabsList>
-          <TabsContent value="overview" className="pt-3">
-            有 {node.users} 人正在使用。
+          <TabsContent value="overview">{node.users} 人正在使用。</TabsContent>
+          <TabsContent value="settings">
+            <NodeForm
+              node={node}
+              onDelete={() => {
+                setAsking(true);
+              }}
+            />
           </TabsContent>
-          <TabsContent value="settings" className="pt-3">
-            <NodeForm node={node} />
-            <div className="mt-8 border-t pt-5">
-              <Button
-                variant="destructive"
-                onClick={() => {
-                  setAsking(true);
-                }}
-              >
-                删除节点
-              </Button>
-            </div>
-          </TabsContent>
-          <TabsContent value="connection" className="pt-3">
-            <ul className="flex flex-col divide-y">
-              <li className="py-2">03:10 至 04:40，联通中断，90 分钟</li>
-              <li className="py-2">昨天 21:05 至 21:20，移动缓慢，15 分钟</li>
+          <TabsContent value="connection">
+            <ul className="flex flex-col gap-4">
+              <li>03:10 至 04:40，联通中断，90 分钟</li>
+              <li>昨天 21:05 至 21:20，移动缓慢，15 分钟</li>
             </ul>
           </TabsContent>
-          <TabsContent value="history" className="pt-3">
-            昨天 18:20，限速从不限改为 200 Mbps。
-          </TabsContent>
+          <TabsContent value="history">昨天 18:20，限速从不限改为 200 Mbps。</TabsContent>
         </Tabs>
       )}
       <ConfirmDialog
@@ -65,7 +56,7 @@ export function NodePanel({ node, onClose }: { readonly node: Node | undefined; 
   );
 }
 
-function NodeForm({ node }: { readonly node: Node }) {
+function NodeForm({ node, onDelete }: { readonly node: Node; readonly onDelete: () => void }) {
   const save = useSave((values: { name: string; speed: string; level: string; hidden: boolean }) =>
     fakeApi.send('PATCH', `/admin/nodes/${node.id}`, anything, { body: values }),
   );
@@ -74,12 +65,12 @@ function NodeForm({ node }: { readonly node: Node }) {
     validators: { onSubmitAsync: save.validate },
   });
   return (
-    <Form className="flex flex-col gap-5" onSend={() => form.handleSubmit()}>
+    <Form className="flex flex-col gap-6" onSend={() => form.handleSubmit()}>
       <form.AppField name="name" validators={{ onBlur: ({ value }) => (value.trim() ? undefined : '请填写名称。') }}>
         {(field) => <field.TextField label="名称" autoComplete="off" />}
       </form.AppField>
       <form.AppField name="speed">
-        {(field) => <field.TextField label="限速（Mbps）" help="留空表示不限速。" inputMode="numeric" />}
+        {(field) => <field.TextField label="限速（Mbps）" placeholder="不限" inputMode="numeric" />}
       </form.AppField>
       <form.AppField name="level">
         {(field) => (
@@ -89,16 +80,17 @@ function NodeForm({ node }: { readonly node: Node }) {
           />
         )}
       </form.AppField>
-      <form.AppField name="hidden">
-        {(field) => <field.CheckboxField label="对客户隐藏" help="已经连上的人不受影响。" />}
-      </form.AppField>
+      <form.AppField name="hidden">{(field) => <field.CheckboxField label="对客户隐藏" />}</form.AppField>
       <form.AppForm>
         <form.FormProblem />
-        <div>
+        <div className="mt-2 flex items-center justify-between gap-2">
           <form.SubmitButton
             saved={save.saved}
             labels={{ idle: '保存', working: '正在保存', done: '已保存', failed: '重试' }}
           />
+          <Button variant="ghost" className="reveal -mr-5" onClick={onDelete}>
+            删除节点
+          </Button>
         </div>
       </form.AppForm>
     </Form>

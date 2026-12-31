@@ -80,7 +80,8 @@ const check: Check = {
       );
 
       for (const { name } of files) {
-        if (!/\.(?:css|html|js|json|svg|txt|webmanifest)$/.test(name)) continue;
+        // the licence of the font names its authors' addresses; it is there to be read, and nothing loads it
+        if (!/\.(?:css|html|js|json|svg|txt|webmanifest)$/.test(name) || name.startsWith('licenses/')) continue;
         const hosts = outsideAddresses(readFileSync(resolve(folder, target, name), 'utf8'));
         judge(hosts.map((host) => `${target}/${name} names another server: ${host}`));
       }

@@ -26,5 +26,5 @@ export function problemText(error: unknown, wording: ComponentWording): string {
     }
   })();
   // the number leads to the entry in the server's log, so it is shown where only that can help
-  return error.status >= 500 && error.requestId !== null ? `${text} ${wording.requestId(error.requestId)}` : text;
+  return error.status >= 500 && error.requestId !== null ? wording.requestId(text, error.requestId) : text;
 }

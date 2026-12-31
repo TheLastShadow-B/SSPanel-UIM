@@ -1,35 +1,34 @@
-import { CircleCheckIcon, OctagonXIcon } from 'lucide-react';
+import CheckCircle from 'reicon-react/icons/CheckCircle';
+import AlertTriangle from 'reicon-react/icons/AlertTriangle';
 import { toast, Toaster as Sonner } from 'sonner';
-import { useMedia } from './use-media.ts';
+import { Icon } from './icon.tsx';
 import { problemText } from './problem-text.ts';
 import { useComponentWording } from './wording.ts';
 
-/** Where short messages appear. Each app has one, at its root. */
+/** Where short messages appear. Each app has one, at its root. At the top, where nothing else is at work. */
 export function Toaster() {
   const wording = useComponentWording();
-  const phone = !useMedia('(width >= 48rem)');
   return (
     <Sonner
-      position={phone ? 'top-center' : 'bottom-right'}
+      position="top-center"
       // side by side, not one behind the other: "undo" must stay within reach
       expand
+      gap={12}
       containerAriaLabel={wording.notifications}
-      icons={{
-        success: <CircleCheckIcon aria-hidden className="size-4" />,
-        error: <OctagonXIcon aria-hidden className="size-4" />,
-      }}
+      icons={{ success: <Icon of={CheckCircle} />, error: <Icon of={AlertTriangle} /> }}
       toastOptions={{ unstyled: true, classNames: toastClasses }}
     />
   );
 }
 
 const toastClasses = {
+  // below 601 px Sonner sets the width itself
   toast:
-    'flex w-full items-center gap-2.5 rounded-lg border bg-popover px-3.5 py-3 text-sm text-popover-foreground shadow-md sm:w-90',
-  content: 'min-w-0 flex-1',
+    'flex items-center gap-2 rounded-lg bg-popover px-4 py-2 text-sm text-foreground shadow-float min-[601px]:w-full',
+  content: 'min-w-0 flex-1 py-2',
   actionButton:
-    'min-h-8 shrink-0 rounded-md px-2 font-medium underline underline-offset-4 outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 pointer-coarse:min-h-11',
-  error: '[&_[data-icon]]:text-down',
+    '-mr-3 min-h-10 shrink-0 rounded-sm px-3 font-medium text-primary hover:bg-muted pointer-coarse:min-h-11',
+  error: 'font-medium',
 };
 
 export interface Messages {

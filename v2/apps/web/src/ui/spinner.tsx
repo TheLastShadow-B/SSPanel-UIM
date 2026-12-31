@@ -1,10 +1,10 @@
-import type * as React from 'react';
 import { cn } from 'cn';
+import Loader from 'reicon-react/icons/Loader';
 
-import { Loader2Icon } from 'lucide-react';
+import { Icon } from '../components/icon.tsx';
 
-function Spinner({ className, ...props }: React.ComponentProps<'svg'>) {
-  return <Loader2Icon data-slot="spinner" aria-hidden className={cn('size-4 animate-spin', className)} {...props} />;
+function Spinner({ className }: { className?: string }) {
+  return <Icon of={Loader} className={cn('animate-spin', className)} />;
 }
 
 export { Spinner };
