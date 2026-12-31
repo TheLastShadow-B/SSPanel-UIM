@@ -105,7 +105,7 @@ sync_up() {
   { cat "$root/v2/tools/server/checkout.sh"; echo "#PLAN"; cat "$dir/plan"; } |
     ssh $ssh_opts "$host" "cd / && $as_panel bash -c 'f=\$(mktemp); cat >\$f; bash \$f $slot $best $(printf '%q' "$url"); r=\$?; rm -f \$f; exit \$r'"
   if [ -s "$dir/send" ]; then
-    rsync -lptz --files-from="$dir/send" -e "ssh $ssh_opts" --rsync-path="$as_panel rsync" "$root/" "$host:$base/slots/$slot/src/" </dev/null
+    rsync -lptz --timeout=60 --files-from="$dir/send" -e "ssh $ssh_opts" --rsync-path="$as_panel rsync" "$root/" "$host:$base/slots/$slot/src/" </dev/null
   fi
   rm -rf "$dir"
 }
@@ -115,7 +115,7 @@ pull() {
   for p in "$@"; do
     case $p in /*|*..*) die "--pull takes a path inside the worktree: $p" ;; esac
     mkdir -p "$root/$(dirname "$p")"
-    rsync -rlptz -e "ssh $ssh_opts" --rsync-path="$as_panel rsync" "$host:$base/slots/$slot/src/$p" "$root/$(dirname "$p")/" </dev/null
+    rsync -rlptz --timeout=60 -e "ssh $ssh_opts" --rsync-path="$as_panel rsync" "$host:$base/slots/$slot/src/$p" "$root/$(dirname "$p")/" </dev/null
   done
 }
 
