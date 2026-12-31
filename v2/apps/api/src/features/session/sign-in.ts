@@ -3,7 +3,7 @@ import type { newSession } from '@panel/contract';
 import { sql, type Unit } from '@panel/db';
 import { parse } from 'hono/utils/cookie';
 import type { z } from 'zod';
-import { canonicalAddress, networkOf } from '../../access/address.ts';
+import { canonicalAddress, networkOf, siteOf } from '../../access/address.ts';
 import { browserOf } from '../../access/principal.ts';
 import { ProblemError } from '../../errors/problem.ts';
 import { checkPassword, pretendToCheck } from '../../passwords/password.ts';
@@ -57,12 +57,18 @@ const tooBusy = new ProblemError('too_busy', { headers: { 'retry-after': String(
  * Lets a try into the line for a password check, or refuses it at once. Nothing has been counted by then, and neither
  * the database nor Redis has been asked, so refusing costs next to nothing.
  */
-function takePlace({ passwordQueue }: Services, trier: Trier, request: Request): Place {
+function takePlace({ passwordQueue }: Services, trier: Trier, address: string, request: Request): Place {
   // all known browsers of one account together: its owner can make up as many as they like
   const sender: Sender =
     trier.kind === 'known browser'
       ? { name: JSON.stringify(['account', trier.email]), isKnown: true, isShared: false }
-      : { name: JSON.stringify(['network', trier.network]), isKnown: false, isShared: trier.isNode };
+      : {
+          name: JSON.stringify(['network', trier.network]),
+          isKnown: false,
+          isShared: trier.isNode,
+          // a node is one of ours, and has nothing to do with what its neighbours do
+          site: trier.isNode ? undefined : siteOf(address),
+        };
   const place = passwordQueue.enter(sender, () => request.signal);
   if (place === 'under way') throw underWay;
   if (place === 'full') throw tooBusy;
@@ -95,7 +101,7 @@ export async function signIn(call: SignInCall): Promise<Started> {
     browser === undefined
       ? { kind: 'anybody', email, network: networkOf(address), isNode: await services.nodeAddresses.has(address) }
       : { kind: 'known browser', email, browser };
-  const place = takePlace(services, trier, request);
+  const place = takePlace(services, trier, address, request);
   let outcome: Outcome = 'neither';
   try {
     const finish = await startTry(services, trier);
