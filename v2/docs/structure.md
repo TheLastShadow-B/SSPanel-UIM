@@ -6,7 +6,7 @@
 
 | Folder | What belongs there | State |
 | --- | --- | --- |
-| `packages/core` | business rules: no HTTP, no SQL, no system time | started: the clock, exact money, what counts as a customer's device, and the keys for Shadowsocks 2022 |
+| `packages/core` | business rules: no HTTP, no SQL, no system time | started: the clock, exact money, what counts as a customer's device, the keys for Shadowsocks 2022, how the rate of a node changes in a day, and what the probes of the nodes mean |
 | `packages/cli` | the `panel` command and the checks | started |
 | `packages/db` | table types, queries, migrations | started: the baseline, connections, migrations, test databases; see `database.md` |
 | `packages/contract` | schemas shared by the server and the web apps, and the published description of the API (`openapi.json`) | started: modules, failures, health |
