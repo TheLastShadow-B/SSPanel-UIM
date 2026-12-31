@@ -6,6 +6,7 @@ export {
   phpAppend,
   phpAt,
   phpBool,
+  phpFirst,
   phpInt,
   phpIsPositive,
   phpMapOf,

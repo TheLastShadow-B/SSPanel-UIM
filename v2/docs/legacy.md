@@ -54,6 +54,7 @@ The settings of a node are JSON that people write by hand: a port comes as `"443
 | Function | In PHP |
 | --- | --- |
 | `phpAt(value, 'a', 0)` | `$value['a'][0] ?? null`. A number takes one byte out of a text |
+| `phpFirst(a, b)` | `$a ?? $b` |
 | `phpInt`, `phpBool`, `phpText` | `(int)`, `(bool)`, `(string)` |
 | `phpIsPositive(value)` | `$value > 0` |
 | `phpTrim(text)` | `trim()` |

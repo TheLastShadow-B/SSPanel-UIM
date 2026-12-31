@@ -64,6 +64,9 @@ export function phpAt(value: PhpValue, ...path: readonly (string | number)[]): P
 const space = '[ \\t\\n\\r\\v\\f]*';
 const numeric = new RegExp(`^${space}([+-]?(?:\\d+(?:\\.\\d*)?|\\.\\d+)(?:[eE][+-]?\\d+)?)(?:(${space}$)|)`);
 
+/** `$a ?? $b ?? $c`: the first one that is not null. */
+export const phpFirst = (...values: readonly PhpValue[]): PhpValue => values.find((value) => value !== null) ?? null;
+
 /** The number that a text begins with, and whether the text is a number as a whole (`is_numeric`). */
 function numberIn(text: string): { readonly digits: string; readonly whole: boolean } | undefined {
   const [, digits, end] = numeric.exec(text) ?? [];

@@ -7,6 +7,7 @@ import {
   phpAppend,
   phpAt,
   phpBool,
+  phpFirst,
   phpInt,
   phpIsPositive,
   phpMapOf,
@@ -88,6 +89,12 @@ test('what stands at a place is found, and a step that is missing gives null', (
   }
   expect(phpAt({ a: { b: [1, 2] } }, 'a', 'b', 1)).toBe(2);
   expect(phpAt({ a: 1 }, 'toString')).toBeNull();
+});
+
+test('the first value that is there counts, also when it is empty', () => {
+  expect(phpFirst(null, '', 'a')).toBe('');
+  expect(phpFirst(null, false)).toBe(false);
+  expect(phpFirst(null, null)).toBeNull();
 });
 
 test('a number takes one byte out of a text', () => {
