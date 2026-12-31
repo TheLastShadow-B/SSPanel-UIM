@@ -10,7 +10,7 @@ import {
 import { expect, test } from 'vitest';
 import type { Profile, SubscribedNode } from '../format.ts';
 import { customer } from '../testing.ts';
-import { clashConfig } from './clash.ts';
+import { clash, clashConfig } from './clash.ts';
 
 const empty: Profile = { config: [], groupIndexes: [], groupConfig: [] };
 const node = (kind: number, settings = '{}', name = 'n'): SubscribedNode => ({
@@ -110,6 +110,15 @@ test('settings that are no list count as none, and a method that is no text fail
   }
   expect(() => proxy(shadowsocks2022, '{"method":1}')).toThrow('the method in the settings of the node is not a text');
   expect(proxy(shadowsocks2022, '{"method":"aes-128-gcm"}')).toBeUndefined();
+});
+
+test('where a list was expected and a text stands, its first byte counts, and half of a character fails', () => {
+  const nodeWith = (names: string): SubscribedNode =>
+    node(vless, `{"security":"reality","reality-opts":{"public_key":"k","server_names":"${names}"}}`);
+  const write = (names: string): string =>
+    clash.profile === undefined ? '' : clash.write(subscription(nodeWith(names)), empty);
+  expect(write('www.example.com')).toContain('  servername: w\n');
+  expect(() => write('名')).toThrow('UTF-8');
 });
 
 test('Hysteria 2: the speeds, the hiding and the ports are written only when they are there', () => {

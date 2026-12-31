@@ -57,6 +57,7 @@ test.each([
   [1, '{"plugin":"obfs"}', true],
   [2, '{"host":"n"}', true],
   [2, '{"sni":"n"}', false],
+  [15, '{"sni":"n"}', false],
   [15, '{"host":" "}', false],
   [15, '{"host":["n"]}', false],
   [15, '{"host":"n"}', true],
