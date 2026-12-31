@@ -8,7 +8,7 @@
 | --- | --- | --- |
 | `packages/core` | business rules: no HTTP, no SQL, no system time | started: the clock and exact money |
 | `packages/cli` | the `panel` command and the checks | started |
-| `packages/db` | table types, queries, migrations | not created yet |
+| `packages/db` | table types, queries, migrations | started: the baseline, connections, migrations, test databases; see `database.md` |
 | `packages/contract` | schemas shared by the server and the web apps, and the published description of the API (`openapi.json`) | started: modules, failures, health |
 | `packages/legacy` | encoders whose output is the same as the old panel's, byte for byte | not created yet |
 | `apps/api` | the HTTP server: the API, `/mod_mu`, `/sub`, incoming messages from other services | started: the foundation and the health answer; see `api.md` |
@@ -16,7 +16,7 @@
 | `apps/web` | the customers' app and the operator's app | not created yet |
 | `recordings/` | recorded answers of the old panel, which the new one is compared with | not created yet |
 | `tools/` | what runs beside the panel: the test machine's scripts, the reference panel, stand-ins | started |
-| `docs/` | this file, `api.md`, `configuration.md`, `differences.md`, and the ledger | started |
+| `docs/` | this file, `api.md`, `configuration.md`, `database.md`, `differences.md`, and the ledger | started |
 
 A package is created by the task that has something to put in it, never ahead of time.
 
@@ -62,8 +62,9 @@ What the present ones make sure of is printed by `panel check --list`. Some thin
 - **money** goes by names. A value whose name ends in a word such as price, amount, balance, fee or refund must not have the type `number`. It cannot recognise money under another name.
 - **openapi** compares `packages/contract/openapi.json` with what the routes say. When it fails, the new one is in `v2/.out/openapi.json`.
 - **api** runs the tests of the features and counts the answers they got: every status that a route describes, at least once.
+- **database** makes databases of its own on the server for tests. When the table types differ, the new ones are in `v2/.out/database/tables.ts`.
 
-The tests of `apps/api` need a Redis. In a slot, its address is in the environment (`PANEL_REDIS_*`).
+The tests of `apps/api` need a Redis, and those of `packages/db` and `apps/api` a MariaDB on which they can make databases. In a slot, the addresses are in the environment (`PANEL_REDIS_*`, `PANEL_DB_*`).
 
 ## The ledger
 
@@ -88,6 +89,8 @@ To close a row, fill in `new_code` and `check` and write `closed`. A row that is
 ## Commands and the scoreboard
 
 A command is one line in `packages/cli/src/main.ts` and one file in `packages/cli/src/commands/`. The program starts before anything is installed, so `main.ts` and what it imports directly use only Node's own modules.
+
+`panel db` looks after a database: `db status`, `db migrate` and more; `database.md` describes them.
 
 `panel status` shows the rows of `packages/cli/src/scoreboard/rows.ts`. A row without a source says "not built yet"; the task that builds the source adds the line that reads it.
 

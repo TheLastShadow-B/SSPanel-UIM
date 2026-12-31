@@ -23,17 +23,25 @@ jobs:
           persist-credentials: false
       - name: Build the container the checks run in
         run: docker build --tag panel-node - < v2/tools/server/images/node.Dockerfile
-      - name: Start the Redis that the tests of the API need
+      - name: Start the Redis and the MariaDB that the tests need
         run: |
           docker network create panel
           docker run --detach --name panel-redis --network panel --network-alias redis --health-cmd 'redis-cli ping' \
             --health-interval 1s --health-retries 30 \
             redis:7-alpine@sha256:7f7d30b7fdd09467bac58198a1f166dd69789d348d4fe859cccb20e0cf287fbe
-          timeout 60 sh -c 'until [ "$(docker inspect --format "{{.State.Health.Status}}" panel-redis)" = healthy ]; do sleep 1; done'
+          docker run --detach --name panel-mariadb --network panel --network-alias mariadb --env MARIADB_ROOT_PASSWORD=made-up \
+            --health-cmd 'healthcheck.sh --connect --innodb_initialized' --health-interval 1s --health-retries 60 \
+            mariadb:11.8.10@sha256:2b25eed044d8a905fc485627cd479a424b44561ae5f5a39b63cc3e89edbb20d8 \
+            --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci --innodb-flush-log-at-trx-commit=0
+          for name in panel-redis panel-mariadb; do
+            timeout 60 sh -c 'until [ "$(docker inspect --format "{{.State.Health.Status}}" '$name')" = healthy ]; do sleep 1; done'
+          done
       - name: panel check
         run: >-
           docker run --rm --init --env PANEL_INSIDE=1 --env PANEL_COMMIT="$GITHUB_SHA" --env CI=1
           --network panel --env PANEL_REDIS_HOST=redis
+          --env PANEL_DB_HOST=mariadb --env PANEL_DB_PORT=3306 --env PANEL_DB_USER=root
+          --env PANEL_DB_PASSWORD=made-up --env PANEL_DB_PREFIX=ci_
           --volume "$PWD:/work" --workdir /work panel-node v2/bin/panel check
       - name: Details of the checks
         if: failure()

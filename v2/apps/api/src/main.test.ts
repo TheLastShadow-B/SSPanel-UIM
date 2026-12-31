@@ -2,6 +2,8 @@ import { spawn, type ChildProcess } from 'node:child_process';
 import { once } from 'node:events';
 import { Agent } from 'node:http';
 import { resolve } from 'node:path';
+import { json } from 'node:stream/consumers';
+import { testDatabase } from '@panel/db/testing';
 import { afterEach, expect, test } from 'vitest';
 import { fetchFrom } from './testing/harness.ts';
 
@@ -15,6 +17,16 @@ const values = {
   PANEL_DB_USER: 'panel',
   PANEL_HTTP_PORT: '0',
 };
+const { options } = await testDatabase();
+if (!('host' in options.server)) throw new Error('the database server for tests has no host');
+const real = {
+  PANEL_DB_HOST: options.server.host,
+  PANEL_DB_PORT: String(options.server.port),
+  PANEL_DB_NAME: options.name,
+  PANEL_DB_USER: options.user,
+  PANEL_DB_PASSWORD: options.password,
+};
+
 const running = new Set<ChildProcess>();
 afterEach(() => {
   for (const child of running) child.kill('SIGKILL');
@@ -46,15 +58,14 @@ function start(environment: Record<string, string>) {
 
 test('it listens on 127.0.0.1, answers, and stops cleanly on SIGTERM', async () => {
   const redis = Object.fromEntries(Object.entries(process.env).filter(([key]) => key.startsWith('PANEL_REDIS_')));
-  const server = start({ ...values, ...redis });
+  const server = start({ ...values, ...real, ...redis });
   const [, port] = await server.until(/"host":"127\.0\.0\.1","port":(\d+),"msg":"listening"/);
 
   // a connection that is kept alive must not hold the server back
   const agent = new Agent({ keepAlive: true });
   const response = await fetchFrom(Number(port), '/api/v1/health?key=x', agent);
   expect(response.statusCode).toBe(200);
-  response.resume();
-  await once(response, 'end');
+  expect(await json(response)).toEqual({ data: { up: true, database: true, redis: true } });
 
   server.child.kill('SIGTERM');
   expect(await server.ended).toEqual([0, null]);
@@ -69,6 +80,22 @@ test('a wrong configuration stops the start and names the key, not the value', a
   expect(server.output()).toContain('PANEL_BASE_URL: must be an address');
   expect(server.output()).toContain('PANEL_DB_NAME: must not be empty');
   expect(server.output()).not.toMatch(/a-wrong-value|the-key-of-the-installation|\n\s+at /);
+});
+
+test('without a database it starts all the same, and says so', async () => {
+  const server = start({ ...values, PANEL_DB_PORT: '1', PANEL_DB_PASSWORD: 'the-password-of-the-database' });
+  const [, port] = await server.until(/"port":(\d+),"msg":"listening"/);
+  const response = await fetchFrom(Number(port), '/api/v1/health');
+  expect(await json(response)).toMatchObject({ data: { up: true, database: false } });
+  server.child.kill('SIGTERM');
+  expect(await server.ended).toEqual([0, null]);
+  expect(server.output()).not.toContain('the-password-of-the-database');
+});
+
+test('a table prefix stops the start', async () => {
+  const server = start({ ...values, PANEL_DB_TABLE_PREFIX: 'x_' });
+  expect(await server.ended).toEqual([1, null]);
+  expect(server.output()).toContain('a table prefix is not supported');
 });
 
 test('a port that is taken stops the start', async () => {
