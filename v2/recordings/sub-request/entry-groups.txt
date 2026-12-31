@@ -439,8 +439,6 @@ zone Asia/Shanghai
 config Clash_Config = {"mode":"rule"}
 config Clash_Group_Indexes = [0]
 config Clash_Group_Config = {"proxy-groups":[{"name":"Example","type":"select","proxies":["DIRECT"]}],"rules":["MATCH,Example"]}
-config entry_shared_domain = ""
-config entry_group_domains = []
 start dataset
 client 127.0.0.1
 request GET /sub/canary-sub-token-20831/clash
@@ -508,7 +506,6 @@ zone Asia/Shanghai
 config Clash_Config = {"mode":"rule"}
 config Clash_Group_Indexes = [0]
 config Clash_Group_Config = {"proxy-groups":[{"name":"Example","type":"select","proxies":["DIRECT"]}],"rules":["MATCH,Example"]}
-config entry_shared_domain = ""
 config entry_group_domains = {"1":"one.example.com","2":"two.example.com","255":"last.example.com"}
 start dataset
 client 127.0.0.1
@@ -785,7 +782,6 @@ config Clash_Config = {"mode":"rule"}
 config Clash_Group_Indexes = [0]
 config Clash_Group_Config = {"proxy-groups":[{"name":"Example","type":"select","proxies":["DIRECT"]}],"rules":["MATCH,Example"]}
 config entry_shared_domain = "entry.example.com"
-config entry_group_domains = []
 start dataset
 client 127.0.0.1
 request GET /sub/canary-sub-token-20831/clash

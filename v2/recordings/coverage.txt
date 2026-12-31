@@ -2,7 +2,7 @@ coverage 1
 commit 9175298e1d1af187233d2b620628f6d8a3b5778f
 seed 1
 covered 1437 of 1534 lines
-checksum c628c40d358af967
+checksum 76b68cb988f47fba
 
 === src/Controllers/SubController.php
 lines 31,32,33,35,36,37,39,42,44,45,46,48,51,53,54,57,58,60,61,62,65,66,67,68,70,71,72,74,75,78,82,83,84,85,86,87,90
@@ -22,6 +22,7 @@ ran mod_mu-read 24-137,144
 === src/Controllers/WebAPI/TcpProbeController.php
 lines 20,21,23,28,29,31,32,33,34,37,38,39,41,42,43,45,48
 ran mod_mu-read 20-23,48
+ran mod_mu-targets 20,23-28,31-38,41,45-48
 ran mod_mu-write 20,23-48
 
 === src/Controllers/WebAPI/UserController.php
@@ -32,6 +33,7 @@ ran mod_mu-write 33-36,40,44-46,50-83,91-104,108-118,129-311
 === src/Middleware/NodeToken.php
 lines 24,26,27,28,33,35,36,37,39,40,45,46,47,49,50,55,56,58,59,61,62,68,71
 ran mod_mu-read 24-71
+ran mod_mu-targets 24-26,33-37,45-47,55-59,68-71
 ran mod_mu-write 24-37,45-71
 ran sub-clash 71
 ran sub-request 71
@@ -74,6 +76,7 @@ ran sub-request 50-64
 === src/Services/RateLimit.php
 lines 19,20,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,41,42,46,47,48,51,56,57,58,59,65,66,67,68,74,75,76,77,83,84,85,86,92,93,94,95,101,102,103,104,110,111,112,113,119,120,121,122,128,129,130,131,137,138,139,140,146,147,148,149,155,156,157,158,164,165,166,167,171
 ran mod_mu-read 19-28,41,46-86,171
+ran mod_mu-targets 19-24,27-28,41,46,51,74-86,171
 ran mod_mu-write 19-24,27-28,41,46,51,74-86,171
 ran sub-clash 19-26,41,46,51-68,171
 ran sub-request 19-26,41,46-68,171
@@ -128,11 +131,13 @@ ran sub-surge 62-150,154-742
 === src/Services/TcpProbe.php
 lines 18,24,25,26,28,34,54,55,56,61,62,64,65,66,67,68,69,71,72,77,78,79,80,85,86,88,89,90,92,93,94,96,97,98,99,100,101,103,104,105,107,108,109,111,112,113,114,115,117,118,121,123,124,125,127,129,134,135,136,137,139,140,141,142,144,145,147,148,149,150,151,153,154,155,156,157,159,160
 ran mod_mu-read 18-72
+ran mod_mu-targets 18-72,85,88-89,92-93,96-100,103-104,107-108,111-114,121-136,139-144,147-160
 ran mod_mu-write 18-160
 
 === src/Services/TcpProbeGroup.php
 lines 23
 ran mod_mu-read 23
+ran mod_mu-targets 23
 ran mod_mu-write 23
 
 === src/Utils/ResponseHelper.php
@@ -143,6 +148,7 @@ ran sub-request 58,62-64,81
 
 === src/Utils/TcpProbeStatus.php
 lines 15,16,18,19,20,26,27,28,29,30,31,32,33,34,35,36,37,38,39,42,44,45,46,47,48,51,57,58,59,60,61,62,65,66
+ran mod_mu-targets 15-66
 ran mod_mu-write 15-66
 
 === src/Utils/Tools.php

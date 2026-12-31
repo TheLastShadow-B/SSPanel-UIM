@@ -4,12 +4,12 @@ A recording says what the old panel did with one request: what it answered, byte
 
 | Where | What |
 | --- | --- |
-| `recordings/<group>/<file>.txt` | the recordings: `mod_mu-read` and `mod_mu-write` for the nodes; `sub-clash` (clash, stash, cmfa, calsh-hako), `sub-surge` and `sub-request` (all that surrounds a profile) for the customers' apps; `jobs`, which has one small example |
+| `recordings/<group>/<file>.txt` | the recordings: `mod_mu-read` and `mod_mu-write` for the nodes, and `mod_mu-targets`, which has the few that need more targets; `sub-clash` (clash, stash, cmfa, calsh-hako), `sub-surge` and `sub-request` (all that surrounds a profile) for the customers' apps; `jobs`, which has one small example |
 | `recordings/coverage.txt` | which lines of the old code ran while recording |
 | `recordings/not-covered.txt` | why the other lines did not run; written and reviewed by hand |
 | `recordings/checksums.txt` | a checksum for each recording. The recorder writes it, so a recording that was changed in another way is noticed |
 | `tools/dataset` | the made-up data that every recording starts from, made from a seed. `nodes.ts` and `customers.ts` say what each number stands for; the database says it too, in `node.name` and `user.remark`. For `/sub` it makes other data, in `subscriptions/`: see below |
-| `tools/dataset/src/canaries.json` | what every made-up password, key and token looks like, so that a scan finds one that got out |
+| `tools/dataset/src/canaries.json` | what every made-up password, key and token looks like, so that a scan finds one that got out; and the few that look like nothing, each with the reason. `derivedKeys` gives the Shadowsocks 2022 keys of a dataset, which are among those |
 | `tools/reference/recorder` | the recorder. Its cases are in `src/groups/`, its seed is in `seed` |
 | `tools/replay` | the replay: sends the recorded requests to the new panel and compares |
 
@@ -39,10 +39,10 @@ changed user id=2
 
 (Shortened: more columns changed, and a row of `node`.)
 
-- **`size`** in the first lines says which data it was made from: `makeDataset(seed, size)` gives it. `small` is for the nodes, `sub` for the customers' apps.
+- **`size`** in the first lines says which data it was made from: `makeDataset(seed, size)` gives it. `small` is for the nodes, `targets` is the same with more targets for their probes and without the rows from the seed, and `sub` is for the customers' apps.
 - **`shows`** names cases of `src/required.ts`. Each of them needs at least one recording.
 - **`clock`** is the moment on every clock of the panel. It stands still.
-- **`config <name>`** and **`setting <name>`** are there when a setting of `config/.config.php` (as JSON) or of the table `config` is not the usual one.
+- **`config <name>`** and **`setting <name>`** are there when a setting of `config/.config.php` (as JSON) or of the table `config` is not the usual one. The recorder refuses a case that sets a value of `config.php` which is there anyway.
 - **`start`** is `dataset`, with nothing counted for the rate limits yet, or `after <name>`: the database and the limits are as the recording before left them.
 - **`waits 30`** means that 30 seconds of real time pass before the request. The clock of the recording goes on by as much.
 - **`client`** is the address that the request comes from. **`times 120`** means that the same request was sent so often, and every answer was this one.
@@ -137,6 +137,13 @@ Two limits hold for a minute: `rate_limit_webapi_ip` is how many requests an add
 | A limit of 0 does not switch it off: every request with a key fails | `mod_mu-read/limits/zero-1` |
 
 `mod_mu-read/limit-window` waits for 61 seconds in all, while it is recorded. The replay does not read `waits` yet and sends one request right after the other, so a new panel that counts by the real time is different there until it does.
+
+## The size of a probe report
+
+`POST /mod_mu/nodes/{id}/tcp-probe` takes a body of 32,768 bytes. With many targets it may be longer: 1,024 bytes, and 1,024 more for each target, when that is more, so from 32 targets on. All targets count, those of the other groups as well. One byte more is refused with 413, before anybody reads what is in it.
+
+- `mod_mu-write/probe-report/body-longest`, `mod_mu-write/probe-report/body-too-long`: 18 targets, so 32,768 bytes
+- `mod_mu-targets/probe-report/longest`, `mod_mu-targets/probe-report/too-long`: 32 targets, one of them in the group of this node, so 33,792 bytes
 
 ## The recordings of `/sub`
 

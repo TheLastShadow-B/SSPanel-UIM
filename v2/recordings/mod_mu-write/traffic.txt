@@ -3,7 +3,7 @@ group mod_mu-write
 commit 9175298e1d1af187233d2b620628f6d8a3b5778f
 seed 1
 size small
-dataset f888e4470aaaef4f7151e748a29a2f505187cb39d878f693d20df292f776b7fc
+dataset c40fe04679663bee40fc89d81663692c5c72fb4252aaa8cf40c0db40d872c42a
 version php = 8.4.29
 version yaml extension = 2.3.0
 version libyaml = 0.2.5
@@ -128,7 +128,6 @@ about checkNodeIp is on, and no node has this address
 shows node-ip-checked
 clock 1772328600 = 2026-03-01T09:30:00+08:00
 zone Asia/Shanghai
-config checkNodeIp = true
 start dataset
 client 192.0.2.99
 request POST /mod_mu/users/traffic?key=reference-node-key&node_id=7

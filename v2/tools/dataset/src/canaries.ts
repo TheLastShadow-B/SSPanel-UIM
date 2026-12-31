@@ -6,6 +6,9 @@ export type Canary = Readonly<Record<'kind' | 'where' | 'text', string>>;
 /** The list in canaries.json. A scan for secrets that got out can read that file, or this. */
 export const canaries: readonly Canary[] = file.canaries;
 
+/** Secrets that hold none of those texts, and why. */
+export const withoutCanary: readonly Readonly<Record<'kind' | 'where' | 'why', string>>[] = file.without;
+
 const base64 = (text: string): string => Buffer.from(text, 'latin1').toString('base64');
 
 /** Values for the fields that hold a secret. The number makes them different from each other. */

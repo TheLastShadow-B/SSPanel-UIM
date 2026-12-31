@@ -24,6 +24,7 @@ export class Panel {
   readonly #redis = new Redis({ host: '127.0.0.1', port: 6379, maxRetriesPerRequest: 0 });
   /** A folder that the panel's containers read: the clock, the changed settings, and the way to the jobs. */
   readonly #folder: string;
+  #usual: ReadonlyMap<string, unknown> | undefined;
 
   constructor(folder: string) {
     this.#folder = folder;
@@ -48,6 +49,15 @@ export class Panel {
   /** Settings on top of those in config.php, for every request and job from now on. */
   setConfig(config: Readonly<Record<string, Json>>): void {
     this.#write('config.json', JSON.stringify(config));
+  }
+
+  /** Whether config.php has this value for a setting anyway; record.sh asked it before the first recording. */
+  isUsual(name: string, json: string): boolean {
+    if (!this.#usual) {
+      const usual: unknown = JSON.parse(readFileSync(join(this.#folder, 'usual.json'), 'utf8'));
+      this.#usual = new Map(Object.entries(usual ?? {}));
+    }
+    return JSON.stringify(this.#usual.get(name)) === json;
   }
 
   /** Forgets how many requests were counted: Redis keeps the real time, whatever the panel's clock says. */

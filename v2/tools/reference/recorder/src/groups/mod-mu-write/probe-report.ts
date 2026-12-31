@@ -46,7 +46,7 @@ const body = ({ hash, attempts, targets }: Config, measuredAt: number, measure: 
 });
 type Body = ReturnType<typeof body>;
 
-const path = (node: number): string => `/nodes/${node}/tcp-probe`;
+export const path = (node: number): string => `/nodes/${node}/tcp-probe`;
 /** A report of a node about a moment, which a case may then spoil. */
 const send =
   (node: number, measuredAt = moment, measure: Measure = usual, change: (body: Body) => Json = (whole) => whole) =>
@@ -68,11 +68,22 @@ const sample = (name: string, about: string, value: Json): Case =>
 const result = (name: string, about: string, change: (one: Body['results'][number]) => Json): Case =>
   errors(name, about, (whole) => ({ ...whole, results: whole.results.map(change) }));
 
+/** A whole number of a report, written with a decimal point. */
+const pointed = (name: string, about: string, key: 'measured_at' | 'target_id'): Case => ({
+  name: `wrong-${name}`,
+  about,
+  shows: ['body-fractions'],
+  request: (answerOf) => {
+    const text = JSON.stringify(body(configOf(answerOf, 3), moment));
+    return report(path(3), '', Buffer.from(text.replace(new RegExp(`("${key}":\\d+)`), '$1.0')));
+  },
+});
+
 const without = (value: Readonly<Record<string, Json>>, key: string): Json =>
   Object.fromEntries(Object.entries(value).filter(([name]) => name !== key));
 
 /** A report that is so many bytes long. */
-const padded = (length: number) => (answerOf: AnswerOf) => {
+export const padded = (length: number) => (answerOf: AnswerOf) => {
   const text = JSON.stringify(body(configOf(answerOf, 3), moment));
   return report(path(3), '', Buffer.from(text + ' '.repeat(length - text.length)));
 };
@@ -126,6 +137,12 @@ export const probeReport: CaseFile = {
     { name: 'node-7', about: 'this minute is there already: nothing changes', request: send(7) },
     { name: 'node-2', about: 'measuring is switched off', request: report(path(2), '', {}) },
     { name: 'node-11', about: 'never set up for it', request: report(path(11), '', {}) },
+    {
+      name: 'node-68',
+      about: 'a type that nobody knows',
+      shows: ['type-unknown'],
+      request: report(path(68), '', {}),
+    },
     { name: 'node-51', about: 'a hidden node', shows: ['node-hidden'], request: report(path(51), '', {}) },
     {
       name: 'node-9',
@@ -274,6 +291,7 @@ export const probeReport: CaseFile = {
     { name: 'time-ahead-31', about: '31 seconds ahead: too early', request: send(3, moment + 31) },
     errors('time-text', 'the time is a text', (whole) => ({ ...whole, measured_at: String(moment) })),
     errors('time-fraction', 'the time has decimals', (whole) => ({ ...whole, measured_at: moment + 0.5 })),
+    pointed('time-point', 'the time is a whole number with a decimal point', 'measured_at'),
     errors('time-missing', 'no time', (whole) => without(whole, 'measured_at')),
 
     errors('hash', 'other settings', (whole) => ({ ...whole, config_hash: '0'.repeat(64) })),
@@ -297,6 +315,7 @@ export const probeReport: CaseFile = {
     },
     result('target-unknown', 'a target of another group', (one) => ({ ...one, target_id: 1 })),
     result('target-text', 'the number of a target as text', (one) => ({ ...one, target_id: String(one.target_id) })),
+    pointed('target-point', 'the number of a target has a decimal point', 'target_id'),
     result('target-missing', 'no target named', (one) => without(one, 'target_id')),
     result('samples-missing', 'no samples', (one) => without(one, 'samples')),
     result('samples-map', 'the samples are a map', (one) => ({ ...one, samples: { a: 1 } })),

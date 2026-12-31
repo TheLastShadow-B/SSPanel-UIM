@@ -56,6 +56,8 @@ const shadowsocks2022 = (method: string, id: number, length: 16 | 32): Values<'n
 
 /** The rate moves between these two during the day. */
 const rates = { max_rate: 2.5, max_rate_time: 22, min_rate: 0.5, min_rate_time: 4 };
+/** Another pair of hours and of rates, so that no rule fits only the one above. */
+const others = { max_rate: 3.2, max_rate_time: 20, min_rate: 0.35, min_rate_time: 7 };
 const dynamic = (type: 0 | 1 | 2, value: object | string): Values<'node'> => ({
   is_dynamic_rate: '1',
   dynamic_rate_type: String(type),
@@ -197,6 +199,9 @@ const written: readonly (readonly [id: number, name: string, values?: Values<'no
   [64, 'address is IPv6', { server: '2001:db8::64', ipv6: '2001:db8::64', country: 'HK' }],
   [65, 'address has a port and quotes', { server: '192.0.2.65;port=443#"名"/a', ipv4: '192.0.2.65' }],
   [66, 'address is empty', { server: '' }],
+  [67, 'hidden, with an address of its own', { type: '0', ipv4: '192.0.2.67' }],
+  [68, 'type 2, which nobody knows', { type: '2' }],
+  [69, 'kind 99, which nobody knows', { sort: '99' }],
 
   // how the traffic counts
   [71, 'rate 0', { traffic_rate: '0.00' }],
@@ -221,6 +226,14 @@ const written: readonly (readonly [id: number, name: string, values?: Values<'no
   ],
   [87, 'rate moves, from 0 to 24', dynamic(0, { ...rates, max_rate_time: 24, min_rate_time: 0 })],
   [88, 'rate moves, settings are a list', dynamic(0, '[1]')],
+  [89, 'rate moves, as high as is allowed', dynamic(1, { ...rates, max_rate: 999 })],
+  [90, 'rate moves, below 0', dynamic(1, { ...rates, min_rate: -0.5 })],
+  [91, 'rate moves, an hour above 24', dynamic(1, { ...rates, max_rate_time: 25 })],
+  [92, 'rate moves, an hour below 0', dynamic(1, { ...rates, min_rate_time: -1 })],
+  [93, 'rate moves, the lowest is above the highest', dynamic(0, { ...rates, min_rate: 3.5 })],
+  [94, 'rate moves, hours with decimals', dynamic(1, { ...rates, max_rate_time: 22.7, min_rate_time: 4.7 })],
+  [95, 'rate moves in a curve, other hours', dynamic(0, others)],
+  [96, 'rate moves in a line, other hours', dynamic(1, others)],
 ];
 
 /** From here on, one node for each odd name. Their kinds take turns, so that every kind has some. */

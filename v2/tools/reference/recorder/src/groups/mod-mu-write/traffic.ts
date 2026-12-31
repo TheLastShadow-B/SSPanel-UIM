@@ -293,7 +293,8 @@ const hourly = (name: string, node: number, about: string, shows: string, zone?:
     request: send(node, [{ user_id: 2, u: 1_000_000, d: 0 }]),
   }));
 
-const variants: readonly (readonly [id: number, about: string])[] = [
+/** Without hours, at the moment of the dataset. */
+const variants: readonly (readonly [id: number, about: string, hours?: readonly number[]])[] = [
   [77, 'an unknown type counts as a curve'],
   [78, 'both hours are the same'],
   [79, 'both rates are the same'],
@@ -306,6 +307,12 @@ const variants: readonly (readonly [id: number, about: string])[] = [
   [86, 'the numbers of the settings are texts'],
   [87, 'from 0 to 24'],
   [88, 'the settings are a list'],
+  [89, 'the highest rate that is allowed'],
+  [90, 'a rate below 0'],
+  [91, 'an hour above 24'],
+  [92, 'an hour below 0'],
+  [93, 'the lowest rate is above the highest', [4, 9, 22, 23]],
+  [94, 'hours with decimals', [4, 5, 9, 22, 23]],
 ];
 
 export const dynamicRate: CaseFile = {
@@ -322,10 +329,15 @@ export const dynamicRate: CaseFile = {
       clock: midnight + 10 * 3600 - 1,
       request: send(75, [{ user_id: 2, u: 1_000_000, d: 0 }]),
     },
-    ...variants.map(([id, about]) => ({
-      name: `node-${id}`,
-      about,
-      request: send(id, [{ user_id: 2, u: 1_000_000, d: 0 }]),
-    })),
+    ...hourly('other-curve', 95, 'a curve between other hours', 'dynamic-rate-curve'),
+    ...hourly('other-line', 96, 'a line between other hours', 'dynamic-rate-line'),
+    ...variants.flatMap(([id, about, hours = [undefined]]) =>
+      hours.map((hour) => ({
+        name: hour === undefined ? `node-${id}` : `node-${id}-${String(hour).padStart(2, '0')}`,
+        about: hour === undefined ? about : `${about}, hour ${hour}`,
+        ...(hour !== undefined && { clock: midnight + hour * 3600 }),
+        request: send(id, [{ user_id: 2, u: 1_000_000, d: 0 }]),
+      })),
+    ),
   ],
 };

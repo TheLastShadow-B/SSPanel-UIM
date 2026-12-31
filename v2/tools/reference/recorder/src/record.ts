@@ -159,6 +159,10 @@ export class Recorder {
     for (const show of shows) {
       if (!Object.hasOwn(required, show)) throw new Error(`"${show}" is not in required.ts`);
     }
+    for (const [name, value] of Object.entries(head.config)) {
+      if (this.#panel.isUsual(name, value))
+        throw new Error(`${name} has this value anyway, so the case must not set it`);
+    }
     if (!one.follows) await this.#startOver();
     const fresh = Object.entries(settings).filter(([item, value]) => this.#settings[item] !== value);
     for (const [item, value] of fresh) await this.#database.setSetting(item, value);

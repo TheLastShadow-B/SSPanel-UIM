@@ -1,5 +1,5 @@
 {
-  "about": "Every secret in the dataset and in the settings of the reference panel holds one of these texts. A scan of logs, messages and answers looks for them: where one shows up that does not belong there, a secret got out.",
+  "about": "Every secret in the dataset and in the settings of the reference panel holds one of the texts under \"canaries\", or stands under \"without\" with the reason. A scan of logs, messages and answers looks for the texts: where one shows up that does not belong there, a secret got out.",
   "canaries": [
     { "kind": "sign-in password", "where": "user.pass", "text": "canary-pass-" },
     { "kind": "node password of a customer", "where": "user.passwd", "text": "canary-passwd-" },
@@ -16,5 +16,32 @@
     { "kind": "key or password of another service", "where": "config.value", "text": "canary-config-" },
     { "kind": "key of the nodes", "where": "config.php muKey", "text": "reference-node-key" },
     { "kind": "key that signs cookies", "where": "config.php key", "text": "reference-cookie-key" }
+  ],
+  "without": [
+    {
+      "kind": "Shadowsocks 2022 key of a customer",
+      "where": "worked out from user.passwd",
+      "why": "It is a piece of a hash, so nothing of the canary is left in it. derivedKeys() gives every such key of a dataset; look for those."
+    },
+    {
+      "kind": "node password of a customer that is empty or has only digits",
+      "where": "user.passwd of the size sub, plainPasswords in subscriptions/people.ts",
+      "why": "The recordings are there to show how such a password is written, and a canary would hide that."
+    },
+    {
+      "kind": "password of the reference panel's database",
+      "where": "config.php db_password",
+      "why": "It is the word \"reference\", which is in too many other texts to look for. The database is there only while something is recorded, and the new panel never gets this password."
+    },
+    {
+      "kind": "password of Redis",
+      "where": "config.php redis_password",
+      "why": "It is empty, as in the old panel's example file: this Redis asks for none."
+    },
+    {
+      "kind": "address and keys of services that the reference panel does not use",
+      "where": "config.php sentry_dsn, maxmind_license_key, github_access_token, r2_access_key_id, r2_access_key_secret",
+      "why": "They are empty, as in the old panel's example file: a value would make the old panel call the service."
+    }
   ]
 }

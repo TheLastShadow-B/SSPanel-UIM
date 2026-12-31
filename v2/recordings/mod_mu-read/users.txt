@@ -3,7 +3,7 @@ group mod_mu-read
 commit 9175298e1d1af187233d2b620628f6d8a3b5778f
 seed 1
 size small
-dataset f888e4470aaaef4f7151e748a29a2f505187cb39d878f693d20df292f776b7fc
+dataset c40fe04679663bee40fc89d81663692c5c72fb4252aaa8cf40c0db40d872c42a
 version php = 8.4.29
 version yaml extension = 2.3.0
 version libyaml = 0.2.5
@@ -2021,6 +2021,168 @@ header ETag: W/"06510c2761b3a42c"
 > }
 changed node id=63
 - node_heartbeat = 4294967295
++ node_heartbeat = 1772328600
+
+=== users/node-68
+about node 68, a type that nobody knows
+shows route-users type-unknown
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request GET /mod_mu/users?key=reference-node-key&node_id=68
+header Host: panel.example.com
+answer 200
+header Content-Type: application/json
+header ETag: W/"06510c2761b3a42c"
+> {
+> "ret":1,
+> "data":[
+> {"id":1,"node_speedlimit":0,"uuid":"ca9a4700-0000-4000-8000-000000000001"},
+> {"id":2,"node_speedlimit":0,"uuid":"ca9a4700-0000-4000-8000-000000000002"},
+> {"id":3,"node_speedlimit":100,"uuid":"ca9a4700-0000-4000-8000-000000000003"},
+> {"id":4,"node_speedlimit":65535,"uuid":"ca9a4700-0000-4000-8000-000000000004"},
+> {"id":6,"node_speedlimit":0,"uuid":"ca9a4700-0000-4000-8000-000000000006"},
+> {"id":8,"node_speedlimit":0,"uuid":"ca9a4700-0000-4000-8000-000000000008"},
+> {"id":10,"node_speedlimit":0,"uuid":"ca9a4700-0000-4000-8000-000000000010"},
+> {"id":15,"node_speedlimit":0,"uuid":"ca9a4700-0000-4000-8000-000000000015"},
+> {"id":20,"node_speedlimit":0,"uuid":"ca9a4700-0000-4000-8000-000000000020"},
+> {"id":24,"node_speedlimit":0,"uuid":"ca9a4700-0000-4000-8000-000000000024"},
+> {"id":26,"node_speedlimit":0,"uuid":"ca9a4700-0000-4000-8000-000000000026"},
+> {"id":27,"node_speedlimit":0,"uuid":"ca9a4700-0000-4000-8000-000000000027"},
+> {"id":28,"node_speedlimit":0,"uuid":"ca9a4700-0000-4000-8000-000000000028"},
+> {"id":29,"node_speedlimit":0,"uuid":"ca9a4700-0000-4000-8000-000000000029"},
+> {"id":30,"node_speedlimit":0,"uuid":"ca9a4700-0000-4000-8000-000000000030"},
+> {"id":31,"node_speedlimit":0,"uuid":"ca9a4700-0000-4000-8000-000000000031"},
+> {"id":32,"node_speedlimit":0,"uuid":"ca9a4700-0000-4000-8000-000000000032"},
+> {"id":33,"node_speedlimit":0,"uuid":"ca9a4700-0000-4000-8000-000000000033"},
+> {"id":34,"node_speedlimit":0,"uuid":"ca9a4700-0000-4000-8000-000000000034"},
+> {"id":35,"node_speedlimit":0,"uuid":"ca9a4700-0000-4000-8000-000000000035"},
+> {"id":36,"node_speedlimit":0,"uuid":"ca9a4700-0000-4000-8000-000000000036"},
+> {"id":37,"node_speedlimit":0,"uuid":"ca9a4700-0000-4000-8000-000000000037"},
+> {"id":38,"node_speedlimit":0,"uuid":"ca9a4700-0000-4000-8000-000000000038"},
+> {"id":41,"node_speedlimit":0,"uuid":"ca9a4700-0000-4000-8000-000000000041"},
+> {"id":43,"node_speedlimit":0,"uuid":"ca9a4700-0000-4000-8000-000000000043"},
+> {"id":45,"node_speedlimit":0,"uuid":"ca9a4700-0000-4000-8000-000000000045"},
+> {"id":46,"node_speedlimit":0,"uuid":"ca9a4700-0000-4000-8000-000000000046"},
+> {"id":49,"node_speedlimit":0,"uuid":"ca9a4700-0000-4000-8000-000000000049"},
+> {"id":51,"node_speedlimit":0,"uuid":"ca9a4700-0000-4000-8000-000000000051"},
+> {"id":57,"node_speedlimit":0,"uuid":"ca9a4700-0000-4000-8000-000000000057"},
+> {"id":58,"node_speedlimit":0,"uuid":"ca9a4700-0000-4000-8000-000000000058"},
+> {"id":61,"node_speedlimit":0,"uuid":"ca9a4700-0000-4000-8000-000000000061"},
+> {"id":62,"node_speedlimit":0,"uuid":"ca9a4700-0000-4000-8000-000000000062"},
+> {"id":63,"node_speedlimit":0,"uuid":"ca9a4700-0000-4000-8000-000000000063"},
+> {"id":64,"node_speedlimit":0,"uuid":"ca9a4700-0000-4000-8000-000000000064"},
+> {"id":65,"node_speedlimit":0,"uuid":"ca9a4700-0000-4000-8000-000000000065"},
+> {"id":66,"node_speedlimit":0,"uuid":"ca9a4700-0000-4000-8000-000000000066"},
+> {"id":67,"node_speedlimit":0,"uuid":"ca9a4700-0000-4000-8000-000000000067"},
+> {"id":303,"node_speedlimit":0,"uuid":"ca9a4700-0000-4000-8000-000000000303"},
+> {"id":306,"node_speedlimit":0,"uuid":"ca9a4700-0000-4000-8000-000000000306"},
+> {"id":308,"node_speedlimit":623,"uuid":"ca9a4700-0000-4000-8000-000000000308"},
+> {"id":309,"node_speedlimit":0,"uuid":"ca9a4700-0000-4000-8000-000000000309"},
+> {"id":313,"node_speedlimit":0,"uuid":"ca9a4700-0000-4000-8000-000000000313"},
+> {"id":316,"node_speedlimit":0,"uuid":"ca9a4700-0000-4000-8000-000000000316"},
+> {"id":317,"node_speedlimit":0,"uuid":"ca9a4700-0000-4000-8000-000000000317"},
+> {"id":318,"node_speedlimit":871,"uuid":"ca9a4700-0000-4000-8000-000000000318"},
+> {"id":323,"node_speedlimit":0,"uuid":"ca9a4700-0000-4000-8000-000000000323"},
+> {"id":324,"node_speedlimit":0,"uuid":"ca9a4700-0000-4000-8000-000000000324"}
+> ]
+> }
+changed node id=68
+- node_heartbeat = 0
++ node_heartbeat = 1772328600
+
+=== users/node-69
+about node 69, a kind that nobody knows
+shows route-users kind-unknown
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request GET /mod_mu/users?key=reference-node-key&node_id=69
+header Host: panel.example.com
+answer 200
+header Content-Type: application/json
+header ETag: W/"dfd856b546b3cfcc"
+> {
+> "ret":1,
+> "data":[
+> {"id":1,"node_speedlimit":0,"method":"aes-128-gcm","port":10001,"passwd":"canary-passwd-1"},
+> {"id":2,"node_speedlimit":0,"method":"aes-128-gcm","port":10002,"passwd":"canary-passwd-2"},
+> {"id":3,"node_speedlimit":100,"method":"aes-128-gcm","port":10003,"passwd":"canary-passwd-3"},
+> {"id":4,"node_speedlimit":65535,"method":"aes-128-gcm","port":65535,"passwd":"canary-passwd-4"},
+> {"id":6,"node_speedlimit":0,"method":"aes-128-gcm","port":10006,"passwd":"canary-passwd-6"},
+> {"id":8,"node_speedlimit":0,"method":"aes-128-gcm","port":10008,"passwd":"canary-passwd-8"},
+> {"id":10,"node_speedlimit":0,"method":"aes-128-gcm","port":10010,"passwd":"canary-passwd-10"},
+> {"id":15,"node_speedlimit":0,"method":"aes-128-gcm","port":10015,"passwd":"canary-passwd-15"},
+> {"id":20,"node_speedlimit":0,"method":"aes-128-gcm","port":10020,"passwd":"canary-passwd-20"},
+> {"id":24,"node_speedlimit":0,"method":"aes-128-gcm","port":10024,"passwd":"canary-passwd-24"},
+> {"id":26,"node_speedlimit":0,"method":"aes-128-gcm","port":10026,"passwd":"canary-passwd-26"},
+> {"id":27,"node_speedlimit":0,"method":"aes-128-gcm","port":10027,"passwd":"canary-passwd-27"},
+> {"id":28,"node_speedlimit":0,"method":"aes-128-gcm","port":10028,"passwd":""},
+> {
+> "id":29,
+> "node_speedlimit":0,
+> "method":"aes-128-gcm",
+> "port":10029,
+> "passwd":"canary-passwd-29 \"\/\\' \u5bc6\u7801 <&> \ud83d\udc30"
+> },
+> {"id":30,"node_speedlimit":0,"method":"chacha20-ietf-poly1305","port":0,"passwd":"canary-passwd-30"},
+> {"id":31,"node_speedlimit":0,"method":"aes-128-gcm","port":10031,"passwd":"canary-passwd-31"},
+> {"id":32,"node_speedlimit":0,"method":"aes-128-gcm","port":10032,"passwd":"canary-passwd-32"},
+> {"id":33,"node_speedlimit":0,"method":"aes-128-gcm","port":10033,"passwd":"canary-passwd-33"},
+> {"id":34,"node_speedlimit":0,"method":"aes-128-gcm","port":10034,"passwd":"canary-passwd-34"},
+> {"id":35,"node_speedlimit":0,"method":"aes-128-gcm","port":10035,"passwd":"canary-passwd-35"},
+> {"id":36,"node_speedlimit":0,"method":"aes-128-gcm","port":10036,"passwd":"canary-passwd-36"},
+> {"id":37,"node_speedlimit":0,"method":"aes-128-gcm","port":10037,"passwd":"canary-passwd-37"},
+> {"id":38,"node_speedlimit":0,"method":"aes-128-gcm","port":10038,"passwd":"canary-passwd-38"},
+> {"id":41,"node_speedlimit":0,"method":"aes-128-gcm","port":10041,"passwd":"canary-passwd-41"},
+> {"id":43,"node_speedlimit":0,"method":"aes-128-gcm","port":10043,"passwd":"canary-passwd-43"},
+> {"id":45,"node_speedlimit":0,"method":"aes-128-gcm","port":10045,"passwd":"canary-passwd-45"},
+> {"id":46,"node_speedlimit":0,"method":"aes-128-gcm","port":10046,"passwd":"canary-passwd-46"},
+> {"id":49,"node_speedlimit":0,"method":"aes-128-gcm","port":10049,"passwd":"canary-passwd-49"},
+> {"id":51,"node_speedlimit":0,"method":"aes-128-gcm","port":10051,"passwd":"canary-passwd-51"},
+> {"id":57,"node_speedlimit":0,"method":"aes-128-gcm","port":10057,"passwd":"canary-passwd-57"},
+> {"id":58,"node_speedlimit":0,"method":"aes-128-gcm","port":10058,"passwd":"canary-passwd-58"},
+> {"id":61,"node_speedlimit":0,"method":"aes-128-gcm","port":10061,"passwd":"canary-passwd-61"},
+> {"id":62,"node_speedlimit":0,"method":"aes-128-gcm","port":10062,"passwd":"canary-passwd-62"},
+> {"id":63,"node_speedlimit":0,"method":"aes-128-gcm","port":10063,"passwd":"canary-passwd-63"},
+> {"id":64,"node_speedlimit":0,"method":"aes-128-gcm","port":10064,"passwd":"canary-passwd-64"},
+> {"id":65,"node_speedlimit":0,"method":"aes-128-gcm","port":10065,"passwd":"canary-passwd-65"},
+> {"id":66,"node_speedlimit":0,"method":"aes-128-gcm","port":10066,"passwd":"canary-passwd-66"},
+> {"id":67,"node_speedlimit":0,"method":"aes-128-gcm","port":10067,"passwd":"canary-passwd-67"},
+> {"id":303,"node_speedlimit":0,"method":"aes-256-gcm","port":42118,"passwd":"canary-passwd-303"},
+> {"id":306,"node_speedlimit":0,"method":"aes-256-gcm","port":24608,"passwd":"canary-passwd-306"},
+> {"id":308,"node_speedlimit":623,"method":"aes-128-gcm","port":44654,"passwd":"canary-passwd-308"},
+> {"id":309,"node_speedlimit":0,"method":"aes-256-gcm","port":17346,"passwd":"canary-passwd-309"},
+> {"id":313,"node_speedlimit":0,"method":"aes-256-gcm","port":51470,"passwd":"canary-passwd-313"},
+> {
+> "id":316,
+> "node_speedlimit":0,
+> "method":"chacha20-ietf-poly1305",
+> "port":61060,
+> "passwd":"canary-passwd-316"
+> },
+> {
+> "id":317,
+> "node_speedlimit":0,
+> "method":"chacha20-ietf-poly1305",
+> "port":62446,
+> "passwd":"canary-passwd-317"
+> },
+> {"id":318,"node_speedlimit":871,"method":"aes-256-gcm","port":11609,"passwd":"canary-passwd-318"},
+> {
+> "id":323,
+> "node_speedlimit":0,
+> "method":"chacha20-ietf-poly1305",
+> "port":62189,
+> "passwd":"canary-passwd-323"
+> },
+> {"id":324,"node_speedlimit":0,"method":"aes-256-gcm","port":21069,"passwd":"canary-passwd-324"}
+> ]
+> }
+changed node id=69
+- node_heartbeat = 0
 + node_heartbeat = 1772328600
 
 === users/node-201

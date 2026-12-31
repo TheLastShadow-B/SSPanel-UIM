@@ -44,12 +44,12 @@ test.concurrent('a state that the new panel does not know is said, not passed ov
   const names = ['mod_mu-read/access/ping-no-key', 'jobs/tool/reset-today-bandwidth'];
   const { places, ...panel } = newPanel();
   const nowhere = new Map([...places, ['checkNodeIp', { missing: 'nobody built it' }] as const]);
-  const chosen = choose(all, [...names, 'mod_mu-read/access/address-local']);
+  const chosen = choose(all, [...names, 'mod_mu-read/access/address-free']);
   const outcomes = await replay(chosen, { ...panel, places: nowhere }, { workers: 1 });
   const setup = different(outcomes).filter(({ differences }) => differences[0]?.part === 'setup');
   expect(setup.map(({ differences }) => differences[0]?.lines)).toEqual([
     ['the new panel has nothing yet that runs jobs'],
-    ['checkNodeIp = true cannot be set: nobody built it'],
+    ['checkNodeIp = false cannot be set: nobody built it'],
   ]);
 });
 

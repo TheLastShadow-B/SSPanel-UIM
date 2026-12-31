@@ -14,21 +14,32 @@ const groupsByHand: readonly (readonly [id: number, name: string, url?: string])
 ];
 
 type Carrier = 'telecom' | 'unicom' | 'mobile';
-const targetsByHand: readonly (readonly [group: number, carrier: Carrier, label: string, ip: string, port: number])[] =
-  [
-    [1, 'telecom', '北京电信', '192.0.2.101', 80],
-    [1, 'telecom', '上海电信 "2"', '192.0.2.102', 443],
-    [1, 'unicom', 'Unicom / 广州', '192.0.2.103', 65_535],
-    [1, 'mobile', '广州移动 🐰', '192.0.2.104', 1],
-    [2, 'mobile', 'relay entry', '192.0.2.101', 80],
-    ...Array.from({ length: 13 }, (_, index): (typeof targetsByHand)[number] => [
-      4,
-      (['telecom', 'unicom', 'mobile'] as const)[index % 3] ?? 'telecom',
-      `192.0.2.${111 + index}:8443`,
-      `192.0.2.${111 + index}`,
-      8443,
-    ]),
-  ];
+type Target = readonly [group: number, carrier: Carrier, label: string, ip: string, port: number];
+const targetsByHand: readonly Target[] = [
+  [1, 'telecom', '北京电信', '192.0.2.101', 80],
+  [1, 'telecom', '上海电信 "2"', '192.0.2.102', 443],
+  [1, 'unicom', 'Unicom / 广州', '192.0.2.103', 65_535],
+  [1, 'mobile', '广州移动 🐰', '192.0.2.104', 1],
+  [2, 'mobile', 'relay entry', '192.0.2.101', 80],
+  ...Array.from({ length: 13 }, (_, index): Target => [
+    4,
+    (['telecom', 'unicom', 'mobile'] as const)[index % 3] ?? 'telecom',
+    `192.0.2.${111 + index}:8443`,
+    `192.0.2.${111 + index}`,
+    8443,
+  ]),
+];
+
+/** One more group, and what it measures. */
+const manyTargets = 5;
+const more = (count: number): readonly Target[] =>
+  Array.from({ length: count }, (_, index) => [
+    manyTargets,
+    'telecom',
+    `target ${index + 1}`,
+    '192.0.2.130',
+    1000 + index,
+  ]);
 
 /** Which node measures what. A node that is not here has never been set up for it. */
 const probesByHand: readonly (readonly [node: number, enabled: boolean, threshold: number, group: number])[] = [
@@ -41,6 +52,7 @@ const probesByHand: readonly (readonly [node: number, enabled: boolean, threshol
   [7, true, 250, 1],
   [8, true, 250, 99],
   [51, true, 250, 1],
+  [68, true, 250, 1],
   // of a node that is no longer there
   [9, true, 250, 1],
 ];
@@ -61,8 +73,8 @@ const state = {
   interval_seconds: 60,
 };
 
-export const probeGroups = (): readonly Row<'tcp_probe_group'>[] =>
-  groupsByHand.map(([id, name, url = '']) => ({
+export const probeGroups = (targets: number): readonly Row<'tcp_probe_group'>[] =>
+  [...groupsByHand, ...(targets > 0 ? [[manyTargets, 'many targets'] as const] : [])].map(([id, name, url = '']) => ({
     id: String(id),
     name,
     url,
@@ -76,8 +88,8 @@ export const probeGroups = (): readonly Row<'tcp_probe_group'>[] =>
     lock_until: '0',
   }));
 
-export const probeTargets = (): readonly Row<'tcp_probe_target'>[] =>
-  targetsByHand.map(([group, carrier, label, ip, port], index) => ({
+export const probeTargets = (targets: number): readonly Row<'tcp_probe_target'>[] =>
+  [...targetsByHand, ...more(targets)].map(([group, carrier, label, ip, port], index) => ({
     id: String(index + 1),
     carrier,
     label,

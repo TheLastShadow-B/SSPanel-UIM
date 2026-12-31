@@ -3,7 +3,7 @@ group mod_mu-read
 commit 9175298e1d1af187233d2b620628f6d8a3b5778f
 seed 1
 size small
-dataset f888e4470aaaef4f7151e748a29a2f505187cb39d878f693d20df292f776b7fc
+dataset c40fe04679663bee40fc89d81663692c5c72fb4252aaa8cf40c0db40d872c42a
 version php = 8.4.29
 version yaml extension = 2.3.0
 version libyaml = 0.2.5
@@ -118,7 +118,6 @@ about checkNodeIp is on, and no node has this address
 shows node-ip-checked
 clock 1772328600 = 2026-03-01T09:30:00+08:00
 zone Asia/Shanghai
-config checkNodeIp = true
 start dataset
 client 192.0.2.99
 request GET /mod_mu/func/ping?key=reference-node-key
@@ -229,7 +228,6 @@ about checkNodeIp is on, and no node has this address
 shows node-ip-checked
 clock 1772328600 = 2026-03-01T09:30:00+08:00
 zone Asia/Shanghai
-config checkNodeIp = true
 start dataset
 client 192.0.2.99
 request GET /mod_mu/func/detect_rules?key=reference-node-key
@@ -340,7 +338,6 @@ about checkNodeIp is on, and no node has this address
 shows node-ip-checked
 clock 1772328600 = 2026-03-01T09:30:00+08:00
 zone Asia/Shanghai
-config checkNodeIp = true
 start dataset
 client 192.0.2.99
 request GET /mod_mu/nodes/1/info?key=reference-node-key
@@ -451,7 +448,6 @@ about checkNodeIp is on, and no node has this address
 shows node-ip-checked
 clock 1772328600 = 2026-03-01T09:30:00+08:00
 zone Asia/Shanghai
-config checkNodeIp = true
 start dataset
 client 192.0.2.99
 request GET /mod_mu/nodes/1/tcp-probe?key=reference-node-key
@@ -562,7 +558,6 @@ about checkNodeIp is on, and no node has this address
 shows node-ip-checked
 clock 1772328600 = 2026-03-01T09:30:00+08:00
 zone Asia/Shanghai
-config checkNodeIp = true
 start dataset
 client 192.0.2.99
 request GET /mod_mu/users?key=reference-node-key&node_id=1
@@ -717,7 +712,6 @@ about checkNodeIp is on: the machine itself
 shows node-ip-checked
 clock 1772328600 = 2026-03-01T09:30:00+08:00
 zone Asia/Shanghai
-config checkNodeIp = true
 start dataset
 client 127.0.0.1
 request GET /mod_mu/func/ping?key=reference-node-key
@@ -732,7 +726,6 @@ about checkNodeIp is on: the machine itself, IPv6
 shows node-ip-checked
 clock 1772328600 = 2026-03-01T09:30:00+08:00
 zone Asia/Shanghai
-config checkNodeIp = true
 start dataset
 client ::1
 request GET /mod_mu/func/ping?key=reference-node-key
@@ -747,7 +740,6 @@ about checkNodeIp is on: the IPv4 address of a node
 shows node-ip-checked
 clock 1772328600 = 2026-03-01T09:30:00+08:00
 zone Asia/Shanghai
-config checkNodeIp = true
 start dataset
 client 192.0.2.10
 request GET /mod_mu/func/ping?key=reference-node-key
@@ -762,7 +754,6 @@ about checkNodeIp is on: the IPv6 address of a node
 shows node-ip-checked
 clock 1772328600 = 2026-03-01T09:30:00+08:00
 zone Asia/Shanghai
-config checkNodeIp = true
 start dataset
 client 2001:db8::10
 request GET /mod_mu/func/ping?key=reference-node-key
@@ -777,7 +768,6 @@ about checkNodeIp is on: the IPv6 address of a node, written in full
 shows node-ip-checked
 clock 1772328600 = 2026-03-01T09:30:00+08:00
 zone Asia/Shanghai
-config checkNodeIp = true
 start dataset
 client 2001:0db8:0000:0000:0000:0000:0000:0010
 request GET /mod_mu/func/ping?key=reference-node-key
@@ -785,6 +775,55 @@ header Host: panel.example.com
 answer 200
 header Content-Type: application/json
 > {"ret":1,"msg":"Pong? Pong!"}
+changes nothing
+
+=== access/address-hidden
+about checkNodeIp is on: the address of a hidden node
+shows node-ip-checked node-ip-hidden
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 192.0.2.67
+request GET /mod_mu/func/ping?key=reference-node-key
+header Host: panel.example.com
+answer 200
+header Content-Type: application/json
+> {"ret":1,"msg":"Pong? Pong!"}
+changes nothing
+
+=== access/address-forwarded
+about an address that no node has, and headers that name the address of a node and another host: nothing changes
+shows node-ip-checked forwarded-headers
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 192.0.2.99
+request GET /mod_mu/func/ping?key=reference-node-key
+header Host: panel.example.com
+header X-Forwarded-For: 192.0.2.10
+header X-Forwarded-Host: other.example.com
+header X-Forwarded-Proto: http
+header X-Real-IP: 192.0.2.10
+header Forwarded: for=192.0.2.10;host=other.example.com;proto=http
+header CF-Connecting-IP: 192.0.2.10
+header True-Client-IP: 192.0.2.10
+answer 401
+header Content-Type: application/json
+> {"ret":0,"msg":"Invalid request IP."}
+changes nothing
+
+=== access/address-and-key-wrong
+about an address that no node has and a wrong key: the key is looked at first
+shows key-wrong key-and-address-wrong
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 192.0.2.99
+request GET /mod_mu/func/ping?key=wrong
+header Host: panel.example.com
+answer 401
+header Content-Type: application/json
+> {"ret":0,"msg":"Invalid request."}
 changes nothing
 
 === access/address-free

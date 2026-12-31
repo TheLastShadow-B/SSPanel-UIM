@@ -44,6 +44,8 @@ const nodes: readonly (readonly [id: number, about: string, shows?: readonly str
   [61, 'which addresses count as a device', ['address-kinds', 'online-ipv4', 'online-ipv6']],
   [62, 'a level that nobody has', ['group-and-level-others', 'customer-administrator']],
   [63, 'large numbers'],
+  [68, 'a type that nobody knows', ['type-unknown']],
+  [69, 'a kind that nobody knows', ['kind-unknown']],
 ];
 
 export const users: CaseFile = {

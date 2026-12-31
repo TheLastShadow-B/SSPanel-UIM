@@ -2,6 +2,7 @@ import { zones } from '@panel/dataset';
 import type { Dataset } from '@panel/db/tools';
 import { host, key, rowsOf } from './case.ts';
 import type { Recording } from './recording.ts';
+import { required } from './required.ts';
 
 // Whether a recording shows what its line `shows` says. A name in that line comes from the case, so it only says what
 // somebody wanted to show. Where the recording itself can tell, a rule here looks: at what was asked, at what came
@@ -107,6 +108,15 @@ const rules: Readonly<Record<string, Rule>> = {
   'webapi-off': both(status(401), config('webAPI', 'false')),
   'node-ip-checked': (one) => one.config['checkNodeIp'] !== 'false',
   'node-ip-free': both(status(200), config('checkNodeIp', 'false')),
+  'node-ip-hidden': both(status(200), ({ client }, { nodes }) =>
+    [...nodes.values()].some(({ type, ipv4 }) => type === '0' && ipv4 === client && ipv4 !== '127.0.0.1'),
+  ),
+  'forwarded-headers': (one) => ![undefined, one.client].includes(headerOf(one, 'X-Forwarded-For')),
+  'key-and-address-wrong': both(
+    status(401),
+    (one, { nodes }) =>
+      inQuery(one, 'key') !== key && ![...nodes.values()].some(({ ipv4, ipv6 }) => [ipv4, ipv6].includes(one.client)),
+  ),
   limit: ({ counts }) => counts !== undefined,
 
   'node-missing': (one, facts) => !node(() => true)(one, facts),
@@ -119,6 +129,8 @@ const rules: Readonly<Record<string, Rule>> = {
     !/^\d+$/.test(inQuery(one, 'node_id') ?? /\/nodes\/([^/]*)/.exec(pathOf(one))?.[1] ?? ''),
   'node-id-1abc': (one) => /[/=]1abc(\/|$)/.test(one.request.target),
 
+  'kind-unknown': node(({ sort }) => !Object.hasOwn(required, `kind-${sort ?? ''}`)),
+  'type-unknown': node(({ type }) => !['0', '1'].includes(type ?? '')),
   'reality-with-options': settings(/"security":"reality".*"private_key"/),
   'reality-without-options': settings(/^(?!.*reality-opts).*"security":"reality"/),
   'custom-config-empty': settings(/^(\{\}|\[\]|null)$/),
@@ -166,6 +178,7 @@ const rules: Readonly<Record<string, Rule>> = {
   'body-same-customer-twice': (one) => new Set(named(one)).size < named(one).length,
   'body-empty-list': inBody(/"(data|results)":\[\]/),
   'body-500-entries': (one) => named(one).length === 500,
+  'report-longer': both(status(200), ({ request }) => request.body.length > 32_768),
 
   'rate-with-decimals': node((row) => !row['traffic_rate']?.endsWith('.00')),
   'dynamic-rate-curve': node((row) => row['is_dynamic_rate'] === '1' && row['dynamic_rate_type'] === '0'),

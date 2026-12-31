@@ -40,7 +40,6 @@ export function access(route: Route, name: (part: string) => string = (part) => 
       name: name('unknown-address'),
       about: 'checkNodeIp is on, and no node has this address',
       shows: ['node-ip-checked'],
-      config: { checkNodeIp: true },
       client: '192.0.2.99',
       request: send(`key=${key}`),
     },
@@ -52,7 +51,6 @@ export const moreAccess = (path: string): readonly Case[] => {
   const right = `key=${key}`;
   const get = (query: string, headers: Readonly<Record<string, string>> = {}): NonNullable<Case['request']> =>
     request('GET', `/mod_mu${path}?${query}`, { headers });
-  const checked = { config: { checkNodeIp: true } };
   const free = { config: { checkNodeIp: false } };
   return [
     { name: 'key-empty', about: 'the key has no value', shows: ['key-wrong'], request: get('key=') },
@@ -105,14 +103,12 @@ export const moreAccess = (path: string): readonly Case[] => {
       name: 'address-local',
       about: 'checkNodeIp is on: the machine itself',
       shows: ['node-ip-checked'],
-      ...checked,
       request: get(right),
     },
     {
       name: 'address-local-6',
       about: 'checkNodeIp is on: the machine itself, IPv6',
       shows: ['node-ip-checked'],
-      ...checked,
       client: '::1',
       request: get(right),
     },
@@ -120,7 +116,6 @@ export const moreAccess = (path: string): readonly Case[] => {
       name: 'address-node',
       about: 'checkNodeIp is on: the IPv4 address of a node',
       shows: ['node-ip-checked'],
-      ...checked,
       client: '192.0.2.10',
       request: get(right),
     },
@@ -128,7 +123,6 @@ export const moreAccess = (path: string): readonly Case[] => {
       name: 'address-node-6',
       about: 'checkNodeIp is on: the IPv6 address of a node',
       shows: ['node-ip-checked'],
-      ...checked,
       client: '2001:db8::10',
       request: get(right),
     },
@@ -136,9 +130,38 @@ export const moreAccess = (path: string): readonly Case[] => {
       name: 'address-node-long',
       about: 'checkNodeIp is on: the IPv6 address of a node, written in full',
       shows: ['node-ip-checked'],
-      ...checked,
       client: '2001:0db8:0000:0000:0000:0000:0000:0010',
       request: get(right),
+    },
+    {
+      name: 'address-hidden',
+      about: 'checkNodeIp is on: the address of a hidden node',
+      shows: ['node-ip-checked', 'node-ip-hidden'],
+      client: '192.0.2.67',
+      request: get(right),
+    },
+    {
+      name: 'address-forwarded',
+      about:
+        'an address that no node has, and headers that name the address of a node and another host: nothing changes',
+      shows: ['node-ip-checked', 'forwarded-headers'],
+      client: '192.0.2.99',
+      request: get(right, {
+        'X-Forwarded-For': '192.0.2.10',
+        'X-Forwarded-Host': 'other.example.com',
+        'X-Forwarded-Proto': 'http',
+        'X-Real-IP': '192.0.2.10',
+        Forwarded: 'for=192.0.2.10;host=other.example.com;proto=http',
+        'CF-Connecting-IP': '192.0.2.10',
+        'True-Client-IP': '192.0.2.10',
+      }),
+    },
+    {
+      name: 'address-and-key-wrong',
+      about: 'an address that no node has and a wrong key: the key is looked at first',
+      shows: ['key-wrong', 'key-and-address-wrong'],
+      client: '192.0.2.99',
+      request: get('key=wrong'),
     },
     {
       name: 'address-free',
