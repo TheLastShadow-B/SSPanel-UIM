@@ -41,6 +41,19 @@ export class PhpFloat {
 
 export const phpFloat = (value: number): PhpFloat => new PhpFloat(value);
 
+/**
+ * Refuses what has no counterpart in PHP and what the compiler may not have seen, such as a field that
+ * a row does not have. Both encoders ask this for every value, so nothing is printed for it by accident.
+ */
+export function refuseNonValue(value: unknown): void {
+  if (value === undefined) {
+    throw new TypeError('undefined is not a PHP value; write null or leave the key out');
+  }
+  if (typeof value === 'function' || typeof value === 'symbol') {
+    throw new TypeError(`a ${typeof value} is not a PHP value`);
+  }
+}
+
 const intMin = -(2n ** 63n);
 const intMax = 2n ** 63n - 1n;
 

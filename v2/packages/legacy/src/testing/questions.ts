@@ -1,7 +1,8 @@
-import { etagOf, matchesEtag } from '../etag/etag.ts';
+import { matchesEtag } from '../etag/etag.ts';
 import { toPhpJson } from '../json/json.ts';
+import { nodeAnswer } from '../node-answer/node-answer.ts';
 import { phpDateTime, phpHour, phpStrtotime } from '../time/time.ts';
-import { PhpEncodeError } from '../value/value.ts';
+import { PhpEncodeError, PhpFloat, type PhpArrayValue, type PhpValue } from '../value/value.ts';
 import { toPhpYaml } from '../yaml/yaml.ts';
 import { fingerprint, fromWire, type Wire } from './wire.ts';
 
@@ -20,12 +21,16 @@ export interface Answer {
   readonly output: string | null;
 }
 
-/** The whole answer of the node interface, as ResponseHelper::successWithDataEtag gives it. */
+/** Status, ETag and body of an answer to a node. "{etag}" in the header stands for the ETag. */
 function nodeInterface(value: Wire, header: string): string {
-  const data = toPhpJson(fromWire(value));
-  const etag = etagOf(data);
-  return matchesEtag(etag, header.replaceAll('{etag}', etag)) ? '304\n\n' : `200\n${etag}\n{"ret":1,"data":${data}}`;
+  const data = fromWire(value);
+  if (!isArray(data)) throw new TypeError('the node interface answers with arrays only');
+  const { body, etag } = nodeAnswer(data);
+  return matchesEtag(etag, header.replaceAll('{etag}', etag)) ? '304\n\n' : `200\n${etag}\n${body}`;
 }
+
+const isArray = (value: PhpValue): value is PhpArrayValue =>
+  typeof value === 'object' && value !== null && !(value instanceof PhpFloat) && !(value instanceof Uint8Array);
 
 function output(question: Question): string | null {
   switch (question.function) {

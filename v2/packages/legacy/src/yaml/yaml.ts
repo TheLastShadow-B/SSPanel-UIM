@@ -1,5 +1,5 @@
 import { floatText } from '../float/float.ts';
-import { intText, isIntKey, PhpFloat, readArray, textOf, type PhpValue } from '../value/value.ts';
+import { intText, isIntKey, PhpFloat, readArray, refuseNonValue, textOf, type PhpValue } from '../value/value.ts';
 import { Emitter, scalar, type Scalar } from './emitter.ts';
 import { looksLikeAnotherType } from './scalar-type.ts';
 
@@ -23,6 +23,7 @@ function scalarOf(value: null | boolean | number | bigint | string | Uint8Array 
 }
 
 function write(emitter: Emitter, value: PhpValue): void {
+  refuseNonValue(value);
   if (value === null || typeof value !== 'object' || value instanceof PhpFloat || value instanceof Uint8Array) {
     emitter.scalar(scalarOf(value));
     return;

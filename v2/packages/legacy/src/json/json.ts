@@ -1,5 +1,5 @@
 import { floatText } from '../float/float.ts';
-import { intText, PhpEncodeError, PhpFloat, readArray, textOf, type PhpValue } from '../value/value.ts';
+import { intText, PhpEncodeError, PhpFloat, readArray, refuseNonValue, textOf, type PhpValue } from '../value/value.ts';
 
 /** json_encode gives up when arrays are nested deeper than this. */
 const maxDepth = 512;
@@ -25,6 +25,7 @@ const escapeUnit = (unit: string): string =>
 const quote = (text: string): string => `"${text.replace(special, escapeUnit)}"`;
 
 function encode(value: PhpValue, depth: number): string {
+  refuseNonValue(value);
   if (value === null) return 'null';
   if (typeof value === 'boolean') return value ? 'true' : 'false';
   if (typeof value === 'number' || typeof value === 'bigint') return intText(value);
@@ -49,3 +50,6 @@ function encode(value: PhpValue, depth: number): string {
 
 /** json_encode($value), without flags, as slim/http's withJson writes the answers to the nodes. */
 export const toPhpJson = (value: PhpValue): string => encode(value, 0);
+
+/** The same for a value that will stand inside so many arrays, which count towards the depth. */
+export const toPhpJsonInside = (levels: number, value: PhpValue): string => encode(value, levels);

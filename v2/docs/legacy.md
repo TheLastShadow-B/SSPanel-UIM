@@ -5,7 +5,7 @@
 ## Writing an answer
 
 ```ts
-import { etagOf, matchesEtag, phpFloat, phpMap, toPhpJson, toPhpYaml } from '@panel/legacy';
+import { matchesEtag, nodeAnswer, phpFloat, phpMap, toPhpYaml } from '@panel/legacy';
 
 const users = rows.map((row) => ({
   id: row.id, //                                a number is a PHP int
@@ -13,10 +13,9 @@ const users = rows.map((row) => ({
   node_speedlimit: phpFloat(row.speedlimit), // a float has to say so
   passwd: row.passwd,
 }));
-const data = toPhpJson(users);
-const etag = etagOf(data); // the hash of the data part alone
+const { body, etag } = nodeAnswer(users); // {"ret":1,"data":…}, and the hash of the data part alone
 if (matchesEtag(etag, request.header('If-None-Match'))) return new Response(null, { status: 304 });
-return new Response(`{"ret":1,"data":${data}}`, { headers: { ETag: etag } });
+return new Response(body, { headers: { ETag: etag } });
 
 const file = toPhpYaml({
   'mixed-port': 7890,
@@ -31,7 +30,9 @@ const file = toPhpYaml({
 - **Ints and floats** print differently: a float of 10^17 is `1.0e+17`. A plain number with a fraction, or too large for JavaScript to hold exactly, is refused.
 - **Keys** keep their order. JavaScript moves a key such as `7` to the front of an object, so an object with one is refused; `phpMap` takes any key in any order.
 - **An array is a list** when its keys are 0 to n-1 in order, as in PHP. An empty object is therefore `[]`, never `{}`.
-- **What PHP refuses** throws `PhpEncodeError`: in JSON infinity, NAN and more than 512 levels, in both formats a string that is not valid UTF-8. Bytes from a source that may hold such strings go in as a `Uint8Array`.
+- **What PHP refuses** throws `PhpEncodeError`: in JSON infinity, NAN and more than 512 levels, in both formats a string that is not valid UTF-8. Bytes from a source that may hold such strings go in as a `Uint8Array`. The levels are those of the whole body, so `nodeAnswer` takes data of up to 511.
+- **What is no PHP value** throws a `TypeError`: `undefined` above all, because PHP prints a null and a missing key differently. Write `null` or leave the key out.
+- **One case where PHP writes and we refuse**, in YAML: a string that starts with a word such as `null`, followed by a NUL and by bytes that are an encoded surrogate or lie beyond U+10FFFF. No column with the character set utf8mb4 or utf8mb3 can hold such bytes.
 - **A type for a row** has to be a `type`, not an `interface`; the compiler does not accept an interface as a `PhpValue`.
 - A 304 of the old panel has no `ETag` header.
 

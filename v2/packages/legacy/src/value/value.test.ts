@@ -27,8 +27,27 @@ test('a plain object with a key that JavaScript moves is refused, and phpMap kee
 test('an object of a class is refused, because its fields may not be all that it is', () => {
   // @ts-expect-error the compiler refuses it too
   expect(() => toPhpJson({ at: new Date(0) })).toThrow('not a PHP value');
-  // @ts-expect-error a missing value is not null
-  expect(() => toPhpJson({ at: undefined })).toThrow(TypeError);
+});
+
+test('undefined is refused wherever it stands, and never printed', () => {
+  const holes: unknown[] = [1, undefined, 3];
+  // eslint has no exception for a hole on purpose, so it is made here: [1, , 3]
+  Reflect.deleteProperty(holes, 1);
+  for (const encode of [toPhpJson, toPhpYaml]) {
+    for (const value of [undefined, { a: undefined }, [undefined], holes]) {
+      // @ts-expect-error the compiler refuses it too
+      expect(() => encode(value)).toThrow('undefined is not a PHP value; write null or leave the key out');
+    }
+  }
+});
+
+test('a function and a symbol are refused too', () => {
+  for (const encode of [toPhpJson, toPhpYaml]) {
+    // @ts-expect-error the compiler refuses it too
+    expect(() => encode([() => 1])).toThrow('a function is not a PHP value');
+    // @ts-expect-error the compiler refuses it too
+    expect(() => encode([Symbol('a')])).toThrow('a symbol is not a PHP value');
+  }
 });
 
 test('phpMap finds, replaces and removes by key as a PHP array does', () => {

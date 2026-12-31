@@ -182,6 +182,13 @@ export function caseQuestions(): { rule: string; question: Question }[] {
     ].map((value) => ({ function: 'etag', value, header: '' })),
   );
 
+  // one level more than the data: PHP encodes the whole body too
+  const depths = [510, 511, 512, 513].map(nested);
+  add('ETag: the body counts as one level of the 512', [
+    ...depths.map((value) => ({ function: 'etag', value, header: '' }) as const),
+    ...depths.map((value) => ({ function: 'etag', value: map({ a: value }), header: '{etag}' }) as const),
+  ]);
+
   // --- YAML: the extension ---
 
   yaml('INF and NAN are written without quotes', float(Infinity), float(-Infinity), float(NaN));

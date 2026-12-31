@@ -150,6 +150,20 @@ async function compareAll(php: Php, seed: number, count: number): Promise<boolea
     for (const question of different.slice(0, shown)) await report(php, seed, question);
   }
 
+  // the chosen cases of `panel check legacy`: here PHP answers them again
+  const chosen = caseQuestions().map(({ question }) => question);
+  const answers = await php.answers(chosen);
+  const different = chosen.filter((question, at) => {
+    const expected = answers[at];
+    return !expected || difference(ourAnswer(question), expected) !== undefined;
+  });
+  passed += chosen.length - different.length;
+  total += chosen.length;
+  console.log(
+    `${different.length === 0 ? 'ok   ' : 'FAIL '} the chosen cases: ${chosen.length - different.length}/${chosen.length} the same`,
+  );
+  for (const question of different.slice(0, shown)) await report(php, seed, question);
+
   // the settings that the subscriptions start from: without nodes, with a few, and with many
   const generator = new Generator(new Random(seed + functions.length));
   for (const nodes of [0, 12, 200]) {
