@@ -178,7 +178,7 @@ It also fails for a case without a recording, a recording without a case, a line
 
 What it cannot know is whether the old panel really answers so. Whoever changes a recording and its checksum together, or takes over a recording made on a wrong panel, is found only by the other check.
 
-**`v2/bin/panel host v2/tools/reference/check-recordings.sh`** asks the old panel. It records everything twice from nothing, on two panels at the same time, and compares every byte of the two with each other and with `v2/recordings`. It takes two minutes, one of which is the wait in `limit-window`, and it is not part of `panel check`. With a seed behind it, it does the same for other data, which it can only compare with itself. Run it after a change to a case, the recorder, the generator or the reference panel.
+**`v2/bin/panel host v2/tools/reference/check-recordings.sh`** asks the old panel. It records everything twice from nothing, on two panels at the same time, and compares every byte of the two with each other and with `v2/recordings`. It takes two minutes, one of which is the wait in `limit-window`, and it is not part of `panel check`. With a seed behind it, it does the same for other data, which it can only compare with itself. Another seed changes which of its nodes are hidden, which have an address of their own, which of its customers is an administrator, and all their values; the requests for these nodes, from these addresses and about these customers follow the data. Run it after a change to a case, the recorder, the generator or the reference panel.
 
 ## Reading a difference
 

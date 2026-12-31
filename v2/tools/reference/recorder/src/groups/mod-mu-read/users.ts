@@ -68,7 +68,7 @@ export const users: CaseFile = {
       .map((node) => ({
         name: `node-${node['id'] ?? ''}`,
         about: 'a node made from the seed',
-        shows: ['route-users'],
+        shows: ['route-users', ...(node['type'] === '0' ? ['node-hidden'] : [])],
         request: list(`node_id=${node['id'] ?? ''}`),
       })),
     ...oddNodeIds.map(([name, query, about, show]) => ({

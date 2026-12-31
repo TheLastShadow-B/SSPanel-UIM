@@ -3,7 +3,7 @@ group mod_mu-read
 commit 9175298e1d1af187233d2b620628f6d8a3b5778f
 seed 1
 size small
-dataset c40fe04679663bee40fc89d81663692c5c72fb4252aaa8cf40c0db40d872c42a
+dataset 10812cd6a18c80359621ad1ee2d33ed6e5322a6f56519b6f83c487915ee178ab
 version php = 8.4.29
 version yaml extension = 2.3.0
 version libyaml = 0.2.5

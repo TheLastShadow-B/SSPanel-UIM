@@ -1,5 +1,5 @@
-import type { Json, Case } from '../case.ts';
-import { host, key, request } from '../case.ts';
+import type { Dataset } from '@panel/db/tools';
+import { host, key, request, rowsOf, type Case, type Json } from '../case.ts';
 
 interface Route {
   readonly method: 'GET' | 'POST';
@@ -47,7 +47,7 @@ export function access(route: Route, name: (part: string) => string = (part) => 
 }
 
 /** Requests that differ from the usual ones in one more way each; one route is enough for them. */
-export const moreAccess = (path: string): readonly Case[] => {
+export const moreAccess = (path: string, dataset: Dataset): readonly Case[] => {
   const right = `key=${key}`;
   const get = (query: string, headers: Readonly<Record<string, string>> = {}): NonNullable<Case['request']> =>
     request('GET', `/mod_mu${path}?${query}`, { headers });
@@ -140,6 +140,22 @@ export const moreAccess = (path: string): readonly Case[] => {
       client: '192.0.2.67',
       request: get(right),
     },
+    ...rowsOf(dataset, 'node')
+      .filter((node) => Number(node['id']) > 200)
+      .flatMap(({ id, type, ipv4, ipv6 }) =>
+        [
+          ['', ipv4],
+          ['-6', ipv6],
+        ]
+          .filter(([, address]) => !['127.0.0.1', '::1'].includes(address ?? ''))
+          .map(([which, address]) => ({
+            name: `address-node-${id ?? ''}${which ?? ''}`,
+            about: `checkNodeIp is on: the address of a node made from the seed${type === '0' ? ', a hidden one' : ''}`,
+            shows: ['node-ip-checked', ...(type === '0' ? ['node-ip-hidden'] : [])],
+            client: address ?? '',
+            request: get(right),
+          })),
+      ),
     {
       name: 'address-forwarded',
       about:

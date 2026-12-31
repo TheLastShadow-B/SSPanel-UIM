@@ -114,7 +114,9 @@ const rules: Readonly<Record<string, Rule>> = {
   'node-ip-checked': (one) => one.config['checkNodeIp'] !== 'false',
   'node-ip-free': both(status(200), config('checkNodeIp', 'false')),
   'node-ip-hidden': both(status(200), ({ client }, { nodes }) =>
-    [...nodes.values()].some(({ type, ipv4 }) => type === '0' && ipv4 === client && ipv4 !== '127.0.0.1'),
+    [...nodes.values()].some(
+      ({ type, ipv4, ipv6 }) => type === '0' && [ipv4, ipv6].includes(client) && !['127.0.0.1', '::1'].includes(client),
+    ),
   ),
   'forwarded-headers': (one) => ![undefined, one.client].includes(headerOf(one, 'X-Forwarded-For')),
   'key-and-address-wrong': both(

@@ -94,7 +94,7 @@ export function makeDataset(seed: number, size: Size): Dataset {
   if (size === 'sub') return whole(subscriptionTables(seed));
   const more = sizes[size];
   const from = (name: string): Random => new Random(seed, name);
-  const people = customers(from('customers'), more.customers);
+  const people = customers(from('customers'), more.customers, from('administrators'));
   const links = people.filter(({ id }) => id !== null && !withoutLink.has(id)).map(({ id }) => id ?? '');
   return whole([
     table('config', settings()),
@@ -117,7 +117,7 @@ export function makeDataset(seed: number, size: Size): Dataset {
       links.map((id, index) => ({ id: String(index + 1), token: secret.subToken(id), userid: id })),
     ),
     table('mfa_devices', secondSteps()),
-    table('node', nodes(from('nodes'), more.nodes)),
+    table('node', nodes(from('nodes'), more.nodes, from('addresses of nodes'))),
     table('online_log', online(from('online'), more.customers)),
     table('tcp_probe', probes()),
     table('tcp_probe_group', probeGroups(more.targets)),

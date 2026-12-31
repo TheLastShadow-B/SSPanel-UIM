@@ -226,7 +226,8 @@ function seeded(id: number, random: Random): Row<'user'> {
   };
 }
 
-export function customers(random: Random, count: number): readonly Row<'user'>[] {
+/** With every seed at least one customer from it is an administrator, whoever that is. `more` is for this choice alone. */
+export function customers(random: Random, count: number, more: Random): readonly Row<'user'>[] {
   const byHand = [...written, ...byAddressKind].map(([id, note, values]) => ({
     ...ordinaryCustomer(id),
     // the odd names belong to somebody, one after the other
@@ -234,5 +235,10 @@ export function customers(random: Random, count: number): readonly Row<'user'>[]
     ...values,
     remark: note,
   }));
-  return [...byHand, ...Array.from({ length: count }, (_, index) => seeded(firstSeeded + index, random))];
+  const administrator = more.whole(0, count - 1);
+  const fromSeed = Array.from({ length: count }, (_, index) => ({
+    ...seeded(firstSeeded + index, random),
+    ...(index === administrator && { is_admin: '1' }),
+  }));
+  return [...byHand, ...fromSeed];
 }

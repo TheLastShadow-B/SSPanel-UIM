@@ -299,7 +299,30 @@ function seeded(id: number, random: Random): Row<'node'> {
   };
 }
 
-export function nodes(random: Random, count: number): readonly Row<'node'>[] {
+/**
+ * Hides some of the nodes from the seed and gives some an address of their own. With every seed at least one is hidden
+ * and has an address, and at least one other has an address and is not hidden.
+ */
+function withAddresses(rows: readonly Row<'node'>[], random: Random): readonly Row<'node'>[] {
+  if (rows.length < 2) return rows;
+  const [hiddenOne, shownOne] = random.twoOf(rows.length);
+  return rows.map((row, index) => {
+    const hidden = random.percent(20);
+    const addressed = random.percent(30);
+    const id = Number(row.id);
+    const v4: Values<'node'> = { ipv4: `192.0.2.${id % 256}` };
+    const v6: Values<'node'> = { ipv6: `2001:db8::${id.toString(16)}` };
+    return {
+      ...row,
+      ...((index === hiddenOne || (hidden && index !== shownOne)) && { type: '0' }),
+      ...((index === hiddenOne || index === shownOne || addressed) && random.pick([v4, v6, { ...v4, ...v6 }])),
+    };
+  });
+}
+
+/** `more` is for what was added later, so that the rest of a node from the seed stays as it was. */
+export function nodes(random: Random, count: number, more: Random): readonly Row<'node'>[] {
   const byHand = [...written, ...named].map(([id, name, values]) => ({ ...ordinaryNode(id), name, ...values }));
-  return [...byHand, ...Array.from({ length: count }, (_, index) => seeded(firstSeeded + index, random))];
+  const fromSeed = Array.from({ length: count }, (_, index) => seeded(firstSeeded + index, random));
+  return [...byHand, ...withAddresses(fromSeed, more)];
 }

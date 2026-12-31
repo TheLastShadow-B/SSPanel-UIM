@@ -69,7 +69,11 @@ const customersWithRoom = (dataset: Dataset): readonly number[] =>
     .map((row) => Number(row['id']))
     .filter((id) => id < 24 || id > 27);
 
-const trafficCases = (dataset: Dataset, withRoom = customersWithRoom(dataset)): readonly Case[] => [
+const trafficCases = (
+  dataset: Dataset,
+  withRoom = customersWithRoom(dataset),
+  seeded = withRoom.filter((id) => id > 300),
+): readonly Case[] => [
   ...wrongRequests({ name: 'request', path, entry: one }),
 
   ...[...kinds].map(([id, kind]) => ({
@@ -184,10 +188,15 @@ const trafficCases = (dataset: Dataset, withRoom = customersWithRoom(dataset)): 
   })),
   ...rowsOf(dataset, 'node')
     .filter((node) => Number(node['id']) > 200)
-    .map((node) => ({
+    .map((node, index) => ({
       name: `rate-${node['id'] ?? ''}`,
-      about: 'a node made from the seed',
-      request: send(node['id'] ?? '', [{ user_id: 2, u: 123_457, d: 7_654_321 }]),
+      about: 'a node made from the seed, with customers made from the seed',
+      shows: node['type'] === '0' ? ['node-hidden'] : [],
+      request: send(node['id'] ?? '', [
+        { user_id: 2, u: 123_457, d: 7_654_321 },
+        // each node has two of them, so that every one of them is in a report
+        ...seeded.slice(index * 2, index * 2 + 2).map((user_id) => ({ user_id, u: 7_654_321, d: 123_457 })),
+      ]),
     })),
 
   // the log of each hour

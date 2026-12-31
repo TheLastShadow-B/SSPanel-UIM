@@ -2,8 +2,10 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import type { Dataset } from '@panel/db/tools';
 import { canaries, type Canary } from './canaries.ts';
+import { firstSeeded as firstSeededCustomer } from './customers.ts';
 import type { Size } from './dataset.ts';
 import { localTime, moment } from './moment.ts';
+import { firstSeeded as firstSeededNode } from './nodes.ts';
 import type { TableName } from './table.ts';
 
 type Row = Readonly<Record<string, string | null>>;
@@ -164,6 +166,31 @@ const small: Wanted = [
   ...secrets(({ where }) => !/^(user\.(passwd|uuid)|link|node|config)/.test(where)),
 ];
 
+const seededNodes = (rows: Rows, test: (hidden: boolean, addressed: boolean) => boolean): number =>
+  rows('node').filter(
+    ({ id, type, ipv4, ipv6 }) =>
+      n(id) >= firstSeededNode && test(type === '0', ipv4 !== '127.0.0.1' || ipv6 !== '::1'),
+  ).length;
+
+/** What another seed must bring, so that it tests more than the rows that are written by hand. */
+const fromSeed: Wanted = [
+  ['nodes from the seed that are hidden', (rows) => seededNodes(rows, (hidden) => hidden)],
+  ['nodes from the seed that are not hidden', (rows) => seededNodes(rows, (hidden) => !hidden)],
+  [
+    'hidden nodes from the seed with an address of their own',
+    (rows) => seededNodes(rows, (hidden, own) => hidden && own),
+  ],
+  [
+    'other nodes from the seed with an address of their own',
+    (rows) => seededNodes(rows, (hidden, own) => !hidden && own),
+  ],
+  ['nodes from the seed without an address of their own', (rows) => seededNodes(rows, (_, own) => !own)],
+  [
+    'administrators from the seed',
+    (rows) => rows('user').filter(({ id, is_admin }) => n(id) >= firstSeededCustomer && is_admin === '1').length,
+  ],
+];
+
 /** What makes a report of a node longer. */
 const manyTargets: Wanted = [['more than 31 targets', (rows) => Math.max(0, rows('tcp_probe_target').length - 31)]];
 
@@ -187,7 +214,8 @@ export interface Held {
 
 export function holds(dataset: Dataset, size: Size): readonly Held[] {
   const rows = rowsOf(dataset);
-  const more = { small, large: small, targets: [...small, ...manyTargets], sub: subscriptions }[size];
+  const seeded = [...small, ...fromSeed];
+  const more = { small: seeded, large: seeded, targets: [...small, ...manyTargets], sub: subscriptions }[size];
   return [...everywhere, ...more].map(([what, count]) => ({
     what,
     count: count(rows),

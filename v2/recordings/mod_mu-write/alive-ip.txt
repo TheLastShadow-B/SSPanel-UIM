@@ -3,7 +3,7 @@ group mod_mu-write
 commit 9175298e1d1af187233d2b620628f6d8a3b5778f
 seed 1
 size small
-dataset c40fe04679663bee40fc89d81663692c5c72fb4252aaa8cf40c0db40d872c42a
+dataset 10812cd6a18c80359621ad1ee2d33ed6e5322a6f56519b6f83c487915ee178ab
 version php = 8.4.29
 version yaml extension = 2.3.0
 version libyaml = 0.2.5
@@ -1947,7 +1947,7 @@ request GET /mod_mu/users?key=reference-node-key&node_id=7
 header Host: panel.example.com
 answer 200
 header Content-Type: application/json
-header ETag: W/"fa1c5fad194d5e45"
+header ETag: W/"7af7e6f8b43acde4"
 > {
 > "ret":1,
 > "data":[
@@ -2005,6 +2005,7 @@ header ETag: W/"fa1c5fad194d5e45"
 > {"id":316,"node_speedlimit":0,"uuid":"ca9a4700-0000-4000-8000-000000000316"},
 > {"id":317,"node_speedlimit":0,"uuid":"ca9a4700-0000-4000-8000-000000000317"},
 > {"id":318,"node_speedlimit":871,"uuid":"ca9a4700-0000-4000-8000-000000000318"},
+> {"id":319,"node_speedlimit":931,"uuid":"ca9a4700-0000-4000-8000-000000000319"},
 > {"id":323,"node_speedlimit":0,"uuid":"ca9a4700-0000-4000-8000-000000000323"},
 > {"id":324,"node_speedlimit":0,"uuid":"ca9a4700-0000-4000-8000-000000000324"}
 > ]
@@ -2042,7 +2043,7 @@ request GET /mod_mu/users?key=reference-node-key&node_id=7
 header Host: panel.example.com
 answer 200
 header Content-Type: application/json
-header ETag: W/"53c826e49aae9061"
+header ETag: W/"bc740ecd5c12e590"
 > {
 > "ret":1,
 > "data":[
@@ -2099,6 +2100,7 @@ header ETag: W/"53c826e49aae9061"
 > {"id":316,"node_speedlimit":0,"uuid":"ca9a4700-0000-4000-8000-000000000316"},
 > {"id":317,"node_speedlimit":0,"uuid":"ca9a4700-0000-4000-8000-000000000317"},
 > {"id":318,"node_speedlimit":871,"uuid":"ca9a4700-0000-4000-8000-000000000318"},
+> {"id":319,"node_speedlimit":931,"uuid":"ca9a4700-0000-4000-8000-000000000319"},
 > {"id":323,"node_speedlimit":0,"uuid":"ca9a4700-0000-4000-8000-000000000323"},
 > {"id":324,"node_speedlimit":0,"uuid":"ca9a4700-0000-4000-8000-000000000324"}
 > ]
@@ -2140,7 +2142,7 @@ request GET /mod_mu/users?key=reference-node-key&node_id=7
 header Host: panel.example.com
 answer 200
 header Content-Type: application/json
-header ETag: W/"41f370ebe5244255"
+header ETag: W/"87693a32b03e1414"
 > {
 > "ret":1,
 > "data":[
@@ -2190,6 +2192,7 @@ header ETag: W/"41f370ebe5244255"
 > {"id":316,"node_speedlimit":0,"uuid":"ca9a4700-0000-4000-8000-000000000316"},
 > {"id":317,"node_speedlimit":0,"uuid":"ca9a4700-0000-4000-8000-000000000317"},
 > {"id":318,"node_speedlimit":871,"uuid":"ca9a4700-0000-4000-8000-000000000318"},
+> {"id":319,"node_speedlimit":931,"uuid":"ca9a4700-0000-4000-8000-000000000319"},
 > {"id":323,"node_speedlimit":0,"uuid":"ca9a4700-0000-4000-8000-000000000323"},
 > {"id":324,"node_speedlimit":0,"uuid":"ca9a4700-0000-4000-8000-000000000324"}
 > ]
@@ -2231,7 +2234,7 @@ request GET /mod_mu/users?key=reference-node-key&node_id=7
 header Host: panel.example.com
 answer 200
 header Content-Type: application/json
-header ETag: W/"ee72465748bf8673"
+header ETag: W/"3c700bee7130b9b4"
 > {
 > "ret":1,
 > "data":[
@@ -2280,6 +2283,7 @@ header ETag: W/"ee72465748bf8673"
 > {"id":316,"node_speedlimit":0,"uuid":"ca9a4700-0000-4000-8000-000000000316"},
 > {"id":317,"node_speedlimit":0,"uuid":"ca9a4700-0000-4000-8000-000000000317"},
 > {"id":318,"node_speedlimit":871,"uuid":"ca9a4700-0000-4000-8000-000000000318"},
+> {"id":319,"node_speedlimit":931,"uuid":"ca9a4700-0000-4000-8000-000000000319"},
 > {"id":323,"node_speedlimit":0,"uuid":"ca9a4700-0000-4000-8000-000000000323"},
 > {"id":324,"node_speedlimit":0,"uuid":"ca9a4700-0000-4000-8000-000000000324"}
 > ]
