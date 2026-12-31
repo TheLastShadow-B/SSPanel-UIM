@@ -67,7 +67,11 @@ test('no secret that a request can carry reaches the log', async () => {
 });
 
 test('one line for each request, with these fields and no others', async () => {
-  const { app, logged } = testApp({ features: [example], callers });
+  const { app, logged } = testApp({
+    features: [example],
+    callers,
+    config: testConfig({ PANEL_TRUSTED_PROXIES: '192.0.2.1' }),
+  });
   const response = await app.request('/api/v1/admin/things?key=x', {
     headers: { ...headers, authorization: 'Bearer reader' },
   });

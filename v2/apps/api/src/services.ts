@@ -4,6 +4,7 @@ import type { Redis } from 'ioredis';
 import type { Authenticate } from './access/principal.ts';
 import type { Config } from './config/config.ts';
 import type { Log } from './log/log.ts';
+import type { PasswordQueue } from './passwords/queue.ts';
 
 /** What the handlers work with. The program makes the real ones, a test passes in its own. */
 export interface Services {
@@ -15,4 +16,6 @@ export interface Services {
   /** A handler uses `db` of its call, unless it needs the newest state: `database.unit({ newest: true })`. */
   readonly database: Database;
   readonly authenticate: Authenticate;
+  /** Every check of a password goes through it. There is one for the whole program. */
+  readonly passwordQueue: PasswordQueue;
 }

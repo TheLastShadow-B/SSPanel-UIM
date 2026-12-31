@@ -37,7 +37,7 @@ const log = settings.yesOrNo('login_log', false); // the second value counts whe
 const days = settings.number('rememberMeDuration', 7, { min: 1, max: 3650 });
 ```
 
-There are `yesOrNo`, `number` (whole numbers), `text` and `list`. An empty text is no, 0, '' or an empty list, as in the old panel. A value that does not fit is a `SettingError`, which names the setting and not the value. Read the settings in each request and keep nothing, so that a change counts at once. Never log them: some are secrets.
+There are `yesOrNo`, `number` (whole numbers), `text` and `list`. An empty text is no, 0, '' or an empty list, as in the old panel. For `yesOrNo` every other text but `0` is yes, as there. A number or a list that does not fit is a `SettingError`, which names the setting and not the value. With `readSettings(db, names, { onMisfit })` a number that does not fit is the caller's default instead, and `onMisfit` gets the error, to write a line in the log: for a setting without which the panel can go on, such as those of the sign-in. Read the settings in each request and keep nothing, so that a change counts at once. Never log them: some are secrets.
 
 ## Adding a migration
 

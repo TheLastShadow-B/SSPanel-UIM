@@ -4,7 +4,7 @@ import { defineRoute } from '../routing/route.ts';
 import { createHttpServer, listen, stop } from '../server.ts';
 import { testApp, testConfig } from '../testing/harness.ts';
 import { z } from 'zod';
-import { addressFinder, canonicalAddress, isRange } from './address.ts';
+import { addressFinder, canonicalAddress, isRange, networkOf } from './address.ts';
 
 test('without a trusted server the other end of the connection counts, whatever the header says', () => {
   const addressOf = addressFinder([]);
@@ -40,6 +40,41 @@ test('the same address has one spelling when two are compared', () => {
   expect(canonicalAddress('::ffff:192.0.2.7')).toBe('192.0.2.7');
   expect(canonicalAddress('192.0.2.7')).toBe('192.0.2.7');
   expect(canonicalAddress('no address')).toBe('no address');
+});
+
+test('what one sender can choose addresses from: an IPv4 address, or 64 bits of IPv6', () => {
+  for (const [address, network] of [
+    ['192.0.2.7', '192.0.2.7'],
+    ['2001:db8::1', '2001:db8:0:0::/64'],
+    ['2001:db8:0:1::1', '2001:db8:0:1::/64'],
+    ['2001:db8:1:2:3:4:5:6', '2001:db8:1:2::/64'],
+    ['2001:db8:1:2:3:4:5::', '2001:db8:1:2::/64'],
+    ['::1', '0:0:0:0::/64'],
+    ['::', '0:0:0:0::/64'],
+    ['1::', '1:0:0:0::/64'],
+    ['no address', 'no address'],
+  ] as const) {
+    expect([address, networkOf(address)]).toEqual([address, network]);
+  }
+});
+
+test('a web server in front that the configuration does not name is reported once', async () => {
+  const send = async (app: ReturnType<typeof testApp>['app'], header?: string): Promise<void> => {
+    await app.request('/nothing', { headers: header === undefined ? {} : { 'x-forwarded-for': header } });
+  };
+  const warnings = (logged: string): string[] => logged.split('\n').filter((line) => line.includes('"level":40'));
+  const blind = testApp({ features: [] });
+  await send(blind.app);
+  expect(warnings(blind.logged())).toEqual([]);
+  for (const header of ['198.51.100.1', '198.51.100.2']) await send(blind.app, header);
+  const [warning = '', ...more] = warnings(blind.logged());
+  expect(more).toEqual([]);
+  expect(warning).toContain('PANEL_TRUSTED_PROXIES is empty');
+  expect(blind.logged()).not.toContain('198.51.100');
+
+  const told = testApp({ features: [], config: testConfig({ PANEL_TRUSTED_PROXIES: '127.0.0.1' }) });
+  await send(told.app, '198.51.100.1');
+  expect(warnings(told.logged())).toEqual([]);
 });
 
 test('a range is an address with or without a length, and never everything', () => {

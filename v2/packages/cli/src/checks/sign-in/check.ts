@@ -9,7 +9,7 @@ import { judgeCases, judgePasswords, type Case, type Hash, type Tried } from './
 
 const hashesFile = resolve(import.meta.dirname, 'hashes.txt');
 
-/** Tries every password of hashes.txt with the code of the server, in a program of its own. */
+/** Signs in with every password of hashes.txt, through the route that everybody uses, in a program of its own. */
 async function tryPasswords(): Promise<readonly Tried[]> {
   const program = 'apps/api/dev/try-passwords.ts';
   // the hashes are slow on purpose, and are worked off in threads
@@ -29,7 +29,7 @@ async function runCases(): Promise<{ readonly cases: readonly Case[]; readonly o
   const folder = mkdtempSync(join(tmpdir(), 'panel-sign-in-'));
   try {
     const file = join(folder, 'results.json');
-    const places = ['apps/api/src/features/session', 'apps/api/src/passwords'];
+    const places = ['apps/api/src/features/session', 'apps/api/src/passwords', 'apps/api/src/sessions'];
     const reporters = ['--reporter=default', '--reporter=json', `--outputFile.json=${file}`];
     const { output } = await exec(resolve(v2, 'node_modules/.bin/vitest'), ['run', ...reporters, ...places]);
     const results = object(parseJson(readFileSync(file, 'utf8')), 'the results');

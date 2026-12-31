@@ -35,20 +35,22 @@ export async function addAccount(
 let visitors = 0;
 
 /**
- * Somebody with a browser: it keeps the cookie, sends the token against forged requests, and has an address of its
- * own. The address arrives in X-Forwarded-For, so the configuration must trust 127.0.0.1.
+ * Somebody with a browser: it keeps the cookies, sends the token against forged requests, and has an address in a
+ * network of its own. The address arrives in X-Forwarded-For, so the configuration must trust 127.0.0.1.
  */
 export class Visitor {
   readonly #app: App;
   address: string;
   browser = 'Made-up Browser 1.0';
-  /** Name and value, as the browser sends it. */
+  /** The cookie of the session, name and value, as the browser sends it. */
   cookie = '';
+  /** The one that says to which accounts this browser has signed in before. */
+  known = '';
   csrf = '';
   /** What the browser says about the page that sent the request. */
   from: Readonly<Record<string, string>> = { 'sec-fetch-site': 'same-origin', origin: baseUrl };
 
-  constructor(app: App, address = `2001:db8::${(++visitors).toString(16)}`) {
+  constructor(app: App, address = `2001:db8:0:${(++visitors).toString(16)}::1`) {
     this.#app = app;
     this.address = address;
   }
@@ -65,7 +67,9 @@ export class Visitor {
         'x-forwarded-for': this.address,
         'user-agent': this.browser,
         ...this.from,
-        ...(this.cookie !== '' && { cookie: `other=1; ${this.cookie}` }),
+        ...((this.cookie !== '' || this.known !== '') && {
+          cookie: ['other=1', this.known, this.cookie].filter(Boolean).join('; '),
+        }),
         ...(this.csrf !== '' && { 'x-csrf-token': this.csrf }),
         ...(body !== undefined && { 'content-type': 'application/json' }),
         ...headers,
@@ -74,7 +78,9 @@ export class Visitor {
     });
     for (const line of response.headers.getSetCookie()) {
       const [pair = ''] = line.split(';');
-      this.cookie = /Max-Age=0(;|$)/.test(line) ? '' : pair;
+      const value = /Max-Age=0(;|$)/.test(line) ? '' : pair;
+      if (/^(__Host-)?known=/.test(pair)) this.known = value;
+      else this.cookie = value;
     }
     return response;
   }

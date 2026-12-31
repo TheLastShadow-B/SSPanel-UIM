@@ -12,6 +12,19 @@ export function canonicalAddress(address: string): string {
   return isIP(bare) === 6 ? new URL(`http://[${bare}]`).hostname.slice(1, -1) : bare;
 }
 
+/**
+ * What one sender can choose addresses from: an IPv4 address, or an IPv6 network of 64 bits, which is what one
+ * connection gets. `address` is as `canonicalAddress` writes it.
+ */
+export function networkOf(address: string): string {
+  if (isIP(address) !== 6) return address;
+  const [start = '', end] = address.split('::');
+  const [left, right] = [start, end ?? ''].map((part) => (part === '' ? [] : part.split(':')));
+  const zeros = end === undefined ? 0 : 8 - (left?.length ?? 0) - (right?.length ?? 0);
+  const groups = [...(left ?? []), ...Array.from({ length: zeros }, () => '0'), ...(right ?? [])];
+  return `${groups.slice(0, 4).join(':')}::/64`;
+}
+
 /** An address, or a range such as 192.0.2.0/24. Undefined when it is neither. A range that holds everything is not one. */
 function parseRange(text: string): { readonly address: string; readonly bits: number } | undefined {
   const [address = '', bits, ...more] = text.split('/');

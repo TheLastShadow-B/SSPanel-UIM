@@ -52,6 +52,7 @@
               "version_required",
               "too_many_requests",
               "internal_error",
+              "too_busy",
               "unavailable"
             ]
           },

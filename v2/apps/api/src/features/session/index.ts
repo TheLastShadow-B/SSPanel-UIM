@@ -5,7 +5,7 @@ import { ProblemError } from '../../errors/problem.ts';
 import type { Feature } from '../../routing/feature.ts';
 import { defineRoute } from '../../routing/route.ts';
 import type { Services } from '../../services.ts';
-import { cookieFor } from '../../sessions/cookie.ts';
+import { cookiesFor } from '../../sessions/cookie.ts';
 import { endSession } from '../../sessions/session.ts';
 import { signIn } from './sign-in.ts';
 
@@ -46,13 +46,15 @@ const start = defineRoute(
     path: '/api/v1/session',
     access: 'public',
     onlyFromOwnPages: true,
+    // an email address and a password need far less, and a waiting try holds its body
+    bodyLimit: 8 * 1024,
     summary: 'Sign in with an email address and a password',
     body: newSession,
     answers: { 200: { description: 'Signed in; the session is in the cookie', schema: answer } },
   },
   async (call) => {
-    const { id, cookie } = await signIn(call);
-    return { status: 200, body: await describe(call.services, id), headers: { 'set-cookie': cookie } };
+    const { id, setCookies } = await signIn(call);
+    return { status: 200, body: await describe(call.services, id), headers: { 'set-cookie': setCookies } };
   },
 );
 
@@ -80,7 +82,11 @@ const end = defineRoute(
   },
   async ({ principal, services, db }) => {
     if (principal?.session !== undefined) await endSession(db, principal.session);
-    return { status: 204, body: undefined, headers: { 'set-cookie': cookieFor(services.config.baseUrl).remove() } };
+    return {
+      status: 204,
+      body: undefined,
+      headers: { 'set-cookie': cookiesFor(services.config.baseUrl).session.remove() },
+    };
   },
 );
 

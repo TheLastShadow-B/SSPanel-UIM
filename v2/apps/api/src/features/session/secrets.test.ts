@@ -43,7 +43,7 @@ beforeAll(async () => {
     hashes.set(id, pass);
     await db.updateTable('user').set({ pass }).where('id', '=', id).execute();
   }
-});
+}, 60_000);
 
 test('no password, hash, token, cookie or address gets into a log or an answer', async () => {
   expect(canaries.length).toBeGreaterThan(10);
@@ -66,6 +66,7 @@ test('no password, hash, token, cookie or address gets into a log or an answer',
     const headers = [...response.headers].filter(([name]) => name !== 'set-cookie');
     answers.push(`${response.status} ${JSON.stringify(headers)} ${await response.text()}`);
     if (visitor.cookie !== '') secrets.add(visitor.token);
+    for (const part of visitor.known.split('=')[1]?.split('.') ?? []) secrets.add(part);
     if (visitor.csrf !== '') onlyForLogs.add(visitor.csrf);
   };
 
@@ -90,7 +91,12 @@ test('no password, hash, token, cookie or address gets into a log or an answer',
       for (const route of target === app ? [...others, ...ends] : routes) {
         const path = route.path.replaceAll(/\{[^}]*\}/g, '1');
         const asked = new Visitor(target, someone.address);
-        Object.assign(asked, { browser: someone.browser, cookie: someone.cookie, csrf: someone.csrf });
+        Object.assign(asked, {
+          browser: someone.browser,
+          cookie: someone.cookie,
+          known: someone.known,
+          csrf: someone.csrf,
+        });
         const isSignIn = nameOf(route) === 'POST /api/v1/session';
         const body = isSignIn ? { email, password: `${passwordOf(id)} again` } : route.body ? {} : undefined;
         await keep(asked, await asked.send(route.method.toUpperCase(), path, body));

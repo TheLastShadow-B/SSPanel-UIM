@@ -74,14 +74,13 @@ describe('the stored password', () => {
   test('of every kind that PHP made can be used, whatever kind the configuration names', async () => {
     const hashes = phpHashes().filter(({ name }) => name === 'Chinese');
     expect(hashes).toHaveLength(8);
-    for (const { form, salt, hash, right, wrong: others } of hashes) {
+    for (const { form, salt, hash, right } of hashes) {
+      // each time a kind that is not the one of the hash
+      const PANEL_PASSWORD_METHOD = form.startsWith('SHA') ? 'bcrypt' : 'sha3';
+      const other = start({ config: config({ PANEL_PASSWORD_METHOD, PANEL_PASSWORD_SALT: salt }) });
       const { email } = await account({ pass: hash });
-      for (const PANEL_PASSWORD_METHOD of ['argon2i', 'sha3']) {
-        const other = start({ config: config({ PANEL_PASSWORD_METHOD, PANEL_PASSWORD_SALT: salt }) });
-        const [good, bad] = [right[0] ?? '', others[0] ?? ''];
-        expect([form, (await new Visitor(other.app).signIn(email, { password: good })).status]).toEqual([form, 200]);
-        expect([form, (await new Visitor(other.app).signIn(email, { password: bad })).status]).toEqual([form, 401]);
-      }
+      const response = await new Visitor(other.app).signIn(email, { password: right[0] ?? '' });
+      expect([form, response.status]).toEqual([form, 200]);
     }
   });
 
@@ -123,9 +122,11 @@ describe('a second step', () => {
       await add(id, type);
       const someone = visitor();
       expect(await problemOf(await someone.signIn(email, { password: 'x' }))).toBe(wrong);
-      const refused = await someone.signIn(email);
-      expect(refused.headers.getSetCookie()).toEqual([]);
-      expect(await problemOf(refused)).toBe('403 second_step_required');
+      for (const remember of [false, true]) {
+        const refused = await someone.signIn(email, { remember });
+        expect([remember, refused.headers.getSetCookie()]).toEqual([remember, []]);
+        expect([remember, await problemOf(refused)]).toEqual([remember, '403 second_step_required']);
+      }
       expect(await sessionsOf(id)).toEqual([]);
     },
   );

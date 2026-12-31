@@ -9,6 +9,7 @@ import type { Authenticate, Principal } from '../access/principal.ts';
 import { createApp, type App } from '../app.ts';
 import { parseConfig, type Config } from '../config/config.ts';
 import { createLog } from '../log/log.ts';
+import { PasswordQueue } from '../passwords/queue.ts';
 import { createRedis } from '../redis/client.ts';
 import { authenticateBySession } from '../sessions/authenticate.ts';
 import { nameOf } from '../routing/faults.ts';
@@ -86,6 +87,7 @@ export interface TestOptions {
   readonly authenticate?: Authenticate;
   readonly config?: Config;
   readonly redis?: Redis;
+  readonly passwordQueue?: PasswordQueue;
   /** The database, or the parts of one that the test is about. Without it there is none that answers a query. */
   readonly database?: Partial<Database>;
 }
@@ -102,6 +104,7 @@ export function testApp({
   config = testConfig(),
   redis,
   database,
+  passwordQueue = new PasswordQueue(),
 }: TestOptions): TestApp {
   const clock = fixedClock(new Date('2026-01-31T12:00:00Z'));
   let lines = '';
@@ -112,6 +115,7 @@ export function testApp({
     log: createLog(clock, 'trace', { write: (line) => void (lines += line) }),
     redis: redis ?? createRedis(config.redis, silent),
     database: all,
+    passwordQueue,
     authenticate: authenticate ?? authenticateBySession({ config, clock, database: all }),
   };
   const app = createApp(services, {

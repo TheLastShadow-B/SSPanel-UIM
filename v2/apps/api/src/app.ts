@@ -203,14 +203,22 @@ export function createApp(services: Services, { features, web, onAnswer }: AppOp
   const { clock, config } = services;
   const app: App = new Hono<Env>();
   const addressOf = addressFinder(config.http.trustedProxies);
+  let mayWarn = config.http.trustedProxies.length === 0;
 
   app.use(async (context, next) => {
     const start = clock.now().getTime();
     const requestId = newRequestId(clock);
     const log = services.log.child({ requestId });
     context.set('requestId', requestId);
-    context.set('address', addressOf(peerOf(context.env), context.req.raw.headers.get('x-forwarded-for')));
+    const forwardedFor = context.req.raw.headers.get('x-forwarded-for');
+    context.set('address', addressOf(peerOf(context.env), forwardedFor));
     context.set('log', log);
+    if (mayWarn && forwardedFor !== null) {
+      mayWarn = false;
+      services.log.warn(
+        'a request came with X-Forwarded-For, but PANEL_TRUSTED_PROXIES is empty: if a web server stands in front of the panel, everybody seems to have its address and shares its limits',
+      );
+    }
     context.set('route', null);
     await next();
     log.info(

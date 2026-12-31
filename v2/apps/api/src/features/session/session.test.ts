@@ -1,6 +1,11 @@
+import { execFile } from 'node:child_process';
 import { createHash, randomBytes } from 'node:crypto';
+import { resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
+import { promisify } from 'node:util';
 import { sql } from '@panel/db';
 import { afterEach, describe, expect, test } from 'vitest';
+import { z } from 'zod';
 import { csrfToken } from '../../access/forgery.ts';
 import { endSession, startSession } from '../../sessions/session.ts';
 import { problemOf, Visitor } from '../../testing/visitor.ts';
@@ -8,7 +13,7 @@ import { storedPassword } from '../../testing/stored.ts';
 import { config, testPanel } from './fixture.ts';
 
 const { app, db, database, services, start, visitor, account, signedIn, set, sessionsOf } = await testPanel();
-const names = ['rememberMeDuration', 'enable_login_bind_ip', 'enable_login_bind_device'] as const;
+const names = ['rememberMeDuration', 'enable_login_bind_ip', 'enable_login_bind_device', 'login_log'] as const;
 afterEach(async () => {
   for (const name of names) await set(name);
 });
@@ -20,6 +25,10 @@ const change = (
   id: string,
   values: Partial<Record<'pass' | 'email' | 'banned_reason', string>> & { is_admin?: number; is_banned?: number },
 ) => db.updateTable('user').set(values).where('id', '=', id).execute();
+
+/** At how many places two texts have the same letter. */
+const lettersShared = (one: string, other: string): number =>
+  Array.from({ length: one.length }, (_, at) => one[at] === other[at]).filter(Boolean).length;
 
 /** Someone who is signed in to the panel with a clock of its own. */
 async function withClock(remember = false) {
@@ -33,19 +42,20 @@ async function withClock(remember = false) {
 describe('the cookie', () => {
   test('on https: it goes away with the browser, and only the panel itself can have set it', async () => {
     const { response } = await signedIn();
-    const [line = '', ...more] = response.headers.getSetCookie();
-    expect(more).toEqual([]);
+    const [line = '', known = '', ...more] = response.headers.getSetCookie();
+    expect([known.split('=')[0], more]).toEqual(['__Host-known', []]);
     expect(line).toMatch(/^__Host-session=[\w-]{43}; Path=\/; Secure; HttpOnly; SameSite=Lax$/);
   });
 
   test('with "remember": it says for how many seconds, and never until when', async () => {
     const { response } = await signedIn({}, true);
-    expect(response.headers.getSetCookie().join('\n')).toMatch(
+    expect(response.headers.getSetCookie()[0]).toMatch(
       /^__Host-session=[\w-]{43}; Max-Age=604800; Path=\/; Secure; HttpOnly; SameSite=Lax$/,
     );
+    expect(response.headers.getSetCookie().join('\n')).not.toMatch(/expires/i);
     await set('rememberMeDuration', '30');
     const longer = await signedIn({}, true);
-    expect(longer.response.headers.getSetCookie().join('\n')).toContain('; Max-Age=2592000;');
+    expect(longer.response.headers.getSetCookie()[0]).toContain('; Max-Age=2592000;');
   });
 
   test('on http, for the local copy: another name, and not Secure', async () => {
@@ -54,7 +64,9 @@ describe('the cookie', () => {
     local.from = { origin: baseUrl };
     const { email } = await account();
     const response = await local.signIn(email);
-    expect(response.headers.getSetCookie().join('\n')).toMatch(/^session=[\w-]{43}; Path=\/; HttpOnly; SameSite=Lax$/);
+    const [line, known] = response.headers.getSetCookie();
+    expect(line).toMatch(/^session=[\w-]{43}; Path=\/; HttpOnly; SameSite=Lax$/);
+    expect(known).toMatch(/^known=[\w.-]+; Max-Age=15552000; Path=\/; HttpOnly; SameSite=Lax$/);
     expect(await local.status()).toBe(200);
     const gone = await local.send('DELETE', '/api/v1/session');
     expect(gone.headers.getSetCookie()).toEqual(['session=; Max-Age=0; Path=/; HttpOnly; SameSite=Lax']);
@@ -73,6 +85,32 @@ describe('the token', () => {
       const { rows } = await sql`SELECT * FROM ${sql.table(name)}`.execute(db);
       expect([name, JSON.stringify(rows).includes(someone.token)]).toEqual([name, false]);
     }
+  });
+
+  test('comes from chance alone: at the same moment of a clock that stands still, two have nothing in common', async () => {
+    // two programs in which every source of time stands still, and Math.random always gives the same
+    const module = pathToFileURL(resolve(import.meta.dirname, '../../sessions/token.ts')).href;
+    const program = `
+      const at = 1769860800000;
+      globalThis.Date = class extends Date { constructor(...a) { super(...(a.length ? a : [at])); } static now() { return at; } };
+      performance.now = () => 1; process.hrtime.bigint = () => 1n; process.uptime = () => 1; Math.random = () => 0.5;
+      const { newToken } = await import(${JSON.stringify(module)});
+      console.log(JSON.stringify(Array.from({ length: 50 }, newToken)));`;
+    const run = async (): Promise<string[]> => {
+      const { stdout } = await promisify(execFile)(process.execPath, ['--input-type=module', '-e', program]);
+      return z.array(z.string().length(43)).parse(JSON.parse(stdout));
+    };
+    const tokens = (await Promise.all([run(), run()])).flat();
+    expect(tokens).toHaveLength(100);
+    // of 43 letters two tokens share less than one by chance; ten at the same places would be no chance any more
+    const shared = tokens.flatMap((one, i) => tokens.slice(i + 1).map((other) => lettersShared(one, other)));
+    expect(Math.max(...shared)).toBeLessThan(10);
+
+    // and it is this function that the sign-in uses: the same account, at the same moment of the panel's clock
+    const { email } = await account();
+    const [one, other] = [visitor(), visitor()];
+    await Promise.all([one.signIn(email), other.signIn(email)]);
+    expect(lettersShared(one.token, other.token)).toBeLessThan(10);
   });
 
   test('that is made up, one letter off, empty, cut or very long signs nobody in', async () => {
@@ -191,8 +229,8 @@ describe('a session ends', () => {
     if (!read) throw new Error('the account is not there');
     const someone = visitor();
     const sender = { address: someone.address, browser: someone.browser };
-    const { cookie } = await startSession(services, db, { account: read, remember: true, sender, previous: undefined });
-    someone.cookie = cookie.split(';')[0] ?? '';
+    const { setCookies } = await startSession(services, db, { account: read, remember: true, sender, cookies: {} });
+    someone.cookie = setCookies[0]?.split(';')[0] ?? '';
     expect([read.email, someone.token.length, await someone.status()]).toEqual([email, 43, 401]);
   });
 
@@ -410,14 +448,43 @@ test('a session that ends between two looks at it is a 401, not an error', async
   expect(await problemOf(await between.send('GET', '/api/v1/session'))).toBe('401 not_signed_in');
 });
 
-test('a setting that cannot be read is an error in the log, by its name', async () => {
-  await set('rememberMeDuration', 'a week');
-  const { app: own, logged } = start();
-  const { email, id } = await account();
-  expect(await problemOf(await new Visitor(own).signIn(email, { remember: true }))).toBe('500 internal_error');
-  expect(logged()).toContain('the setting rememberMeDuration must be a whole number');
-  expect(logged()).not.toContain('a week');
-  expect(await sessionsOf(id)).toEqual([]);
-  // it stands in the way of nobody who does not ask to be remembered
-  expect((await new Visitor(own).signIn(email)).status).toBe(200);
+describe('a setting with a text that does not fit', () => {
+  test('for the days of "remember": the default counts, and the log names the setting and not the text', async () => {
+    const { email } = await account();
+    for (const value of ['a week', '0', '', '7.5', ' 7', '4000', '-1']) {
+      await set('rememberMeDuration', value);
+      const { app: own, logged } = start();
+      const response = await new Visitor(own).signIn(email, { remember: true });
+      expect([value, response.status, response.headers.getSetCookie()[0]?.includes('; Max-Age=604800;')]).toEqual([
+        value,
+        200,
+        true,
+      ]);
+      const lines = logged()
+        .split('\n')
+        .filter((line) => line.includes('"setting":"rememberMeDuration"'));
+      expect([value, lines.length]).toEqual([value, 1]);
+      expect(logged()).not.toContain('a week');
+    }
+  });
+
+  test('for yes or no: every text but 0 and an empty one is yes, and nobody is kept out', async () => {
+    for (const [value, isOn] of [
+      ['true', true],
+      ['on', true],
+      ['2', true],
+      [' 1', true],
+      ['0', false],
+      ['', false],
+    ] as const) {
+      await set('enable_login_bind_device', value);
+      await set('login_log', value);
+      const { visitor: someone } = await signedIn();
+      expect([value, await someone.status()]).toEqual([value, 200]);
+      someone.browser = 'Another Browser 2.0';
+      expect([value, await someone.status()]).toEqual([value, isOn ? 401 : 200]);
+      const lines = await db.selectFrom('login_ip').select('id').where('ip', '=', someone.address).execute();
+      expect([value, lines.length]).toEqual([value, isOn ? 1 : 0]);
+    }
+  });
 });

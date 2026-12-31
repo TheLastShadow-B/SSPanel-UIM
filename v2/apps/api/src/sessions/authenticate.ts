@@ -1,20 +1,14 @@
-import { isIP } from 'node:net';
 import type { Clock } from '@panel/core';
-import { readSettings, type Database, type Unit } from '@panel/db';
+import { readSettings, type Database } from '@panel/db';
+import { belongsToNode } from '../access/node-address.ts';
 import type { Authenticate } from '../access/principal.ts';
 import type { Config } from '../config/config.ts';
-import { cookieFor } from './cookie.ts';
+import { cookiesFor } from './cookie.ts';
 import { endAfter, endSession, secondsOf } from './session.ts';
 import { accountFingerprint, isSame, sessionIdOf } from './token.ts';
 
 /** How often "last used" is written at most, in seconds. */
 const writeEvery = 60;
-
-/** Customers often reach the panel through a node, so its address says nothing about who they are. */
-async function belongsToNode(db: Unit, address: string): Promise<boolean> {
-  const column = isIP(address) === 6 ? 'ipv6' : 'ipv4';
-  return (await db.selectFrom('node').select('id').where(column, '=', address).limit(1).execute()).length > 0;
-}
 
 /**
  * Finds out who is calling from the cookie of a session. The session, the account and the settings are read for
@@ -29,7 +23,7 @@ export function authenticateBySession({
   readonly clock: Clock;
   readonly database: Database;
 }): Authenticate {
-  const cookie = cookieFor(config.baseUrl);
+  const cookie = cookiesFor(config.baseUrl).session;
   return async (credentials, sender) => {
     const token = credentials.kind === 'cookies' ? credentials.cookies[cookie.name] : undefined;
     const id = token === undefined ? undefined : sessionIdOf(token);

@@ -2,7 +2,9 @@ import type { Clock } from '@panel/core';
 import { readSettings, transaction, type Unit } from '@panel/db';
 import type { Sender } from '../access/principal.ts';
 import type { Config } from '../config/config.ts';
-import { cookieFor } from './cookie.ts';
+import type { Log } from '../log/log.ts';
+import { cookiesFor } from './cookie.ts';
+import { knownFor, readKnownBrowser, remember as rememberBrowser } from './known-browser.ts';
 import { accountFingerprint, newToken, sessionIdOf } from './token.ts';
 
 const hour = 3600;
@@ -10,6 +12,9 @@ const day = 24 * hour;
 
 /** The time as the tables of the old panel hold it: whole seconds. */
 export const secondsOf = (clock: Clock): number => Math.floor(clock.now().getTime() / 1000);
+
+/** Two email addresses are the same when this is. The rest of the comparison is exact. */
+export const plainEmail = (email: string): string => email.trim().toLowerCase();
 
 /** When a session ends that is not remembered: an hour after its last use, and a day after it began at the latest. */
 export const endAfter = (lastUse: number, began: number): number => Math.min(lastUse + hour, began + day);
@@ -33,8 +38,12 @@ export async function noteSignIn(
     .execute();
 }
 
-async function rememberedDays(db: Unit): Promise<number> {
-  const settings = await readSettings(db, ['rememberMeDuration']);
+async function rememberedDays(db: Unit, log: Log): Promise<number> {
+  const settings = await readSettings(db, ['rememberMeDuration'], {
+    onMisfit: ({ setting }) => {
+      log.warn({ setting }, 'the value of this setting does not fit, so its default counts');
+    },
+  });
   return settings.number('rememberMeDuration', 7, { min: 1, max: 3650 });
 }
 
@@ -46,14 +55,14 @@ export interface Start {
   readonly account: { readonly id: string; readonly email: string; readonly pass: string };
   readonly remember: boolean;
   readonly sender: Sender;
-  /** The token that the browser has already, if any. That session ends. */
-  readonly previous: string | undefined;
+  /** The cookies that the browser sent. A session that it has already ends. */
+  readonly cookies: Readonly<Record<string, string>>;
 }
 
 export interface Started {
   readonly id: string;
-  /** The Set-Cookie header that hands the session to the browser. */
-  readonly cookie: string;
+  /** The Set-Cookie headers for the browser: the session, and that it is known to this account from now on. */
+  readonly setCookies: readonly string[];
 }
 
 /**
@@ -61,17 +70,18 @@ export interface Started {
  * as a second step, is needed.
  */
 export async function startSession(
-  { config, clock }: { readonly config: Config; readonly clock: Clock },
+  { config, clock, log }: { readonly config: Config; readonly clock: Clock; readonly log: Log },
   db: Unit,
-  { account, remember, sender, previous }: Start,
+  { account, remember, sender, cookies }: Start,
 ): Promise<Started> {
   const token = newToken();
   const id = sessionIdOf(token);
   if (id === undefined) throw new Error('a new token does not have the form of one');
   const now = secondsOf(clock);
-  const seconds = remember ? (await rememberedDays(db)) * day : undefined;
+  const seconds = remember ? (await rememberedDays(db, log)) * day : undefined;
   const fingerprint = accountFingerprint(config.key, account);
-  const old = previous === undefined ? undefined : sessionIdOf(previous);
+  const { session, known } = cookiesFor(config.baseUrl);
+  const old = sessionIdOf(cookies[session.name] ?? '');
 
   await transaction(
     db,
@@ -102,7 +112,8 @@ export async function startSession(
     },
     { retryDeadlocks: 2 },
   );
-  return { id, cookie: cookieFor(config.baseUrl).set(token, seconds) };
+  const browser = rememberBrowser(config.key, readKnownBrowser(cookies[known.name]), plainEmail(account.email));
+  return { id, setCookies: [session.set(token, seconds), known.set(browser, knownFor)] };
 }
 
 /** Ends a session for good. It is no error when there is none. */

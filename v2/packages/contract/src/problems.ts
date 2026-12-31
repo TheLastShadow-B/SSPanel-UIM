@@ -31,6 +31,7 @@ export const problems = {
   version_required: { status: 428, title: 'The version that the change starts from is missing' },
   too_many_requests: { status: 429, title: 'Too many requests' },
   internal_error: { status: 500, title: 'Something went wrong on the server' },
+  too_busy: { status: 503, title: 'Too many people are signing in at this moment. Try again in a few seconds' },
   unavailable: { status: 503, title: 'A service that this needs does not answer' },
 } as const;
 

@@ -6,6 +6,7 @@ import { ConfigError, loadConfig, secretsOf, type Config } from './config/config
 import { features } from './features/index.ts';
 import { describeFailure } from './log/failure.ts';
 import { createLog } from './log/log.ts';
+import { PasswordQueue } from './passwords/queue.ts';
 import { createRedis } from './redis/client.ts';
 import { createHttpServer, listen, stop } from './server.ts';
 import type { Services } from './services.ts';
@@ -58,7 +59,7 @@ export async function run(clock: Clock): Promise<void> {
   const database = connectDatabase();
   const redis = createRedis(config.redis, log);
   const authenticate = authenticateBySession({ config, clock, database });
-  const services: Services = { config, clock, log, redis, database, authenticate };
+  const services: Services = { config, clock, log, redis, database, authenticate, passwordQueue: new PasswordQueue() };
   const web = await readWeb(config.webFolder);
   const server = createHttpServer(createApp(services, { features, ...(web && { web }) }), services);
 

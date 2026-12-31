@@ -21,6 +21,8 @@ export const nodes: Feature = { name: 'nodes', routes: [list] };
 
 - **Schemas** that the web apps use too belong in `packages/contract`. A schema of an answer only describes: no defaults and no transformations.
 - **Access** is one entry. The permission check, the description (`x-module`, `x-level`, `x-access`) and later the tools of agents read it. `edit` includes `read`. The modules are in `packages/contract/src/modules.ts`. `session` is only for the session itself: it lets in a banned account, and somebody who is not signed in, without a `principal`.
+- **The size of a body**: 1 MiB, unless the route says `bodyLimit`. It is refused before it is read when the request says how long it is.
+- **A password** is only checked through `services.passwordQueue`, which keeps slow checks from taking the whole program (`sign-in.md`).
 - **A route that signs somebody in** needs `onlyFromOwnPages: true`, so that another website cannot sign a visitor in to an account of its own.
 - **Input** is checked before the handler runs, and every wrong field is reported at once. Use `z.strictObject` for a body, so that a misspelt field is refused instead of ignored.
 - **The database** is `db` in the call, one unit for each request; see `database.md`. Open another from `services.database` only for what must be the newest state (`{ newest: true }`). When the database cannot be reached, the answer is 503 `unavailable`.
