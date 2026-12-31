@@ -22,6 +22,7 @@ export const nodes: Feature = { name: 'nodes', routes: [list] };
 - **Schemas** that the web apps use too belong in `packages/contract`. A schema of an answer only describes: no defaults and no transformations.
 - **Access** is one entry. The permission check, the description (`x-module`, `x-level`, `x-access`) and later the tools of agents read it. `edit` includes `read`. The modules are in `packages/contract/src/modules.ts`.
 - **Input** is checked before the handler runs, and every wrong field is reported at once. Use `z.strictObject` for a body, so that a misspelt field is refused instead of ignored.
+- **The database** is `db` in the call, one unit for each request; see `database.md`. Do not open others from `services.database`. When the database cannot be reached, the answer is 503 `unavailable`.
 - **Failures**: `throw new ProblemError('not_found')`. The codes are in `packages/contract/src/problems.ts`; a new one is one line there. Any other exception becomes a 500 that says nothing about its cause, and a line in the log.
 - **Order**: list an address without parameters before one that would match it too, such as `/things/new` before `/things/{id}`.
 - **Tests** go next to the feature, use `testApp` from `src/testing/harness.ts`, and get every answer that the route describes at least once: `panel check api` counts them.

@@ -11,6 +11,9 @@ const namedAtTheEnd: Readonly<Record<string, RegExp>> = {
   ER_TRUNCATED_WRONG_VALUE_FOR_FIELD: / for column (?:`[\w$]+`\.)*`([\w$]+)` at row \d+$/,
 };
 
+/** What the server says when it takes no connection, or ends one: too many of them, or it is stopping. */
+const refusedForNow = new Set([1040, 1053, 1203, 1927]);
+
 const textOf = (error: object, key: string): string | undefined => {
   const value: unknown = Reflect.get(error, key);
   return typeof value === 'string' ? value : undefined;
@@ -39,6 +42,15 @@ export class DatabaseError extends Error {
     this.code = code;
     this.number = number;
     this.about = about;
+  }
+
+  /**
+   * Whether the server could not be reached, or the connection broke, so that the same work can succeed later.
+   * Everything else is a statement or a value that the server refused.
+   */
+  get isAway(): boolean {
+    if (this.number !== undefined) return refusedForNow.has(this.number);
+    return /^(E(?!RR_)[A-Z_]+|PROTOCOL_\w+)$/.test(this.code);
   }
 
   /** Turns whatever the driver threw into an error that is safe to log. */

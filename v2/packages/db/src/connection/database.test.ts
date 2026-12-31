@@ -164,8 +164,20 @@ describe('a failure', () => {
       const own = openDatabase({ ...options, ...wrong });
       const error = await failureOf(own.ping());
       expect(error.code).toMatch(/^(ER_ACCESS_DENIED_ERROR|ECONNREFUSED)$/);
+      expect(error.isAway).toBe(error.code === 'ECONNREFUSED');
       expect(inspect(error, { depth: 9, showHidden: true })).not.toContain(secret);
       await own.close();
+    }
+  });
+
+  test('tells a server that is away from a statement that is wrong', () => {
+    for (const code of ['ECONNREFUSED', 'ETIMEDOUT', 'EAI_AGAIN', 'PROTOCOL_CONNECTION_LOST']) {
+      expect([code, new DatabaseError(code).isAway]).toEqual([code, true]);
+    }
+    expect(new DatabaseError('ER_CON_COUNT_ERROR', 1040).isAway).toBe(true);
+    expect(new DatabaseError('ER_DUP_ENTRY', 1062, 'email').isAway).toBe(false);
+    for (const code of ['unknown', 'TypeError', 'ERR_INVALID_ARG_TYPE', 'a value of the type Date cannot be sent']) {
+      expect([code, new DatabaseError(code).isAway]).toEqual([code, false]);
     }
   });
 
@@ -294,6 +306,8 @@ describe('with separate servers for reading', () => {
     expect(await reader.used(() => second.selectFrom('config').select('item').forUpdate().execute())).toBe(false);
     const third = own.unit();
     expect(await reader.used(() => transaction(third, (trx) => read(trx)()))).toBe(false);
+    // and what must not be old is never read from a server that can be behind
+    expect(await reader.used(read(own.unit({ newest: true })))).toBe(false);
     await own.close();
     reader.close();
   });

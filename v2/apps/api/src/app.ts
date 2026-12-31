@@ -1,5 +1,6 @@
 import type { HttpBindings } from '@hono/node-server';
 import { RESPONSE_ALREADY_SENT } from '@hono/node-server/utils/response';
+import { DatabaseError } from '@panel/db';
 import { Hono, type Context } from 'hono';
 import { matchedRoutes } from 'hono/route';
 import { addressFinder } from './access/address.ts';
@@ -95,6 +96,7 @@ function mountRoute(app: App, route: Route, services: Services, onAnswer: AppOpt
         principal,
         address: context.var.address,
         services,
+        db: services.database.unit(),
         log,
         requestId,
         request: raw,
@@ -160,6 +162,7 @@ function mountRaw(app: App, mount: RawMount, services: Services): void {
           return bytes;
         },
         services,
+        db: services.database.unit(),
         log: context.var.log,
       };
       try {
@@ -246,7 +249,12 @@ export function createApp(services: Services, { features, web, onAnswer }: AppOp
   app.onError((error, context) => {
     if (error instanceof ProblemError) return problemResponse(error, context.var.requestId);
     logFailure(context, services, error);
-    return problemResponse(new ProblemError('internal_error'), context.var.requestId);
+    // nothing is wrong with the request, and it can succeed when the database is back
+    const away = error instanceof DatabaseError && error.isAway;
+    const answer = away
+      ? new ProblemError('unavailable', { headers: { 'retry-after': '5' } })
+      : new ProblemError('internal_error');
+    return problemResponse(answer, context.var.requestId);
   });
   return app;
 }

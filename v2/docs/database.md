@@ -15,7 +15,7 @@ The new panel works on the database of the old one, and the old panel must be ab
 
 ```ts
 const database = openDatabase(config.database); // once, for the whole program
-const db = database.unit(); // once for each request or job
+const db = database.unit(); // once for each request or job; a handler of the API finds it as `db` in its call
 await db.selectFrom('user').select(['id', 'money']).where('email', '=', email).executeTakeFirst();
 ```
 
@@ -24,8 +24,20 @@ await db.selectFrom('user').select(['id', 'money']).where('email', '=', email).e
 - **Dates.** `DATETIME` columns hold local time in the zone of `PANEL_TIME_ZONE`. Nothing converts them.
 - **Changes** report how many rows were changed. Rows that already had the value do not count.
 - **Transactions.** Use `transaction(db, work)`. It runs at READ COMMITTED: lock the row with `.forUpdate()`, then read, then decide. `{ retryDeadlocks: 2 }` starts the work again after a deadlock; allow it only when the work does nothing outside the database.
-- **Separate servers for reading.** A unit reads from one of them until its first write, then from the server it wrote to. Raw SQL, locks and transactions go to that server as well, and count as a write.
-- **Failures** are a `DatabaseError` with a `code` such as `ER_DUP_ENTRY` and, where the server names one, the key or column in `about`. They hold no values and no SQL. The stack shows which query it was.
+- **Separate servers for reading.** A unit reads from one of them until its first write, then from the server it wrote to. Raw SQL, locks and transactions go to that server as well, and count as a write. `database.unit({ newest: true })` reads from that server from the start: for what must count at once, such as a ban.
+- **Failures** are a `DatabaseError` with a `code` such as `ER_DUP_ENTRY` and, where the server names one, the key or column in `about`. They hold no values and no SQL. The stack shows which query it was. `isAway` says that the server could not be reached; the API then answers 503.
+
+## Settings
+
+What an operator changes while the panel runs stands in the table `config`, one row for each setting.
+
+```ts
+const settings = await readSettings(db, ['login_log', 'rememberMeDuration']); // one query for all of them
+const log = settings.yesOrNo('login_log', false); // the second value counts when there is no such row
+const days = settings.number('rememberMeDuration', 7, { min: 1, max: 3650 });
+```
+
+There are `yesOrNo`, `number` (whole numbers), `text` and `list`. An empty text is no, 0, '' or an empty list, as in the old panel. A value that does not fit is a `SettingError`, which names the setting and not the value. Read the settings in each request and keep nothing, so that a change counts at once. Never log them: some are secrets.
 
 ## Adding a migration
 

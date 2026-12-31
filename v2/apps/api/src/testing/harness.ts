@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { appendFileSync } from 'node:fs';
 import { get, type Agent, type IncomingMessage } from 'node:http';
 import { fixedClock, type FixedClock } from '@panel/core';
+import { openDatabase, type Database } from '@panel/db';
 import type { Redis } from 'ioredis';
 import { afterAll } from 'vitest';
 import type { Authenticate, Principal } from '../access/principal.ts';
@@ -82,7 +83,8 @@ export interface TestOptions {
   readonly callers?: Callers;
   readonly config?: Config;
   readonly redis?: Redis;
-  readonly database?: Services['database'];
+  /** The database, or the parts of one that the test is about. Without it there is none that answers a query. */
+  readonly database?: Partial<Database>;
 }
 
 /**
@@ -97,7 +99,7 @@ export function testApp({ features, web, callers, config = testConfig(), redis, 
     clock,
     log: createLog(clock, 'trace', { write: (line) => void (lines += line) }),
     redis: redis ?? createRedis(config.redis, silent),
-    database: database ?? { ping: () => Promise.resolve() },
+    database: { ...openDatabase(config.database), ping: () => Promise.resolve(), ...database },
     ...(callers && { authenticate: authenticateAs(callers) }),
   };
   const app = createApp(services, {

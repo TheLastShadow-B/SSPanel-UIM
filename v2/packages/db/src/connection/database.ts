@@ -6,12 +6,18 @@ import type { DatabaseOptions } from './options.ts';
 import { Pools } from './pools.ts';
 import { send } from './send.ts';
 
+/** The query builder for one unit of work. Inside `transaction` it is the transaction. */
+export type Unit = Kysely<Tables>;
+
 export interface Database {
   /**
    * The query builder for one unit of work, such as one request or one job. With separate servers for
    * reading, everything after its first write reads from the server that was written to.
+   *
+   * `newest` reads from that server from the start. It is for what must count at once, such as whether a
+   * session was ended or an account banned: a server for reading can be behind.
    */
-  unit(): Kysely<Tables>;
+  unit(options?: { readonly newest?: boolean }): Unit;
   /** Resolves when the server that is written to answers and, if there are any, one of those for reading. */
   ping(): Promise<void>;
   /** Closes every connection, after the statements that are running. */
@@ -21,7 +27,6 @@ export interface Database {
 /** Connects when the first statement is sent, so it succeeds without a server too. */
 export function openDatabase(options: DatabaseOptions): Database {
   const pools = new Pools(options);
-  const dialect = unitDialect(pools);
   const answers = async (acquiring: ReturnType<Pools['writer']>): Promise<void> => {
     const connection = await acquiring;
     try {
@@ -31,7 +36,7 @@ export function openDatabase(options: DatabaseOptions): Database {
     }
   };
   return {
-    unit: () => new Kysely<Tables>({ dialect }),
+    unit: ({ newest = false } = {}) => new Kysely<Tables>({ dialect: unitDialect(pools, newest) }),
     ping: async () => {
       const reader = pools.separate ? pools.reader(pools.nextTurn()).then(({ connection }) => connection) : undefined;
       await Promise.all([answers(pools.writer()), reader && answers(reader)]);
@@ -56,7 +61,7 @@ export interface TransactionOptions {
  * usual level it could be older than the lock, and MariaDB refuses the lock when it is.
  */
 export async function transaction<T>(
-  db: Kysely<Tables>,
+  db: Unit,
   work: (trx: Transaction<Tables>) => Promise<T>,
   { retryDeadlocks = 0 }: TransactionOptions = {},
 ): Promise<T> {
