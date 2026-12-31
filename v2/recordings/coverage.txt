@@ -2,6 +2,7 @@ coverage 1
 commit 9175298e1d1af187233d2b620628f6d8a3b5778f
 seed 1
 covered 1437 of 1534 lines
+checksum 6f5656ecdf502fb1
 
 === src/Controllers/SubController.php
 lines 31,32,33,35,36,37,39,42,44,45,46,48,51,53,54,57,58,60,61,62,65,66,67,68,70,71,72,74,75,78,82,83,84,85,86,87,90

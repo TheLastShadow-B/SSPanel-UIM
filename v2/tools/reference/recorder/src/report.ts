@@ -37,7 +37,7 @@ function difference(a: string, b: string): string {
 }
 
 const files = filesOf(first);
-const recordings = [...files].filter(([file]) => file !== 'coverage.txt');
+const recordings = [...files].filter(([file]) => file.includes('/'));
 for (const folder of others) {
   const there = filesOf(folder);
   let differing = 0;

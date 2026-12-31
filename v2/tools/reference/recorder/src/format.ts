@@ -21,7 +21,8 @@ const headerLine = ({ name, value }: Header): string => {
   return /^[\x20-\x7e]*$/.test(value) ? `header ${name}: ${value}` : `header% ${name}: ${escaped}`;
 };
 
-const requestLines = ({ method, target, headers, body }: Request): string[] => [
+/** A request on the lines that it has in a recording. */
+export const writeRequest = ({ method, target, headers, body }: Request): readonly string[] => [
   `request ${method} ${target}`,
   ...headers.map(headerLine),
   ...writeBody(body),
@@ -60,13 +61,16 @@ function recordingLines(recording: Recording): string[] {
       ? [
           `client ${client}`,
           ...(times === 1 ? [] : [`times ${times}`]),
-          ...requestLines(recording.request),
+          ...writeRequest(recording.request),
           ...answerLines(recording.answer),
         ]
       : [`job ${recording.job}`, `exit ${recording.exitCode}`]),
     ...(changes.length === 0 ? ['changes nothing'] : changes.flatMap(changeLines)),
   ];
 }
+
+/** One recording as it stands in its file, without a line break at the end. */
+export const writeRecording = (recording: Recording): string => recordingLines(recording).join('\n');
 
 export function writeFile({ origin, recordings }: RecordingFile): string {
   const lines = [
@@ -78,7 +82,7 @@ export function writeFile({ origin, recordings }: RecordingFile): string {
     `dataset ${origin.dataset}`,
     ...Object.entries(origin.versions).map(([name, value]) => `version ${name} = ${value}`),
   ];
-  return `${[lines, ...recordings.map(recordingLines)].map((block) => block.join('\n')).join('\n\n')}\n`;
+  return `${[lines.join('\n'), ...recordings.map(writeRecording)].join('\n\n')}\n`;
 }
 
 // --- reading -----------------------------------------------------------------

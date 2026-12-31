@@ -1,8 +1,8 @@
-import { globSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { ChoiceError, faultsOfLists, mustPass, newPanel, readRecordings, testServer } from '@panel/replay';
 import { v2 } from '../../lib/paths.ts';
 import type { Check, NotRun, Report } from '../../runner/check.ts';
+import { readFiles } from './files.ts';
 import { judge } from './judge.ts';
 import { readArguments, replayed } from './replayed.ts';
 
@@ -10,8 +10,7 @@ const folder = resolve(v2, 'recordings');
 
 /** The files themselves, and then the recordings that the new panel has to answer already. */
 async function everything(): Promise<Report> {
-  const files = globSync('**/*.*', { cwd: folder }).sort();
-  const own = judge(new Map(files.map((file) => [file, readFileSync(resolve(folder, file), 'utf8')])));
+  const own = judge(readFiles(folder));
   const lists = faultsOfLists(readRecordings());
   // a list that names what is not there cannot be replayed
   const replay = mustPass.length > 0 && lists.length === 0 ? await replayed(mustPass, newPanel()) : undefined;

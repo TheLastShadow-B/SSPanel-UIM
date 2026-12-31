@@ -25,6 +25,10 @@ test('what is written is read again', () => {
   const text = writeCoverage(coverage);
   expect(readCoverage(text)).toEqual(coverage);
   expect(writeCoverage(readCoverage(text))).toBe(text);
+  // a line that did not run, added to those that ran
+  expect(() => readCoverage(text.replace('ran writes 12', 'ran writes 9-12'))).toThrow(
+    'not how the recorder writes it',
+  );
 });
 
 test('the first file may belong to a group that comes later', () => {

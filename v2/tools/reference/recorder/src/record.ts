@@ -62,14 +62,21 @@ const whole = (file: string, one: Case, last?: Case): Case => {
   return { ...inherited(last), ...one };
 };
 
+/** With what the case asks: the words of a job, or a request, which may be made from an earlier answer of the file. */
+export type PlannedRecording = Planned & Pick<Case, 'job' | 'request'>;
+
 /** The recordings that a file of cases stands for, as far as that is known without making them. */
-export function plannedOf({ name: file, cases }: CaseFile, dataset: Dataset): readonly Planned[] {
+export function plannedOf({ name: file, cases }: CaseFile, dataset: Dataset): readonly PlannedRecording[] {
   let last: Case | undefined;
   return cases(dataset).map((given) => {
     const one = whole(file, given, last);
     const planned = plan(file, one, last?.name);
     last = one;
-    return planned;
+    return {
+      ...planned,
+      ...(one.job !== undefined && { job: one.job }),
+      ...(one.request !== undefined && { request: one.request }),
+    };
   });
 }
 

@@ -1,4 +1,5 @@
 import { moment } from '@panel/dataset';
+import type { Dataset } from '@panel/db/tools';
 import { report, rowsOf, type Case, type CaseFile, type Json } from '../../case.ts';
 import { kinds } from '../nodes.ts';
 import { wrongRequests } from './reports.ts';
@@ -62,221 +63,224 @@ const users: readonly (readonly [name: string, about: string, value: string, sho
   ['missing', 'a customer who is not there', '999', 'body-unknown-customer'],
 ];
 
-export const traffic: CaseFile = {
-  name: 'traffic',
-  cases: (dataset) => [
-    ...wrongRequests({ name: 'request', path, entry: one }),
+/** Every customer of the dataset, except those whose traffic is so large that nothing more fits. */
+const customersWithRoom = (dataset: Dataset): readonly number[] =>
+  rowsOf(dataset, 'user')
+    .map((row) => Number(row['id']))
+    .filter((id) => id < 24 || id > 27);
 
-    ...[...kinds].map(([id, kind]) => ({
-      name: `kind-${id}`,
-      about: `a report of node ${id}, one of each kind`,
-      shows: ['route-traffic', kind, 'report-updates'],
-      request: send(id, [one, { user_id: 3, u: 1, d: 0 }]),
-    })),
-    {
-      name: 'over-bandwidth',
-      about: 'a node over its bandwidth still reports',
-      shows: ['node-out-of-bandwidth'],
-      request: send(52, [one]),
-    },
-    { name: 'large-numbers', about: 'a node whose numbers are at their limits', request: send(63, [one]) },
-    {
-      name: 'node-overflow',
-      about: 'the last byte that the bandwidth of a node can hold',
-      request: send(63, [{ user_id: 2, u: 1, d: 0 }]),
-    },
+const trafficCases = (dataset: Dataset, withRoom = customersWithRoom(dataset)): readonly Case[] => [
+  ...wrongRequests({ name: 'request', path, entry: one }),
 
-    ...values.map(([name, about, value, show]) => ({
-      name: `upload-${name}`,
-      about: `the upload is ${about}`,
-      shows: show === undefined ? [] : [show],
-      request: written(`[{"user_id":2,"u":${value},"d":7}]`),
-    })),
-    ...values.slice(0, 13).map(([name, about, value, show]) => ({
-      name: `download-${name}`,
-      about: `the download is ${about}`,
-      shows: show === undefined ? [] : [show],
-      request: written(`[{"user_id":2,"u":7,"d":${value}}]`),
-    })),
-    ...users.map(([name, about, value, show]) => ({
-      name: `customer-${name}`,
-      about: `user_id is ${about}`,
-      shows: show === undefined ? [] : [show],
-      request: written(`[{"user_id":${value},"u":10,"d":20}]`),
-    })),
-    {
-      name: 'no-upload',
-      about: 'the upload is not there',
-      shows: ['body-other-shape'],
-      request: send(7, [{ user_id: 2, d: 5 }]),
-    },
-    {
-      name: 'no-download',
-      about: 'the download is not there',
-      shows: ['body-other-shape'],
-      request: send(7, [{ user_id: 2, u: 5 }]),
-    },
-    {
-      name: 'no-customer',
-      about: 'the customer is not there: only the node is charged',
-      shows: ['body-other-shape'],
-      request: send(7, [{ u: 5, d: 5 }]),
-    },
-    { name: 'more-keys', about: 'keys that nobody knows', request: send(7, [{ ...one, is_admin: 1, extra: [1] }]) },
+  ...[...kinds].map(([id, kind]) => ({
+    name: `kind-${id}`,
+    about: `a report of node ${id}, one of each kind`,
+    shows: ['route-traffic', kind, 'report-updates'],
+    request: send(id, [one, { user_id: 3, u: 1, d: 0 }]),
+  })),
+  {
+    name: 'over-bandwidth',
+    about: 'a node over its bandwidth still reports',
+    shows: ['node-out-of-bandwidth'],
+    request: send(52, [one]),
+  },
+  { name: 'large-numbers', about: 'a node whose numbers are at their limits', request: send(63, [one]) },
+  {
+    name: 'node-overflow',
+    about: 'the last byte that the bandwidth of a node can hold',
+    request: send(63, [{ user_id: 2, u: 1, d: 0 }]),
+  },
 
-    {
-      name: 'same-customer-twice',
-      about: 'the same customer twice in one report',
-      shows: ['body-same-customer-twice', 'report-updates'],
-      request: send(7, [one, { user_id: 2, u: 5, d: 6 }]),
-    },
-    {
-      name: 'unknown-in-the-middle',
-      about: 'the second of three customers is not there: the first was charged already',
-      shows: ['body-unknown-customer'],
-      request: send(7, [one, { user_id: 999, u: 1, d: 1 }, { user_id: 3, u: 1, d: 1 }]),
-    },
-    {
-      name: 'every-kind-of-customer',
-      about: 'customers who are banned, expired, out of traffic, administrators, or at the limits of their numbers',
-      shows: ['customer-banned', 'customer-expired', 'customer-out-of-traffic', 'customer-administrator'],
-      request: send(
-        7,
-        [1, 5, 6, 7, 13, 14, 15, 16, 17, 28, 31, 42].map((user_id) => ({ user_id, u: 1, d: 1 })),
-      ),
-    },
-    ...[24, 25, 26, 27].map((id) => ({
-      name: `customer-${id}`,
-      about: `customer ${id}, whose numbers are large`,
-      request: send(7, [{ user_id: id, u: 1, d: 1 }]),
-    })),
-    {
-      name: '500-entries',
-      about: '500 entries: every customer of the dataset in turn',
-      shows: ['body-500-entries', 'body-same-customer-twice'],
-      request: send(
-        72,
-        Array.from({ length: 500 }, (_, index) => {
-          // those whose traffic is so large that nothing more fits are left out
-          const ids = rowsOf(dataset, 'user')
-            .map((row) => Number(row['id']))
-            .filter((id) => id < 24 || id > 27);
-          return { user_id: ids[index % ids.length] ?? 0, u: index + 1, d: (index * 7919) % 100_003 };
-        }),
-      ),
-    },
+  ...values.map(([name, about, value, show]) => ({
+    name: `upload-${name}`,
+    about: `the upload is ${about}`,
+    shows: show === undefined ? [] : [show],
+    request: written(`[{"user_id":2,"u":${value},"d":7}]`),
+  })),
+  ...values.slice(0, 13).map(([name, about, value, show]) => ({
+    name: `download-${name}`,
+    about: `the download is ${about}`,
+    shows: show === undefined ? [] : [show],
+    request: written(`[{"user_id":2,"u":7,"d":${value}}]`),
+  })),
+  ...users.map(([name, about, value, show]) => ({
+    name: `customer-${name}`,
+    about: `user_id is ${about}`,
+    shows: show === undefined ? [] : [show],
+    request: written(`[{"user_id":${value},"u":10,"d":20}]`),
+  })),
+  {
+    name: 'no-upload',
+    about: 'the upload is not there',
+    shows: ['body-other-shape'],
+    request: send(7, [{ user_id: 2, d: 5 }]),
+  },
+  {
+    name: 'no-download',
+    about: 'the download is not there',
+    shows: ['body-other-shape'],
+    request: send(7, [{ user_id: 2, u: 5 }]),
+  },
+  {
+    name: 'no-customer',
+    about: 'the customer is not there: only the node is charged',
+    shows: ['body-other-shape'],
+    request: send(7, [{ u: 5, d: 5 }]),
+  },
+  { name: 'more-keys', about: 'keys that nobody knows', request: send(7, [{ ...one, is_admin: 1, extra: [1] }]) },
 
-    ...(
-      [
-        [71, 'rate 0'],
-        [72, 'rate 0.5'],
-        [73, 'rate 1.33'],
-        [74, 'rate 999.99'],
-      ] as const
-    ).map(([id, about]) => ({
-      name: `rate-${id}`,
-      about: `${about}, with numbers that do not divide evenly`,
-      shows: id === 71 ? [] : ['rate-with-decimals'],
-      request: send(id, [{ user_id: 2, u: 1001, d: 3 }]),
-    })),
-    ...rowsOf(dataset, 'node')
-      .filter((node) => Number(node['id']) > 200)
-      .map((node) => ({
-        name: `rate-${node['id'] ?? ''}`,
-        about: 'a node made from the seed',
-        request: send(node['id'] ?? '', [{ user_id: 2, u: 123_457, d: 7_654_321 }]),
+  {
+    name: 'same-customer-twice',
+    about: 'the same customer twice in one report',
+    shows: ['body-same-customer-twice', 'report-updates'],
+    request: send(7, [one, { user_id: 2, u: 5, d: 6 }]),
+  },
+  {
+    name: 'unknown-in-the-middle',
+    about: 'the second of three customers is not there: the first was charged already',
+    shows: ['body-unknown-customer'],
+    request: send(7, [one, { user_id: 999, u: 1, d: 1 }, { user_id: 3, u: 1, d: 1 }]),
+  },
+  {
+    name: 'every-kind-of-customer',
+    about: 'customers who are banned, expired, out of traffic, administrators, or at the limits of their numbers',
+    shows: ['customer-banned', 'customer-expired', 'customer-out-of-traffic', 'customer-administrator'],
+    request: send(
+      7,
+      [1, 5, 6, 7, 13, 14, 15, 16, 17, 28, 31, 42].map((user_id) => ({ user_id, u: 1, d: 1 })),
+    ),
+  },
+  ...[24, 25, 26, 27].map((id) => ({
+    name: `customer-${id}`,
+    about: `customer ${id}, whose numbers are large`,
+    request: send(7, [{ user_id: id, u: 1, d: 1 }]),
+  })),
+  {
+    name: '500-entries',
+    about: '500 entries: every customer of the dataset in turn',
+    shows: ['body-500-entries', 'body-same-customer-twice'],
+    request: send(
+      72,
+      Array.from({ length: 500 }, (_, index) => ({
+        user_id: withRoom[index % withRoom.length] ?? 0,
+        u: index + 1,
+        d: (index * 7919) % 100_003,
       })),
+    ),
+  },
 
-    // the log of each hour
-    {
-      name: 'log-first',
-      about: 'the log is on: the first report of a day adds a row',
-      shows: ['report-inserts'],
-      ...log,
-      request: send(73, [one]),
-    },
-    {
-      name: 'log-second',
-      about: 'the second report changes it',
-      shows: ['report-updates'],
-      follows: true,
-      request: send(73, [one]),
-    },
-    {
-      name: 'log-next-hour',
-      about: 'an hour later the next number changes',
-      shows: ['report-updates'],
-      follows: true,
-      clock: moment + 3600,
-      request: send(73, [one]),
-    },
-    {
-      name: 'log-next-day',
-      about: 'after midnight there is another row',
-      shows: ['report-inserts'],
-      follows: true,
-      clock: midnight + 86_400,
-      request: send(73, [one]),
-    },
-    {
-      name: 'log-utc',
-      about: 'the log follows the zone',
-      shows: ['zone-utc'],
-      ...log,
-      zone: 'UTC',
-      request: send(73, [one]),
-    },
-    {
-      name: 'log-utc-other-day',
-      about: 'in UTC it is still the day before',
-      shows: ['zone-utc'],
-      ...log,
-      zone: 'UTC',
-      clock: midnight + 60,
-      request: send(73, [{ ...one, user_id: 61 }]),
-    },
-    {
-      name: 'log-same-customer-twice',
-      about: 'the log, the same customer twice',
-      shows: ['body-same-customer-twice'],
-      ...log,
-      request: send(7, [one, one]),
-    },
-    {
-      name: 'log-no-customer',
-      about: 'the log, no customer: it is written for the customer 0',
-      ...log,
-      request: send(7, [{ u: 5, d: 5 }]),
-    },
-    {
-      name: 'log-unknown-customer',
-      about: 'the log, a customer who is not there',
-      shows: ['body-unknown-customer'],
-      ...log,
-      request: send(7, [{ user_id: 999, u: 5, d: 5 }]),
-    },
-    {
-      name: 'log-fraction',
-      about: 'the log, numbers with decimals',
-      shows: ['body-fractions'],
-      ...log,
-      request: send(7, [{ user_id: 2, u: 1.6, d: 1.3 }]),
-    },
-    {
-      name: 'log-text',
-      about: 'the log, numbers as text',
-      shows: ['body-numbers-as-text'],
-      ...log,
-      request: send(7, [{ user_id: '2', u: '5', d: '6' }]),
-    },
-    ...[61, 62, 63, 64, 65, 66, 67].map((id) => ({
-      name: `log-customer-${id}`,
-      about: `the log, customer ${id}, for whom something is written there already`,
-      ...log,
-      request: send(7, [{ user_id: id, u: 5, d: 6 }]),
+  ...(
+    [
+      [71, 'rate 0'],
+      [72, 'rate 0.5'],
+      [73, 'rate 1.33'],
+      [74, 'rate 999.99'],
+    ] as const
+  ).map(([id, about]) => ({
+    name: `rate-${id}`,
+    about: `${about}, with numbers that do not divide evenly`,
+    shows: id === 71 ? [] : ['rate-with-decimals'],
+    request: send(id, [{ user_id: 2, u: 1001, d: 3 }]),
+  })),
+  ...rowsOf(dataset, 'node')
+    .filter((node) => Number(node['id']) > 200)
+    .map((node) => ({
+      name: `rate-${node['id'] ?? ''}`,
+      about: 'a node made from the seed',
+      request: send(node['id'] ?? '', [{ user_id: 2, u: 123_457, d: 7_654_321 }]),
     })),
-  ],
-};
+
+  // the log of each hour
+  {
+    name: 'log-first',
+    about: 'the log is on: the first report of a day adds a row',
+    shows: ['report-inserts'],
+    ...log,
+    request: send(73, [one]),
+  },
+  {
+    name: 'log-second',
+    about: 'the second report changes it',
+    shows: ['report-updates'],
+    follows: true,
+    request: send(73, [one]),
+  },
+  {
+    name: 'log-next-hour',
+    about: 'an hour later the next number changes',
+    shows: ['report-updates'],
+    follows: true,
+    clock: moment + 3600,
+    request: send(73, [one]),
+  },
+  {
+    name: 'log-next-day',
+    about: 'after midnight there is another row',
+    shows: ['report-inserts'],
+    follows: true,
+    clock: midnight + 86_400,
+    request: send(73, [one]),
+  },
+  {
+    name: 'log-utc',
+    about: 'the log follows the zone',
+    shows: ['zone-utc'],
+    ...log,
+    zone: 'UTC',
+    request: send(73, [one]),
+  },
+  {
+    name: 'log-utc-other-day',
+    about: 'in UTC it is still the day before',
+    shows: ['zone-utc'],
+    ...log,
+    zone: 'UTC',
+    clock: midnight + 60,
+    request: send(73, [{ ...one, user_id: 61 }]),
+  },
+  {
+    name: 'log-same-customer-twice',
+    about: 'the log, the same customer twice',
+    shows: ['body-same-customer-twice'],
+    ...log,
+    request: send(7, [one, one]),
+  },
+  {
+    name: 'log-no-customer',
+    about: 'the log, no customer: it is written for the customer 0',
+    ...log,
+    request: send(7, [{ u: 5, d: 5 }]),
+  },
+  {
+    name: 'log-unknown-customer',
+    about: 'the log, a customer who is not there',
+    shows: ['body-unknown-customer'],
+    ...log,
+    request: send(7, [{ user_id: 999, u: 5, d: 5 }]),
+  },
+  {
+    name: 'log-fraction',
+    about: 'the log, numbers with decimals',
+    shows: ['body-fractions'],
+    ...log,
+    request: send(7, [{ user_id: 2, u: 1.6, d: 1.3 }]),
+  },
+  {
+    name: 'log-text',
+    about: 'the log, numbers as text',
+    shows: ['body-numbers-as-text'],
+    ...log,
+    request: send(7, [{ user_id: '2', u: '5', d: '6' }]),
+  },
+  ...[61, 62, 63, 64, 65, 66, 67].map((id) => ({
+    name: `log-customer-${id}`,
+    about: `the log, customer ${id}, for whom something is written there already`,
+    ...log,
+    request: send(7, [{ user_id: id, u: 5, d: 6 }]),
+  })),
+];
+
+export const traffic: CaseFile = { name: 'traffic', cases: (dataset) => trafficCases(dataset) };
 
 const hourly = (name: string, node: number, about: string, shows: string, zone?: 'UTC'): readonly Case[] =>
   Array.from({ length: 24 }, (_, hour) => ({

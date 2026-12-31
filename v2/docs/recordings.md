@@ -7,6 +7,7 @@ A recording says what the old panel did with one request: what it answered, byte
 | `recordings/<group>/<file>.txt` | the recordings: `mod_mu-read` and `mod_mu-write` for the nodes; `sub-clash` (clash, stash, cmfa, calsh-hako), `sub-surge` and `sub-request` (all that surrounds a profile) for the customers' apps; `jobs`, which has one small example |
 | `recordings/coverage.txt` | which lines of the old code ran while recording |
 | `recordings/not-covered.txt` | why the other lines did not run; written and reviewed by hand |
+| `recordings/checksums.txt` | a checksum for each recording. The recorder writes it, so a recording that was changed in another way is noticed |
 | `tools/dataset` | the made-up data that every recording starts from, made from a seed. `nodes.ts` and `customers.ts` say what each number stands for; the database says it too, in `node.name` and `user.remark`. For `/sub` it makes other data, in `subscriptions/`: see below |
 | `tools/dataset/src/canaries.json` | what every made-up password, key and token looks like, so that a scan finds one that got out |
 | `tools/reference/recorder` | the recorder. Its cases are in `src/groups/`, its seed is in `seed` |
@@ -128,16 +129,27 @@ v2/bin/panel run --pull v2/.out/recordings -- true            # bring them here
 cp -R v2/.out/recordings/. v2/recordings/                     # take them over
 ```
 
-Take over a `coverage.txt` only from `reference coverage`. `reference record --reuse` uses the panel that is up, which saves the start while you write cases.
+Take over a `coverage.txt` only from `reference coverage`. `checksums.txt` belongs to the recordings beside it; for a group that you did not record, it has the checksums that are in `v2/recordings`. `reference record --reuse` uses the panel that is up, which saves the start while you write cases.
 
-Two checks look after the files:
+Two checks look after the files.
 
-- `v2/bin/panel check recordings`, without a name behind it, runs without the old panel. It reads every file, compares it with the cases and the generator, and looks for names and addresses of the real world. Those that stand in the old panel's own fixed texts for the customers' apps are accepted, here and in the check `private`, exactly as they stand there and only below `v2/recordings`; `checks/private/old-texts.ts` names the five files.
-- `v2/bin/panel host v2/tools/reference/check-recordings.sh` records everything twice from nothing, on two panels at the same time, and compares every byte. It takes a minute and a half. With a seed behind it, it does the same for other data. Run it after a change to the recorder, the generator or the reference panel.
+**`v2/bin/panel check recordings`**, without a name behind it, is part of every `panel check` and runs without the old panel. It compares:
+
+- each recording, from its first line to its last, with its checksum in `checksums.txt`. So every byte counts: request, answer, headers and changed rows. A recording that is not listed fails, and so does one that is listed and not there;
+- what the case says with what the recording says: the request with its headers and its body, or the words of the job, the clock, the zone, the settings, the client, the start, `about` and `shows`. A request that is made from an earlier answer is made again from the recorded one;
+- the first lines of each file with the commit, the seed, the data that the generator makes now, and `versions.json`;
+- `coverage.txt` with the checksum in it, and with `not-covered.txt`;
+- every address and name in a recording with the list of what is made up. Those that stand in the old panel's own fixed texts for the customers' apps are accepted, here and in the check `private`, exactly as they stand there and only below `v2/recordings`; `checks/private/old-texts.ts` names the five files.
+
+It also fails for a case without a recording, a recording without a case, a line of `src/required.ts` that no recording shows, and a file that nothing makes.
+
+What it cannot know is whether the old panel really answers so. Whoever changes a recording and its checksum together, or takes over a recording made on a wrong panel, is found only by the other check.
+
+**`v2/bin/panel host v2/tools/reference/check-recordings.sh`** asks the old panel. It records everything twice from nothing, on two panels at the same time, and compares every byte of the two with each other and with `v2/recordings`. It takes a minute and a half, and it is not part of `panel check`. With a seed behind it, it does the same for other data, which it can only compare with itself. Run it after a change to a case, the recorder, the generator or the reference panel.
 
 ## Reading a difference
 
-Never change a recording by hand. When one is different after recording again, one of these changed: the case (`about`, `request`), the generator (`dataset` in the first lines, and then usually much more), the reference panel (`version`), or something in it depends on time or chance, which is a mistake of the recorder. `git diff v2/recordings` shows the lines; `=== ` above them is the case.
+Never change a recording by hand: `checksums.txt` no longer fits then. When one is different after recording again, one of these changed: the case (`about`, `request`), the generator (`dataset` in the first lines, and then usually much more), the reference panel (`version`), or something in it depends on time or chance, which is a mistake of the recorder. `git diff v2/recordings` shows the lines; `=== ` above them is the case.
 
 ## Adding a case
 
