@@ -1,0 +1,15 @@
+{
+    "php": "8.4.29",
+    "yaml extension": "2.3.0",
+    "libyaml": "0.2.5",
+    "redis extension": "6.4.0",
+    "pcov": "1.0.12",
+    "time zone data": "2026.6",
+    "nginx": "1.22.1",
+    "debian": "12.15",
+    "composer.lock": "bda83b79e19e62991b31ecf202cd8504",
+    "commit": "9175298e1d1af187233d2b620628f6d8a3b5778f",
+    "mariadb": "11.8.10-MariaDB-ubu2404",
+    "redis": "7.4.12",
+    "libfaketime": "0.9.14"
+}
