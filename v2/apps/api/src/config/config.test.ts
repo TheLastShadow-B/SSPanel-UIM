@@ -2,7 +2,7 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { afterAll, expect, test } from 'vitest';
-import { ConfigError, configKeys, loadConfig, parseConfig } from './config.ts';
+import { ConfigError, configKeys, loadConfig, parseConfig, secretsOf } from './config.ts';
 
 const minimum = {
   PANEL_KEY: 'k',
@@ -37,7 +37,19 @@ test('the least that is needed, and what the rest becomes', () => {
     subUrl: 'https://panel.example.com',
     database: { server: { host: 'localhost', port: 3306 }, readServers: [], charset: 'utf8mb4', tablePrefix: '' },
     redis: { server: { host: '127.0.0.1', port: 6379 }, db: 0, connectTimeoutMs: 2000, readTimeoutMs: 8000 },
+    passwords: { method: 'bcrypt', salt: '' },
   });
+});
+
+test('every secret is in the list of what is kept out of the log', () => {
+  const secrets = {
+    PANEL_KEY: 'secret-1',
+    PANEL_NODE_KEY: 'secret-2',
+    PANEL_DB_PASSWORD: 'secret-3',
+    PANEL_REDIS_PASSWORD: 'secret-4',
+    PANEL_PASSWORD_SALT: 'secret-5',
+  };
+  expect(secretsOf(parseConfig({ ...minimum, ...secrets })).sort()).toEqual(Object.values(secrets));
 });
 
 test('every key that is missing is named', () => {
@@ -76,6 +88,7 @@ test('a wrong value is refused by the name of its key, and never repeated', () =
     ['PANEL_REDIS_CONNECT_TIMEOUT', '0'],
     ['PANEL_REDIS_READ_TIMEOUT', 'wrong-value'],
     ['PANEL_REDIS_TLS', '1'],
+    ['PANEL_PASSWORD_METHOD', 'wrong-value'],
   ] as const) {
     const message = messageOf(() => parseConfig({ ...minimum, [key]: value }));
     expect(message.split('\n').map((line) => line.split(':')[0])).toEqual([key]);

@@ -9,6 +9,7 @@
   "dependencies": {
     "@hono/node-server": "catalog:",
     "@hono/zod-openapi": "catalog:",
+    "@node-rs/bcrypt": "catalog:",
     "@panel/contract": "workspace:*",
     "@panel/core": "workspace:*",
     "@panel/db": "workspace:*",

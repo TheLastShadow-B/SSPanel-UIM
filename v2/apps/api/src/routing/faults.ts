@@ -7,9 +7,9 @@ import type { Route } from './route.ts';
 export const nameOf = (route: Pick<Route, 'method' | 'path'>): string => `${route.method.toUpperCase()} ${route.path}`;
 
 function accessFault(access: unknown): string | undefined {
-  if (access === 'public' || access === 'customer') return undefined;
+  if (access === 'public' || access === 'customer' || access === 'session') return undefined;
   if (typeof access !== 'object' || access === null) {
-    return "has no access: name a module and a level, or 'public', or 'customer'";
+    return "has no access: name a module and a level, or 'public', 'customer' or 'session'";
   }
   const module: unknown = Reflect.get(access, 'module');
   if (typeof module !== 'string' || !Object.hasOwn(modules, module)) return 'names no module that exists';

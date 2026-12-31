@@ -18,6 +18,8 @@ What belongs here is what the program needs before it can reach its database, an
 | `PANEL_KEY` | The secret that signatures and tokens are made with | required |
 | `PANEL_BASE_URL` | The address of the panel, such as `https://example.com`: small letters, no path, no `/` at the end | required |
 | `PANEL_TIME_ZONE` | The name of the time zone that days begin and end in | `Asia/Shanghai` |
+| `PANEL_PASSWORD_METHOD` | The kind of hash in which new passwords are stored: `bcrypt`, `argon2i`, `argon2id`, `sha256` or `sha3`. Passwords that are stored already can be used whatever stands here | `bcrypt` |
+| `PANEL_PASSWORD_SALT` | What is mixed into passwords of the kinds `sha256` and `sha3`. With another value than the one they were stored with, nobody whose password is of such a kind can sign in | nothing |
 | `PANEL_NODE_API` | `true` or `false`: whether nodes are answered (`/mod_mu`) | `true` |
 | `PANEL_NODE_API_URL` | The address nodes use. A request for another host is refused | `PANEL_BASE_URL` |
 | `PANEL_NODE_KEY` | The key that nodes send | required, unless `PANEL_NODE_API` is `false` |
@@ -55,8 +57,8 @@ Every key of `config/.config.example.php`, in its order. A test compares this ta
 | Old key | Where it went | Note |
 | --- | --- | --- |
 | `key` | `PANEL_KEY` | The value `ChangeMe` is refused |
-| `pwdMethod` | later task | Signing in: which kind of password hash is written. The kinds that are in the database must all still be read |
-| `salt` | later task | Signing in: needed only to check passwords stored as `sha256` or `sha3` |
+| `pwdMethod` | `PANEL_PASSWORD_METHOD` | Only for passwords that are stored from now on: every kind that is in the database can be used |
+| `salt` | `PANEL_PASSWORD_SALT` | Take it over exactly if passwords were ever stored as `sha256` or `sha3` |
 | `debug` | `PANEL_ENV` | Details of an error go to the log, never into an answer; `PANEL_LOG_LEVEL` sets how much is logged |
 | `appName` | database setting `app_name` | The name shown to customers, also in subscriptions and mails |
 | `baseUrl` | `PANEL_BASE_URL` | A `/` at the end or a path is refused |
@@ -113,9 +115,9 @@ Every key of `config/.config.example.php`, in its order. A test compares this ta
 | `detect_gfw_port` | database setting | The test whether nodes can be reached |
 | `detect_gfw_url` | database setting | The test whether nodes can be reached |
 | `enable_detect_offline` | database setting | Notices about nodes that went offline |
-| `enable_login_bind_ip` | database setting | Whether a login ends when the address changes |
-| `enable_login_bind_device` | database setting | Whether a login ends when the browser changes |
-| `rememberMeDuration` | database setting | How many days a login lasts |
+| `enable_login_bind_ip` | database setting `enable_login_bind_ip` | Whether a login ends when the address changes |
+| `enable_login_bind_device` | database setting `enable_login_bind_device` | Whether a login ends when the browser changes |
+| `rememberMeDuration` | database setting `rememberMeDuration` | How many days a login lasts |
 | `timeZone` | `PANEL_TIME_ZONE` | The same names |
 | `theme` | no longer needed | There is one interface, and it is part of the program |
 | `locale` | database setting | The language of new accounts and of messages to the operator's groups |

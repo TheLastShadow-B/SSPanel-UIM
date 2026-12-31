@@ -8,8 +8,11 @@ import type { Services } from '../services.ts';
 /**
  * Who may use a route: everyone, a signed-in customer for their own things, or whoever was granted this
  * level of this module. The permission check, the description and the tools of agents all read this entry.
+ *
+ * 'session' is for the session itself: a banned account is let in too, and somebody who is not, or no longer,
+ * signed in arrives without a principal.
  */
-export type Access = 'public' | 'customer' | Scope;
+export type Access = 'public' | 'customer' | 'session' | Scope;
 
 /** The answers a route gives when it succeeds, by status. `schema: null` is an answer without a body. */
 export type Answers = Readonly<Record<number, { readonly description: string; readonly schema: z.ZodType | null }>>;
@@ -35,6 +38,11 @@ export interface Definition<
   readonly query?: Q;
   /** A route with a body schema cannot be called without a body. */
   readonly body?: B;
+  /**
+   * Only a page of the panel may call it, even without a cookie. For a route that signs somebody in: another
+   * website could otherwise sign the visitor in to an account of its own.
+   */
+  readonly onlyFromOwnPages?: true;
   /** The largest body in bytes. 1 MiB if not given. */
   readonly bodyLimit?: number;
   readonly answers: R;
@@ -71,7 +79,9 @@ type Caller<A> = A extends 'public'
   ? undefined
   : A extends 'customer'
     ? Principal & Required<Pick<Principal, 'customer'>>
-    : Principal;
+    : A extends 'session'
+      ? Principal | undefined
+      : Principal;
 /** A handler may return what it must not change itself, such as a list that is kept in memory. */
 type Frozen<T> = T extends readonly (infer U)[]
   ? readonly Frozen<U>[]

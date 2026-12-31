@@ -4,7 +4,7 @@ import { defineRoute } from '../routing/route.ts';
 import { createHttpServer, listen, stop } from '../server.ts';
 import { testApp, testConfig } from '../testing/harness.ts';
 import { z } from 'zod';
-import { addressFinder, isRange } from './address.ts';
+import { addressFinder, canonicalAddress, isRange, networkOf } from './address.ts';
 
 test('without a trusted server the other end of the connection counts, whatever the header says', () => {
   const addressOf = addressFinder([]);
@@ -31,6 +31,74 @@ test('an address is returned as it was written, and what is none ends the search
   for (const text of ['', 'unknown', '198.51.100.1, unknown', '198.51.100.1:1234', '198.51.100.1,']) {
     expect(addressOf('127.0.0.1', text)).toBe('127.0.0.1');
   }
+});
+
+test('the same address has one spelling when two are compared', () => {
+  for (const text of ['2001:0DB8:0000::0010', '2001:db8::10', '2001:db8:0:0::0:10', '2001:db8::10%eth0']) {
+    expect(canonicalAddress(text)).toBe('2001:db8::10');
+  }
+  expect(canonicalAddress('::ffff:192.0.2.7')).toBe('192.0.2.7');
+  expect(canonicalAddress('192.0.2.7')).toBe('192.0.2.7');
+  expect(canonicalAddress('no address')).toBe('no address');
+});
+
+test('an IPv6 address that carries an IPv4 address is that IPv4 address', () => {
+  for (const text of [
+    '::ffff:192.0.2.203',
+    '::FFFF:C000:2CB',
+    '::ffff:c000:2cb',
+    '0:0:0:0:0:ffff:192.0.2.203',
+    '0000:0000:0000:0000:0000:ffff:c000:02cb',
+    '64:ff9b::192.0.2.203',
+    '64:ff9b::c000:2cb',
+    '0064:ff9b:0:0:0:0:c000:02cb%eth0',
+  ]) {
+    expect([text, canonicalAddress(text), networkOf(canonicalAddress(text))]).toEqual([
+      text,
+      '192.0.2.203',
+      '192.0.2.203',
+    ]);
+  }
+  expect(canonicalAddress('::ffff:0:0')).toBe('0.0.0.0');
+  // nearly the same, and something else
+  for (const text of ['::c000:2cb', '64:ff9b:1::c000:2cb', '::fffe:c000:2cb', '2001:db8::ffff:c000:2cb']) {
+    expect(canonicalAddress(text)).toBe(text);
+  }
+});
+
+test('what one sender can choose addresses from: an IPv4 address, or 64 bits of IPv6', () => {
+  for (const [address, network] of [
+    ['192.0.2.7', '192.0.2.7'],
+    ['2001:db8::1', '2001:db8:0:0::/64'],
+    ['2001:db8:0:1::1', '2001:db8:0:1::/64'],
+    ['2001:db8:1:2:3:4:5:6', '2001:db8:1:2::/64'],
+    ['2001:db8:1:2:3:4:5::', '2001:db8:1:2::/64'],
+    ['::1', '0:0:0:0::/64'],
+    ['::', '0:0:0:0::/64'],
+    ['1::', '1:0:0:0::/64'],
+    ['no address', 'no address'],
+  ] as const) {
+    expect([address, networkOf(address)]).toEqual([address, network]);
+  }
+});
+
+test('a web server in front that the configuration does not name is reported once', async () => {
+  const send = async (app: ReturnType<typeof testApp>['app'], header?: string): Promise<void> => {
+    await app.request('/nothing', { headers: header === undefined ? {} : { 'x-forwarded-for': header } });
+  };
+  const warnings = (logged: string): string[] => logged.split('\n').filter((line) => line.includes('"level":40'));
+  const blind = testApp({ features: [] });
+  await send(blind.app);
+  expect(warnings(blind.logged())).toEqual([]);
+  for (const header of ['198.51.100.1', '198.51.100.2']) await send(blind.app, header);
+  const [warning = '', ...more] = warnings(blind.logged());
+  expect(more).toEqual([]);
+  expect(warning).toContain('PANEL_TRUSTED_PROXIES is empty');
+  expect(blind.logged()).not.toContain('198.51.100');
+
+  const told = testApp({ features: [], config: testConfig({ PANEL_TRUSTED_PROXIES: '127.0.0.1' }) });
+  await send(told.app, '198.51.100.1');
+  expect(warnings(told.logged())).toEqual([]);
 });
 
 test('a range is an address with or without a length, and never everything', () => {
