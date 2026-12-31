@@ -6,7 +6,7 @@
 #
 # --seed         repeat an earlier run; without it the seed is new, and printed
 # --count        values for each function, 40000 without it, which takes about a minute
-# --write-cases  also renew the file of `panel check legacy`; it goes to v2/.out/legacy-cases.json
+# --write-cases  also renew the file of `panel check legacy`; it goes to v2/.out/legacy-cases.txt
 #
 # compare.ts asks and answer.php answers. They run in two containers, joined by two pipes.
 set -euo pipefail

@@ -1,6 +1,6 @@
 import type { Question } from '../../../../legacy/src/testing/questions.ts';
 import type { Wire, WireKey } from '../../../../legacy/src/testing/wire.ts';
-import { array, isObject, object, string } from '../../lib/json.ts';
+import { array, isObject, object, parseJson, string } from '../../lib/json.ts';
 
 /** Checks a value that comes from PHP or from a file; wire.ts describes the form. */
 export function readWire(value: unknown): Wire {
@@ -54,13 +54,19 @@ export interface Case {
   readonly output: string | null;
 }
 
-export function readCases(from: unknown): Case[] {
-  return array(object(from, 'the file')['cases'], 'cases').map((item) => {
-    const { rule, question, output } = object(item, 'a case');
+/**
+ * Reads cases.txt: the versions of the reference that wrote it in the first line, then one case in
+ * each line, all as JSON.
+ */
+export function readCases(text: string): { versions: unknown; cases: Case[] } {
+  const [versions, ...lines] = text.trimEnd().split('\n').map(parseJson);
+  const cases = lines.map((line) => {
+    const { rule, question, output } = object(line, 'a case');
     return {
       rule: string(rule, 'rule'),
       question: readQuestion(question),
       output: output === null ? null : string(output, 'output'),
     };
   });
+  return { versions, cases };
 }

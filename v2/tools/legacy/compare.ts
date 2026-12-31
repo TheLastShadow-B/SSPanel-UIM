@@ -2,7 +2,6 @@ import { randomInt } from 'node:crypto';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { parseArgs } from 'node:util';
-import { format, resolveConfig } from 'prettier';
 import { parseJson } from '../../packages/cli/src/lib/json.ts';
 import { out, v2 } from '../../packages/cli/src/lib/paths.ts';
 import { toPhpJson, toPhpYaml } from '../../packages/legacy/src/index.ts';
@@ -109,14 +108,13 @@ export async function compare(args: readonly string[]): Promise<number> {
 async function writeCases(php: Php): Promise<void> {
   const cases = caseQuestions();
   const answers = await php.answers(cases.map(({ question }) => question));
-  const file = {
-    versions: parseJson(readFileSync(resolve(v2, 'tools/reference/versions.json'), 'utf8')),
-    cases: cases.map((one, index) => ({ ...one, output: answers[index]?.output ?? null })),
-  };
-  const path = resolve(out, 'legacy-cases.json');
-  const style = await resolveConfig(resolve(v2, 'package.json'));
-  writeFileSync(path, await format(JSON.stringify(file), { ...style, filepath: path }));
-  console.log(`wrote ${cases.length} cases to v2/.out/legacy-cases.json`);
+  const versions = parseJson(readFileSync(resolve(v2, 'tools/reference/versions.json'), 'utf8'));
+  const lines = cases.map((one, index) => ({ ...one, output: answers[index]?.output ?? null }));
+  writeFileSync(
+    resolve(out, 'legacy-cases.txt'),
+    [versions, ...lines].map((line) => `${JSON.stringify(line)}\n`).join(''),
+  );
+  console.log(`wrote ${cases.length} cases to v2/.out/legacy-cases.txt`);
 }
 
 async function compareAll(php: Php, seed: number, count: number): Promise<boolean> {

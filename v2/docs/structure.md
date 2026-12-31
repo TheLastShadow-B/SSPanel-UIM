@@ -10,13 +10,13 @@
 | `packages/cli` | the `panel` command and the checks | started |
 | `packages/db` | table types, queries, migrations | not created yet |
 | `packages/contract` | schemas shared by the server and the web apps, and the published description of the API (`openapi.json`) | started: modules, failures, health |
-| `packages/legacy` | encoders whose output is the same as the old panel's, byte for byte | not created yet |
+| `packages/legacy` | JSON, ETags, YAML and times whose text is the same as the old panel's, byte for byte | complete; see `legacy.md` |
 | `apps/api` | the HTTP server: the API, `/mod_mu`, `/sub`, incoming messages from other services | started: the foundation and the health answer; see `api.md` |
 | `apps/worker` | scheduled jobs and queues | not created yet |
 | `apps/web` | the customers' app and the operator's app | not created yet |
 | `recordings/` | recorded answers of the old panel, which the new one is compared with | not created yet |
-| `tools/` | what runs beside the panel: the test machine's scripts, the reference panel, stand-ins | started |
-| `docs/` | this file, `api.md`, `configuration.md`, `differences.md`, and the ledger | started |
+| `tools/` | what runs beside the panel: the test machine's scripts, the reference panel, the comparison with PHP, stand-ins | started |
+| `docs/` | this file, `api.md`, `configuration.md`, `legacy.md`, `differences.md`, and the ledger | started |
 
 A package is created by the task that has something to put in it, never ahead of time.
 
@@ -62,6 +62,7 @@ What the present ones make sure of is printed by `panel check --list`. Some thin
 - **money** goes by names. A value whose name ends in a word such as price, amount, balance, fee or refund must not have the type `number`. It cannot recognise money under another name.
 - **openapi** compares `packages/contract/openapi.json` with what the routes say. When it fails, the new one is in `v2/.out/openapi.json`.
 - **api** runs the tests of the features and counts the answers they got: every status that a route describes, at least once.
+- **legacy** compares with what PHP printed once. The comparison with PHP itself is `v2/bin/panel host v2/tools/legacy/compare.sh`; run it after every change to `packages/legacy`.
 
 The tests of `apps/api` need a Redis. In a slot, its address is in the environment (`PANEL_REDIS_*`).
 
