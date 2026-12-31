@@ -151,6 +151,16 @@ The data has a **theme** for each thing to look at: an option of a node, a kind 
 
 A theme is one recording in each format that writes nodes in its own way: clash, stash and surge. cmfa and calsh-hako put the nodes of clash into another profile, so they have a few. Most recordings of clash and stash replace the panel's own profile, which is long and always the same, by one of a few lines; the `config` lines say so. `whole-profile-*` have the real one.
 
+Some rules that are easy to miss, each with the recordings that show it:
+
+| Rule | Recordings |
+| --- | --- |
+| A REALITY private key may be written with `-` and `_`, or with `+` and `/`, and with or without `=` at its end. The public key that the panel works out from it is the same each time, written with `-` and `_` and without `=` | `sub-clash/clash/reality-keys`, `sub-surge/surge/reality-keys` |
+| `allow_insecure` of Hysteria 2 and TUIC counts in Surge alone. For Hysteria 2, Clash and Stash always say `skip-cert-verify: false`; for TUIC they say nothing | `sub-clash/clash/unread-insecure`, `sub-clash/stash/unread-insecure`, `sub-surge/surge/hysteria2-allow-insecure`, `sub-surge/surge/tuic-allow-insecure` |
+| Shadowsocks has the port of the customer, whatever ports the node has in its settings. Every other kind has the port of the node, Shadowsocks 2022 too | `sub-clash/clash/unread-ports`, `sub-surge/surge/unread-ports` |
+| A kind reads only its own options. `sni` does not count for VLESS, TUIC and Hysteria 2, not even without `host`; for Trojan and VMess it counts in Surge | `sub-clash/clash/unread-options`, `sub-surge/surge/unread-options` |
+| In Surge, `http` as the type in `header` keeps VMess and VLESS out only over tcp. Over ws it does not count | `sub-surge/surge/unread-header`, `sub-surge/surge/vmess-header` |
+
 ## Recording
 
 ```sh
