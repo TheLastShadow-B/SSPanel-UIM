@@ -28,7 +28,8 @@ Usage: panel reference <command>
   down                      remove the panel and its data
   suite [<name>]            run the old test suite in its own database and compare with the baseline
   versions                  print the versions of everything in use and compare with versions.json
-  record, coverage          not built yet
+  record <group>            record what the panel answers and writes; see v2/docs/recordings.md
+  coverage                  not built yet
 
 <time> is an ISO time such as 2026-03-01T09:30:00+08:00; without a zone it is in $TZ.
 The panel answers on http://127.0.0.1:$port to the Host panel.example.com.
@@ -216,7 +217,8 @@ versions() {
 case ${1:-} in
   up|clock|now|suite|xcat|versions) cmd=$1; shift; "$cmd" "$@" ;;
   down) remove ref; echo "the reference panel is gone" ;;
-  record|coverage) die "'$1' is not built yet" ;;
+  record) exec bash "$here/record.sh" "$@" ;;
+  coverage) die "'$1' is not built yet" ;;
   ''|help|-h|--help) usage ;;
   *) usage >&2; die "unknown command: $1" ;;
 esac

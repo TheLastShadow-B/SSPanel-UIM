@@ -1,0 +1,12 @@
+{
+  "about": "Headers of an answer that a recording leaves out, because the new panel may send others. Every other header is recorded and compared.",
+  "headers": [
+    { "name": "Server", "reason": "names the web server in front of the panel, not the panel" },
+    { "name": "Date", "reason": "the web server's clock; the recorder makes sure that it is the clock of the recording" },
+    { "name": "Connection", "reason": "about the connection to this client, not about the answer" },
+    { "name": "Keep-Alive", "reason": "about the connection to this client, not about the answer" },
+    { "name": "Transfer-Encoding", "reason": "how the web server cuts the body for the way; the body itself is compared" },
+    { "name": "Content-Length", "reason": "the web server sends it or cuts the body instead; the body itself is compared" },
+    { "name": "X-Powered-By", "reason": "says that PHP made the answer" }
+  ]
+}

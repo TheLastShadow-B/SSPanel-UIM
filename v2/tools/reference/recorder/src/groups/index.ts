@@ -1,0 +1,5 @@
+import type { Group } from '../case.ts';
+import { modMuRead } from './mod-mu-read/group.ts';
+
+/** Every group of recordings, one line each. */
+export const groups: readonly Group[] = [modMuRead];

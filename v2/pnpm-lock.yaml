@@ -507,6 +507,18 @@ importers:
         specifier: workspace:*
         version: link:../../packages/db
 
+  tools/reference/recorder:
+    dependencies:
+      '@panel/dataset':
+        specifier: workspace:*
+        version: link:../../dataset
+      '@panel/db':
+        specifier: workspace:*
+        version: link:../../../packages/db
+      ioredis:
+        specifier: 'catalog:'
+        version: 6.2.0
+
 packages:
 
   '@asteasolutions/zod-to-openapi@9.3.0':
