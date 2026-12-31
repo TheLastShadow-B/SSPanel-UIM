@@ -1,0 +1,6646 @@
+recordings 1
+group mod_mu-write
+commit 9175298e1d1af187233d2b620628f6d8a3b5778f
+seed 1
+size small
+dataset f888e4470aaaef4f7151e748a29a2f505187cb39d878f693d20df292f776b7fc
+version php = 8.4.29
+version yaml extension = 2.3.0
+version libyaml = 0.2.5
+version redis extension = 6.4.0
+version pcov = 1.0.12
+version time zone data = 2026.6
+version nginx = 1.22.1
+version debian = 12.15
+version composer.lock = bda83b79e19e62991b31ecf202cd8504
+version mariadb = 11.8.10-MariaDB-ubu2404
+version redis = 7.4.12
+version libfaketime = 0.9.14
+
+=== traffic/request-no-key
+about no key
+shows key-missing
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request POST /mod_mu/users/traffic?node_id=7
+header Host: panel.example.com
+header Content-Type: application/json
+> {"data":[{"user_id":2,"u":1000,"d":2000}]}
+answer 401
+header Content-Type: application/json
+> {"ret":0,"msg":"Invalid request."}
+changes nothing
+
+=== traffic/request-wrong-key
+about a wrong key
+shows key-wrong
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request POST /mod_mu/users/traffic?key=wrong&node_id=7
+header Host: panel.example.com
+header Content-Type: application/json
+> {"data":[{"user_id":2,"u":1000,"d":2000}]}
+answer 401
+header Content-Type: application/json
+> {"ret":0,"msg":"Invalid request."}
+changes nothing
+
+=== traffic/request-key-list
+about the key is a list
+shows key-list error-500
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request POST /mod_mu/users/traffic?key[]=reference-node-key&node_id=7
+header Host: panel.example.com
+header Content-Type: application/json
+> {"data":[{"user_id":2,"u":1000,"d":2000}]}
+answer 500
+header Content-Type: text/html; charset=UTF-8
+| <!doctype html>
+| <html lang="zh">
+|
+| <head>
+|     <meta charset="utf-8"/>
+|     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
+|     <meta name="referrer" content="never">
+|     <title>500 - SSPanel-UIM</title>
+|     <link rel="icon" href="/favicon.ico">
+|     <link href="/theme/cafe/app.css?v=1798678080" rel="stylesheet"/>
+| </head>
+|
+| <body class="bg-canvas min-h-screen">
+| <div class="flex min-h-screen items-center justify-center px-4">
+|     <div class="w-full max-w-md text-center">
+|         <div class="text-danger text-7xl font-semibold tracking-tight">500</div>
+|         <h1 class="mt-4 text-xl font-semibold tracking-tight">服务器内部错误</h1>
+|         <p class="text-faint mt-2 text-sm leading-relaxed">
+|             Take me home, country roads, to the place, I belong... Oh wait the server is down.
+|         </p>
+|         <a href="/" class="btn-primary btn-sm mt-6">返回主页</a>
+|     </div>
+| </div>
+| </body>
+|
+| </html>
+changes nothing
+
+=== traffic/request-wrong-host
+about the right key, sent to another name
+shows host-wrong
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request POST /mod_mu/users/traffic?key=reference-node-key&node_id=7
+header Host: other.example.com
+header Content-Type: application/json
+> {"data":[{"user_id":2,"u":1000,"d":2000}]}
+answer 401
+header Content-Type: application/json
+> {"ret":0,"msg":"Invalid request."}
+changes nothing
+
+=== traffic/request-webapi-off
+about the interface for nodes is switched off
+shows webapi-off
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+config webAPI = false
+start dataset
+client 127.0.0.1
+request POST /mod_mu/users/traffic?key=reference-node-key&node_id=7
+header Host: panel.example.com
+header Content-Type: application/json
+> {"data":[{"user_id":2,"u":1000,"d":2000}]}
+answer 401
+header Content-Type: application/json
+> {"ret":0,"msg":"Invalid request."}
+changes nothing
+
+=== traffic/request-unknown-address
+about checkNodeIp is on, and no node has this address
+shows node-ip-checked
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+config checkNodeIp = true
+start dataset
+client 192.0.2.99
+request POST /mod_mu/users/traffic?key=reference-node-key&node_id=7
+header Host: panel.example.com
+header Content-Type: application/json
+> {"data":[{"user_id":2,"u":1000,"d":2000}]}
+answer 401
+header Content-Type: application/json
+> {"ret":0,"msg":"Invalid request IP."}
+changes nothing
+
+=== traffic/request-head
+about HEAD
+shows head
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request HEAD /mod_mu/users/traffic?key=reference-node-key&node_id=7
+header Host: panel.example.com
+answer 405
+header Content-Type: text/html; charset=UTF-8
+changes nothing
+
+=== traffic/request-slash
+about a slash at the end
+shows trailing-slash
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request POST /mod_mu/users/traffic/?key=reference-node-key&node_id=7
+header Host: panel.example.com
+answer 404
+header Content-Type: text/html; charset=UTF-8
+| <!doctype html>
+| <html lang="zh">
+|
+| <head>
+|     <meta charset="utf-8"/>
+|     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
+|     <meta name="referrer" content="never">
+|     <title>404 - SSPanel-UIM</title>
+|     <link rel="icon" href="/favicon.ico">
+|     <link href="/theme/cafe/app.css?v=1798678080" rel="stylesheet"/>
+| </head>
+|
+| <body class="bg-canvas min-h-screen">
+| <div class="flex min-h-screen items-center justify-center px-4">
+|     <div class="w-full max-w-md text-center">
+|         <div class="text-primary text-7xl font-semibold tracking-tight">404</div>
+|         <h1 class="mt-4 text-xl font-semibold tracking-tight">你所尝试访问的页面不存在</h1>
+|         <p class="text-faint mt-2 text-sm leading-relaxed">
+|             Take me home, country roads, to the place, I belong...
+|         </p>
+|         <a href="/" class="btn-primary btn-sm mt-6">返回主页</a>
+|     </div>
+| </div>
+| </body>
+|
+| </html>
+changes nothing
+
+=== traffic/request-get
+about GET, which this route does not have
+shows method-wrong
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request GET /mod_mu/users/traffic?key=reference-node-key&node_id=7
+header Host: panel.example.com
+answer 405
+header Content-Type: text/html; charset=UTF-8
+| <!doctype html>
+| <html lang="zh">
+|
+| <head>
+|     <meta charset="utf-8"/>
+|     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
+|     <meta name="referrer" content="never">
+|     <title>405 - SSPanel-UIM</title>
+|     <link rel="icon" href="/favicon.ico">
+|     <link href="/theme/cafe/app.css?v=1798678080" rel="stylesheet"/>
+| </head>
+|
+| <body class="bg-canvas min-h-screen">
+| <div class="flex min-h-screen items-center justify-center px-4">
+|     <div class="w-full max-w-md text-center">
+|         <div class="text-primary text-7xl font-semibold tracking-tight">405</div>
+|         <h1 class="mt-4 text-xl font-semibold tracking-tight">不允许的请求方式</h1>
+|         <p class="text-faint mt-2 text-sm leading-relaxed">
+|             Wanna try something stupid I see, now go back to the home page.
+|         </p>
+|         <a href="/" class="btn-primary btn-sm mt-6">返回主页</a>
+|     </div>
+| </div>
+| </body>
+|
+| </html>
+changes nothing
+
+=== traffic/request-put
+about PUT, which this route does not have
+shows method-wrong
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request PUT /mod_mu/users/traffic?key=reference-node-key&node_id=7
+header Host: panel.example.com
+answer 405
+header Content-Type: text/html; charset=UTF-8
+| <!doctype html>
+| <html lang="zh">
+|
+| <head>
+|     <meta charset="utf-8"/>
+|     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
+|     <meta name="referrer" content="never">
+|     <title>405 - SSPanel-UIM</title>
+|     <link rel="icon" href="/favicon.ico">
+|     <link href="/theme/cafe/app.css?v=1798678080" rel="stylesheet"/>
+| </head>
+|
+| <body class="bg-canvas min-h-screen">
+| <div class="flex min-h-screen items-center justify-center px-4">
+|     <div class="w-full max-w-md text-center">
+|         <div class="text-primary text-7xl font-semibold tracking-tight">405</div>
+|         <h1 class="mt-4 text-xl font-semibold tracking-tight">不允许的请求方式</h1>
+|         <p class="text-faint mt-2 text-sm leading-relaxed">
+|             Wanna try something stupid I see, now go back to the home page.
+|         </p>
+|         <a href="/" class="btn-primary btn-sm mt-6">返回主页</a>
+|     </div>
+| </div>
+| </body>
+|
+| </html>
+changes nothing
+
+=== traffic/request-delete
+about DELETE, which this route does not have
+shows method-wrong
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request DELETE /mod_mu/users/traffic?key=reference-node-key&node_id=7
+header Host: panel.example.com
+answer 405
+header Content-Type: text/html; charset=UTF-8
+| <!doctype html>
+| <html lang="zh">
+|
+| <head>
+|     <meta charset="utf-8"/>
+|     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
+|     <meta name="referrer" content="never">
+|     <title>405 - SSPanel-UIM</title>
+|     <link rel="icon" href="/favicon.ico">
+|     <link href="/theme/cafe/app.css?v=1798678080" rel="stylesheet"/>
+| </head>
+|
+| <body class="bg-canvas min-h-screen">
+| <div class="flex min-h-screen items-center justify-center px-4">
+|     <div class="w-full max-w-md text-center">
+|         <div class="text-primary text-7xl font-semibold tracking-tight">405</div>
+|         <h1 class="mt-4 text-xl font-semibold tracking-tight">不允许的请求方式</h1>
+|         <p class="text-faint mt-2 text-sm leading-relaxed">
+|             Wanna try something stupid I see, now go back to the home page.
+|         </p>
+|         <a href="/" class="btn-primary btn-sm mt-6">返回主页</a>
+|     </div>
+| </div>
+| </body>
+|
+| </html>
+changes nothing
+
+=== traffic/request-patch
+about PATCH, which this route does not have
+shows method-wrong
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request PATCH /mod_mu/users/traffic?key=reference-node-key&node_id=7
+header Host: panel.example.com
+answer 405
+header Content-Type: text/html; charset=UTF-8
+| <!doctype html>
+| <html lang="zh">
+|
+| <head>
+|     <meta charset="utf-8"/>
+|     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
+|     <meta name="referrer" content="never">
+|     <title>405 - SSPanel-UIM</title>
+|     <link rel="icon" href="/favicon.ico">
+|     <link href="/theme/cafe/app.css?v=1798678080" rel="stylesheet"/>
+| </head>
+|
+| <body class="bg-canvas min-h-screen">
+| <div class="flex min-h-screen items-center justify-center px-4">
+|     <div class="w-full max-w-md text-center">
+|         <div class="text-primary text-7xl font-semibold tracking-tight">405</div>
+|         <h1 class="mt-4 text-xl font-semibold tracking-tight">不允许的请求方式</h1>
+|         <p class="text-faint mt-2 text-sm leading-relaxed">
+|             Wanna try something stupid I see, now go back to the home page.
+|         </p>
+|         <a href="/" class="btn-primary btn-sm mt-6">返回主页</a>
+|     </div>
+| </div>
+| </body>
+|
+| </html>
+changes nothing
+
+=== traffic/request-options
+about OPTIONS, which this route does not have
+shows method-wrong
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request OPTIONS /mod_mu/users/traffic?key=reference-node-key&node_id=7
+header Host: panel.example.com
+answer 405
+header Content-Type: text/html; charset=UTF-8
+| <!doctype html>
+| <html lang="zh">
+|
+| <head>
+|     <meta charset="utf-8"/>
+|     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
+|     <meta name="referrer" content="never">
+|     <title>405 - SSPanel-UIM</title>
+|     <link rel="icon" href="/favicon.ico">
+|     <link href="/theme/cafe/app.css?v=1798678080" rel="stylesheet"/>
+| </head>
+|
+| <body class="bg-canvas min-h-screen">
+| <div class="flex min-h-screen items-center justify-center px-4">
+|     <div class="w-full max-w-md text-center">
+|         <div class="text-primary text-7xl font-semibold tracking-tight">405</div>
+|         <h1 class="mt-4 text-xl font-semibold tracking-tight">不允许的请求方式</h1>
+|         <p class="text-faint mt-2 text-sm leading-relaxed">
+|             Wanna try something stupid I see, now go back to the home page.
+|         </p>
+|         <a href="/" class="btn-primary btn-sm mt-6">返回主页</a>
+|     </div>
+| </div>
+| </body>
+|
+| </html>
+changes nothing
+
+=== traffic/request-unknown-method
+about a method that nobody knows
+shows method-unknown
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request PROBE /mod_mu/users/traffic?key=reference-node-key&node_id=7
+header Host: panel.example.com
+answer 405
+header Content-Type: text/html; charset=UTF-8
+| <!doctype html>
+| <html lang="zh">
+|
+| <head>
+|     <meta charset="utf-8"/>
+|     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
+|     <meta name="referrer" content="never">
+|     <title>405 - SSPanel-UIM</title>
+|     <link rel="icon" href="/favicon.ico">
+|     <link href="/theme/cafe/app.css?v=1798678080" rel="stylesheet"/>
+| </head>
+|
+| <body class="bg-canvas min-h-screen">
+| <div class="flex min-h-screen items-center justify-center px-4">
+|     <div class="w-full max-w-md text-center">
+|         <div class="text-primary text-7xl font-semibold tracking-tight">405</div>
+|         <h1 class="mt-4 text-xl font-semibold tracking-tight">不允许的请求方式</h1>
+|         <p class="text-faint mt-2 text-sm leading-relaxed">
+|             Wanna try something stupid I see, now go back to the home page.
+|         </p>
+|         <a href="/" class="btn-primary btn-sm mt-6">返回主页</a>
+|     </div>
+| </div>
+| </body>
+|
+| </html>
+changes nothing
+
+=== traffic/request-no-node-id
+about no node_id
+shows node-id-missing
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request POST /mod_mu/users/traffic?key=reference-node-key
+header Host: panel.example.com
+header Content-Type: application/json
+> {"data":[{"user_id":2,"u":1000,"d":2000}]}
+answer 200
+header Content-Type: application/json
+> {"ret":0,"msg":"Node not found."}
+changes nothing
+
+=== traffic/request-node-id-empty
+about node_id without a value
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request POST /mod_mu/users/traffic?key=reference-node-key&node_id=
+header Host: panel.example.com
+header Content-Type: application/json
+> {"data":[{"user_id":2,"u":1000,"d":2000}]}
+answer 200
+header Content-Type: application/json
+> {"ret":0,"msg":"Node not found."}
+changes nothing
+
+=== traffic/request-node-id-text
+about node_id is a word
+shows node-id-not-a-number
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request POST /mod_mu/users/traffic?key=reference-node-key&node_id=abc
+header Host: panel.example.com
+header Content-Type: application/json
+> {"data":[{"user_id":2,"u":1000,"d":2000}]}
+answer 200
+header Content-Type: application/json
+> {"ret":0,"msg":"Node not found."}
+changes nothing
+
+=== traffic/request-node-id-1abc
+about node_id is a number and then letters
+shows node-id-1abc
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request POST /mod_mu/users/traffic?key=reference-node-key&node_id=1abc
+header Host: panel.example.com
+header Content-Type: application/json
+> {"data":[{"user_id":2,"u":1000,"d":2000}]}
+answer 200
+header Content-Type: application/json
+> {"ret":1,"msg":"ok"}
+changed node id=1
+- node_bandwidth = 536870912000
++ node_bandwidth = 536870915000
+changed user id=2
+- u = 2147483648
++ u = 2147484648
+- d = 8589934592
++ d = 8589936592
+- transfer_today = 1073741824
++ transfer_today = 1073744824
+- transfer_total = 75161927680
++ transfer_total = 75161930680
+- last_use_time = 1772325000
++ last_use_time = 1772328600
+
+=== traffic/request-node-id-fraction
+about node_id is a number with a fraction
+shows node-id-not-a-number
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request POST /mod_mu/users/traffic?key=reference-node-key&node_id=1.5
+header Host: panel.example.com
+header Content-Type: application/json
+> {"data":[{"user_id":2,"u":1000,"d":2000}]}
+answer 200
+header Content-Type: application/json
+> {"ret":0,"msg":"Node not found."}
+changes nothing
+
+=== traffic/request-node-id-space
+about node_id is a number after a space
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request POST /mod_mu/users/traffic?key=reference-node-key&node_id=%201
+header Host: panel.example.com
+header Content-Type: application/json
+> {"data":[{"user_id":2,"u":1000,"d":2000}]}
+answer 200
+header Content-Type: application/json
+> {"ret":1,"msg":"ok"}
+changed node id=1
+- node_bandwidth = 536870912000
++ node_bandwidth = 536870915000
+changed user id=2
+- u = 2147483648
++ u = 2147484648
+- d = 8589934592
++ d = 8589936592
+- transfer_today = 1073741824
++ transfer_today = 1073744824
+- transfer_total = 75161927680
++ transfer_total = 75161930680
+- last_use_time = 1772325000
++ last_use_time = 1772328600
+
+=== traffic/request-node-id-zeros
+about node_id is a number after zeros
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request POST /mod_mu/users/traffic?key=reference-node-key&node_id=0001
+header Host: panel.example.com
+header Content-Type: application/json
+> {"data":[{"user_id":2,"u":1000,"d":2000}]}
+answer 200
+header Content-Type: application/json
+> {"ret":1,"msg":"ok"}
+changed node id=1
+- node_bandwidth = 536870912000
++ node_bandwidth = 536870915000
+changed user id=2
+- u = 2147483648
++ u = 2147484648
+- d = 8589934592
++ d = 8589936592
+- transfer_today = 1073741824
++ transfer_today = 1073744824
+- transfer_total = 75161927680
++ transfer_total = 75161930680
+- last_use_time = 1772325000
++ last_use_time = 1772328600
+
+=== traffic/request-node-id-0
+about node_id is 0
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request POST /mod_mu/users/traffic?key=reference-node-key&node_id=0
+header Host: panel.example.com
+header Content-Type: application/json
+> {"data":[{"user_id":2,"u":1000,"d":2000}]}
+answer 200
+header Content-Type: application/json
+> {"ret":0,"msg":"Node not found."}
+changes nothing
+
+=== traffic/request-node-id-negative
+about node_id is a negative number
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request POST /mod_mu/users/traffic?key=reference-node-key&node_id=-1
+header Host: panel.example.com
+header Content-Type: application/json
+> {"data":[{"user_id":2,"u":1000,"d":2000}]}
+answer 200
+header Content-Type: application/json
+> {"ret":0,"msg":"Node not found."}
+changes nothing
+
+=== traffic/request-node-id-too-large
+about node_id is more than PHP and the database can hold
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request POST /mod_mu/users/traffic?key=reference-node-key&node_id=99999999999999999999
+header Host: panel.example.com
+header Content-Type: application/json
+> {"data":[{"user_id":2,"u":1000,"d":2000}]}
+answer 200
+header Content-Type: application/json
+> {"ret":0,"msg":"Node not found."}
+changes nothing
+
+=== traffic/request-node-id-list
+about node_id is a list
+shows error-500
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request POST /mod_mu/users/traffic?key=reference-node-key&node_id[]=1
+header Host: panel.example.com
+header Content-Type: application/json
+> {"data":[{"user_id":2,"u":1000,"d":2000}]}
+answer 500
+header Content-Type: text/html; charset=UTF-8
+| <!doctype html>
+| <html lang="zh">
+|
+| <head>
+|     <meta charset="utf-8"/>
+|     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
+|     <meta name="referrer" content="never">
+|     <title>500 - SSPanel-UIM</title>
+|     <link rel="icon" href="/favicon.ico">
+|     <link href="/theme/cafe/app.css?v=1798678080" rel="stylesheet"/>
+| </head>
+|
+| <body class="bg-canvas min-h-screen">
+| <div class="flex min-h-screen items-center justify-center px-4">
+|     <div class="w-full max-w-md text-center">
+|         <div class="text-danger text-7xl font-semibold tracking-tight">500</div>
+|         <h1 class="mt-4 text-xl font-semibold tracking-tight">服务器内部错误</h1>
+|         <p class="text-faint mt-2 text-sm leading-relaxed">
+|             Take me home, country roads, to the place, I belong... Oh wait the server is down.
+|         </p>
+|         <a href="/" class="btn-primary btn-sm mt-6">返回主页</a>
+|     </div>
+| </div>
+| </body>
+|
+| </html>
+changes nothing
+
+=== traffic/request-node-id-twice
+about node_id is there twice
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request POST /mod_mu/users/traffic?key=reference-node-key&node_id=51&node_id=1
+header Host: panel.example.com
+header Content-Type: application/json
+> {"data":[{"user_id":2,"u":1000,"d":2000}]}
+answer 200
+header Content-Type: application/json
+> {"ret":1,"msg":"ok"}
+changed node id=1
+- node_bandwidth = 536870912000
++ node_bandwidth = 536870915000
+changed user id=2
+- u = 2147483648
++ u = 2147484648
+- d = 8589934592
++ d = 8589936592
+- transfer_today = 1073741824
++ transfer_today = 1073744824
+- transfer_total = 75161927680
++ transfer_total = 75161930680
+- last_use_time = 1772325000
++ last_use_time = 1772328600
+
+=== traffic/request-node-missing
+about the node is not there
+shows node-missing
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request POST /mod_mu/users/traffic?key=reference-node-key&node_id=999
+header Host: panel.example.com
+header Content-Type: application/json
+> {"data":[{"user_id":2,"u":1000,"d":2000}]}
+answer 200
+header Content-Type: application/json
+> {"ret":0,"msg":"Node not found."}
+changes nothing
+
+=== traffic/request-node-hidden
+about the node is hidden
+shows node-hidden
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request POST /mod_mu/users/traffic?key=reference-node-key&node_id=51
+header Host: panel.example.com
+header Content-Type: application/json
+> {"data":[{"user_id":2,"u":1000,"d":2000}]}
+answer 200
+header Content-Type: application/json
+> {"ret":0,"msg":"Node is not enabled."}
+changes nothing
+
+=== traffic/request-body-empty
+about no body
+shows body-empty
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request POST /mod_mu/users/traffic?key=reference-node-key&node_id=7
+header Host: panel.example.com
+header Content-Type: application/json
+answer 200
+header Content-Type: application/json
+> {"ret":0,"msg":"Invalid data."}
+changes nothing
+
+=== traffic/request-body-not-json
+about no JSON
+shows body-not-json
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request POST /mod_mu/users/traffic?key=reference-node-key&node_id=7
+header Host: panel.example.com
+header Content-Type: application/json
+> data=1&more=2
+answer 200
+header Content-Type: application/json
+> {"ret":0,"msg":"Invalid data."}
+changes nothing
+
+=== traffic/request-body-cut
+about JSON that ends too early
+shows body-not-json
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request POST /mod_mu/users/traffic?key=reference-node-key&node_id=7
+header Host: panel.example.com
+header Content-Type: application/json
+> {"data":[
+answer 200
+header Content-Type: application/json
+> {"ret":0,"msg":"Invalid data."}
+changes nothing
+
+=== traffic/request-body-comma
+about JSON with a comma too many
+shows body-not-json
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request POST /mod_mu/users/traffic?key=reference-node-key&node_id=7
+header Host: panel.example.com
+header Content-Type: application/json
+> {"data":[],}
+answer 200
+header Content-Type: application/json
+> {"ret":0,"msg":"Invalid data."}
+changes nothing
+
+=== traffic/request-body-mark
+about JSON after a byte order mark
+shows body-not-json
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request POST /mod_mu/users/traffic?key=reference-node-key&node_id=7
+header Host: panel.example.com
+header Content-Type: application/json
+% %EF%BB%BF{"data":[]}
+answer 200
+header Content-Type: application/json
+> {"ret":0,"msg":"Invalid data."}
+changes nothing
+
+=== traffic/request-body-bytes
+about bytes that are no UTF-8
+shows body-not-json
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request POST /mod_mu/users/traffic?key=reference-node-key&node_id=7
+header Host: panel.example.com
+header Content-Type: application/json
+% {"data":["%FF"]}
+answer 200
+header Content-Type: application/json
+> {"ret":0,"msg":"Invalid data."}
+changes nothing
+
+=== traffic/request-body-null
+about the JSON null
+shows body-other-shape
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request POST /mod_mu/users/traffic?key=reference-node-key&node_id=7
+header Host: panel.example.com
+header Content-Type: application/json
+> null
+answer 200
+header Content-Type: application/json
+> {"ret":0,"msg":"Invalid data."}
+changes nothing
+
+=== traffic/request-body-false
+about the JSON false
+shows body-other-shape
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request POST /mod_mu/users/traffic?key=reference-node-key&node_id=7
+header Host: panel.example.com
+header Content-Type: application/json
+> false
+answer 200
+header Content-Type: application/json
+> {"ret":0,"msg":"Invalid data."}
+changes nothing
+
+=== traffic/request-body-0
+about the number 0
+shows body-other-shape
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request POST /mod_mu/users/traffic?key=reference-node-key&node_id=7
+header Host: panel.example.com
+header Content-Type: application/json
+> 0
+answer 200
+header Content-Type: application/json
+> {"ret":0,"msg":"Invalid data."}
+changes nothing
+
+=== traffic/request-body-number
+about a number
+shows body-other-shape
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request POST /mod_mu/users/traffic?key=reference-node-key&node_id=7
+header Host: panel.example.com
+header Content-Type: application/json
+> 5
+answer 200
+header Content-Type: application/json
+> {"ret":0,"msg":"Invalid data."}
+changes nothing
+
+=== traffic/request-body-text
+about a text
+shows body-other-shape
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request POST /mod_mu/users/traffic?key=reference-node-key&node_id=7
+header Host: panel.example.com
+header Content-Type: application/json
+> "data"
+answer 200
+header Content-Type: application/json
+> {"ret":0,"msg":"Invalid data."}
+changes nothing
+
+=== traffic/request-body-list
+about a list
+shows body-other-shape
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request POST /mod_mu/users/traffic?key=reference-node-key&node_id=7
+header Host: panel.example.com
+header Content-Type: application/json
+> [{"data":[]}]
+answer 200
+header Content-Type: application/json
+> {"ret":0,"msg":"Invalid data."}
+changes nothing
+
+=== traffic/request-body-list-empty
+about an empty list
+shows body-other-shape
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request POST /mod_mu/users/traffic?key=reference-node-key&node_id=7
+header Host: panel.example.com
+header Content-Type: application/json
+> []
+answer 200
+header Content-Type: application/json
+> {"ret":0,"msg":"Invalid data."}
+changes nothing
+
+=== traffic/request-body-map-empty
+about an empty map
+shows body-other-shape
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request POST /mod_mu/users/traffic?key=reference-node-key&node_id=7
+header Host: panel.example.com
+header Content-Type: application/json
+> {}
+answer 200
+header Content-Type: application/json
+> {"ret":0,"msg":"Invalid data."}
+changes nothing
+
+=== traffic/request-body-other-key
+about another key
+shows body-other-shape
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request POST /mod_mu/users/traffic?key=reference-node-key&node_id=7
+header Host: panel.example.com
+header Content-Type: application/json
+> {"Data":[]}
+answer 200
+header Content-Type: application/json
+> {"ret":0,"msg":"Invalid data."}
+changes nothing
+
+=== traffic/request-data-null
+about data is null
+shows body-other-shape
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request POST /mod_mu/users/traffic?key=reference-node-key&node_id=7
+header Host: panel.example.com
+header Content-Type: application/json
+> {"data":null}
+answer 200
+header Content-Type: application/json
+> {"ret":0,"msg":"Invalid data."}
+changes nothing
+
+=== traffic/request-data-text
+about data is a text
+shows body-other-shape
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request POST /mod_mu/users/traffic?key=reference-node-key&node_id=7
+header Host: panel.example.com
+header Content-Type: application/json
+> {"data":"[]"}
+answer 200
+header Content-Type: application/json
+> {"ret":0,"msg":"Invalid data."}
+changes nothing
+
+=== traffic/request-data-map
+about data is a map
+shows body-other-shape
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request POST /mod_mu/users/traffic?key=reference-node-key&node_id=7
+header Host: panel.example.com
+header Content-Type: application/json
+> {"data":{"0":{"user_id":2}}}
+answer 200
+header Content-Type: application/json
+> {"ret":0,"msg":"Invalid data."}
+changes nothing
+
+=== traffic/request-data-empty
+about data is an empty list
+shows body-empty-list error-500
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request POST /mod_mu/users/traffic?key=reference-node-key&node_id=7
+header Host: panel.example.com
+header Content-Type: application/json
+> {"data":[]}
+answer 500
+header Content-Type: text/html; charset=UTF-8
+| <!doctype html>
+| <html lang="zh">
+|
+| <head>
+|     <meta charset="utf-8"/>
+|     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
+|     <meta name="referrer" content="never">
+|     <title>500 - SSPanel-UIM</title>
+|     <link rel="icon" href="/favicon.ico">
+|     <link href="/theme/cafe/app.css?v=1798678080" rel="stylesheet"/>
+| </head>
+|
+| <body class="bg-canvas min-h-screen">
+| <div class="flex min-h-screen items-center justify-center px-4">
+|     <div class="w-full max-w-md text-center">
+|         <div class="text-danger text-7xl font-semibold tracking-tight">500</div>
+|         <h1 class="mt-4 text-xl font-semibold tracking-tight">服务器内部错误</h1>
+|         <p class="text-faint mt-2 text-sm leading-relaxed">
+|             Take me home, country roads, to the place, I belong... Oh wait the server is down.
+|         </p>
+|         <a href="/" class="btn-primary btn-sm mt-6">返回主页</a>
+|     </div>
+| </div>
+| </body>
+|
+| </html>
+changes nothing
+
+=== traffic/request-data-twice
+about data is there twice, and the last one counts
+shows body-empty-list error-500
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request POST /mod_mu/users/traffic?key=reference-node-key&node_id=7
+header Host: panel.example.com
+header Content-Type: application/json
+> {"data":[{"user_id":2}],"data":[]}
+answer 500
+header Content-Type: text/html; charset=UTF-8
+| <!doctype html>
+| <html lang="zh">
+|
+| <head>
+|     <meta charset="utf-8"/>
+|     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
+|     <meta name="referrer" content="never">
+|     <title>500 - SSPanel-UIM</title>
+|     <link rel="icon" href="/favicon.ico">
+|     <link href="/theme/cafe/app.css?v=1798678080" rel="stylesheet"/>
+| </head>
+|
+| <body class="bg-canvas min-h-screen">
+| <div class="flex min-h-screen items-center justify-center px-4">
+|     <div class="w-full max-w-md text-center">
+|         <div class="text-danger text-7xl font-semibold tracking-tight">500</div>
+|         <h1 class="mt-4 text-xl font-semibold tracking-tight">服务器内部错误</h1>
+|         <p class="text-faint mt-2 text-sm leading-relaxed">
+|             Take me home, country roads, to the place, I belong... Oh wait the server is down.
+|         </p>
+|         <a href="/" class="btn-primary btn-sm mt-6">返回主页</a>
+|     </div>
+| </div>
+| </body>
+|
+| </html>
+changes nothing
+
+=== traffic/request-entry-null
+about an entry is null
+shows body-other-shape
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request POST /mod_mu/users/traffic?key=reference-node-key&node_id=7
+header Host: panel.example.com
+header Content-Type: application/json
+> {"data":[null]}
+answer 200
+header Content-Type: application/json
+> {"ret":1,"msg":"ok"}
+changes nothing
+
+=== traffic/request-entry-number
+about an entry is a number
+shows body-other-shape
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request POST /mod_mu/users/traffic?key=reference-node-key&node_id=7
+header Host: panel.example.com
+header Content-Type: application/json
+> {"data":[5]}
+answer 200
+header Content-Type: application/json
+> {"ret":1,"msg":"ok"}
+changes nothing
+
+=== traffic/request-entry-text
+about an entry is a text
+shows body-other-shape
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request POST /mod_mu/users/traffic?key=reference-node-key&node_id=7
+header Host: panel.example.com
+header Content-Type: application/json
+> {"data":["5"]}
+answer 200
+header Content-Type: application/json
+> {"ret":1,"msg":"ok"}
+changes nothing
+
+=== traffic/request-entry-list
+about an entry is a list
+shows body-other-shape
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request POST /mod_mu/users/traffic?key=reference-node-key&node_id=7
+header Host: panel.example.com
+header Content-Type: application/json
+> {"data":[[]]}
+answer 200
+header Content-Type: application/json
+> {"ret":1,"msg":"ok"}
+changes nothing
+
+=== traffic/request-entry-map-empty
+about an entry is an empty map
+shows body-other-shape
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request POST /mod_mu/users/traffic?key=reference-node-key&node_id=7
+header Host: panel.example.com
+header Content-Type: application/json
+> {"data":[{}]}
+answer 200
+header Content-Type: application/json
+> {"ret":1,"msg":"ok"}
+changes nothing
+
+=== traffic/request-wrong-body-and-node
+about the body and the node are both wrong: the body is looked at first
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request POST /mod_mu/users/traffic?key=reference-node-key&node_id=999
+header Host: panel.example.com
+header Content-Type: application/json
+> {}
+answer 200
+header Content-Type: application/json
+> {"ret":0,"msg":"Invalid data."}
+changes nothing
+
+=== traffic/request-other-content-type
+about the header says that the body is a form, and nobody asks it
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request POST /mod_mu/users/traffic?key=reference-node-key&node_id=7
+header Host: panel.example.com
+header Content-Type: application/x-www-form-urlencoded
+> {"data":[{"user_id":2,"u":1000,"d":2000}]}
+answer 200
+header Content-Type: application/json
+> {"ret":1,"msg":"ok"}
+changed node id=7
+- node_bandwidth = 536870912000
++ node_bandwidth = 536870915000
+changed user id=2
+- u = 2147483648
++ u = 2147484648
+- d = 8589934592
++ d = 8589936592
+- transfer_today = 1073741824
++ transfer_today = 1073744824
+- transfer_total = 75161927680
++ transfer_total = 75161930680
+- last_use_time = 1772325000
++ last_use_time = 1772328600
+
+=== traffic/kind-1
+about a report of node 1, one of each kind
+shows route-traffic kind-0 report-updates
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request POST /mod_mu/users/traffic?key=reference-node-key&node_id=1
+header Host: panel.example.com
+header Content-Type: application/json
+> {"data":[{"user_id":2,"u":1000,"d":2000},{"user_id":3,"u":1,"d":0}]}
+answer 200
+header Content-Type: application/json
+> {"ret":1,"msg":"ok"}
+changed node id=1
+- node_bandwidth = 536870912000
++ node_bandwidth = 536870915001
+- online_user = 0
++ online_user = 1
+changed user id=2
+- u = 2147483648
++ u = 2147484648
+- d = 8589934592
++ d = 8589936592
+- transfer_today = 1073741824
++ transfer_today = 1073744824
+- transfer_total = 75161927680
++ transfer_total = 75161930680
+- last_use_time = 1772325000
++ last_use_time = 1772328600
+changed user id=3
+- u = 2147483648
++ u = 2147483649
+- transfer_today = 1073741824
++ transfer_today = 1073741825
+- transfer_total = 75161927680
++ transfer_total = 75161927681
+- last_use_time = 1772325000
++ last_use_time = 1772328600
+
+=== traffic/kind-2
+about a report of node 2, one of each kind
+shows route-traffic kind-1 report-updates
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request POST /mod_mu/users/traffic?key=reference-node-key&node_id=2
+header Host: panel.example.com
+header Content-Type: application/json
+> {"data":[{"user_id":2,"u":1000,"d":2000},{"user_id":3,"u":1,"d":0}]}
+answer 200
+header Content-Type: application/json
+> {"ret":1,"msg":"ok"}
+changed node id=2
+- node_bandwidth = 536870912000
++ node_bandwidth = 536870915001
+- online_user = 0
++ online_user = 1
+changed user id=2
+- u = 2147483648
++ u = 2147484648
+- d = 8589934592
++ d = 8589936592
+- transfer_today = 1073741824
++ transfer_today = 1073744824
+- transfer_total = 75161927680
++ transfer_total = 75161930680
+- last_use_time = 1772325000
++ last_use_time = 1772328600
+changed user id=3
+- u = 2147483648
++ u = 2147483649
+- transfer_today = 1073741824
++ transfer_today = 1073741825
+- transfer_total = 75161927680
++ transfer_total = 75161927681
+- last_use_time = 1772325000
++ last_use_time = 1772328600
+
+=== traffic/kind-3
+about a report of node 3, one of each kind
+shows route-traffic kind-2 report-updates
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request POST /mod_mu/users/traffic?key=reference-node-key&node_id=3
+header Host: panel.example.com
+header Content-Type: application/json
+> {"data":[{"user_id":2,"u":1000,"d":2000},{"user_id":3,"u":1,"d":0}]}
+answer 200
+header Content-Type: application/json
+> {"ret":1,"msg":"ok"}
+changed node id=3
+- node_bandwidth = 536870912000
++ node_bandwidth = 536870915001
+- online_user = 0
++ online_user = 1
+changed user id=2
+- u = 2147483648
++ u = 2147484648
+- d = 8589934592
++ d = 8589936592
+- transfer_today = 1073741824
++ transfer_today = 1073744824
+- transfer_total = 75161927680
++ transfer_total = 75161930680
+- last_use_time = 1772325000
++ last_use_time = 1772328600
+changed user id=3
+- u = 2147483648
++ u = 2147483649
+- transfer_today = 1073741824
++ transfer_today = 1073741825
+- transfer_total = 75161927680
++ transfer_total = 75161927681
+- last_use_time = 1772325000
++ last_use_time = 1772328600
+
+=== traffic/kind-4
+about a report of node 4, one of each kind
+shows route-traffic kind-3 report-updates
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request POST /mod_mu/users/traffic?key=reference-node-key&node_id=4
+header Host: panel.example.com
+header Content-Type: application/json
+> {"data":[{"user_id":2,"u":1000,"d":2000},{"user_id":3,"u":1,"d":0}]}
+answer 200
+header Content-Type: application/json
+> {"ret":1,"msg":"ok"}
+changed node id=4
+- node_bandwidth = 536870912000
++ node_bandwidth = 536870915001
+- online_user = 0
++ online_user = 1
+changed user id=2
+- u = 2147483648
++ u = 2147484648
+- d = 8589934592
++ d = 8589936592
+- transfer_today = 1073741824
++ transfer_today = 1073744824
+- transfer_total = 75161927680
++ transfer_total = 75161930680
+- last_use_time = 1772325000
++ last_use_time = 1772328600
+changed user id=3
+- u = 2147483648
++ u = 2147483649
+- transfer_today = 1073741824
++ transfer_today = 1073741825
+- transfer_total = 75161927680
++ transfer_total = 75161927681
+- last_use_time = 1772325000
++ last_use_time = 1772328600
+
+=== traffic/kind-5
+about a report of node 5, one of each kind
+shows route-traffic kind-11 report-updates
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request POST /mod_mu/users/traffic?key=reference-node-key&node_id=5
+header Host: panel.example.com
+header Content-Type: application/json
+> {"data":[{"user_id":2,"u":1000,"d":2000},{"user_id":3,"u":1,"d":0}]}
+answer 200
+header Content-Type: application/json
+> {"ret":1,"msg":"ok"}
+changed node id=5
+- node_bandwidth = 536870912000
++ node_bandwidth = 536870915001
+- online_user = 0
++ online_user = 1
+changed user id=2
+- u = 2147483648
++ u = 2147484648
+- d = 8589934592
++ d = 8589936592
+- transfer_today = 1073741824
++ transfer_today = 1073744824
+- transfer_total = 75161927680
++ transfer_total = 75161930680
+- last_use_time = 1772325000
++ last_use_time = 1772328600
+changed user id=3
+- u = 2147483648
++ u = 2147483649
+- transfer_today = 1073741824
++ transfer_today = 1073741825
+- transfer_total = 75161927680
++ transfer_total = 75161927681
+- last_use_time = 1772325000
++ last_use_time = 1772328600
+
+=== traffic/kind-6
+about a report of node 6, one of each kind
+shows route-traffic kind-12 report-updates
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request POST /mod_mu/users/traffic?key=reference-node-key&node_id=6
+header Host: panel.example.com
+header Content-Type: application/json
+> {"data":[{"user_id":2,"u":1000,"d":2000},{"user_id":3,"u":1,"d":0}]}
+answer 200
+header Content-Type: application/json
+> {"ret":1,"msg":"ok"}
+changed node id=6
+- node_bandwidth = 536870912000
++ node_bandwidth = 536870915001
+- online_user = 0
++ online_user = 1
+changed user id=2
+- u = 2147483648
++ u = 2147484648
+- d = 8589934592
++ d = 8589936592
+- transfer_today = 1073741824
++ transfer_today = 1073744824
+- transfer_total = 75161927680
++ transfer_total = 75161930680
+- last_use_time = 1772325000
++ last_use_time = 1772328600
+changed user id=3
+- u = 2147483648
++ u = 2147483649
+- transfer_today = 1073741824
++ transfer_today = 1073741825
+- transfer_total = 75161927680
++ transfer_total = 75161927681
+- last_use_time = 1772325000
++ last_use_time = 1772328600
+
+=== traffic/kind-7
+about a report of node 7, one of each kind
+shows route-traffic kind-14 report-updates
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request POST /mod_mu/users/traffic?key=reference-node-key&node_id=7
+header Host: panel.example.com
+header Content-Type: application/json
+> {"data":[{"user_id":2,"u":1000,"d":2000},{"user_id":3,"u":1,"d":0}]}
+answer 200
+header Content-Type: application/json
+> {"ret":1,"msg":"ok"}
+changed node id=7
+- node_bandwidth = 536870912000
++ node_bandwidth = 536870915001
+- online_user = 0
++ online_user = 1
+changed user id=2
+- u = 2147483648
++ u = 2147484648
+- d = 8589934592
++ d = 8589936592
+- transfer_today = 1073741824
++ transfer_today = 1073744824
+- transfer_total = 75161927680
++ transfer_total = 75161930680
+- last_use_time = 1772325000
++ last_use_time = 1772328600
+changed user id=3
+- u = 2147483648
++ u = 2147483649
+- transfer_today = 1073741824
++ transfer_today = 1073741825
+- transfer_total = 75161927680
++ transfer_total = 75161927681
+- last_use_time = 1772325000
++ last_use_time = 1772328600
+
+=== traffic/kind-8
+about a report of node 8, one of each kind
+shows route-traffic kind-15 report-updates
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request POST /mod_mu/users/traffic?key=reference-node-key&node_id=8
+header Host: panel.example.com
+header Content-Type: application/json
+> {"data":[{"user_id":2,"u":1000,"d":2000},{"user_id":3,"u":1,"d":0}]}
+answer 200
+header Content-Type: application/json
+> {"ret":1,"msg":"ok"}
+changed node id=8
+- node_bandwidth = 536870912000
++ node_bandwidth = 536870915001
+- online_user = 0
++ online_user = 1
+changed user id=2
+- u = 2147483648
++ u = 2147484648
+- d = 8589934592
++ d = 8589936592
+- transfer_today = 1073741824
++ transfer_today = 1073744824
+- transfer_total = 75161927680
++ transfer_total = 75161930680
+- last_use_time = 1772325000
++ last_use_time = 1772328600
+changed user id=3
+- u = 2147483648
++ u = 2147483649
+- transfer_today = 1073741824
++ transfer_today = 1073741825
+- transfer_total = 75161927680
++ transfer_total = 75161927681
+- last_use_time = 1772325000
++ last_use_time = 1772328600
+
+=== traffic/over-bandwidth
+about a node over its bandwidth still reports
+shows node-out-of-bandwidth
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request POST /mod_mu/users/traffic?key=reference-node-key&node_id=52
+header Host: panel.example.com
+header Content-Type: application/json
+> {"data":[{"user_id":2,"u":1000,"d":2000}]}
+answer 200
+header Content-Type: application/json
+> {"ret":1,"msg":"ok"}
+changed node id=52
+- node_bandwidth = 108447924224
++ node_bandwidth = 108447927224
+changed user id=2
+- u = 2147483648
++ u = 2147484648
+- d = 8589934592
++ d = 8589936592
+- transfer_today = 1073741824
++ transfer_today = 1073744824
+- transfer_total = 75161927680
++ transfer_total = 75161930680
+- last_use_time = 1772325000
++ last_use_time = 1772328600
+
+=== traffic/large-numbers
+about a node whose numbers are at their limits
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request POST /mod_mu/users/traffic?key=reference-node-key&node_id=63
+header Host: panel.example.com
+header Content-Type: application/json
+> {"data":[{"user_id":2,"u":1000,"d":2000}]}
+answer 200
+header Content-Type: application/json
+> {"ret":1,"msg":"ok"}
+changed node id=63
+- node_bandwidth = 9223372036854775807
++ node_bandwidth = 9223372036854800000
+- online_user = 4294967295
++ online_user = 0
+changed user id=2
+- u = 2147483648
++ u = 2147484648
+- d = 8589934592
++ d = 8589936592
+- transfer_today = 1073741824
++ transfer_today = 1073744824
+- transfer_total = 75161927680
++ transfer_total = 75161930680
+- last_use_time = 1772325000
++ last_use_time = 1772328600
+
+=== traffic/node-overflow
+about the last byte that the bandwidth of a node can hold
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request POST /mod_mu/users/traffic?key=reference-node-key&node_id=63
+header Host: panel.example.com
+header Content-Type: application/json
+> {"data":[{"user_id":2,"u":1,"d":0}]}
+answer 200
+header Content-Type: application/json
+> {"ret":1,"msg":"ok"}
+changed node id=63
+- node_bandwidth = 9223372036854775807
++ node_bandwidth = 9223372036854800000
+- online_user = 4294967295
++ online_user = 0
+changed user id=2
+- u = 2147483648
++ u = 2147483649
+- transfer_today = 1073741824
++ transfer_today = 1073741825
+- transfer_total = 75161927680
++ transfer_total = 75161927681
+- last_use_time = 1772325000
++ last_use_time = 1772328600
+
+=== traffic/upload-text
+about the upload is a number as text
+shows body-numbers-as-text
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request POST /mod_mu/users/traffic?key=reference-node-key&node_id=7
+header Host: panel.example.com
+header Content-Type: application/json
+> {"data":[{"user_id":2,"u":"1000","d":7}]}
+answer 200
+header Content-Type: application/json
+> {"ret":1,"msg":"ok"}
+changed node id=7
+- node_bandwidth = 536870912000
++ node_bandwidth = 536870913007
+changed user id=2
+- u = 2147483648
++ u = 2147484648
+- d = 8589934592
++ d = 8589934599
+- transfer_today = 1073741824
++ transfer_today = 1073742831
+- transfer_total = 75161927680
++ transfer_total = 75161928687
+- last_use_time = 1772325000
++ last_use_time = 1772328600
+
+=== traffic/upload-text-fraction
+about the upload is a number with decimals as text
+shows body-numbers-as-text
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request POST /mod_mu/users/traffic?key=reference-node-key&node_id=7
+header Host: panel.example.com
+header Content-Type: application/json
+> {"data":[{"user_id":2,"u":"1.5","d":7}]}
+answer 200
+header Content-Type: application/json
+> {"ret":1,"msg":"ok"}
+changed node id=7
+- node_bandwidth = 536870912000
++ node_bandwidth = 536870912009
+changed user id=2
+- u = 2147483648
++ u = 2147483650
+- d = 8589934592
++ d = 8589934599
+- transfer_today = 1073741824
++ transfer_today = 1073741833
+- transfer_total = 75161927680
++ transfer_total = 75161927689
+- last_use_time = 1772325000
++ last_use_time = 1772328600
+
+=== traffic/upload-text-power
+about the upload is a number with an exponent as text
+shows body-numbers-as-text
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request POST /mod_mu/users/traffic?key=reference-node-key&node_id=7
+header Host: panel.example.com
+header Content-Type: application/json
+> {"data":[{"user_id":2,"u":"1e3","d":7}]}
+answer 200
+header Content-Type: application/json
+> {"ret":1,"msg":"ok"}
+changed node id=7
+- node_bandwidth = 536870912000
++ node_bandwidth = 536870913007
+changed user id=2
+- u = 2147483648
++ u = 2147484648
+- d = 8589934592
++ d = 8589934599
+- transfer_today = 1073741824
++ transfer_today = 1073742831
+- transfer_total = 75161927680
++ transfer_total = 75161928687
+- last_use_time = 1772325000
++ last_use_time = 1772328600
+
+=== traffic/upload-text-space-before
+about the upload is a number after a space, as text
+shows body-numbers-as-text
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request POST /mod_mu/users/traffic?key=reference-node-key&node_id=7
+header Host: panel.example.com
+header Content-Type: application/json
+> {"data":[{"user_id":2,"u":" 7","d":7}]}
+answer 200
+header Content-Type: application/json
+> {"ret":1,"msg":"ok"}
+changed node id=7
+- node_bandwidth = 536870912000
++ node_bandwidth = 536870912014
+changed user id=2
+- u = 2147483648
++ u = 2147483655
+- d = 8589934592
++ d = 8589934599
+- transfer_today = 1073741824
++ transfer_today = 1073741838
+- transfer_total = 75161927680
++ transfer_total = 75161927694
+- last_use_time = 1772325000
++ last_use_time = 1772328600
+
+=== traffic/upload-text-space-after
+about the upload is a number before a space, as text
+shows body-numbers-as-text
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request POST /mod_mu/users/traffic?key=reference-node-key&node_id=7
+header Host: panel.example.com
+header Content-Type: application/json
+> {"data":[{"user_id":2,"u":"7 ","d":7}]}
+answer 200
+header Content-Type: application/json
+> {"ret":1,"msg":"ok"}
+changed node id=7
+- node_bandwidth = 536870912000
++ node_bandwidth = 536870912014
+changed user id=2
+- u = 2147483648
++ u = 2147483655
+- d = 8589934592
++ d = 8589934599
+- transfer_today = 1073741824
++ transfer_today = 1073741838
+- transfer_total = 75161927680
++ transfer_total = 75161927694
+- last_use_time = 1772325000
++ last_use_time = 1772328600
+
+=== traffic/upload-text-more
+about the upload is a number and then letters, as text
+shows body-numbers-as-text
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request POST /mod_mu/users/traffic?key=reference-node-key&node_id=7
+header Host: panel.example.com
+header Content-Type: application/json
+> {"data":[{"user_id":2,"u":"7abc","d":7}]}
+answer 200
+header Content-Type: application/json
+> {"ret":1,"msg":"ok"}
+changed node id=7
+- node_bandwidth = 536870912000
++ node_bandwidth = 536870912014
+changed user id=2
+- u = 2147483648
++ u = 2147483655
+- d = 8589934592
++ d = 8589934599
+- transfer_today = 1073741824
++ transfer_today = 1073741838
+- transfer_total = 75161927680
++ transfer_total = 75161927694
+- last_use_time = 1772325000
++ last_use_time = 1772328600
+
+=== traffic/upload-text-word
+about the upload is a word
+shows body-numbers-as-text error-500
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request POST /mod_mu/users/traffic?key=reference-node-key&node_id=7
+header Host: panel.example.com
+header Content-Type: application/json
+> {"data":[{"user_id":2,"u":"abc","d":7}]}
+answer 500
+header Content-Type: text/html; charset=UTF-8
+| <!doctype html>
+| <html lang="zh">
+|
+| <head>
+|     <meta charset="utf-8"/>
+|     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
+|     <meta name="referrer" content="never">
+|     <title>500 - SSPanel-UIM</title>
+|     <link rel="icon" href="/favicon.ico">
+|     <link href="/theme/cafe/app.css?v=1798678080" rel="stylesheet"/>
+| </head>
+|
+| <body class="bg-canvas min-h-screen">
+| <div class="flex min-h-screen items-center justify-center px-4">
+|     <div class="w-full max-w-md text-center">
+|         <div class="text-danger text-7xl font-semibold tracking-tight">500</div>
+|         <h1 class="mt-4 text-xl font-semibold tracking-tight">服务器内部错误</h1>
+|         <p class="text-faint mt-2 text-sm leading-relaxed">
+|             Take me home, country roads, to the place, I belong... Oh wait the server is down.
+|         </p>
+|         <a href="/" class="btn-primary btn-sm mt-6">返回主页</a>
+|     </div>
+| </div>
+| </body>
+|
+| </html>
+changes nothing
+
+=== traffic/upload-text-empty
+about the upload is an empty text
+shows body-numbers-as-text error-500
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request POST /mod_mu/users/traffic?key=reference-node-key&node_id=7
+header Host: panel.example.com
+header Content-Type: application/json
+> {"data":[{"user_id":2,"u":"","d":7}]}
+answer 500
+header Content-Type: text/html; charset=UTF-8
+| <!doctype html>
+| <html lang="zh">
+|
+| <head>
+|     <meta charset="utf-8"/>
+|     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
+|     <meta name="referrer" content="never">
+|     <title>500 - SSPanel-UIM</title>
+|     <link rel="icon" href="/favicon.ico">
+|     <link href="/theme/cafe/app.css?v=1798678080" rel="stylesheet"/>
+| </head>
+|
+| <body class="bg-canvas min-h-screen">
+| <div class="flex min-h-screen items-center justify-center px-4">
+|     <div class="w-full max-w-md text-center">
+|         <div class="text-danger text-7xl font-semibold tracking-tight">500</div>
+|         <h1 class="mt-4 text-xl font-semibold tracking-tight">服务器内部错误</h1>
+|         <p class="text-faint mt-2 text-sm leading-relaxed">
+|             Take me home, country roads, to the place, I belong... Oh wait the server is down.
+|         </p>
+|         <a href="/" class="btn-primary btn-sm mt-6">返回主页</a>
+|     </div>
+| </div>
+| </body>
+|
+| </html>
+changes nothing
+
+=== traffic/upload-fraction
+about the upload is a number with decimals
+shows body-fractions
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request POST /mod_mu/users/traffic?key=reference-node-key&node_id=7
+header Host: panel.example.com
+header Content-Type: application/json
+> {"data":[{"user_id":2,"u":1.5,"d":7}]}
+answer 200
+header Content-Type: application/json
+> {"ret":1,"msg":"ok"}
+changed node id=7
+- node_bandwidth = 536870912000
++ node_bandwidth = 536870912009
+changed user id=2
+- u = 2147483648
++ u = 2147483650
+- d = 8589934592
++ d = 8589934599
+- transfer_today = 1073741824
++ transfer_today = 1073741833
+- transfer_total = 75161927680
++ transfer_total = 75161927689
+- last_use_time = 1772325000
++ last_use_time = 1772328600
+
+=== traffic/upload-fraction-small
+about the upload is less than half
+shows body-fractions
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request POST /mod_mu/users/traffic?key=reference-node-key&node_id=7
+header Host: panel.example.com
+header Content-Type: application/json
+> {"data":[{"user_id":2,"u":0.4,"d":7}]}
+answer 200
+header Content-Type: application/json
+> {"ret":1,"msg":"ok"}
+changed node id=7
+- node_bandwidth = 536870912000
++ node_bandwidth = 536870912007
+changed user id=2
+- d = 8589934592
++ d = 8589934599
+- transfer_today = 1073741824
++ transfer_today = 1073741831
+- transfer_total = 75161927680
++ transfer_total = 75161927687
+- last_use_time = 1772325000
++ last_use_time = 1772328600
+
+=== traffic/upload-fraction-half
+about the upload is exactly half
+shows body-fractions
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request POST /mod_mu/users/traffic?key=reference-node-key&node_id=7
+header Host: panel.example.com
+header Content-Type: application/json
+> {"data":[{"user_id":2,"u":0.5,"d":7}]}
+answer 200
+header Content-Type: application/json
+> {"ret":1,"msg":"ok"}
+changed node id=7
+- node_bandwidth = 536870912000
++ node_bandwidth = 536870912008
+changed user id=2
+- u = 2147483648
++ u = 2147483649
+- d = 8589934592
++ d = 8589934599
+- transfer_today = 1073741824
++ transfer_today = 1073741832
+- transfer_total = 75161927680
++ transfer_total = 75161927688
+- last_use_time = 1772325000
++ last_use_time = 1772328600
+
+=== traffic/upload-fraction-whole
+about the upload is a whole number with a decimal point
+shows body-fractions
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request POST /mod_mu/users/traffic?key=reference-node-key&node_id=7
+header Host: panel.example.com
+header Content-Type: application/json
+> {"data":[{"user_id":2,"u":1000.0,"d":7}]}
+answer 200
+header Content-Type: application/json
+> {"ret":1,"msg":"ok"}
+changed node id=7
+- node_bandwidth = 536870912000
++ node_bandwidth = 536870913007
+changed user id=2
+- u = 2147483648
++ u = 2147484648
+- d = 8589934592
++ d = 8589934599
+- transfer_today = 1073741824
++ transfer_today = 1073742831
+- transfer_total = 75161927680
++ transfer_total = 75161928687
+- last_use_time = 1772325000
++ last_use_time = 1772328600
+
+=== traffic/upload-power
+about the upload is a number with an exponent
+shows body-fractions
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request POST /mod_mu/users/traffic?key=reference-node-key&node_id=7
+header Host: panel.example.com
+header Content-Type: application/json
+> {"data":[{"user_id":2,"u":1e3,"d":7}]}
+answer 200
+header Content-Type: application/json
+> {"ret":1,"msg":"ok"}
+changed node id=7
+- node_bandwidth = 536870912000
++ node_bandwidth = 536870913007
+changed user id=2
+- u = 2147483648
++ u = 2147484648
+- d = 8589934592
++ d = 8589934599
+- transfer_today = 1073741824
++ transfer_today = 1073742831
+- transfer_total = 75161927680
++ transfer_total = 75161928687
+- last_use_time = 1772325000
++ last_use_time = 1772328600
+
+=== traffic/upload-negative
+about the upload is a negative number that leaves something
+shows body-negative
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request POST /mod_mu/users/traffic?key=reference-node-key&node_id=7
+header Host: panel.example.com
+header Content-Type: application/json
+> {"data":[{"user_id":2,"u":-1000,"d":7}]}
+answer 200
+header Content-Type: application/json
+> {"ret":1,"msg":"ok"}
+changed node id=7
+- node_bandwidth = 536870912000
++ node_bandwidth = 536870911007
+changed user id=2
+- u = 2147483648
++ u = 2147482648
+- d = 8589934592
++ d = 8589934599
+- transfer_today = 1073741824
++ transfer_today = 1073740831
+- transfer_total = 75161927680
++ transfer_total = 75161926687
+- last_use_time = 1772325000
++ last_use_time = 1772328600
+
+=== traffic/upload-negative-too-much
+about the upload is a negative number that is more than there is
+shows body-negative error-500
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request POST /mod_mu/users/traffic?key=reference-node-key&node_id=7
+header Host: panel.example.com
+header Content-Type: application/json
+> {"data":[{"user_id":2,"u":-99999999999999,"d":7}]}
+answer 500
+header Content-Type: text/html; charset=UTF-8
+| <!doctype html>
+| <html lang="zh">
+|
+| <head>
+|     <meta charset="utf-8"/>
+|     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
+|     <meta name="referrer" content="never">
+|     <title>500 - SSPanel-UIM</title>
+|     <link rel="icon" href="/favicon.ico">
+|     <link href="/theme/cafe/app.css?v=1798678080" rel="stylesheet"/>
+| </head>
+|
+| <body class="bg-canvas min-h-screen">
+| <div class="flex min-h-screen items-center justify-center px-4">
+|     <div class="w-full max-w-md text-center">
+|         <div class="text-danger text-7xl font-semibold tracking-tight">500</div>
+|         <h1 class="mt-4 text-xl font-semibold tracking-tight">服务器内部错误</h1>
+|         <p class="text-faint mt-2 text-sm leading-relaxed">
+|             Take me home, country roads, to the place, I belong... Oh wait the server is down.
+|         </p>
+|         <a href="/" class="btn-primary btn-sm mt-6">返回主页</a>
+|     </div>
+| </div>
+| </body>
+|
+| </html>
+changes nothing
+
+=== traffic/upload-zero
+about the upload is nothing
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request POST /mod_mu/users/traffic?key=reference-node-key&node_id=7
+header Host: panel.example.com
+header Content-Type: application/json
+> {"data":[{"user_id":2,"u":0,"d":7}]}
+answer 200
+header Content-Type: application/json
+> {"ret":1,"msg":"ok"}
+changed node id=7
+- node_bandwidth = 536870912000
++ node_bandwidth = 536870912007
+changed user id=2
+- d = 8589934592
++ d = 8589934599
+- transfer_today = 1073741824
++ transfer_today = 1073741831
+- transfer_total = 75161927680
++ transfer_total = 75161927687
+- last_use_time = 1772325000
++ last_use_time = 1772328600
+
+=== traffic/upload-null
+about the upload is null
+shows body-other-shape
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request POST /mod_mu/users/traffic?key=reference-node-key&node_id=7
+header Host: panel.example.com
+header Content-Type: application/json
+> {"data":[{"user_id":2,"u":null,"d":7}]}
+answer 200
+header Content-Type: application/json
+> {"ret":1,"msg":"ok"}
+changed node id=7
+- node_bandwidth = 536870912000
++ node_bandwidth = 536870912007
+changed user id=2
+- d = 8589934592
++ d = 8589934599
+- transfer_today = 1073741824
++ transfer_today = 1073741831
+- transfer_total = 75161927680
++ transfer_total = 75161927687
+- last_use_time = 1772325000
++ last_use_time = 1772328600
+
+=== traffic/upload-true
+about the upload is true
+shows body-other-shape
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request POST /mod_mu/users/traffic?key=reference-node-key&node_id=7
+header Host: panel.example.com
+header Content-Type: application/json
+> {"data":[{"user_id":2,"u":true,"d":7}]}
+answer 200
+header Content-Type: application/json
+> {"ret":1,"msg":"ok"}
+changed node id=7
+- node_bandwidth = 536870912000
++ node_bandwidth = 536870912008
+changed user id=2
+- u = 2147483648
++ u = 2147483649
+- d = 8589934592
++ d = 8589934599
+- transfer_today = 1073741824
++ transfer_today = 1073741832
+- transfer_total = 75161927680
++ transfer_total = 75161927688
+- last_use_time = 1772325000
++ last_use_time = 1772328600
+
+=== traffic/upload-false
+about the upload is false
+shows body-other-shape
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request POST /mod_mu/users/traffic?key=reference-node-key&node_id=7
+header Host: panel.example.com
+header Content-Type: application/json
+> {"data":[{"user_id":2,"u":false,"d":7}]}
+answer 200
+header Content-Type: application/json
+> {"ret":1,"msg":"ok"}
+changed node id=7
+- node_bandwidth = 536870912000
++ node_bandwidth = 536870912007
+changed user id=2
+- d = 8589934592
++ d = 8589934599
+- transfer_today = 1073741824
++ transfer_today = 1073741831
+- transfer_total = 75161927680
++ transfer_total = 75161927687
+- last_use_time = 1772325000
++ last_use_time = 1772328600
+
+=== traffic/upload-list
+about the upload is a list
+shows body-other-shape error-500
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request POST /mod_mu/users/traffic?key=reference-node-key&node_id=7
+header Host: panel.example.com
+header Content-Type: application/json
+> {"data":[{"user_id":2,"u":[1],"d":7}]}
+answer 500
+header Content-Type: text/html; charset=UTF-8
+| <!doctype html>
+| <html lang="zh">
+|
+| <head>
+|     <meta charset="utf-8"/>
+|     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
+|     <meta name="referrer" content="never">
+|     <title>500 - SSPanel-UIM</title>
+|     <link rel="icon" href="/favicon.ico">
+|     <link href="/theme/cafe/app.css?v=1798678080" rel="stylesheet"/>
+| </head>
+|
+| <body class="bg-canvas min-h-screen">
+| <div class="flex min-h-screen items-center justify-center px-4">
+|     <div class="w-full max-w-md text-center">
+|         <div class="text-danger text-7xl font-semibold tracking-tight">500</div>
+|         <h1 class="mt-4 text-xl font-semibold tracking-tight">服务器内部错误</h1>
+|         <p class="text-faint mt-2 text-sm leading-relaxed">
+|             Take me home, country roads, to the place, I belong... Oh wait the server is down.
+|         </p>
+|         <a href="/" class="btn-primary btn-sm mt-6">返回主页</a>
+|     </div>
+| </div>
+| </body>
+|
+| </html>
+changes nothing
+
+=== traffic/upload-map
+about the upload is a map
+shows body-other-shape error-500
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request POST /mod_mu/users/traffic?key=reference-node-key&node_id=7
+header Host: panel.example.com
+header Content-Type: application/json
+> {"data":[{"user_id":2,"u":{"a":1},"d":7}]}
+answer 500
+header Content-Type: text/html; charset=UTF-8
+| <!doctype html>
+| <html lang="zh">
+|
+| <head>
+|     <meta charset="utf-8"/>
+|     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
+|     <meta name="referrer" content="never">
+|     <title>500 - SSPanel-UIM</title>
+|     <link rel="icon" href="/favicon.ico">
+|     <link href="/theme/cafe/app.css?v=1798678080" rel="stylesheet"/>
+| </head>
+|
+| <body class="bg-canvas min-h-screen">
+| <div class="flex min-h-screen items-center justify-center px-4">
+|     <div class="w-full max-w-md text-center">
+|         <div class="text-danger text-7xl font-semibold tracking-tight">500</div>
+|         <h1 class="mt-4 text-xl font-semibold tracking-tight">服务器内部错误</h1>
+|         <p class="text-faint mt-2 text-sm leading-relaxed">
+|             Take me home, country roads, to the place, I belong... Oh wait the server is down.
+|         </p>
+|         <a href="/" class="btn-primary btn-sm mt-6">返回主页</a>
+|     </div>
+| </div>
+| </body>
+|
+| </html>
+changes nothing
+
+=== traffic/upload-digits-15
+about the upload is 15 digits
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request POST /mod_mu/users/traffic?key=reference-node-key&node_id=7
+header Host: panel.example.com
+header Content-Type: application/json
+> {"data":[{"user_id":2,"u":123456789012345,"d":7}]}
+answer 200
+header Content-Type: application/json
+> {"ret":1,"msg":"ok"}
+changed node id=7
+- node_bandwidth = 536870912000
++ node_bandwidth = 123993659924352
+changed user id=2
+- u = 2147483648
++ u = 123458936495990
+- d = 8589934592
++ d = 8589934599
+- transfer_today = 1073741824
++ transfer_today = 123457862754180
+- transfer_total = 75161927680
++ transfer_total = 123531950940032
+- last_use_time = 1772325000
++ last_use_time = 1772328600
+
+=== traffic/upload-digits-16
+about the upload is 16 digits
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request POST /mod_mu/users/traffic?key=reference-node-key&node_id=7
+header Host: panel.example.com
+header Content-Type: application/json
+> {"data":[{"user_id":2,"u":1234567890123457,"d":7}]}
+answer 200
+header Content-Type: application/json
+> {"ret":1,"msg":"ok"}
+changed node id=7
+- node_bandwidth = 536870912000
++ node_bandwidth = 1235104761035464
+changed user id=2
+- u = 2147483648
++ u = 1234570037607100
+- d = 8589934592
++ d = 8589934599
+- transfer_today = 1073741824
++ transfer_today = 1234568963865300
+- transfer_total = 75161927680
++ transfer_total = 1234643052051144
+- last_use_time = 1772325000
++ last_use_time = 1772328600
+
+=== traffic/upload-largest
+about the upload is the largest number of PHP
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request POST /mod_mu/users/traffic?key=reference-node-key&node_id=7
+header Host: panel.example.com
+header Content-Type: application/json
+> {"data":[{"user_id":2,"u":9223372036854775807,"d":7}]}
+answer 200
+header Content-Type: application/json
+> {"ret":1,"msg":"ok"}
+changed node id=7
+- node_bandwidth = 536870912000
++ node_bandwidth = 9223372573725700000
+changed user id=2
+- u = 2147483648
++ u = 9223372039002300000
+- d = 8589934592
++ d = 8589934599
+- transfer_today = 1073741824
++ transfer_today = 9223372037928500000
+- transfer_total = 75161927680
++ transfer_total = 9223372112016700000
+- last_use_time = 1772325000
++ last_use_time = 1772328600
+
+=== traffic/upload-larger
+about the upload is one more than that
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request POST /mod_mu/users/traffic?key=reference-node-key&node_id=7
+header Host: panel.example.com
+header Content-Type: application/json
+> {"data":[{"user_id":2,"u":9223372036854775808,"d":7}]}
+answer 200
+header Content-Type: application/json
+> {"ret":1,"msg":"ok"}
+changed node id=7
+- node_bandwidth = 536870912000
++ node_bandwidth = 9223372573725700000
+changed user id=2
+- u = 2147483648
++ u = 9223372039002300000
+- d = 8589934592
++ d = 8589934599
+- transfer_today = 1073741824
++ transfer_today = 9223372037928500000
+- transfer_total = 75161927680
++ transfer_total = 9223372112016700000
+- last_use_time = 1772325000
++ last_use_time = 1772328600
+
+=== traffic/upload-huge
+about the upload is more than the database can hold
+shows error-500
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request POST /mod_mu/users/traffic?key=reference-node-key&node_id=7
+header Host: panel.example.com
+header Content-Type: application/json
+> {"data":[{"user_id":2,"u":1e30,"d":7}]}
+answer 500
+header Content-Type: text/html; charset=UTF-8
+| <!doctype html>
+| <html lang="zh">
+|
+| <head>
+|     <meta charset="utf-8"/>
+|     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
+|     <meta name="referrer" content="never">
+|     <title>500 - SSPanel-UIM</title>
+|     <link rel="icon" href="/favicon.ico">
+|     <link href="/theme/cafe/app.css?v=1798678080" rel="stylesheet"/>
+| </head>
+|
+| <body class="bg-canvas min-h-screen">
+| <div class="flex min-h-screen items-center justify-center px-4">
+|     <div class="w-full max-w-md text-center">
+|         <div class="text-danger text-7xl font-semibold tracking-tight">500</div>
+|         <h1 class="mt-4 text-xl font-semibold tracking-tight">服务器内部错误</h1>
+|         <p class="text-faint mt-2 text-sm leading-relaxed">
+|             Take me home, country roads, to the place, I belong... Oh wait the server is down.
+|         </p>
+|         <a href="/" class="btn-primary btn-sm mt-6">返回主页</a>
+|     </div>
+| </div>
+| </body>
+|
+| </html>
+changes nothing
+
+=== traffic/download-text
+about the download is a number as text
+shows body-numbers-as-text
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request POST /mod_mu/users/traffic?key=reference-node-key&node_id=7
+header Host: panel.example.com
+header Content-Type: application/json
+> {"data":[{"user_id":2,"u":7,"d":"1000"}]}
+answer 200
+header Content-Type: application/json
+> {"ret":1,"msg":"ok"}
+changed node id=7
+- node_bandwidth = 536870912000
++ node_bandwidth = 536870913007
+changed user id=2
+- u = 2147483648
++ u = 2147483655
+- d = 8589934592
++ d = 8589935592
+- transfer_today = 1073741824
++ transfer_today = 1073742831
+- transfer_total = 75161927680
++ transfer_total = 75161928687
+- last_use_time = 1772325000
++ last_use_time = 1772328600
+
+=== traffic/download-text-fraction
+about the download is a number with decimals as text
+shows body-numbers-as-text
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request POST /mod_mu/users/traffic?key=reference-node-key&node_id=7
+header Host: panel.example.com
+header Content-Type: application/json
+> {"data":[{"user_id":2,"u":7,"d":"1.5"}]}
+answer 200
+header Content-Type: application/json
+> {"ret":1,"msg":"ok"}
+changed node id=7
+- node_bandwidth = 536870912000
++ node_bandwidth = 536870912009
+changed user id=2
+- u = 2147483648
++ u = 2147483655
+- d = 8589934592
++ d = 8589934594
+- transfer_today = 1073741824
++ transfer_today = 1073741833
+- transfer_total = 75161927680
++ transfer_total = 75161927689
+- last_use_time = 1772325000
++ last_use_time = 1772328600
+
+=== traffic/download-text-power
+about the download is a number with an exponent as text
+shows body-numbers-as-text
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request POST /mod_mu/users/traffic?key=reference-node-key&node_id=7
+header Host: panel.example.com
+header Content-Type: application/json
+> {"data":[{"user_id":2,"u":7,"d":"1e3"}]}
+answer 200
+header Content-Type: application/json
+> {"ret":1,"msg":"ok"}
+changed node id=7
+- node_bandwidth = 536870912000
++ node_bandwidth = 536870913007
+changed user id=2
+- u = 2147483648
++ u = 2147483655
+- d = 8589934592
++ d = 8589935592
+- transfer_today = 1073741824
++ transfer_today = 1073742831
+- transfer_total = 75161927680
++ transfer_total = 75161928687
+- last_use_time = 1772325000
++ last_use_time = 1772328600
+
+=== traffic/download-text-space-before
+about the download is a number after a space, as text
+shows body-numbers-as-text
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request POST /mod_mu/users/traffic?key=reference-node-key&node_id=7
+header Host: panel.example.com
+header Content-Type: application/json
+> {"data":[{"user_id":2,"u":7,"d":" 7"}]}
+answer 200
+header Content-Type: application/json
+> {"ret":1,"msg":"ok"}
+changed node id=7
+- node_bandwidth = 536870912000
++ node_bandwidth = 536870912014
+changed user id=2
+- u = 2147483648
++ u = 2147483655
+- d = 8589934592
++ d = 8589934599
+- transfer_today = 1073741824
++ transfer_today = 1073741838
+- transfer_total = 75161927680
++ transfer_total = 75161927694
+- last_use_time = 1772325000
++ last_use_time = 1772328600
+
+=== traffic/download-text-space-after
+about the download is a number before a space, as text
+shows body-numbers-as-text
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request POST /mod_mu/users/traffic?key=reference-node-key&node_id=7
+header Host: panel.example.com
+header Content-Type: application/json
+> {"data":[{"user_id":2,"u":7,"d":"7 "}]}
+answer 200
+header Content-Type: application/json
+> {"ret":1,"msg":"ok"}
+changed node id=7
+- node_bandwidth = 536870912000
++ node_bandwidth = 536870912014
+changed user id=2
+- u = 2147483648
++ u = 2147483655
+- d = 8589934592
++ d = 8589934599
+- transfer_today = 1073741824
++ transfer_today = 1073741838
+- transfer_total = 75161927680
++ transfer_total = 75161927694
+- last_use_time = 1772325000
++ last_use_time = 1772328600
+
+=== traffic/download-text-more
+about the download is a number and then letters, as text
+shows body-numbers-as-text
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request POST /mod_mu/users/traffic?key=reference-node-key&node_id=7
+header Host: panel.example.com
+header Content-Type: application/json
+> {"data":[{"user_id":2,"u":7,"d":"7abc"}]}
+answer 200
+header Content-Type: application/json
+> {"ret":1,"msg":"ok"}
+changed node id=7
+- node_bandwidth = 536870912000
++ node_bandwidth = 536870912014
+changed user id=2
+- u = 2147483648
++ u = 2147483655
+- d = 8589934592
++ d = 8589934599
+- transfer_today = 1073741824
++ transfer_today = 1073741838
+- transfer_total = 75161927680
++ transfer_total = 75161927694
+- last_use_time = 1772325000
++ last_use_time = 1772328600
+
+=== traffic/download-text-word
+about the download is a word
+shows body-numbers-as-text error-500
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request POST /mod_mu/users/traffic?key=reference-node-key&node_id=7
+header Host: panel.example.com
+header Content-Type: application/json
+> {"data":[{"user_id":2,"u":7,"d":"abc"}]}
+answer 500
+header Content-Type: text/html; charset=UTF-8
+| <!doctype html>
+| <html lang="zh">
+|
+| <head>
+|     <meta charset="utf-8"/>
+|     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
+|     <meta name="referrer" content="never">
+|     <title>500 - SSPanel-UIM</title>
+|     <link rel="icon" href="/favicon.ico">
+|     <link href="/theme/cafe/app.css?v=1798678080" rel="stylesheet"/>
+| </head>
+|
+| <body class="bg-canvas min-h-screen">
+| <div class="flex min-h-screen items-center justify-center px-4">
+|     <div class="w-full max-w-md text-center">
+|         <div class="text-danger text-7xl font-semibold tracking-tight">500</div>
+|         <h1 class="mt-4 text-xl font-semibold tracking-tight">服务器内部错误</h1>
+|         <p class="text-faint mt-2 text-sm leading-relaxed">
+|             Take me home, country roads, to the place, I belong... Oh wait the server is down.
+|         </p>
+|         <a href="/" class="btn-primary btn-sm mt-6">返回主页</a>
+|     </div>
+| </div>
+| </body>
+|
+| </html>
+changes nothing
+
+=== traffic/download-text-empty
+about the download is an empty text
+shows body-numbers-as-text error-500
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request POST /mod_mu/users/traffic?key=reference-node-key&node_id=7
+header Host: panel.example.com
+header Content-Type: application/json
+> {"data":[{"user_id":2,"u":7,"d":""}]}
+answer 500
+header Content-Type: text/html; charset=UTF-8
+| <!doctype html>
+| <html lang="zh">
+|
+| <head>
+|     <meta charset="utf-8"/>
+|     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
+|     <meta name="referrer" content="never">
+|     <title>500 - SSPanel-UIM</title>
+|     <link rel="icon" href="/favicon.ico">
+|     <link href="/theme/cafe/app.css?v=1798678080" rel="stylesheet"/>
+| </head>
+|
+| <body class="bg-canvas min-h-screen">
+| <div class="flex min-h-screen items-center justify-center px-4">
+|     <div class="w-full max-w-md text-center">
+|         <div class="text-danger text-7xl font-semibold tracking-tight">500</div>
+|         <h1 class="mt-4 text-xl font-semibold tracking-tight">服务器内部错误</h1>
+|         <p class="text-faint mt-2 text-sm leading-relaxed">
+|             Take me home, country roads, to the place, I belong... Oh wait the server is down.
+|         </p>
+|         <a href="/" class="btn-primary btn-sm mt-6">返回主页</a>
+|     </div>
+| </div>
+| </body>
+|
+| </html>
+changes nothing
+
+=== traffic/download-fraction
+about the download is a number with decimals
+shows body-fractions
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request POST /mod_mu/users/traffic?key=reference-node-key&node_id=7
+header Host: panel.example.com
+header Content-Type: application/json
+> {"data":[{"user_id":2,"u":7,"d":1.5}]}
+answer 200
+header Content-Type: application/json
+> {"ret":1,"msg":"ok"}
+changed node id=7
+- node_bandwidth = 536870912000
++ node_bandwidth = 536870912009
+changed user id=2
+- u = 2147483648
++ u = 2147483655
+- d = 8589934592
++ d = 8589934594
+- transfer_today = 1073741824
++ transfer_today = 1073741833
+- transfer_total = 75161927680
++ transfer_total = 75161927689
+- last_use_time = 1772325000
++ last_use_time = 1772328600
+
+=== traffic/download-fraction-small
+about the download is less than half
+shows body-fractions
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request POST /mod_mu/users/traffic?key=reference-node-key&node_id=7
+header Host: panel.example.com
+header Content-Type: application/json
+> {"data":[{"user_id":2,"u":7,"d":0.4}]}
+answer 200
+header Content-Type: application/json
+> {"ret":1,"msg":"ok"}
+changed node id=7
+- node_bandwidth = 536870912000
++ node_bandwidth = 536870912007
+changed user id=2
+- u = 2147483648
++ u = 2147483655
+- transfer_today = 1073741824
++ transfer_today = 1073741831
+- transfer_total = 75161927680
++ transfer_total = 75161927687
+- last_use_time = 1772325000
++ last_use_time = 1772328600
+
+=== traffic/download-fraction-half
+about the download is exactly half
+shows body-fractions
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request POST /mod_mu/users/traffic?key=reference-node-key&node_id=7
+header Host: panel.example.com
+header Content-Type: application/json
+> {"data":[{"user_id":2,"u":7,"d":0.5}]}
+answer 200
+header Content-Type: application/json
+> {"ret":1,"msg":"ok"}
+changed node id=7
+- node_bandwidth = 536870912000
++ node_bandwidth = 536870912008
+changed user id=2
+- u = 2147483648
++ u = 2147483655
+- d = 8589934592
++ d = 8589934593
+- transfer_today = 1073741824
++ transfer_today = 1073741832
+- transfer_total = 75161927680
++ transfer_total = 75161927688
+- last_use_time = 1772325000
++ last_use_time = 1772328600
+
+=== traffic/download-fraction-whole
+about the download is a whole number with a decimal point
+shows body-fractions
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request POST /mod_mu/users/traffic?key=reference-node-key&node_id=7
+header Host: panel.example.com
+header Content-Type: application/json
+> {"data":[{"user_id":2,"u":7,"d":1000.0}]}
+answer 200
+header Content-Type: application/json
+> {"ret":1,"msg":"ok"}
+changed node id=7
+- node_bandwidth = 536870912000
++ node_bandwidth = 536870913007
+changed user id=2
+- u = 2147483648
++ u = 2147483655
+- d = 8589934592
++ d = 8589935592
+- transfer_today = 1073741824
++ transfer_today = 1073742831
+- transfer_total = 75161927680
++ transfer_total = 75161928687
+- last_use_time = 1772325000
++ last_use_time = 1772328600
+
+=== traffic/download-power
+about the download is a number with an exponent
+shows body-fractions
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request POST /mod_mu/users/traffic?key=reference-node-key&node_id=7
+header Host: panel.example.com
+header Content-Type: application/json
+> {"data":[{"user_id":2,"u":7,"d":1e3}]}
+answer 200
+header Content-Type: application/json
+> {"ret":1,"msg":"ok"}
+changed node id=7
+- node_bandwidth = 536870912000
++ node_bandwidth = 536870913007
+changed user id=2
+- u = 2147483648
++ u = 2147483655
+- d = 8589934592
++ d = 8589935592
+- transfer_today = 1073741824
++ transfer_today = 1073742831
+- transfer_total = 75161927680
++ transfer_total = 75161928687
+- last_use_time = 1772325000
++ last_use_time = 1772328600
+
+=== traffic/customer-text
+about user_id is the number as text
+shows body-numbers-as-text
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request POST /mod_mu/users/traffic?key=reference-node-key&node_id=7
+header Host: panel.example.com
+header Content-Type: application/json
+> {"data":[{"user_id":"2","u":10,"d":20}]}
+answer 200
+header Content-Type: application/json
+> {"ret":1,"msg":"ok"}
+changed node id=7
+- node_bandwidth = 536870912000
++ node_bandwidth = 536870912030
+changed user id=2
+- u = 2147483648
++ u = 2147483658
+- d = 8589934592
++ d = 8589934612
+- transfer_today = 1073741824
++ transfer_today = 1073741854
+- transfer_total = 75161927680
++ transfer_total = 75161927710
+- last_use_time = 1772325000
++ last_use_time = 1772328600
+
+=== traffic/customer-text-more
+about user_id is the number and then letters
+shows body-numbers-as-text
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request POST /mod_mu/users/traffic?key=reference-node-key&node_id=7
+header Host: panel.example.com
+header Content-Type: application/json
+> {"data":[{"user_id":"2abc","u":10,"d":20}]}
+answer 200
+header Content-Type: application/json
+> {"ret":1,"msg":"ok"}
+changed node id=7
+- node_bandwidth = 536870912000
++ node_bandwidth = 536870912030
+changed user id=2
+- u = 2147483648
++ u = 2147483658
+- d = 8589934592
++ d = 8589934612
+- transfer_today = 1073741824
++ transfer_today = 1073741854
+- transfer_total = 75161927680
++ transfer_total = 75161927710
+- last_use_time = 1772325000
++ last_use_time = 1772328600
+
+=== traffic/customer-text-word
+about user_id is a word
+shows body-numbers-as-text error-500
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request POST /mod_mu/users/traffic?key=reference-node-key&node_id=7
+header Host: panel.example.com
+header Content-Type: application/json
+> {"data":[{"user_id":"abc","u":10,"d":20}]}
+answer 500
+header Content-Type: text/html; charset=UTF-8
+| <!doctype html>
+| <html lang="zh">
+|
+| <head>
+|     <meta charset="utf-8"/>
+|     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
+|     <meta name="referrer" content="never">
+|     <title>500 - SSPanel-UIM</title>
+|     <link rel="icon" href="/favicon.ico">
+|     <link href="/theme/cafe/app.css?v=1798678080" rel="stylesheet"/>
+| </head>
+|
+| <body class="bg-canvas min-h-screen">
+| <div class="flex min-h-screen items-center justify-center px-4">
+|     <div class="w-full max-w-md text-center">
+|         <div class="text-danger text-7xl font-semibold tracking-tight">500</div>
+|         <h1 class="mt-4 text-xl font-semibold tracking-tight">服务器内部错误</h1>
+|         <p class="text-faint mt-2 text-sm leading-relaxed">
+|             Take me home, country roads, to the place, I belong... Oh wait the server is down.
+|         </p>
+|         <a href="/" class="btn-primary btn-sm mt-6">返回主页</a>
+|     </div>
+| </div>
+| </body>
+|
+| </html>
+changes nothing
+
+=== traffic/customer-text-empty
+about user_id is an empty text
+shows body-numbers-as-text
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request POST /mod_mu/users/traffic?key=reference-node-key&node_id=7
+header Host: panel.example.com
+header Content-Type: application/json
+> {"data":[{"user_id":"","u":10,"d":20}]}
+answer 200
+header Content-Type: application/json
+> {"ret":1,"msg":"ok"}
+changed node id=7
+- node_bandwidth = 536870912000
++ node_bandwidth = 536870912030
+
+=== traffic/customer-fraction-whole
+about user_id is a whole number with a decimal point
+shows body-fractions
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request POST /mod_mu/users/traffic?key=reference-node-key&node_id=7
+header Host: panel.example.com
+header Content-Type: application/json
+> {"data":[{"user_id":2.0,"u":10,"d":20}]}
+answer 200
+header Content-Type: application/json
+> {"ret":1,"msg":"ok"}
+changed node id=7
+- node_bandwidth = 536870912000
++ node_bandwidth = 536870912030
+changed user id=2
+- u = 2147483648
++ u = 2147483658
+- d = 8589934592
++ d = 8589934612
+- transfer_today = 1073741824
++ transfer_today = 1073741854
+- transfer_total = 75161927680
++ transfer_total = 75161927710
+- last_use_time = 1772325000
++ last_use_time = 1772328600
+
+=== traffic/customer-fraction
+about user_id is a number with decimals
+shows body-fractions error-500
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request POST /mod_mu/users/traffic?key=reference-node-key&node_id=7
+header Host: panel.example.com
+header Content-Type: application/json
+> {"data":[{"user_id":2.5,"u":10,"d":20}]}
+answer 500
+header Content-Type: text/html; charset=UTF-8
+| <!doctype html>
+| <html lang="zh">
+|
+| <head>
+|     <meta charset="utf-8"/>
+|     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
+|     <meta name="referrer" content="never">
+|     <title>500 - SSPanel-UIM</title>
+|     <link rel="icon" href="/favicon.ico">
+|     <link href="/theme/cafe/app.css?v=1798678080" rel="stylesheet"/>
+| </head>
+|
+| <body class="bg-canvas min-h-screen">
+| <div class="flex min-h-screen items-center justify-center px-4">
+|     <div class="w-full max-w-md text-center">
+|         <div class="text-danger text-7xl font-semibold tracking-tight">500</div>
+|         <h1 class="mt-4 text-xl font-semibold tracking-tight">服务器内部错误</h1>
+|         <p class="text-faint mt-2 text-sm leading-relaxed">
+|             Take me home, country roads, to the place, I belong... Oh wait the server is down.
+|         </p>
+|         <a href="/" class="btn-primary btn-sm mt-6">返回主页</a>
+|     </div>
+| </div>
+| </body>
+|
+| </html>
+changes nothing
+
+=== traffic/customer-zero
+about user_id is the number 0
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request POST /mod_mu/users/traffic?key=reference-node-key&node_id=7
+header Host: panel.example.com
+header Content-Type: application/json
+> {"data":[{"user_id":0,"u":10,"d":20}]}
+answer 200
+header Content-Type: application/json
+> {"ret":1,"msg":"ok"}
+changed node id=7
+- node_bandwidth = 536870912000
++ node_bandwidth = 536870912030
+
+=== traffic/customer-negative
+about user_id is a negative number
+shows body-negative error-500
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request POST /mod_mu/users/traffic?key=reference-node-key&node_id=7
+header Host: panel.example.com
+header Content-Type: application/json
+> {"data":[{"user_id":-2,"u":10,"d":20}]}
+answer 500
+header Content-Type: text/html; charset=UTF-8
+| <!doctype html>
+| <html lang="zh">
+|
+| <head>
+|     <meta charset="utf-8"/>
+|     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
+|     <meta name="referrer" content="never">
+|     <title>500 - SSPanel-UIM</title>
+|     <link rel="icon" href="/favicon.ico">
+|     <link href="/theme/cafe/app.css?v=1798678080" rel="stylesheet"/>
+| </head>
+|
+| <body class="bg-canvas min-h-screen">
+| <div class="flex min-h-screen items-center justify-center px-4">
+|     <div class="w-full max-w-md text-center">
+|         <div class="text-danger text-7xl font-semibold tracking-tight">500</div>
+|         <h1 class="mt-4 text-xl font-semibold tracking-tight">服务器内部错误</h1>
+|         <p class="text-faint mt-2 text-sm leading-relaxed">
+|             Take me home, country roads, to the place, I belong... Oh wait the server is down.
+|         </p>
+|         <a href="/" class="btn-primary btn-sm mt-6">返回主页</a>
+|     </div>
+| </div>
+| </body>
+|
+| </html>
+changes nothing
+
+=== traffic/customer-null
+about user_id is null
+shows body-other-shape
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request POST /mod_mu/users/traffic?key=reference-node-key&node_id=7
+header Host: panel.example.com
+header Content-Type: application/json
+> {"data":[{"user_id":null,"u":10,"d":20}]}
+answer 200
+header Content-Type: application/json
+> {"ret":1,"msg":"ok"}
+changed node id=7
+- node_bandwidth = 536870912000
++ node_bandwidth = 536870912030
+
+=== traffic/customer-true
+about user_id is true
+shows body-other-shape
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request POST /mod_mu/users/traffic?key=reference-node-key&node_id=7
+header Host: panel.example.com
+header Content-Type: application/json
+> {"data":[{"user_id":true,"u":10,"d":20}]}
+answer 200
+header Content-Type: application/json
+> {"ret":1,"msg":"ok"}
+changed node id=7
+- node_bandwidth = 536870912000
++ node_bandwidth = 536870912030
+changed user id=1
+- u = 2147483648
++ u = 2147483658
+- d = 8589934592
++ d = 8589934612
+- transfer_today = 1073741824
++ transfer_today = 1073741854
+- transfer_total = 75161927680
++ transfer_total = 75161927710
+- last_use_time = 1772325000
++ last_use_time = 1772328600
+
+=== traffic/customer-list
+about user_id is a list
+shows body-other-shape error-500
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request POST /mod_mu/users/traffic?key=reference-node-key&node_id=7
+header Host: panel.example.com
+header Content-Type: application/json
+> {"data":[{"user_id":[2],"u":10,"d":20}]}
+answer 500
+header Content-Type: text/html; charset=UTF-8
+| <!doctype html>
+| <html lang="zh">
+|
+| <head>
+|     <meta charset="utf-8"/>
+|     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
+|     <meta name="referrer" content="never">
+|     <title>500 - SSPanel-UIM</title>
+|     <link rel="icon" href="/favicon.ico">
+|     <link href="/theme/cafe/app.css?v=1798678080" rel="stylesheet"/>
+| </head>
+|
+| <body class="bg-canvas min-h-screen">
+| <div class="flex min-h-screen items-center justify-center px-4">
+|     <div class="w-full max-w-md text-center">
+|         <div class="text-danger text-7xl font-semibold tracking-tight">500</div>
+|         <h1 class="mt-4 text-xl font-semibold tracking-tight">服务器内部错误</h1>
+|         <p class="text-faint mt-2 text-sm leading-relaxed">
+|             Take me home, country roads, to the place, I belong... Oh wait the server is down.
+|         </p>
+|         <a href="/" class="btn-primary btn-sm mt-6">返回主页</a>
+|     </div>
+| </div>
+| </body>
+|
+| </html>
+changes nothing
+
+=== traffic/customer-list-of-two
+about user_id is a list of two
+shows body-other-shape error-500
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request POST /mod_mu/users/traffic?key=reference-node-key&node_id=7
+header Host: panel.example.com
+header Content-Type: application/json
+> {"data":[{"user_id":[2,3],"u":10,"d":20}]}
+answer 500
+header Content-Type: text/html; charset=UTF-8
+| <!doctype html>
+| <html lang="zh">
+|
+| <head>
+|     <meta charset="utf-8"/>
+|     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
+|     <meta name="referrer" content="never">
+|     <title>500 - SSPanel-UIM</title>
+|     <link rel="icon" href="/favicon.ico">
+|     <link href="/theme/cafe/app.css?v=1798678080" rel="stylesheet"/>
+| </head>
+|
+| <body class="bg-canvas min-h-screen">
+| <div class="flex min-h-screen items-center justify-center px-4">
+|     <div class="w-full max-w-md text-center">
+|         <div class="text-danger text-7xl font-semibold tracking-tight">500</div>
+|         <h1 class="mt-4 text-xl font-semibold tracking-tight">服务器内部错误</h1>
+|         <p class="text-faint mt-2 text-sm leading-relaxed">
+|             Take me home, country roads, to the place, I belong... Oh wait the server is down.
+|         </p>
+|         <a href="/" class="btn-primary btn-sm mt-6">返回主页</a>
+|     </div>
+| </div>
+| </body>
+|
+| </html>
+changes nothing
+
+=== traffic/customer-map
+about user_id is a map
+shows body-other-shape error-500
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request POST /mod_mu/users/traffic?key=reference-node-key&node_id=7
+header Host: panel.example.com
+header Content-Type: application/json
+> {"data":[{"user_id":{"id":2},"u":10,"d":20}]}
+answer 500
+header Content-Type: text/html; charset=UTF-8
+| <!doctype html>
+| <html lang="zh">
+|
+| <head>
+|     <meta charset="utf-8"/>
+|     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
+|     <meta name="referrer" content="never">
+|     <title>500 - SSPanel-UIM</title>
+|     <link rel="icon" href="/favicon.ico">
+|     <link href="/theme/cafe/app.css?v=1798678080" rel="stylesheet"/>
+| </head>
+|
+| <body class="bg-canvas min-h-screen">
+| <div class="flex min-h-screen items-center justify-center px-4">
+|     <div class="w-full max-w-md text-center">
+|         <div class="text-danger text-7xl font-semibold tracking-tight">500</div>
+|         <h1 class="mt-4 text-xl font-semibold tracking-tight">服务器内部错误</h1>
+|         <p class="text-faint mt-2 text-sm leading-relaxed">
+|             Take me home, country roads, to the place, I belong... Oh wait the server is down.
+|         </p>
+|         <a href="/" class="btn-primary btn-sm mt-6">返回主页</a>
+|     </div>
+| </div>
+| </body>
+|
+| </html>
+changes nothing
+
+=== traffic/customer-missing
+about user_id is a customer who is not there
+shows body-unknown-customer error-500
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request POST /mod_mu/users/traffic?key=reference-node-key&node_id=7
+header Host: panel.example.com
+header Content-Type: application/json
+> {"data":[{"user_id":999,"u":10,"d":20}]}
+answer 500
+header Content-Type: text/html; charset=UTF-8
+| <!doctype html>
+| <html lang="zh">
+|
+| <head>
+|     <meta charset="utf-8"/>
+|     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
+|     <meta name="referrer" content="never">
+|     <title>500 - SSPanel-UIM</title>
+|     <link rel="icon" href="/favicon.ico">
+|     <link href="/theme/cafe/app.css?v=1798678080" rel="stylesheet"/>
+| </head>
+|
+| <body class="bg-canvas min-h-screen">
+| <div class="flex min-h-screen items-center justify-center px-4">
+|     <div class="w-full max-w-md text-center">
+|         <div class="text-danger text-7xl font-semibold tracking-tight">500</div>
+|         <h1 class="mt-4 text-xl font-semibold tracking-tight">服务器内部错误</h1>
+|         <p class="text-faint mt-2 text-sm leading-relaxed">
+|             Take me home, country roads, to the place, I belong... Oh wait the server is down.
+|         </p>
+|         <a href="/" class="btn-primary btn-sm mt-6">返回主页</a>
+|     </div>
+| </div>
+| </body>
+|
+| </html>
+changes nothing
+
+=== traffic/no-upload
+about the upload is not there
+shows body-other-shape
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request POST /mod_mu/users/traffic?key=reference-node-key&node_id=7
+header Host: panel.example.com
+header Content-Type: application/json
+> {"data":[{"user_id":2,"d":5}]}
+answer 200
+header Content-Type: application/json
+> {"ret":1,"msg":"ok"}
+changed node id=7
+- node_bandwidth = 536870912000
++ node_bandwidth = 536870912005
+changed user id=2
+- d = 8589934592
++ d = 8589934597
+- transfer_today = 1073741824
++ transfer_today = 1073741829
+- transfer_total = 75161927680
++ transfer_total = 75161927685
+- last_use_time = 1772325000
++ last_use_time = 1772328600
+
+=== traffic/no-download
+about the download is not there
+shows body-other-shape
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request POST /mod_mu/users/traffic?key=reference-node-key&node_id=7
+header Host: panel.example.com
+header Content-Type: application/json
+> {"data":[{"user_id":2,"u":5}]}
+answer 200
+header Content-Type: application/json
+> {"ret":1,"msg":"ok"}
+changed node id=7
+- node_bandwidth = 536870912000
++ node_bandwidth = 536870912005
+changed user id=2
+- u = 2147483648
++ u = 2147483653
+- transfer_today = 1073741824
++ transfer_today = 1073741829
+- transfer_total = 75161927680
++ transfer_total = 75161927685
+- last_use_time = 1772325000
++ last_use_time = 1772328600
+
+=== traffic/no-customer
+about the customer is not there: only the node is charged
+shows body-other-shape
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request POST /mod_mu/users/traffic?key=reference-node-key&node_id=7
+header Host: panel.example.com
+header Content-Type: application/json
+> {"data":[{"u":5,"d":5}]}
+answer 200
+header Content-Type: application/json
+> {"ret":1,"msg":"ok"}
+changed node id=7
+- node_bandwidth = 536870912000
++ node_bandwidth = 536870912010
+
+=== traffic/more-keys
+about keys that nobody knows
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request POST /mod_mu/users/traffic?key=reference-node-key&node_id=7
+header Host: panel.example.com
+header Content-Type: application/json
+> {"data":[{"user_id":2,"u":1000,"d":2000,"is_admin":1,"extra":[1]}]}
+answer 200
+header Content-Type: application/json
+> {"ret":1,"msg":"ok"}
+changed node id=7
+- node_bandwidth = 536870912000
++ node_bandwidth = 536870915000
+changed user id=2
+- u = 2147483648
++ u = 2147484648
+- d = 8589934592
++ d = 8589936592
+- transfer_today = 1073741824
++ transfer_today = 1073744824
+- transfer_total = 75161927680
++ transfer_total = 75161930680
+- last_use_time = 1772325000
++ last_use_time = 1772328600
+
+=== traffic/same-customer-twice
+about the same customer twice in one report
+shows body-same-customer-twice report-updates
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request POST /mod_mu/users/traffic?key=reference-node-key&node_id=7
+header Host: panel.example.com
+header Content-Type: application/json
+> {"data":[{"user_id":2,"u":1000,"d":2000},{"user_id":2,"u":5,"d":6}]}
+answer 200
+header Content-Type: application/json
+> {"ret":1,"msg":"ok"}
+changed node id=7
+- node_bandwidth = 536870912000
++ node_bandwidth = 536870915011
+- online_user = 0
++ online_user = 1
+changed user id=2
+- u = 2147483648
++ u = 2147484653
+- d = 8589934592
++ d = 8589936598
+- transfer_today = 1073741824
++ transfer_today = 1073744835
+- transfer_total = 75161927680
++ transfer_total = 75161930691
+- last_use_time = 1772325000
++ last_use_time = 1772328600
+
+=== traffic/unknown-in-the-middle
+about the second of three customers is not there: the first was charged already
+shows body-unknown-customer error-500
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request POST /mod_mu/users/traffic?key=reference-node-key&node_id=7
+header Host: panel.example.com
+header Content-Type: application/json
+> {"data":[{"user_id":2,"u":1000,"d":2000},{"user_id":999,"u":1,"d":1},{"user_id":3,"u":1,"d":1}]}
+answer 500
+header Content-Type: text/html; charset=UTF-8
+| <!doctype html>
+| <html lang="zh">
+|
+| <head>
+|     <meta charset="utf-8"/>
+|     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
+|     <meta name="referrer" content="never">
+|     <title>500 - SSPanel-UIM</title>
+|     <link rel="icon" href="/favicon.ico">
+|     <link href="/theme/cafe/app.css?v=1798678080" rel="stylesheet"/>
+| </head>
+|
+| <body class="bg-canvas min-h-screen">
+| <div class="flex min-h-screen items-center justify-center px-4">
+|     <div class="w-full max-w-md text-center">
+|         <div class="text-danger text-7xl font-semibold tracking-tight">500</div>
+|         <h1 class="mt-4 text-xl font-semibold tracking-tight">服务器内部错误</h1>
+|         <p class="text-faint mt-2 text-sm leading-relaxed">
+|             Take me home, country roads, to the place, I belong... Oh wait the server is down.
+|         </p>
+|         <a href="/" class="btn-primary btn-sm mt-6">返回主页</a>
+|     </div>
+| </div>
+| </body>
+|
+| </html>
+changed user id=2
+- u = 2147483648
++ u = 2147484648
+- d = 8589934592
++ d = 8589936592
+- transfer_today = 1073741824
++ transfer_today = 1073744824
+- transfer_total = 75161927680
++ transfer_total = 75161930680
+- last_use_time = 1772325000
++ last_use_time = 1772328600
+
+=== traffic/every-kind-of-customer
+about customers who are banned, expired, out of traffic, administrators, or at the limits of their numbers
+shows customer-banned customer-expired customer-out-of-traffic customer-administrator
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request POST /mod_mu/users/traffic?key=reference-node-key&node_id=7
+header Host: panel.example.com
+header Content-Type: application/json
+> {
+> "data":[
+> {"user_id":1,"u":1,"d":1},
+> {"user_id":5,"u":1,"d":1},
+> {"user_id":6,"u":1,"d":1},
+> {"user_id":7,"u":1,"d":1},
+> {"user_id":13,"u":1,"d":1},
+> {"user_id":14,"u":1,"d":1},
+> {"user_id":15,"u":1,"d":1},
+> {"user_id":16,"u":1,"d":1},
+> {"user_id":17,"u":1,"d":1},
+> {"user_id":28,"u":1,"d":1},
+> {"user_id":31,"u":1,"d":1},
+> {"user_id":42,"u":1,"d":1}
+> ]
+> }
+answer 200
+header Content-Type: application/json
+> {"ret":1,"msg":"ok"}
+changed node id=7
+- node_bandwidth = 536870912000
++ node_bandwidth = 536870912024
+- online_user = 0
++ online_user = 11
+changed user id=1
+- u = 2147483648
++ u = 2147483649
+- d = 8589934592
++ d = 8589934593
+- transfer_today = 1073741824
++ transfer_today = 1073741826
+- transfer_total = 75161927680
++ transfer_total = 75161927682
+- last_use_time = 1772325000
++ last_use_time = 1772328600
+changed user id=5
+- u = 2147483648
++ u = 2147483649
+- d = 8589934592
++ d = 8589934593
+- transfer_today = 1073741824
++ transfer_today = 1073741826
+- transfer_total = 75161927680
++ transfer_total = 75161927682
+- last_use_time = 1772325000
++ last_use_time = 1772328600
+changed user id=6
+- u = 2147483648
++ u = 2147483649
+- d = 8589934592
++ d = 8589934593
+- transfer_today = 1073741824
++ transfer_today = 1073741826
+- transfer_total = 75161927680
++ transfer_total = 75161927682
+- last_use_time = 1772325000
++ last_use_time = 1772328600
+changed user id=7
+- u = 2147483648
++ u = 2147483649
+- d = 8589934592
++ d = 8589934593
+- transfer_today = 1073741824
++ transfer_today = 1073741826
+- transfer_total = 75161927680
++ transfer_total = 75161927682
+- last_use_time = 1772325000
++ last_use_time = 1772328600
+changed user id=13
+- u = 64424509440
++ u = 64424509441
+- d = 53687091200
++ d = 53687091201
+- transfer_today = 1073741824
++ transfer_today = 1073741826
+- transfer_total = 75161927680
++ transfer_total = 75161927682
+- last_use_time = 1772325000
++ last_use_time = 1772328600
+changed user id=14
+- u = 42949672960
++ u = 42949672961
+- d = 64424509440
++ d = 64424509441
+- transfer_today = 1073741824
++ transfer_today = 1073741826
+- transfer_total = 75161927680
++ transfer_total = 75161927682
+- last_use_time = 1772325000
++ last_use_time = 1772328600
+changed user id=15
+- u = 42949672960
++ u = 42949672961
+- d = 64424509439
++ d = 64424509440
+- transfer_today = 1073741824
++ transfer_today = 1073741826
+- transfer_total = 75161927680
++ transfer_total = 75161927682
+- last_use_time = 1772325000
++ last_use_time = 1772328600
+changed user id=16
+- u = 0
++ u = 1
+- d = 0
++ d = 1
+- transfer_today = 0
++ transfer_today = 2
+- transfer_total = 0
++ transfer_total = 2
+- last_use_time = 1772325000
++ last_use_time = 1772328600
+changed user id=17
+- u = 64424509440
++ u = 64424509441
+- d = 53687091200
++ d = 53687091201
+- transfer_today = 1073741824
++ transfer_today = 1073741826
+- transfer_total = 75161927680
++ transfer_total = 75161927682
+- last_use_time = 1772325000
++ last_use_time = 1772328600
+changed user id=28
+- u = 2147483648
++ u = 2147483649
+- d = 8589934592
++ d = 8589934593
+- transfer_today = 1073741824
++ transfer_today = 1073741826
+- transfer_total = 75161927680
++ transfer_total = 75161927682
+- last_use_time = 1772325000
++ last_use_time = 1772328600
+changed user id=31
+- u = 2147483648
++ u = 2147483649
+- d = 8589934592
++ d = 8589934593
+- transfer_today = 1073741824
++ transfer_today = 1073741826
+- transfer_total = 75161927680
++ transfer_total = 75161927682
+- last_use_time = 1772325000
++ last_use_time = 1772328600
+changed user id=42
+- u = 2147483648
++ u = 2147483649
+- d = 8589934592
++ d = 8589934593
+- transfer_today = 1073741824
++ transfer_today = 1073741826
+- transfer_total = 75161927680
++ transfer_total = 75161927682
+- last_use_time = 1772325000
++ last_use_time = 1772328600
+
+=== traffic/customer-24
+about customer 24, whose numbers are large
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request POST /mod_mu/users/traffic?key=reference-node-key&node_id=7
+header Host: panel.example.com
+header Content-Type: application/json
+> {"data":[{"user_id":24,"u":1,"d":1}]}
+answer 200
+header Content-Type: application/json
+> {"ret":1,"msg":"ok"}
+changed node id=7
+- node_bandwidth = 536870912000
++ node_bandwidth = 536870912002
+changed user id=24
+- u = 4611686018427387903
++ u = 4611686018427400000
+- d = 4611686018427387903
++ d = 4611686018427400000
+- transfer_today = 1073741824
++ transfer_today = 1073741826
+- transfer_total = 75161927680
++ transfer_total = 75161927682
+- last_use_time = 1772325000
++ last_use_time = 1772328600
+
+=== traffic/customer-25
+about customer 25, whose numbers are large
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request POST /mod_mu/users/traffic?key=reference-node-key&node_id=7
+header Host: panel.example.com
+header Content-Type: application/json
+> {"data":[{"user_id":25,"u":1,"d":1}]}
+answer 200
+header Content-Type: application/json
+> {"ret":1,"msg":"ok"}
+changed node id=7
+- node_bandwidth = 536870912000
++ node_bandwidth = 536870912002
+changed user id=25
+- u = 9223372036854775807
++ u = 9223372036854800000
+- d = 1
++ d = 2
+- transfer_today = 1073741824
++ transfer_today = 1073741826
+- transfer_total = 75161927680
++ transfer_total = 75161927682
+- last_use_time = 1772325000
++ last_use_time = 1772328600
+
+=== traffic/customer-26
+about customer 26, whose numbers are large
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request POST /mod_mu/users/traffic?key=reference-node-key&node_id=7
+header Host: panel.example.com
+header Content-Type: application/json
+> {"data":[{"user_id":26,"u":1,"d":1}]}
+answer 200
+header Content-Type: application/json
+> {"ret":1,"msg":"ok"}
+changed node id=7
+- node_bandwidth = 536870912000
++ node_bandwidth = 536870912002
+changed user id=26
+- u = 1
++ u = 2
+- d = 1
++ d = 2
+- transfer_today = 1073741824
++ transfer_today = 1073741826
+- transfer_total = 75161927680
++ transfer_total = 75161927682
+- last_use_time = 1772325000
++ last_use_time = 1772328600
+
+=== traffic/customer-27
+about customer 27, whose numbers are large
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request POST /mod_mu/users/traffic?key=reference-node-key&node_id=7
+header Host: panel.example.com
+header Content-Type: application/json
+> {"data":[{"user_id":27,"u":1,"d":1}]}
+answer 200
+header Content-Type: application/json
+> {"ret":1,"msg":"ok"}
+changed node id=7
+- node_bandwidth = 536870912000
++ node_bandwidth = 536870912002
+changed user id=27
+- u = 123456789012345
++ u = 123456789012350
+- d = 9007199254740993
++ d = 9007199254741000
+- transfer_today = 1073741824
++ transfer_today = 1073741826
+- transfer_total = 75161927680
++ transfer_total = 75161927682
+- last_use_time = 1772325000
++ last_use_time = 1772328600
+
+=== traffic/500-entries
+about 500 entries: every customer of the dataset in turn
+shows body-500-entries body-same-customer-twice
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request POST /mod_mu/users/traffic?key=reference-node-key&node_id=72
+header Host: panel.example.com
+header Content-Type: application/json
+> {
+> "data":[
+> {"user_id":1,"u":1,"d":0},
+> {"user_id":2,"u":2,"d":7919},
+> {"user_id":3,"u":3,"d":15838},
+> {"user_id":4,"u":4,"d":23757},
+> {"user_id":5,"u":5,"d":31676},
+> {"user_id":6,"u":6,"d":39595},
+> {"user_id":7,"u":7,"d":47514},
+> {"user_id":8,"u":8,"d":55433},
+> {"user_id":9,"u":9,"d":63352},
+> {"user_id":10,"u":10,"d":71271},
+> {"user_id":11,"u":11,"d":79190},
+> {"user_id":12,"u":12,"d":87109},
+> {"user_id":13,"u":13,"d":95028},
+> {"user_id":14,"u":14,"d":2944},
+> {"user_id":15,"u":15,"d":10863},
+> {"user_id":16,"u":16,"d":18782},
+> {"user_id":17,"u":17,"d":26701},
+> {"user_id":18,"u":18,"d":34620},
+> {"user_id":19,"u":19,"d":42539},
+> {"user_id":20,"u":20,"d":50458},
+> {"user_id":21,"u":21,"d":58377},
+> {"user_id":22,"u":22,"d":66296},
+> {"user_id":23,"u":23,"d":74215},
+> {"user_id":28,"u":24,"d":82134},
+> {"user_id":29,"u":25,"d":90053},
+> {"user_id":30,"u":26,"d":97972},
+> {"user_id":31,"u":27,"d":5888},
+> {"user_id":32,"u":28,"d":13807},
+> {"user_id":33,"u":29,"d":21726},
+> {"user_id":34,"u":30,"d":29645},
+> {"user_id":35,"u":31,"d":37564},
+> {"user_id":36,"u":32,"d":45483},
+> {"user_id":37,"u":33,"d":53402},
+> {"user_id":38,"u":34,"d":61321},
+> {"user_id":41,"u":35,"d":69240},
+> {"user_id":42,"u":36,"d":77159},
+> {"user_id":43,"u":37,"d":85078},
+> {"user_id":44,"u":38,"d":92997},
+> {"user_id":45,"u":39,"d":913},
+> {"user_id":46,"u":40,"d":8832},
+> {"user_id":47,"u":41,"d":16751},
+> {"user_id":48,"u":42,"d":24670},
+> {"user_id":49,"u":43,"d":32589},
+> {"user_id":50,"u":44,"d":40508},
+> {"user_id":51,"u":45,"d":48427},
+> {"user_id":52,"u":46,"d":56346},
+> {"user_id":53,"u":47,"d":64265},
+> {"user_id":54,"u":48,"d":72184},
+> {"user_id":55,"u":49,"d":80103},
+> {"user_id":56,"u":50,"d":88022},
+> {"user_id":57,"u":51,"d":95941},
+> {"user_id":58,"u":52,"d":3857},
+> {"user_id":61,"u":53,"d":11776},
+> {"user_id":62,"u":54,"d":19695},
+> {"user_id":63,"u":55,"d":27614},
+> {"user_id":64,"u":56,"d":35533},
+> {"user_id":65,"u":57,"d":43452},
+> {"user_id":66,"u":58,"d":51371},
+> {"user_id":67,"u":59,"d":59290},
+> {"user_id":201,"u":60,"d":67209},
+> {"user_id":202,"u":61,"d":75128},
+> {"user_id":203,"u":62,"d":83047},
+> {"user_id":204,"u":63,"d":90966},
+> {"user_id":205,"u":64,"d":98885},
+> {"user_id":206,"u":65,"d":6801},
+> {"user_id":207,"u":66,"d":14720},
+> {"user_id":208,"u":67,"d":22639},
+> {"user_id":209,"u":68,"d":30558},
+> {"user_id":210,"u":69,"d":38477},
+> {"user_id":211,"u":70,"d":46396},
+> {"user_id":212,"u":71,"d":54315},
+> {"user_id":213,"u":72,"d":62234},
+> {"user_id":214,"u":73,"d":70153},
+> {"user_id":215,"u":74,"d":78072},
+> {"user_id":216,"u":75,"d":85991},
+> {"user_id":217,"u":76,"d":93910},
+> {"user_id":218,"u":77,"d":1826},
+> {"user_id":219,"u":78,"d":9745},
+> {"user_id":220,"u":79,"d":17664},
+> {"user_id":221,"u":80,"d":25583},
+> {"user_id":222,"u":81,"d":33502},
+> {"user_id":223,"u":82,"d":41421},
+> {"user_id":224,"u":83,"d":49340},
+> {"user_id":225,"u":84,"d":57259},
+> {"user_id":226,"u":85,"d":65178},
+> {"user_id":227,"u":86,"d":73097},
+> {"user_id":228,"u":87,"d":81016},
+> {"user_id":229,"u":88,"d":88935},
+> {"user_id":230,"u":89,"d":96854},
+> {"user_id":231,"u":90,"d":4770},
+> {"user_id":232,"u":91,"d":12689},
+> {"user_id":233,"u":92,"d":20608},
+> {"user_id":234,"u":93,"d":28527},
+> {"user_id":235,"u":94,"d":36446},
+> {"user_id":236,"u":95,"d":44365},
+> {"user_id":301,"u":96,"d":52284},
+> {"user_id":302,"u":97,"d":60203},
+> {"user_id":303,"u":98,"d":68122},
+> {"user_id":304,"u":99,"d":76041},
+> {"user_id":305,"u":100,"d":83960},
+> {"user_id":306,"u":101,"d":91879},
+> {"user_id":307,"u":102,"d":99798},
+> {"user_id":308,"u":103,"d":7714},
+> {"user_id":309,"u":104,"d":15633},
+> {"user_id":310,"u":105,"d":23552},
+> {"user_id":311,"u":106,"d":31471},
+> {"user_id":312,"u":107,"d":39390},
+> {"user_id":313,"u":108,"d":47309},
+> {"user_id":314,"u":109,"d":55228},
+> {"user_id":315,"u":110,"d":63147},
+> {"user_id":316,"u":111,"d":71066},
+> {"user_id":317,"u":112,"d":78985},
+> {"user_id":318,"u":113,"d":86904},
+> {"user_id":319,"u":114,"d":94823},
+> {"user_id":320,"u":115,"d":2739},
+> {"user_id":321,"u":116,"d":10658},
+> {"user_id":322,"u":117,"d":18577},
+> {"user_id":323,"u":118,"d":26496},
+> {"user_id":324,"u":119,"d":34415},
+> {"user_id":1,"u":120,"d":42334},
+> {"user_id":2,"u":121,"d":50253},
+> {"user_id":3,"u":122,"d":58172},
+> {"user_id":4,"u":123,"d":66091},
+> {"user_id":5,"u":124,"d":74010},
+> {"user_id":6,"u":125,"d":81929},
+> {"user_id":7,"u":126,"d":89848},
+> {"user_id":8,"u":127,"d":97767},
+> {"user_id":9,"u":128,"d":5683},
+> {"user_id":10,"u":129,"d":13602},
+> {"user_id":11,"u":130,"d":21521},
+> {"user_id":12,"u":131,"d":29440},
+> {"user_id":13,"u":132,"d":37359},
+> {"user_id":14,"u":133,"d":45278},
+> {"user_id":15,"u":134,"d":53197},
+> {"user_id":16,"u":135,"d":61116},
+> {"user_id":17,"u":136,"d":69035},
+> {"user_id":18,"u":137,"d":76954},
+> {"user_id":19,"u":138,"d":84873},
+> {"user_id":20,"u":139,"d":92792},
+> {"user_id":21,"u":140,"d":708},
+> {"user_id":22,"u":141,"d":8627},
+> {"user_id":23,"u":142,"d":16546},
+> {"user_id":28,"u":143,"d":24465},
+> {"user_id":29,"u":144,"d":32384},
+> {"user_id":30,"u":145,"d":40303},
+> {"user_id":31,"u":146,"d":48222},
+> {"user_id":32,"u":147,"d":56141},
+> {"user_id":33,"u":148,"d":64060},
+> {"user_id":34,"u":149,"d":71979},
+> {"user_id":35,"u":150,"d":79898},
+> {"user_id":36,"u":151,"d":87817},
+> {"user_id":37,"u":152,"d":95736},
+> {"user_id":38,"u":153,"d":3652},
+> {"user_id":41,"u":154,"d":11571},
+> {"user_id":42,"u":155,"d":19490},
+> {"user_id":43,"u":156,"d":27409},
+> {"user_id":44,"u":157,"d":35328},
+> {"user_id":45,"u":158,"d":43247},
+> {"user_id":46,"u":159,"d":51166},
+> {"user_id":47,"u":160,"d":59085},
+> {"user_id":48,"u":161,"d":67004},
+> {"user_id":49,"u":162,"d":74923},
+> {"user_id":50,"u":163,"d":82842},
+> {"user_id":51,"u":164,"d":90761},
+> {"user_id":52,"u":165,"d":98680},
+> {"user_id":53,"u":166,"d":6596},
+> {"user_id":54,"u":167,"d":14515},
+> {"user_id":55,"u":168,"d":22434},
+> {"user_id":56,"u":169,"d":30353},
+> {"user_id":57,"u":170,"d":38272},
+> {"user_id":58,"u":171,"d":46191},
+> {"user_id":61,"u":172,"d":54110},
+> {"user_id":62,"u":173,"d":62029},
+> {"user_id":63,"u":174,"d":69948},
+> {"user_id":64,"u":175,"d":77867},
+> {"user_id":65,"u":176,"d":85786},
+> {"user_id":66,"u":177,"d":93705},
+> {"user_id":67,"u":178,"d":1621},
+> {"user_id":201,"u":179,"d":9540},
+> {"user_id":202,"u":180,"d":17459},
+> {"user_id":203,"u":181,"d":25378},
+> {"user_id":204,"u":182,"d":33297},
+> {"user_id":205,"u":183,"d":41216},
+> {"user_id":206,"u":184,"d":49135},
+> {"user_id":207,"u":185,"d":57054},
+> {"user_id":208,"u":186,"d":64973},
+> {"user_id":209,"u":187,"d":72892},
+> {"user_id":210,"u":188,"d":80811},
+> {"user_id":211,"u":189,"d":88730},
+> {"user_id":212,"u":190,"d":96649},
+> {"user_id":213,"u":191,"d":4565},
+> {"user_id":214,"u":192,"d":12484},
+> {"user_id":215,"u":193,"d":20403},
+> {"user_id":216,"u":194,"d":28322},
+> {"user_id":217,"u":195,"d":36241},
+> {"user_id":218,"u":196,"d":44160},
+> {"user_id":219,"u":197,"d":52079},
+> {"user_id":220,"u":198,"d":59998},
+> {"user_id":221,"u":199,"d":67917},
+> {"user_id":222,"u":200,"d":75836},
+> {"user_id":223,"u":201,"d":83755},
+> {"user_id":224,"u":202,"d":91674},
+> {"user_id":225,"u":203,"d":99593},
+> {"user_id":226,"u":204,"d":7509},
+> {"user_id":227,"u":205,"d":15428},
+> {"user_id":228,"u":206,"d":23347},
+> {"user_id":229,"u":207,"d":31266},
+> {"user_id":230,"u":208,"d":39185},
+> {"user_id":231,"u":209,"d":47104},
+> {"user_id":232,"u":210,"d":55023},
+> {"user_id":233,"u":211,"d":62942},
+> {"user_id":234,"u":212,"d":70861},
+> {"user_id":235,"u":213,"d":78780},
+> {"user_id":236,"u":214,"d":86699},
+> {"user_id":301,"u":215,"d":94618},
+> {"user_id":302,"u":216,"d":2534},
+> {"user_id":303,"u":217,"d":10453},
+> {"user_id":304,"u":218,"d":18372},
+> {"user_id":305,"u":219,"d":26291},
+> {"user_id":306,"u":220,"d":34210},
+> {"user_id":307,"u":221,"d":42129},
+> {"user_id":308,"u":222,"d":50048},
+> {"user_id":309,"u":223,"d":57967},
+> {"user_id":310,"u":224,"d":65886},
+> {"user_id":311,"u":225,"d":73805},
+> {"user_id":312,"u":226,"d":81724},
+> {"user_id":313,"u":227,"d":89643},
+> {"user_id":314,"u":228,"d":97562},
+> {"user_id":315,"u":229,"d":5478},
+> {"user_id":316,"u":230,"d":13397},
+> {"user_id":317,"u":231,"d":21316},
+> {"user_id":318,"u":232,"d":29235},
+> {"user_id":319,"u":233,"d":37154},
+> {"user_id":320,"u":234,"d":45073},
+> {"user_id":321,"u":235,"d":52992},
+> {"user_id":322,"u":236,"d":60911},
+> {"user_id":323,"u":237,"d":68830},
+> {"user_id":324,"u":238,"d":76749},
+> {"user_id":1,"u":239,"d":84668},
+> {"user_id":2,"u":240,"d":92587},
+> {"user_id":3,"u":241,"d":503},
+> {"user_id":4,"u":242,"d":8422},
+> {"user_id":5,"u":243,"d":16341},
+> {"user_id":6,"u":244,"d":24260},
+> {"user_id":7,"u":245,"d":32179},
+> {"user_id":8,"u":246,"d":40098},
+> {"user_id":9,"u":247,"d":48017},
+> {"user_id":10,"u":248,"d":55936},
+> {"user_id":11,"u":249,"d":63855},
+> {"user_id":12,"u":250,"d":71774},
+> {"user_id":13,"u":251,"d":79693},
+> {"user_id":14,"u":252,"d":87612},
+> {"user_id":15,"u":253,"d":95531},
+> {"user_id":16,"u":254,"d":3447},
+> {"user_id":17,"u":255,"d":11366},
+> {"user_id":18,"u":256,"d":19285},
+> {"user_id":19,"u":257,"d":27204},
+> {"user_id":20,"u":258,"d":35123},
+> {"user_id":21,"u":259,"d":43042},
+> {"user_id":22,"u":260,"d":50961},
+> {"user_id":23,"u":261,"d":58880},
+> {"user_id":28,"u":262,"d":66799},
+> {"user_id":29,"u":263,"d":74718},
+> {"user_id":30,"u":264,"d":82637},
+> {"user_id":31,"u":265,"d":90556},
+> {"user_id":32,"u":266,"d":98475},
+> {"user_id":33,"u":267,"d":6391},
+> {"user_id":34,"u":268,"d":14310},
+> {"user_id":35,"u":269,"d":22229},
+> {"user_id":36,"u":270,"d":30148},
+> {"user_id":37,"u":271,"d":38067},
+> {"user_id":38,"u":272,"d":45986},
+> {"user_id":41,"u":273,"d":53905},
+> {"user_id":42,"u":274,"d":61824},
+> {"user_id":43,"u":275,"d":69743},
+> {"user_id":44,"u":276,"d":77662},
+> {"user_id":45,"u":277,"d":85581},
+> {"user_id":46,"u":278,"d":93500},
+> {"user_id":47,"u":279,"d":1416},
+> {"user_id":48,"u":280,"d":9335},
+> {"user_id":49,"u":281,"d":17254},
+> {"user_id":50,"u":282,"d":25173},
+> {"user_id":51,"u":283,"d":33092},
+> {"user_id":52,"u":284,"d":41011},
+> {"user_id":53,"u":285,"d":48930},
+> {"user_id":54,"u":286,"d":56849},
+> {"user_id":55,"u":287,"d":64768},
+> {"user_id":56,"u":288,"d":72687},
+> {"user_id":57,"u":289,"d":80606},
+> {"user_id":58,"u":290,"d":88525},
+> {"user_id":61,"u":291,"d":96444},
+> {"user_id":62,"u":292,"d":4360},
+> {"user_id":63,"u":293,"d":12279},
+> {"user_id":64,"u":294,"d":20198},
+> {"user_id":65,"u":295,"d":28117},
+> {"user_id":66,"u":296,"d":36036},
+> {"user_id":67,"u":297,"d":43955},
+> {"user_id":201,"u":298,"d":51874},
+> {"user_id":202,"u":299,"d":59793},
+> {"user_id":203,"u":300,"d":67712},
+> {"user_id":204,"u":301,"d":75631},
+> {"user_id":205,"u":302,"d":83550},
+> {"user_id":206,"u":303,"d":91469},
+> {"user_id":207,"u":304,"d":99388},
+> {"user_id":208,"u":305,"d":7304},
+> {"user_id":209,"u":306,"d":15223},
+> {"user_id":210,"u":307,"d":23142},
+> {"user_id":211,"u":308,"d":31061},
+> {"user_id":212,"u":309,"d":38980},
+> {"user_id":213,"u":310,"d":46899},
+> {"user_id":214,"u":311,"d":54818},
+> {"user_id":215,"u":312,"d":62737},
+> {"user_id":216,"u":313,"d":70656},
+> {"user_id":217,"u":314,"d":78575},
+> {"user_id":218,"u":315,"d":86494},
+> {"user_id":219,"u":316,"d":94413},
+> {"user_id":220,"u":317,"d":2329},
+> {"user_id":221,"u":318,"d":10248},
+> {"user_id":222,"u":319,"d":18167},
+> {"user_id":223,"u":320,"d":26086},
+> {"user_id":224,"u":321,"d":34005},
+> {"user_id":225,"u":322,"d":41924},
+> {"user_id":226,"u":323,"d":49843},
+> {"user_id":227,"u":324,"d":57762},
+> {"user_id":228,"u":325,"d":65681},
+> {"user_id":229,"u":326,"d":73600},
+> {"user_id":230,"u":327,"d":81519},
+> {"user_id":231,"u":328,"d":89438},
+> {"user_id":232,"u":329,"d":97357},
+> {"user_id":233,"u":330,"d":5273},
+> {"user_id":234,"u":331,"d":13192},
+> {"user_id":235,"u":332,"d":21111},
+> {"user_id":236,"u":333,"d":29030},
+> {"user_id":301,"u":334,"d":36949},
+> {"user_id":302,"u":335,"d":44868},
+> {"user_id":303,"u":336,"d":52787},
+> {"user_id":304,"u":337,"d":60706},
+> {"user_id":305,"u":338,"d":68625},
+> {"user_id":306,"u":339,"d":76544},
+> {"user_id":307,"u":340,"d":84463},
+> {"user_id":308,"u":341,"d":92382},
+> {"user_id":309,"u":342,"d":298},
+> {"user_id":310,"u":343,"d":8217},
+> {"user_id":311,"u":344,"d":16136},
+> {"user_id":312,"u":345,"d":24055},
+> {"user_id":313,"u":346,"d":31974},
+> {"user_id":314,"u":347,"d":39893},
+> {"user_id":315,"u":348,"d":47812},
+> {"user_id":316,"u":349,"d":55731},
+> {"user_id":317,"u":350,"d":63650},
+> {"user_id":318,"u":351,"d":71569},
+> {"user_id":319,"u":352,"d":79488},
+> {"user_id":320,"u":353,"d":87407},
+> {"user_id":321,"u":354,"d":95326},
+> {"user_id":322,"u":355,"d":3242},
+> {"user_id":323,"u":356,"d":11161},
+> {"user_id":324,"u":357,"d":19080},
+> {"user_id":1,"u":358,"d":26999},
+> {"user_id":2,"u":359,"d":34918},
+> {"user_id":3,"u":360,"d":42837},
+> {"user_id":4,"u":361,"d":50756},
+> {"user_id":5,"u":362,"d":58675},
+> {"user_id":6,"u":363,"d":66594},
+> {"user_id":7,"u":364,"d":74513},
+> {"user_id":8,"u":365,"d":82432},
+> {"user_id":9,"u":366,"d":90351},
+> {"user_id":10,"u":367,"d":98270},
+> {"user_id":11,"u":368,"d":6186},
+> {"user_id":12,"u":369,"d":14105},
+> {"user_id":13,"u":370,"d":22024},
+> {"user_id":14,"u":371,"d":29943},
+> {"user_id":15,"u":372,"d":37862},
+> {"user_id":16,"u":373,"d":45781},
+> {"user_id":17,"u":374,"d":53700},
+> {"user_id":18,"u":375,"d":61619},
+> {"user_id":19,"u":376,"d":69538},
+> {"user_id":20,"u":377,"d":77457},
+> {"user_id":21,"u":378,"d":85376},
+> {"user_id":22,"u":379,"d":93295},
+> {"user_id":23,"u":380,"d":1211},
+> {"user_id":28,"u":381,"d":9130},
+> {"user_id":29,"u":382,"d":17049},
+> {"user_id":30,"u":383,"d":24968},
+> {"user_id":31,"u":384,"d":32887},
+> {"user_id":32,"u":385,"d":40806},
+> {"user_id":33,"u":386,"d":48725},
+> {"user_id":34,"u":387,"d":56644},
+> {"user_id":35,"u":388,"d":64563},
+> {"user_id":36,"u":389,"d":72482},
+> {"user_id":37,"u":390,"d":80401},
+> {"user_id":38,"u":391,"d":88320},
+> {"user_id":41,"u":392,"d":96239},
+> {"user_id":42,"u":393,"d":4155},
+> {"user_id":43,"u":394,"d":12074},
+> {"user_id":44,"u":395,"d":19993},
+> {"user_id":45,"u":396,"d":27912},
+> {"user_id":46,"u":397,"d":35831},
+> {"user_id":47,"u":398,"d":43750},
+> {"user_id":48,"u":399,"d":51669},
+> {"user_id":49,"u":400,"d":59588},
+> {"user_id":50,"u":401,"d":67507},
+> {"user_id":51,"u":402,"d":75426},
+> {"user_id":52,"u":403,"d":83345},
+> {"user_id":53,"u":404,"d":91264},
+> {"user_id":54,"u":405,"d":99183},
+> {"user_id":55,"u":406,"d":7099},
+> {"user_id":56,"u":407,"d":15018},
+> {"user_id":57,"u":408,"d":22937},
+> {"user_id":58,"u":409,"d":30856},
+> {"user_id":61,"u":410,"d":38775},
+> {"user_id":62,"u":411,"d":46694},
+> {"user_id":63,"u":412,"d":54613},
+> {"user_id":64,"u":413,"d":62532},
+> {"user_id":65,"u":414,"d":70451},
+> {"user_id":66,"u":415,"d":78370},
+> {"user_id":67,"u":416,"d":86289},
+> {"user_id":201,"u":417,"d":94208},
+> {"user_id":202,"u":418,"d":2124},
+> {"user_id":203,"u":419,"d":10043},
+> {"user_id":204,"u":420,"d":17962},
+> {"user_id":205,"u":421,"d":25881},
+> {"user_id":206,"u":422,"d":33800},
+> {"user_id":207,"u":423,"d":41719},
+> {"user_id":208,"u":424,"d":49638},
+> {"user_id":209,"u":425,"d":57557},
+> {"user_id":210,"u":426,"d":65476},
+> {"user_id":211,"u":427,"d":73395},
+> {"user_id":212,"u":428,"d":81314},
+> {"user_id":213,"u":429,"d":89233},
+> {"user_id":214,"u":430,"d":97152},
+> {"user_id":215,"u":431,"d":5068},
+> {"user_id":216,"u":432,"d":12987},
+> {"user_id":217,"u":433,"d":20906},
+> {"user_id":218,"u":434,"d":28825},
+> {"user_id":219,"u":435,"d":36744},
+> {"user_id":220,"u":436,"d":44663},
+> {"user_id":221,"u":437,"d":52582},
+> {"user_id":222,"u":438,"d":60501},
+> {"user_id":223,"u":439,"d":68420},
+> {"user_id":224,"u":440,"d":76339},
+> {"user_id":225,"u":441,"d":84258},
+> {"user_id":226,"u":442,"d":92177},
+> {"user_id":227,"u":443,"d":93},
+> {"user_id":228,"u":444,"d":8012},
+> {"user_id":229,"u":445,"d":15931},
+> {"user_id":230,"u":446,"d":23850},
+> {"user_id":231,"u":447,"d":31769},
+> {"user_id":232,"u":448,"d":39688},
+> {"user_id":233,"u":449,"d":47607},
+> {"user_id":234,"u":450,"d":55526},
+> {"user_id":235,"u":451,"d":63445},
+> {"user_id":236,"u":452,"d":71364},
+> {"user_id":301,"u":453,"d":79283},
+> {"user_id":302,"u":454,"d":87202},
+> {"user_id":303,"u":455,"d":95121},
+> {"user_id":304,"u":456,"d":3037},
+> {"user_id":305,"u":457,"d":10956},
+> {"user_id":306,"u":458,"d":18875},
+> {"user_id":307,"u":459,"d":26794},
+> {"user_id":308,"u":460,"d":34713},
+> {"user_id":309,"u":461,"d":42632},
+> {"user_id":310,"u":462,"d":50551},
+> {"user_id":311,"u":463,"d":58470},
+> {"user_id":312,"u":464,"d":66389},
+> {"user_id":313,"u":465,"d":74308},
+> {"user_id":314,"u":466,"d":82227},
+> {"user_id":315,"u":467,"d":90146},
+> {"user_id":316,"u":468,"d":98065},
+> {"user_id":317,"u":469,"d":5981},
+> {"user_id":318,"u":470,"d":13900},
+> {"user_id":319,"u":471,"d":21819},
+> {"user_id":320,"u":472,"d":29738},
+> {"user_id":321,"u":473,"d":37657},
+> {"user_id":322,"u":474,"d":45576},
+> {"user_id":323,"u":475,"d":53495},
+> {"user_id":324,"u":476,"d":61414},
+> {"user_id":1,"u":477,"d":69333},
+> {"user_id":2,"u":478,"d":77252},
+> {"user_id":3,"u":479,"d":85171},
+> {"user_id":4,"u":480,"d":93090},
+> {"user_id":5,"u":481,"d":1006},
+> {"user_id":6,"u":482,"d":8925},
+> {"user_id":7,"u":483,"d":16844},
+> {"user_id":8,"u":484,"d":24763},
+> {"user_id":9,"u":485,"d":32682},
+> {"user_id":10,"u":486,"d":40601},
+> {"user_id":11,"u":487,"d":48520},
+> {"user_id":12,"u":488,"d":56439},
+> {"user_id":13,"u":489,"d":64358},
+> {"user_id":14,"u":490,"d":72277},
+> {"user_id":15,"u":491,"d":80196},
+> {"user_id":16,"u":492,"d":88115},
+> {"user_id":17,"u":493,"d":96034},
+> {"user_id":18,"u":494,"d":3950},
+> {"user_id":19,"u":495,"d":11869},
+> {"user_id":20,"u":496,"d":19788},
+> {"user_id":21,"u":497,"d":27707},
+> {"user_id":22,"u":498,"d":35626},
+> {"user_id":23,"u":499,"d":43545},
+> {"user_id":28,"u":500,"d":51464}
+> ]
+> }
+answer 200
+header Content-Type: application/json
+> {"ret":1,"msg":"ok"}
+changed node id=72
+- node_bandwidth = 536870912000
++ node_bandwidth = 536895803607
+- online_user = 0
++ online_user = 499
+changed user id=1
+- u = 2147483648
++ u = 2147484247
+- d = 8589934592
++ d = 8590046260
+- transfer_today = 1073741824
++ transfer_today = 1073854090
+- transfer_total = 75161927680
++ transfer_total = 75162152209
+- last_use_time = 1772325000
++ last_use_time = 1772328600
+changed user id=2
+- u = 2147483648
++ u = 2147484249
+- d = 8589934592
++ d = 8590066058
+- transfer_today = 1073741824
++ transfer_today = 1073873890
+- transfer_total = 75161927680
++ transfer_total = 75162191809
+- last_use_time = 1772325000
++ last_use_time = 1772328600
+changed user id=3
+- u = 2147483648
++ u = 2147484252
+- d = 8589934592
++ d = 8590035854
+- transfer_today = 1073741824
++ transfer_today = 1073843688
+- transfer_total = 75161927680
++ transfer_total = 75162131406
+- last_use_time = 1772325000
++ last_use_time = 1772328600
+changed user id=4
+- u = 2147483648
++ u = 2147484254
+- d = 8589934592
++ d = 8590055651
+- transfer_today = 1073741824
++ transfer_today = 1073863488
+- transfer_total = 75161927680
++ transfer_total = 75162171006
+- last_use_time = 1772325000
++ last_use_time = 1772328600
+changed user id=5
+- u = 2147483648
++ u = 2147484257
+- d = 8589934592
++ d = 8590025447
+- transfer_today = 1073741824
++ transfer_today = 1073833287
+- transfer_total = 75161927680
++ transfer_total = 75162110603
+- last_use_time = 1772325000
++ last_use_time = 1772328600
+changed user id=6
+- u = 2147483648
++ u = 2147484259
+- d = 8589934592
++ d = 8590045245
+- transfer_today = 1073741824
++ transfer_today = 1073853087
+- transfer_total = 75161927680
++ transfer_total = 75162150203
+- last_use_time = 1772325000
++ last_use_time = 1772328600
+changed user id=7
+- u = 2147483648
++ u = 2147484262
+- d = 8589934592
++ d = 8590065042
+- transfer_today = 1073741824
++ transfer_today = 1073872887
+- transfer_total = 75161927680
++ transfer_total = 75162189803
+- last_use_time = 1772325000
++ last_use_time = 1772328600
+changed user id=8
+- u = 2147483648
++ u = 2147484264
+- d = 8589934592
++ d = 8590084840
+- transfer_today = 1073741824
++ transfer_today = 1073892687
+- transfer_total = 75161927680
++ transfer_total = 75162229403
+- last_use_time = 1772325000
++ last_use_time = 1772328600
+changed user id=9
+- u = 2147483648
++ u = 2147484267
+- d = 8589934592
++ d = 8590054636
+- transfer_today = 1073741824
++ transfer_today = 1073862486
+- transfer_total = 75161927680
++ transfer_total = 75162169000
+- last_use_time = 1772325000
++ last_use_time = 1772328600
+changed user id=10
+- u = 2147483648
++ u = 2147484269
+- d = 8589934592
++ d = 8590074433
+- transfer_today = 1073741824
++ transfer_today = 1073882286
+- transfer_total = 75161927680
++ transfer_total = 75162208600
+- last_use_time = 1772325000
++ last_use_time = 1772328600
+changed user id=11
+- u = 2147483648
++ u = 2147484272
+- d = 8589934592
++ d = 8590044229
+- transfer_today = 1073741824
++ transfer_today = 1073852084
+- transfer_total = 75161927680
++ transfer_total = 75162148197
+- last_use_time = 1772325000
++ last_use_time = 1772328600
+changed user id=12
+- u = 2147483648
++ u = 2147484274
+- d = 8589934592
++ d = 8590064027
+- transfer_today = 1073741824
++ transfer_today = 1073871884
+- transfer_total = 75161927680
++ transfer_total = 75162187797
+- last_use_time = 1772325000
++ last_use_time = 1772328600
+changed user id=13
+- u = 64424509440
++ u = 64424510069
+- d = 53687091200
++ d = 53687240432
+- transfer_today = 1073741824
++ transfer_today = 1073891684
+- transfer_total = 75161927680
++ transfer_total = 75162227397
+- last_use_time = 1772325000
++ last_use_time = 1772328600
+changed user id=14
+- u = 42949672960
++ u = 42949673591
+- d = 64424509440
++ d = 64424628468
+- transfer_today = 1073741824
++ transfer_today = 1073861482
+- transfer_total = 75161927680
++ transfer_total = 75162166994
+- last_use_time = 1772325000
++ last_use_time = 1772328600
+changed user id=15
+- u = 42949672960
++ u = 42949673594
+- d = 64424509439
++ d = 64424648265
+- transfer_today = 1073741824
++ transfer_today = 1073881282
+- transfer_total = 75161927680
++ transfer_total = 75162206594
+- last_use_time = 1772325000
++ last_use_time = 1772328600
+changed user id=16
+- u = 0
++ u = 636
+- d = 0
++ d = 108622
+- transfer_today = 0
++ transfer_today = 109257
+- transfer_total = 0
++ transfer_total = 218511
+- last_use_time = 1772325000
++ last_use_time = 1772328600
+changed user id=17
+- u = 64424509440
++ u = 64424510079
+- d = 53687091200
++ d = 53687219619
+- transfer_today = 1073741824
++ transfer_today = 1073870881
+- transfer_total = 75161927680
++ transfer_total = 75162185791
+- last_use_time = 1772325000
++ last_use_time = 1772328600
+changed user id=18
+- u = 64424509440
++ u = 64424510081
+- d = 53687091200
++ d = 53687189415
+- transfer_today = 1073741824
++ transfer_today = 1073840679
+- transfer_total = 75161927680
++ transfer_total = 75162125388
+- last_use_time = 1772325000
++ last_use_time = 1772328600
+changed user id=19
+- u = 2147483648
++ u = 2147484292
+- d = 8589934592
++ d = 8590052605
+- transfer_today = 1073741824
++ transfer_today = 1073860479
+- transfer_total = 75161927680
++ transfer_total = 75162164988
+- last_use_time = 1772325000
++ last_use_time = 1772328600
+changed user id=20
+- u = 2147483648
++ u = 2147484294
+- d = 8589934592
++ d = 8590072402
+- transfer_today = 1073741824
++ transfer_today = 1073880279
+- transfer_total = 75161927680
++ transfer_total = 75162204588
+- last_use_time = 1772325000
++ last_use_time = 1772328600
+changed user id=21
+- u = 2147483648
++ u = 2147484297
+- d = 8589934592
++ d = 8590042198
+- transfer_today = 1073741824
++ transfer_today = 1073850077
+- transfer_total = 75161927680
++ transfer_total = 75162144185
+- last_use_time = 1772325000
++ last_use_time = 1772328600
+changed user id=22
+- u = 2147483648
++ u = 2147484299
+- d = 8589934592
++ d = 8590061996
+- transfer_today = 1073741824
++ transfer_today = 1073869877
+- transfer_total = 75161927680
++ transfer_total = 75162183785
+- last_use_time = 1772325000
++ last_use_time = 1772328600
+changed user id=23
+- u = 2147483648
++ u = 2147484302
+- d = 8589934592
++ d = 8590031792
+- transfer_today = 1073741824
++ transfer_today = 1073839676
+- transfer_total = 75161927680
++ transfer_total = 75162123382
+- last_use_time = 1772325000
++ last_use_time = 1772328600
+changed user id=28
+- u = 2147483648
++ u = 2147484304
+- d = 8589934592
++ d = 8590051589
+- transfer_today = 1073741824
++ transfer_today = 1073859476
+- transfer_total = 75161927680
++ transfer_total = 75162162982
+- last_use_time = 1772325000
++ last_use_time = 1772328600
+changed user id=29
+- u = 2147483648
++ u = 2147484056
+- d = 8589934592
++ d = 8590041695
+- transfer_today = 1073741824
++ transfer_today = 1073849334
+- transfer_total = 75161927680
++ transfer_total = 75162142698
+- last_use_time = 1772325000
++ last_use_time = 1772328600
+changed user id=30
+- u = 2147483648
++ u = 2147484058
+- d = 8589934592
++ d = 8590057533
+- transfer_today = 1073741824
++ transfer_today = 1073865174
+- transfer_total = 75161927680
++ transfer_total = 75162174378
+- last_use_time = 1772325000
++ last_use_time = 1772328600
+changed user id=31
+- u = 2147483648
++ u = 2147484060
+- d = 8589934592
++ d = 8590023369
+- transfer_today = 1073741824
++ transfer_today = 1073831013
+- transfer_total = 75161927680
++ transfer_total = 75162106055
+- last_use_time = 1772325000
++ last_use_time = 1772328600
+changed user id=32
+- u = 2147483648
++ u = 2147484062
+- d = 8589934592
++ d = 8590039208
+- transfer_today = 1073741824
++ transfer_today = 1073846853
+- transfer_total = 75161927680
++ transfer_total = 75162137735
+- last_use_time = 1772325000
++ last_use_time = 1772328600
+changed user id=33
+- u = 2147483648
++ u = 2147484064
+- d = 8589934592
++ d = 8590005044
+- transfer_today = 1073741824
++ transfer_today = 1073812691
+- transfer_total = 75161927680
++ transfer_total = 75162069412
+- last_use_time = 1772325000
++ last_use_time = 1772328600
+changed user id=34
+- u = 2147483648
++ u = 2147484066
+- d = 8589934592
++ d = 8590020882
+- transfer_today = 1073741824
++ transfer_today = 1073828531
+- transfer_total = 75161927680
++ transfer_total = 75162101092
+- last_use_time = 1772325000
++ last_use_time = 1772328600
+changed user id=35
+- u = 2147483648
++ u = 2147484068
+- d = 8589934592
++ d = 8590036720
+- transfer_today = 1073741824
++ transfer_today = 1073844371
+- transfer_total = 75161927680
++ transfer_total = 75162132772
+- last_use_time = 0
++ last_use_time = 1772328600
+changed user id=36
+- u = 2147483648
++ u = 2147484070
+- d = 8589934592
++ d = 8590052558
+- transfer_today = 1073741824
++ transfer_today = 1073860211
+- transfer_total = 75161927680
++ transfer_total = 75162164452
+- last_use_time = 1772325000
++ last_use_time = 1772328600
+changed user id=37
+- u = 2147483648
++ u = 2147484072
+- d = 8589934592
++ d = 8590068396
+- transfer_today = 1073741824
++ transfer_today = 1073876051
+- transfer_total = 75161927680
++ transfer_total = 75162196132
+- last_use_time = 1772325000
++ last_use_time = 1772328600
+changed user id=38
+- u = 2147483648
++ u = 2147484074
+- d = 8589934592
++ d = 8590034232
+- transfer_today = 1073741824
++ transfer_today = 1073841890
+- transfer_total = 75161927680
++ transfer_total = 75162127809
+- last_use_time = 1772325000
++ last_use_time = 1772328600
+changed user id=41
+- u = 2147483648
++ u = 2147484076
+- d = 8589934592
++ d = 8590050071
+- transfer_today = 1073741824
++ transfer_today = 1073857730
+- transfer_total = 75161927680
++ transfer_total = 75162159489
+- last_use_time = 1772325000
++ last_use_time = 1772328600
+changed user id=42
+- u = 2147483648
++ u = 2147484078
+- d = 8589934592
++ d = 8590015907
+- transfer_today = 1073741824
++ transfer_today = 1073823568
+- transfer_total = 75161927680
++ transfer_total = 75162091166
+- last_use_time = 1772325000
++ last_use_time = 1772328600
+changed user id=43
+- u = 2147483648
++ u = 2147484080
+- d = 8589934592
++ d = 8590031745
+- transfer_today = 1073741824
++ transfer_today = 1073839408
+- transfer_total = 75161927680
++ transfer_total = 75162122846
+- last_use_time = 1772325000
++ last_use_time = 1772328600
+changed user id=44
+- u = 2147483648
++ u = 2147484082
+- d = 8589934592
++ d = 8590047583
+- transfer_today = 1073741824
++ transfer_today = 1073855248
+- transfer_total = 75161927680
++ transfer_total = 75162154526
+- last_use_time = 1772325000
++ last_use_time = 1772328600
+changed user id=45
+- u = 2147483648
++ u = 2147484084
+- d = 8589934592
++ d = 8590013420
+- transfer_today = 1073741824
++ transfer_today = 1073821086
+- transfer_total = 75161927680
++ transfer_total = 75162086203
+- last_use_time = 1772325000
++ last_use_time = 1772328600
+changed user id=46
+- u = 2147483648
++ u = 2147484086
+- d = 8589934592
++ d = 8590029257
+- transfer_today = 1073741824
++ transfer_today = 1073836926
+- transfer_total = 75161927680
++ transfer_total = 75162117883
+- last_use_time = 1772325000
++ last_use_time = 1772328600
+changed user id=47
+- u = 2147483648
++ u = 2147484088
+- d = 8589934592
++ d = 8589995094
+- transfer_today = 1073741824
++ transfer_today = 1073802765
+- transfer_total = 75161927680
++ transfer_total = 75162049560
+- last_use_time = 1772325000
++ last_use_time = 1772328600
+changed user id=48
+- u = 2147483648
++ u = 2147484090
+- d = 8589934592
++ d = 8590010932
+- transfer_today = 1073741824
++ transfer_today = 1073818605
+- transfer_total = 75161927680
++ transfer_total = 75162081240
+- last_use_time = 1772325000
++ last_use_time = 1772328600
+changed user id=49
+- u = 2147483648
++ u = 2147484092
+- d = 8589934592
++ d = 8590026770
+- transfer_today = 1073741824
++ transfer_today = 1073834445
+- transfer_total = 75161927680
++ transfer_total = 75162112920
+- last_use_time = 1772325000
++ last_use_time = 1772328600
+changed user id=50
+- u = 2147483648
++ u = 2147484094
+- d = 8589934592
++ d = 8590042608
+- transfer_today = 1073741824
++ transfer_today = 1073850285
+- transfer_total = 75161927680
++ transfer_total = 75162144600
+- last_use_time = 1772325000
++ last_use_time = 1772328600
+changed user id=51
+- u = 2147483648
++ u = 2147484096
+- d = 8589934592
++ d = 8590058446
+- transfer_today = 1073741824
++ transfer_today = 1073866125
+- transfer_total = 75161927680
++ transfer_total = 75162176280
+- last_use_time = 1772325000
++ last_use_time = 1772328600
+changed user id=52
+- u = 2147483648
++ u = 2147484098
+- d = 8589934592
++ d = 8590074284
+- transfer_today = 1073741824
++ transfer_today = 1073881965
+- transfer_total = 75161927680
++ transfer_total = 75162207960
+- last_use_time = 1772325000
++ last_use_time = 1772328600
+changed user id=53
+- u = 2147483648
++ u = 2147484100
+- d = 8589934592
++ d = 8590040120
+- transfer_today = 1073741824
++ transfer_today = 1073847803
+- transfer_total = 75161927680
++ transfer_total = 75162139637
+- last_use_time = 1772325000
++ last_use_time = 1772328600
+changed user id=54
+- u = 2147483648
++ u = 2147484102
+- d = 8589934592
++ d = 8590055959
+- transfer_today = 1073741824
++ transfer_today = 1073863643
+- transfer_total = 75161927680
++ transfer_total = 75162171317
+- last_use_time = 1772325000
++ last_use_time = 1772328600
+changed user id=55
+- u = 2147483648
++ u = 2147484104
+- d = 8589934592
++ d = 8590021795
+- transfer_today = 1073741824
++ transfer_today = 1073829482
+- transfer_total = 75161927680
++ transfer_total = 75162102994
+- last_use_time = 1772325000
++ last_use_time = 1772328600
+changed user id=56
+- u = 64424509440
++ u = 64424509898
+- d = 53687091200
++ d = 53687194241
+- transfer_today = 1073741824
++ transfer_today = 1073845322
+- transfer_total = 75161927680
++ transfer_total = 75162134674
+- last_use_time = 1772325000
++ last_use_time = 1772328600
+changed user id=57
+- u = 2147483648
++ u = 2147484108
+- d = 8589934592
++ d = 8590053471
+- transfer_today = 1073741824
++ transfer_today = 1073861162
+- transfer_total = 75161927680
++ transfer_total = 75162166354
+- last_use_time = 1772325000
++ last_use_time = 1772328600
+changed user id=58
+- u = 2147483648
++ u = 2147484110
+- d = 8589934592
++ d = 8590019308
+- transfer_today = 1073741824
++ transfer_today = 1073827001
+- transfer_total = 75161927680
++ transfer_total = 75162098031
+- last_use_time = 1772325000
++ last_use_time = 1772328600
+changed user id=61
+- u = 2147483648
++ u = 2147484112
+- d = 8589934592
++ d = 8590035145
+- transfer_today = 1073741824
++ transfer_today = 1073842841
+- transfer_total = 75161927680
++ transfer_total = 75162129711
+- last_use_time = 1772325000
++ last_use_time = 1772328600
+changed user id=62
+- u = 2147483648
++ u = 2147484114
+- d = 8589934592
++ d = 8590000982
+- transfer_today = 1073741824
++ transfer_today = 1073808679
+- transfer_total = 75161927680
++ transfer_total = 75162061388
+- last_use_time = 1772325000
++ last_use_time = 1772328600
+changed user id=63
+- u = 2147483648
++ u = 2147484116
+- d = 8589934592
++ d = 8590016820
+- transfer_today = 1073741824
++ transfer_today = 1073824519
+- transfer_total = 75161927680
++ transfer_total = 75162093068
+- last_use_time = 1772325000
++ last_use_time = 1772328600
+changed user id=64
+- u = 2147483648
++ u = 2147484118
+- d = 8589934592
++ d = 8590032658
+- transfer_today = 1073741824
++ transfer_today = 1073840359
+- transfer_total = 75161927680
++ transfer_total = 75162124748
+- last_use_time = 1772325000
++ last_use_time = 1772328600
+changed user id=65
+- u = 2147483648
++ u = 2147484120
+- d = 8589934592
++ d = 8590048496
+- transfer_today = 1073741824
++ transfer_today = 1073856199
+- transfer_total = 75161927680
++ transfer_total = 75162156428
+- last_use_time = 1772325000
++ last_use_time = 1772328600
+changed user id=66
+- u = 2147483648
++ u = 2147484122
+- d = 8589934592
++ d = 8590064334
+- transfer_today = 1073741824
++ transfer_today = 1073872039
+- transfer_total = 75161927680
++ transfer_total = 75162188108
+- last_use_time = 1772325000
++ last_use_time = 1772328600
+changed user id=67
+- u = 2147483648
++ u = 2147484124
+- d = 8589934592
++ d = 8590030171
+- transfer_today = 1073741824
++ transfer_today = 1073837878
+- transfer_total = 75161927680
++ transfer_total = 75162119785
+- last_use_time = 1772325000
++ last_use_time = 1772328600
+changed user id=201
+- u = 2147483648
++ u = 2147484126
+- d = 8589934592
++ d = 8590046008
+- transfer_today = 1073741824
++ transfer_today = 1073853718
+- transfer_total = 75161927680
++ transfer_total = 75162151465
+- last_use_time = 1772325000
++ last_use_time = 1772328600
+changed user id=202
+- u = 2147483648
++ u = 2147484128
+- d = 8589934592
++ d = 8590011845
+- transfer_today = 1073741824
++ transfer_today = 1073819556
+- transfer_total = 75161927680
++ transfer_total = 75162083142
+- last_use_time = 1772325000
++ last_use_time = 1772328600
+changed user id=203
+- u = 2147483648
++ u = 2147484130
+- d = 8589934592
++ d = 8590027683
+- transfer_today = 1073741824
++ transfer_today = 1073835396
+- transfer_total = 75161927680
++ transfer_total = 75162114822
+- last_use_time = 1772325000
++ last_use_time = 1772328600
+changed user id=204
+- u = 2147483648
++ u = 2147484132
+- d = 8589934592
++ d = 8590043521
+- transfer_today = 1073741824
++ transfer_today = 1073851236
+- transfer_total = 75161927680
++ transfer_total = 75162146502
+- last_use_time = 1772325000
++ last_use_time = 1772328600
+changed user id=205
+- u = 2147483648
++ u = 2147484134
+- d = 8589934592
++ d = 8590059359
+- transfer_today = 1073741824
++ transfer_today = 1073867076
+- transfer_total = 75161927680
++ transfer_total = 75162178182
+- last_use_time = 1772325000
++ last_use_time = 1772328600
+changed user id=206
+- u = 2147483648
++ u = 2147484136
+- d = 8589934592
++ d = 8590025196
+- transfer_today = 1073741824
++ transfer_today = 1073832914
+- transfer_total = 75161927680
++ transfer_total = 75162109859
+- last_use_time = 1772325000
++ last_use_time = 1772328600
+changed user id=207
+- u = 2147483648
++ u = 2147484138
+- d = 8589934592
++ d = 8590041033
+- transfer_today = 1073741824
++ transfer_today = 1073848754
+- transfer_total = 75161927680
++ transfer_total = 75162141539
+- last_use_time = 1772325000
++ last_use_time = 1772328600
+changed user id=208
+- u = 2147483648
++ u = 2147484140
+- d = 8589934592
++ d = 8590006870
+- transfer_today = 1073741824
++ transfer_today = 1073814593
+- transfer_total = 75161927680
++ transfer_total = 75162073216
+- last_use_time = 1772325000
++ last_use_time = 1772328600
+changed user id=209
+- u = 2147483648
++ u = 2147484142
+- d = 8589934592
++ d = 8590022708
+- transfer_today = 1073741824
++ transfer_today = 1073830433
+- transfer_total = 75161927680
++ transfer_total = 75162104896
+- last_use_time = 1772325000
++ last_use_time = 1772328600
+changed user id=210
+- u = 2147483648
++ u = 2147484144
+- d = 8589934592
++ d = 8590038546
+- transfer_today = 1073741824
++ transfer_today = 1073846273
+- transfer_total = 75161927680
++ transfer_total = 75162136576
+- last_use_time = 1772325000
++ last_use_time = 1772328600
+changed user id=211
+- u = 2147483648
++ u = 2147484146
+- d = 8589934592
++ d = 8590054384
+- transfer_today = 1073741824
++ transfer_today = 1073862113
+- transfer_total = 75161927680
++ transfer_total = 75162168256
+- last_use_time = 1772325000
++ last_use_time = 1772328600
+changed user id=212
+- u = 2147483648
++ u = 2147484148
+- d = 8589934592
++ d = 8590070222
+- transfer_today = 1073741824
++ transfer_today = 1073877953
+- transfer_total = 75161927680
++ transfer_total = 75162199936
+- last_use_time = 1772325000
++ last_use_time = 1772328600
+changed user id=213
+- u = 2147483648
++ u = 2147484150
+- d = 8589934592
++ d = 8590036059
+- transfer_today = 1073741824
++ transfer_today = 1073843791
+- transfer_total = 75161927680
++ transfer_total = 75162131613
+- last_use_time = 1772325000
++ last_use_time = 1772328600
+changed user id=214
+- u = 2147483648
++ u = 2147484152
+- d = 8589934592
++ d = 8590051896
+- transfer_today = 1073741824
++ transfer_today = 1073859631
+- transfer_total = 75161927680
++ transfer_total = 75162163293
+- last_use_time = 1772325000
++ last_use_time = 1772328600
+changed user id=215
+- u = 2147483648
++ u = 2147484154
+- d = 8589934592
++ d = 8590017733
+- transfer_today = 1073741824
++ transfer_today = 1073825470
+- transfer_total = 75161927680
++ transfer_total = 75162094970
+- last_use_time = 1772325000
++ last_use_time = 1772328600
+changed user id=216
+- u = 2147483648
++ u = 2147484156
+- d = 8589934592
++ d = 8590033571
+- transfer_today = 1073741824
++ transfer_today = 1073841310
+- transfer_total = 75161927680
++ transfer_total = 75162126650
+- last_use_time = 1772325000
++ last_use_time = 1772328600
+changed user id=217
+- u = 2147483648
++ u = 2147484158
+- d = 8589934592
++ d = 8590049409
+- transfer_today = 1073741824
++ transfer_today = 1073857150
+- transfer_total = 75161927680
++ transfer_total = 75162158330
+- last_use_time = 1772325000
++ last_use_time = 1772328600
+changed user id=218
+- u = 2147483648
++ u = 2147484160
+- d = 8589934592
++ d = 8590015245
+- transfer_today = 1073741824
++ transfer_today = 1073822989
+- transfer_total = 75161927680
++ transfer_total = 75162090007
+- last_use_time = 1772325000
++ last_use_time = 1772328600
+changed user id=219
+- u = 2147483648
++ u = 2147484162
+- d = 8589934592
++ d = 8590031084
+- transfer_today = 1073741824
++ transfer_today = 1073838829
+- transfer_total = 75161927680
++ transfer_total = 75162121687
+- last_use_time = 1772325000
++ last_use_time = 1772328600
+changed user id=220
+- u = 2147483648
++ u = 2147484164
+- d = 8589934592
++ d = 8589996920
+- transfer_today = 1073741824
++ transfer_today = 1073804667
+- transfer_total = 75161927680
++ transfer_total = 75162053364
+- last_use_time = 1772325000
++ last_use_time = 1772328600
+changed user id=221
+- u = 2147483648
++ u = 2147484166
+- d = 8589934592
++ d = 8590012758
+- transfer_today = 1073741824
++ transfer_today = 1073820507
+- transfer_total = 75161927680
++ transfer_total = 75162085044
+- last_use_time = 1772325000
++ last_use_time = 1772328600
+changed user id=222
+- u = 2147483648
++ u = 2147484168
+- d = 8589934592
++ d = 8590028596
+- transfer_today = 1073741824
++ transfer_today = 1073836347
+- transfer_total = 75161927680
++ transfer_total = 75162116724
+- last_use_time = 1772325000
++ last_use_time = 1772328600
+changed user id=223
+- u = 2147483648
++ u = 2147484170
+- d = 8589934592
++ d = 8590044434
+- transfer_today = 1073741824
++ transfer_today = 1073852187
+- transfer_total = 75161927680
++ transfer_total = 75162148404
+- last_use_time = 1772325000
++ last_use_time = 1772328600
+changed user id=224
+- u = 2147483648
++ u = 2147484172
+- d = 8589934592
++ d = 8590060272
+- transfer_today = 1073741824
++ transfer_today = 1073868027
+- transfer_total = 75161927680
++ transfer_total = 75162180084
+- last_use_time = 1772325000
++ last_use_time = 1772328600
+changed user id=225
+- u = 2147483648
++ u = 2147484174
+- d = 8589934592
++ d = 8590076110
+- transfer_today = 1073741824
++ transfer_today = 1073883867
+- transfer_total = 75161927680
++ transfer_total = 75162211764
+- last_use_time = 1772325000
++ last_use_time = 1772328600
+changed user id=226
+- u = 2147483648
++ u = 2147484176
+- d = 8589934592
++ d = 8590041947
+- transfer_today = 1073741824
++ transfer_today = 1073849706
+- transfer_total = 75161927680
++ transfer_total = 75162143441
+- last_use_time = 1772325000
++ last_use_time = 1772328600
+changed user id=227
+- u = 2147483648
++ u = 2147484178
+- d = 8589934592
++ d = 8590007783
+- transfer_today = 1073741824
++ transfer_today = 1073815544
+- transfer_total = 75161927680
++ transfer_total = 75162075118
+- last_use_time = 1772325000
++ last_use_time = 1772328600
+changed user id=228
+- u = 2147483648
++ u = 2147484180
+- d = 8589934592
++ d = 8590023621
+- transfer_today = 1073741824
++ transfer_today = 1073831384
+- transfer_total = 75161927680
++ transfer_total = 75162106798
+- last_use_time = 1772325000
++ last_use_time = 1772328600
+changed user id=229
+- u = 2147483648
++ u = 2147484182
+- d = 8589934592
++ d = 8590039459
+- transfer_today = 1073741824
++ transfer_today = 1073847224
+- transfer_total = 75161927680
++ transfer_total = 75162138478
+- last_use_time = 1772325000
++ last_use_time = 1772328600
+changed user id=230
+- u = 2147483648
++ u = 2147484184
+- d = 8589934592
++ d = 8590055297
+- transfer_today = 1073741824
++ transfer_today = 1073863064
+- transfer_total = 75161927680
++ transfer_total = 75162170158
+- last_use_time = 1772325000
++ last_use_time = 1772328600
+changed user id=231
+- u = 2147483648
++ u = 2147484186
+- d = 8589934592
++ d = 8590021133
+- transfer_today = 1073741824
++ transfer_today = 1073828902
+- transfer_total = 75161927680
++ transfer_total = 75162101835
+- last_use_time = 1772325000
++ last_use_time = 1772328600
+changed user id=232
+- u = 2147483648
++ u = 2147484188
+- d = 8589934592
++ d = 8590036972
+- transfer_today = 1073741824
++ transfer_today = 1073844742
+- transfer_total = 75161927680
++ transfer_total = 75162133515
+- last_use_time = 1772325000
++ last_use_time = 1772328600
+changed user id=233
+- u = 2147483648
++ u = 2147484190
+- d = 8589934592
++ d = 8590002808
+- transfer_today = 1073741824
++ transfer_today = 1073810581
+- transfer_total = 75161927680
++ transfer_total = 75162065192
+- last_use_time = 1772325000
++ last_use_time = 1772328600
+changed user id=234
+- u = 2147483648
++ u = 2147484192
+- d = 8589934592
++ d = 8590018646
+- transfer_today = 1073741824
++ transfer_today = 1073826421
+- transfer_total = 75161927680
++ transfer_total = 75162096872
+- last_use_time = 1772325000
++ last_use_time = 1772328600
+changed user id=235
+- u = 2147483648
++ u = 2147484194
+- d = 8589934592
++ d = 8590034484
+- transfer_today = 1073741824
++ transfer_today = 1073842261
+- transfer_total = 75161927680
++ transfer_total = 75162128552
+- last_use_time = 1772325000
++ last_use_time = 1772328600
+changed user id=236
+- u = 2147483648
++ u = 2147484196
+- d = 8589934592
++ d = 8590050322
+- transfer_today = 1073741824
++ transfer_today = 1073858101
+- transfer_total = 75161927680
++ transfer_total = 75162160232
+- last_use_time = 1772325000
++ last_use_time = 1772328600
+changed user id=301
+- u = 1577651178
++ u = 1577651728
+- d = 1364088987
++ d = 1364220555
+- transfer_today = 101439316
++ transfer_today = 101571433
+- transfer_total = 14708700825
++ transfer_total = 14708965057
+- last_use_time = 1772325000
++ last_use_time = 1772328600
+changed user id=302
+- u = 9098827070
++ u = 9098827622
+- d = 13556912553
++ d = 13557009957
+- transfer_today = 906229584
++ transfer_today = 906327539
+- transfer_total = 271868875476
++ transfer_total = 271869071385
+- last_use_time = 1772325000
++ last_use_time = 1772328600
+changed user id=303
+- u = 16773779856
++ u = 16773780410
+- d = 0
++ d = 113243
+- transfer_today = 599063566
++ transfer_today = 599177361
+- transfer_total = 167737798560
++ transfer_total = 167738026149
+- last_use_time = 1772325000
++ last_use_time = 1772328600
+changed user id=304
+- u = 150880712971
++ u = 150880713527
+- d = 149413202212
++ d = 149413281291
+- transfer_today = 23099531937
++ transfer_today = 23099611571
+- transfer_total = 300293915183
++ transfer_total = 300294074449
+- last_use_time = 1772325000
++ last_use_time = 1772328600
+changed user id=305
+- u = 51248240316
++ u = 51248240874
+- d = 35931496372
++ d = 35931591289
+- transfer_today = 21794934172
++ transfer_today = 21795029646
+- transfer_total = 87179736688
++ transfer_total = 87179927634
+- last_use_time = 1772325000
++ last_use_time = 1772328600
+changed user id=306
+- u = 3270555280
++ u = 3270555840
+- d = 6337029302
++ d = 6337140057
+- transfer_today = 1067509398
++ transfer_today = 1067620712
+- transfer_total = 67253092074
++ transfer_total = 67253314700
+- last_use_time = 1772325000
++ last_use_time = 1772328600
+changed user id=307
+- u = 39965097248
++ u = 39965097810
+- d = 5709124017
++ d = 5709250610
+- transfer_today = 7612370210
++ transfer_today = 7612497364
+- transfer_total = 502416433915
++ transfer_total = 502416688221
+- last_use_time = 1772325000
++ last_use_time = 1772328600
+changed user id=308
+- u = 144289336407
++ u = 144289336971
+- d = 70722110660
++ d = 70722203089
+- transfer_today = 17917620588
++ transfer_today = 17917713581
+- transfer_total = 645034341201
++ transfer_total = 645034527184
+- last_use_time = 1772325000
++ last_use_time = 1772328600
+changed user id=309
+- u = 2462710844
++ u = 2462711410
+- d = 2450038165
++ d = 2450096431
+- transfer_today = 2456374504
++ transfer_today = 2456433335
+- transfer_total = 24563745045
++ transfer_total = 24563862705
+- last_use_time = 1772325000
++ last_use_time = 1772328600
+changed user id=310
+- u = 116971164912
++ u = 116971165480
+- d = 19031442480
++ d = 19031516584
+- transfer_today = 6800130369
++ transfer_today = 6800205040
+- transfer_total = 136002607392
++ transfer_total = 136002756732
+- last_use_time = 1772325000
++ last_use_time = 1772328600
+changed user id=311
+- u = 6412273080
++ u = 6412273650
+- d = 36004542332
++ d = 36004632274
+- transfer_today = 1631415977
++ transfer_today = 1631506488
+- transfer_total = 169667261648
++ transfer_total = 169667442668
+- last_use_time = 1772325000
++ last_use_time = 1772328600
+changed user id=312
+- u = 35498278312
++ u = 35498278884
+- d = 179250652158
++ d = 179250757938
+- transfer_today = 14316595364
++ transfer_today = 14316701715
+- transfer_total = 644246791410
++ transfer_total = 644247004110
+- last_use_time = 1772325000
++ last_use_time = 1772328600
+changed user id=313
+- u = 74390711039
++ u = 74390711613
+- d = 91352728087
++ d = 91352849705
+- transfer_today = 15067585375
++ transfer_today = 15067707566
+- transfer_total = 1325947513008
++ transfer_total = 1325947757388
+- last_use_time = 1772325000
++ last_use_time = 1772328600
+changed user id=314
+- u = 1501858181
++ u = 1501858757
+- d = 3825054512
++ d = 3825191968
+- transfer_today = 665864086
++ transfer_today = 666002117
+- transfer_total = 15980738079
++ transfer_total = 15981014139
+- last_use_time = 1772325000
++ last_use_time = 1772328600
+changed user id=315
+- u = 0
++ u = 578
+- d = 536871141637
++ d = 536871244929
+- transfer_today = 21474845665
++ transfer_today = 21474949535
+- transfer_total = 3758097991459
++ transfer_total = 3758098199196
+- last_use_time = 1772325000
++ last_use_time = 1772328600
+changed user id=316
+- u = 575782732
++ u = 575783312
+- d = 3556249240
++ d = 3556368371
+- transfer_today = 158924306
++ transfer_today = 159044016
+- transfer_total = 8264063944
++ transfer_total = 8264303361
+- last_use_time = 1772325000
++ last_use_time = 1772328600
+changed user id=317
+- u = 30661223158
++ u = 30661223740
+- d = 59149506713
++ d = 59149591680
+- transfer_today = 8981072987
++ transfer_today = 8981158535
+- transfer_total = 898107298710
++ transfer_total = 898107469804
+- last_use_time = 1772325000
++ last_use_time = 1772328600
+changed user id=318
+- u = 18611430153
++ u = 18611430737
+- d = 3523923578
++ d = 3524024383
+- transfer_today = 1165018617
++ transfer_today = 1165120005
+- transfer_total = 243488891041
++ transfer_total = 243489093815
+- last_use_time = 1772325000
++ last_use_time = 1772328600
+changed user id=319
+- u = 11497901400
++ u = 11497901986
+- d = 93682385280
++ d = 93682501923
+- transfer_today = 7012019112
++ transfer_today = 7012136340
+- transfer_total = 420721146720
++ transfer_total = 420721381174
+- last_use_time = 1772325000
++ last_use_time = 1772328600
+changed user id=320
+- u = 11261527023
++ u = 11261527611
+- d = 24867041364
++ d = 24867123844
+- transfer_today = 5161224055
++ transfer_today = 5161307121
+- transfer_total = 433542820644
++ transfer_total = 433542986775
+- last_use_time = 1772325000
++ last_use_time = 1772328600
+changed user id=321
+- u = 5312066705
++ u = 5312067295
+- d = 53452655472
++ d = 53452753789
+- transfer_today = 2026369730
++ transfer_today = 2026468636
+- transfer_total = 705176666124
++ transfer_total = 705176863935
+- last_use_time = 1772325000
++ last_use_time = 1772328600
+changed user id=322
+- u = 1692491327
++ u = 1692491919
+- d = 77774002244
++ d = 77774066398
+- transfer_today = 6112807197
++ transfer_today = 6112871942
+- transfer_total = 476798961426
++ transfer_total = 476799090914
+- last_use_time = 1772325000
++ last_use_time = 1772328600
+changed user id=323
+- u = 11471843062
++ u = 11471843656
+- d = 21006464740
++ d = 21006544732
+- transfer_today = 1804350433
++ transfer_today = 1804431018
+- transfer_total = 227348154614
++ transfer_total = 227348315782
+- last_use_time = 1772325000
++ last_use_time = 1772328600
+changed user id=324
+- u = 83372519280
++ u = 83372519876
+- d = 13517263524
++ d = 13517359354
+- transfer_today = 96889782804
++ transfer_today = 96889879229
+- transfer_total = 193779565608
++ transfer_total = 193779758456
+- last_use_time = 1772325000
++ last_use_time = 1772328600
+
+=== traffic/rate-71
+about rate 0, with numbers that do not divide evenly
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request POST /mod_mu/users/traffic?key=reference-node-key&node_id=71
+header Host: panel.example.com
+header Content-Type: application/json
+> {"data":[{"user_id":2,"u":1001,"d":3}]}
+answer 200
+header Content-Type: application/json
+> {"ret":1,"msg":"ok"}
+changed node id=71
+- node_bandwidth = 536870912000
++ node_bandwidth = 536870913004
+changed user id=2
+- transfer_total = 75161927680
++ transfer_total = 75161928684
+- last_use_time = 1772325000
++ last_use_time = 1772328600
+
+=== traffic/rate-72
+about rate 0.5, with numbers that do not divide evenly
+shows rate-with-decimals
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request POST /mod_mu/users/traffic?key=reference-node-key&node_id=72
+header Host: panel.example.com
+header Content-Type: application/json
+> {"data":[{"user_id":2,"u":1001,"d":3}]}
+answer 200
+header Content-Type: application/json
+> {"ret":1,"msg":"ok"}
+changed node id=72
+- node_bandwidth = 536870912000
++ node_bandwidth = 536870913004
+changed user id=2
+- u = 2147483648
++ u = 2147484149
+- d = 8589934592
++ d = 8589934594
+- transfer_today = 1073741824
++ transfer_today = 1073742326
+- transfer_total = 75161927680
++ transfer_total = 75161928684
+- last_use_time = 1772325000
++ last_use_time = 1772328600
+
+=== traffic/rate-73
+about rate 1.33, with numbers that do not divide evenly
+shows rate-with-decimals
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request POST /mod_mu/users/traffic?key=reference-node-key&node_id=73
+header Host: panel.example.com
+header Content-Type: application/json
+> {"data":[{"user_id":2,"u":1001,"d":3}]}
+answer 200
+header Content-Type: application/json
+> {"ret":1,"msg":"ok"}
+changed node id=73
+- node_bandwidth = 536870912000
++ node_bandwidth = 536870913004
+changed user id=2
+- u = 2147483648
++ u = 2147484979
+- d = 8589934592
++ d = 8589934596
+- transfer_today = 1073741824
++ transfer_today = 1073743159
+- transfer_total = 75161927680
++ transfer_total = 75161928684
+- last_use_time = 1772325000
++ last_use_time = 1772328600
+
+=== traffic/rate-74
+about rate 999.99, with numbers that do not divide evenly
+shows rate-with-decimals
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request POST /mod_mu/users/traffic?key=reference-node-key&node_id=74
+header Host: panel.example.com
+header Content-Type: application/json
+> {"data":[{"user_id":2,"u":1001,"d":3}]}
+answer 200
+header Content-Type: application/json
+> {"ret":1,"msg":"ok"}
+changed node id=74
+- node_bandwidth = 536870912000
++ node_bandwidth = 536870913004
+changed user id=2
+- u = 2147483648
++ u = 2148484638
+- d = 8589934592
++ d = 8589937592
+- transfer_today = 1073741824
++ transfer_today = 1074745814
+- transfer_total = 75161927680
++ transfer_total = 75161928684
+- last_use_time = 1772325000
++ last_use_time = 1772328600
+
+=== traffic/rate-201
+about a node made from the seed
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request POST /mod_mu/users/traffic?key=reference-node-key&node_id=201
+header Host: panel.example.com
+header Content-Type: application/json
+> {"data":[{"user_id":2,"u":123457,"d":7654321}]}
+answer 200
+header Content-Type: application/json
+> {"ret":1,"msg":"ok"}
+changed node id=201
+- node_bandwidth = 141737949726
++ node_bandwidth = 141745727504
+changed user id=2
+- u = 2147483648
++ u = 2147851550
+- d = 8589934592
++ d = 8612744469
+- transfer_today = 1073741824
++ transfer_today = 1096919602
+- transfer_total = 75161927680
++ transfer_total = 75169705458
+- last_use_time = 1772325000
++ last_use_time = 1772328600
+
+=== traffic/rate-202
+about a node made from the seed
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request POST /mod_mu/users/traffic?key=reference-node-key&node_id=202
+header Host: panel.example.com
+header Content-Type: application/json
+> {"data":[{"user_id":2,"u":123457,"d":7654321}]}
+answer 200
+header Content-Type: application/json
+> {"ret":1,"msg":"ok"}
+changed node id=202
+- node_bandwidth = 10919797880
++ node_bandwidth = 10927575658
+changed user id=2
+- u = 2147483648
++ u = 2147573772
+- d = 8589934592
++ d = 8595522246
+- transfer_today = 1073741824
++ transfer_today = 1079419602
+- transfer_total = 75161927680
++ transfer_total = 75169705458
+- last_use_time = 1772325000
++ last_use_time = 1772328600
+
+=== traffic/rate-203
+about a node made from the seed
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request POST /mod_mu/users/traffic?key=reference-node-key&node_id=203
+header Host: panel.example.com
+header Content-Type: application/json
+> {"data":[{"user_id":2,"u":123457,"d":7654321}]}
+answer 200
+header Content-Type: application/json
+> {"ret":1,"msg":"ok"}
+changed node id=203
+- node_bandwidth = 27911170848
++ node_bandwidth = 27918948626
+changed user id=2
+- u = 2147483648
++ u = 2147544142
+- d = 8589934592
++ d = 8593685209
+- transfer_today = 1073741824
++ transfer_today = 1077552935
+- transfer_total = 75161927680
++ transfer_total = 75169705458
+- last_use_time = 1772325000
++ last_use_time = 1772328600
+
+=== traffic/rate-204
+about a node made from the seed
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request POST /mod_mu/users/traffic?key=reference-node-key&node_id=204
+header Host: panel.example.com
+header Content-Type: application/json
+> {"data":[{"user_id":2,"u":123457,"d":7654321}]}
+answer 200
+header Content-Type: application/json
+> {"ret":1,"msg":"ok"}
+changed node id=204
+- node_bandwidth = 89995192344
++ node_bandwidth = 90002970122
+changed user id=2
+- u = 2147483648
++ u = 2147620685
+- d = 8589934592
++ d = 8598430888
+- transfer_today = 1073741824
++ transfer_today = 1082375158
+- transfer_total = 75161927680
++ transfer_total = 75169705458
+- last_use_time = 1772325000
++ last_use_time = 1772328600
+
+=== traffic/rate-205
+about a node made from the seed
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request POST /mod_mu/users/traffic?key=reference-node-key&node_id=205
+header Host: panel.example.com
+header Content-Type: application/json
+> {"data":[{"user_id":2,"u":123457,"d":7654321}]}
+answer 200
+header Content-Type: application/json
+> {"ret":1,"msg":"ok"}
+changed node id=205
+- node_bandwidth = 27010984326
++ node_bandwidth = 27018762104
+changed user id=2
+- u = 2147483648
++ u = 2147497228
+- d = 8589934592
++ d = 8590776567
+- transfer_today = 1073741824
++ transfer_today = 1074597380
+- transfer_total = 75161927680
++ transfer_total = 75169705458
+- last_use_time = 1772325000
++ last_use_time = 1772328600
+
+=== traffic/rate-206
+about a node made from the seed
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request POST /mod_mu/users/traffic?key=reference-node-key&node_id=206
+header Host: panel.example.com
+header Content-Type: application/json
+> {"data":[{"user_id":2,"u":123457,"d":7654321}]}
+answer 200
+header Content-Type: application/json
+> {"ret":1,"msg":"ok"}
+changed node id=206
+- node_bandwidth = 15986493020
++ node_bandwidth = 15994270798
+changed user id=2
+- u = 2147483648
++ u = 2147841673
+- d = 8589934592
++ d = 8612132123
+- transfer_today = 1073741824
++ transfer_today = 1096297380
+- transfer_total = 75161927680
++ transfer_total = 75169705458
+- last_use_time = 1772325000
++ last_use_time = 1772328600
+
+=== traffic/rate-207
+about a node made from the seed
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request POST /mod_mu/users/traffic?key=reference-node-key&node_id=207
+header Host: panel.example.com
+header Content-Type: application/json
+> {"data":[{"user_id":2,"u":123457,"d":7654321}]}
+answer 200
+header Content-Type: application/json
+> {"ret":1,"msg":"ok"}
+changed node id=207
+- node_bandwidth = 121681629472
++ node_bandwidth = 121689407250
+changed user id=2
+- u = 2147483648
++ u = 2147966365
+- d = 8589934592
++ d = 8619862987
+- transfer_today = 1073741824
++ transfer_today = 1104152936
+- transfer_total = 75161927680
++ transfer_total = 75169705458
+- last_use_time = 1772325000
++ last_use_time = 1772328600
+
+=== traffic/rate-208
+about a node made from the seed
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request POST /mod_mu/users/traffic?key=reference-node-key&node_id=208
+header Host: panel.example.com
+header Content-Type: application/json
+> {"data":[{"user_id":2,"u":123457,"d":7654321}]}
+answer 200
+header Content-Type: application/json
+> {"ret":1,"msg":"ok"}
+changed node id=208
+- node_bandwidth = 23975016428
++ node_bandwidth = 23982794206
+changed user id=2
+- u = 2147483648
++ u = 2147878710
+- d = 8589934592
++ d = 8614428419
+- transfer_today = 1073741824
++ transfer_today = 1098630714
+- transfer_total = 75161927680
++ transfer_total = 75169705458
+- last_use_time = 1772325000
++ last_use_time = 1772328600
+
+=== traffic/rate-209
+about a node made from the seed
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request POST /mod_mu/users/traffic?key=reference-node-key&node_id=209
+header Host: panel.example.com
+header Content-Type: application/json
+> {"data":[{"user_id":2,"u":123457,"d":7654321}]}
+answer 200
+header Content-Type: application/json
+> {"ret":1,"msg":"ok"}
+changed node id=209
+- node_bandwidth = 129299414496
++ node_bandwidth = 129307192274
+changed user id=2
+- u = 2147483648
++ u = 2147521920
+- d = 8589934592
++ d = 8592307432
+- transfer_today = 1073741824
++ transfer_today = 1076152935
+- transfer_total = 75161927680
++ transfer_total = 75169705458
+- last_use_time = 1772325000
++ last_use_time = 1772328600
+
+=== traffic/rate-210
+about a node made from the seed
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request POST /mod_mu/users/traffic?key=reference-node-key&node_id=210
+header Host: panel.example.com
+header Content-Type: application/json
+> {"data":[{"user_id":2,"u":123457,"d":7654321}]}
+answer 200
+header Content-Type: application/json
+> {"ret":1,"msg":"ok"}
+changed node id=210
+- node_bandwidth = 49830801560
++ node_bandwidth = 49838579338
+changed user id=2
+- u = 2147483648
++ u = 2147570068
+- d = 8589934592
++ d = 8595292617
+- transfer_today = 1073741824
++ transfer_today = 1079186269
+- transfer_total = 75161927680
++ transfer_total = 75169705458
+- last_use_time = 1772325000
++ last_use_time = 1772328600
+
+=== traffic/rate-211
+about a node made from the seed
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request POST /mod_mu/users/traffic?key=reference-node-key&node_id=211
+header Host: panel.example.com
+header Content-Type: application/json
+> {"data":[{"user_id":2,"u":123457,"d":7654321}]}
+answer 200
+header Content-Type: application/json
+> {"ret":1,"msg":"ok"}
+changed node id=211
+- node_bandwidth = 55074495168
++ node_bandwidth = 55082272946
+changed user id=2
+- u = 2147483648
++ u = 2147916982
+- d = 8589934592
++ d = 8616801259
+- transfer_today = 1073741824
++ transfer_today = 1101041825
+- transfer_total = 75161927680
++ transfer_total = 75169705458
+- last_use_time = 1772325000
++ last_use_time = 1772328600
+
+=== traffic/rate-212
+about a node made from the seed
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request POST /mod_mu/users/traffic?key=reference-node-key&node_id=212
+header Host: panel.example.com
+header Content-Type: application/json
+> {"data":[{"user_id":2,"u":123457,"d":7654321}]}
+answer 200
+header Content-Type: application/json
+> {"ret":1,"msg":"ok"}
+changed node id=212
+- node_bandwidth = 129636269844
++ node_bandwidth = 129644047622
+changed user id=2
+- u = 2147483648
++ u = 2147639204
+- d = 8589934592
++ d = 8599579036
+- transfer_today = 1073741824
++ transfer_today = 1083541824
+- transfer_total = 75161927680
++ transfer_total = 75169705458
+- last_use_time = 1772325000
++ last_use_time = 1772328600
+
+=== traffic/log-first
+about the log is on: the first report of a day adds a row
+shows report-inserts
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+setting traffic_log = 1
+start dataset
+client 127.0.0.1
+request POST /mod_mu/users/traffic?key=reference-node-key&node_id=73
+header Host: panel.example.com
+header Content-Type: application/json
+> {"data":[{"user_id":2,"u":1000,"d":2000}]}
+answer 200
+header Content-Type: application/json
+> {"ret":1,"msg":"ok"}
+added hourly_usage id=10
++ id = 10
++ user_id = 2
++ date = 2026-03-01
++ usage = [0,0,0,0,0,0,0,0,0,3000,0,0,0,0,0,0,0,0,0,0,0,0,0,0]
+changed node id=73
+- node_bandwidth = 536870912000
++ node_bandwidth = 536870915000
+changed user id=2
+- u = 2147483648
++ u = 2147484978
+- d = 8589934592
++ d = 8589937252
+- transfer_today = 1073741824
++ transfer_today = 1073745814
+- transfer_total = 75161927680
++ transfer_total = 75161930680
+- last_use_time = 1772325000
++ last_use_time = 1772328600
+
+=== traffic/log-second
+about the second report changes it
+shows report-updates
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+setting traffic_log = 1
+start after traffic/log-first
+client 127.0.0.1
+request POST /mod_mu/users/traffic?key=reference-node-key&node_id=73
+header Host: panel.example.com
+header Content-Type: application/json
+> {"data":[{"user_id":2,"u":1000,"d":2000}]}
+answer 200
+header Content-Type: application/json
+> {"ret":1,"msg":"ok"}
+changed hourly_usage id=10
+- usage = [0,0,0,0,0,0,0,0,0,3000,0,0,0,0,0,0,0,0,0,0,0,0,0,0]
++ usage = [0,0,0,0,0,0,0,0,0,6000,0,0,0,0,0,0,0,0,0,0,0,0,0,0]
+changed node id=73
+- node_bandwidth = 536870915000
++ node_bandwidth = 536870918000
+changed user id=2
+- u = 2147484978
++ u = 2147486308
+- d = 8589937252
++ d = 8589939912
+- transfer_today = 1073745814
++ transfer_today = 1073749804
+- transfer_total = 75161930680
++ transfer_total = 75161933680
+
+=== traffic/log-next-hour
+about an hour later the next number changes
+shows report-updates
+clock 1772332200 = 2026-03-01T10:30:00+08:00
+zone Asia/Shanghai
+setting traffic_log = 1
+start after traffic/log-second
+client 127.0.0.1
+request POST /mod_mu/users/traffic?key=reference-node-key&node_id=73
+header Host: panel.example.com
+header Content-Type: application/json
+> {"data":[{"user_id":2,"u":1000,"d":2000}]}
+answer 200
+header Content-Type: application/json
+> {"ret":1,"msg":"ok"}
+changed hourly_usage id=10
+- usage = [0,0,0,0,0,0,0,0,0,6000,0,0,0,0,0,0,0,0,0,0,0,0,0,0]
++ usage = [0,0,0,0,0,0,0,0,0,6000,3000,0,0,0,0,0,0,0,0,0,0,0,0,0]
+changed node id=73
+- node_bandwidth = 536870918000
++ node_bandwidth = 536870921000
+changed user id=2
+- u = 2147486308
++ u = 2147487638
+- d = 8589939912
++ d = 8589942572
+- transfer_today = 1073749804
++ transfer_today = 1073753794
+- transfer_total = 75161933680
++ transfer_total = 75161936680
+- last_use_time = 1772328600
++ last_use_time = 1772332200
+
+=== traffic/log-next-day
+about after midnight there is another row
+shows report-inserts
+clock 1772380800 = 2026-03-02T00:00:00+08:00
+zone Asia/Shanghai
+setting traffic_log = 1
+start after traffic/log-next-hour
+client 127.0.0.1
+request POST /mod_mu/users/traffic?key=reference-node-key&node_id=73
+header Host: panel.example.com
+header Content-Type: application/json
+> {"data":[{"user_id":2,"u":1000,"d":2000}]}
+answer 200
+header Content-Type: application/json
+> {"ret":1,"msg":"ok"}
+added hourly_usage id=11
++ id = 11
++ user_id = 2
++ date = 2026-03-02
++ usage = [3000,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]
+changed node id=73
+- node_bandwidth = 536870921000
++ node_bandwidth = 536870924000
+changed user id=2
+- u = 2147487638
++ u = 2147488968
+- d = 8589942572
++ d = 8589945232
+- transfer_today = 1073753794
++ transfer_today = 1073757784
+- transfer_total = 75161936680
++ transfer_total = 75161939680
+- last_use_time = 1772332200
++ last_use_time = 1772380800
+
+=== traffic/log-utc
+about the log follows the zone
+shows zone-utc
+clock 1772328600 = 2026-03-01T01:30:00+00:00
+zone UTC
+setting traffic_log = 1
+start dataset
+client 127.0.0.1
+request POST /mod_mu/users/traffic?key=reference-node-key&node_id=73
+header Host: panel.example.com
+header Content-Type: application/json
+> {"data":[{"user_id":2,"u":1000,"d":2000}]}
+answer 200
+header Content-Type: application/json
+> {"ret":1,"msg":"ok"}
+added hourly_usage id=10
++ id = 10
++ user_id = 2
++ date = 2026-03-01
++ usage = [0,3000,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]
+changed node id=73
+- node_bandwidth = 536870912000
++ node_bandwidth = 536870915000
+changed user id=2
+- u = 2147483648
++ u = 2147484978
+- d = 8589934592
++ d = 8589937252
+- transfer_today = 1073741824
++ transfer_today = 1073745814
+- transfer_total = 75161927680
++ transfer_total = 75161930680
+- last_use_time = 1772325000
++ last_use_time = 1772328600
+
+=== traffic/log-utc-other-day
+about in UTC it is still the day before
+shows zone-utc
+clock 1772294460 = 2026-02-28T16:01:00+00:00
+zone UTC
+setting traffic_log = 1
+start dataset
+client 127.0.0.1
+request POST /mod_mu/users/traffic?key=reference-node-key&node_id=73
+header Host: panel.example.com
+header Content-Type: application/json
+> {"data":[{"user_id":61,"u":1000,"d":2000}]}
+answer 200
+header Content-Type: application/json
+> {"ret":1,"msg":"ok"}
+changed hourly_usage id=2
+- usage = [5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5]
++ usage = [5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,3005,5,5,5,5,5,5,5]
+changed node id=73
+- node_bandwidth = 536870912000
++ node_bandwidth = 536870915000
+changed user id=61
+- u = 2147483648
++ u = 2147484978
+- d = 8589934592
++ d = 8589937252
+- transfer_today = 1073741824
++ transfer_today = 1073745814
+- transfer_total = 75161927680
++ transfer_total = 75161930680
+- last_use_time = 1772325000
++ last_use_time = 1772294460
+
+=== traffic/log-same-customer-twice
+about the log, the same customer twice
+shows body-same-customer-twice
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+setting traffic_log = 1
+start dataset
+client 127.0.0.1
+request POST /mod_mu/users/traffic?key=reference-node-key&node_id=7
+header Host: panel.example.com
+header Content-Type: application/json
+> {"data":[{"user_id":2,"u":1000,"d":2000},{"user_id":2,"u":1000,"d":2000}]}
+answer 200
+header Content-Type: application/json
+> {"ret":1,"msg":"ok"}
+added hourly_usage id=10
++ id = 10
++ user_id = 2
++ date = 2026-03-01
++ usage = [0,0,0,0,0,0,0,0,0,6000,0,0,0,0,0,0,0,0,0,0,0,0,0,0]
+changed node id=7
+- node_bandwidth = 536870912000
++ node_bandwidth = 536870918000
+- online_user = 0
++ online_user = 1
+changed user id=2
+- u = 2147483648
++ u = 2147485648
+- d = 8589934592
++ d = 8589938592
+- transfer_today = 1073741824
++ transfer_today = 1073747824
+- transfer_total = 75161927680
++ transfer_total = 75161933680
+- last_use_time = 1772325000
++ last_use_time = 1772328600
+
+=== traffic/log-no-customer
+about the log, no customer: it is written for the customer 0
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+setting traffic_log = 1
+start dataset
+client 127.0.0.1
+request POST /mod_mu/users/traffic?key=reference-node-key&node_id=7
+header Host: panel.example.com
+header Content-Type: application/json
+> {"data":[{"u":5,"d":5}]}
+answer 200
+header Content-Type: application/json
+> {"ret":1,"msg":"ok"}
+added hourly_usage id=10
++ id = 10
++ user_id = 0
++ date = 2026-03-01
++ usage = [0,0,0,0,0,0,0,0,0,10,0,0,0,0,0,0,0,0,0,0,0,0,0,0]
+changed node id=7
+- node_bandwidth = 536870912000
++ node_bandwidth = 536870912010
+
+=== traffic/log-unknown-customer
+about the log, a customer who is not there
+shows body-unknown-customer error-500
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+setting traffic_log = 1
+start dataset
+client 127.0.0.1
+request POST /mod_mu/users/traffic?key=reference-node-key&node_id=7
+header Host: panel.example.com
+header Content-Type: application/json
+> {"data":[{"user_id":999,"u":5,"d":5}]}
+answer 500
+header Content-Type: text/html; charset=UTF-8
+| <!doctype html>
+| <html lang="zh">
+|
+| <head>
+|     <meta charset="utf-8"/>
+|     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
+|     <meta name="referrer" content="never">
+|     <title>500 - SSPanel-UIM</title>
+|     <link rel="icon" href="/favicon.ico">
+|     <link href="/theme/cafe/app.css?v=1798678080" rel="stylesheet"/>
+| </head>
+|
+| <body class="bg-canvas min-h-screen">
+| <div class="flex min-h-screen items-center justify-center px-4">
+|     <div class="w-full max-w-md text-center">
+|         <div class="text-danger text-7xl font-semibold tracking-tight">500</div>
+|         <h1 class="mt-4 text-xl font-semibold tracking-tight">服务器内部错误</h1>
+|         <p class="text-faint mt-2 text-sm leading-relaxed">
+|             Take me home, country roads, to the place, I belong... Oh wait the server is down.
+|         </p>
+|         <a href="/" class="btn-primary btn-sm mt-6">返回主页</a>
+|     </div>
+| </div>
+| </body>
+|
+| </html>
+changes nothing
+
+=== traffic/log-fraction
+about the log, numbers with decimals
+shows body-fractions
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+setting traffic_log = 1
+start dataset
+client 127.0.0.1
+request POST /mod_mu/users/traffic?key=reference-node-key&node_id=7
+header Host: panel.example.com
+header Content-Type: application/json
+> {"data":[{"user_id":2,"u":1.6,"d":1.3}]}
+answer 200
+header Content-Type: application/json
+> {"ret":1,"msg":"ok"}
+added hourly_usage id=10
++ id = 10
++ user_id = 2
++ date = 2026-03-01
++ usage = [0,0,0,0,0,0,0,0,0,2,0,0,0,0,0,0,0,0,0,0,0,0,0,0]
+changed node id=7
+- node_bandwidth = 536870912000
++ node_bandwidth = 536870912003
+changed user id=2
+- u = 2147483648
++ u = 2147483650
+- d = 8589934592
++ d = 8589934593
+- transfer_today = 1073741824
++ transfer_today = 1073741827
+- transfer_total = 75161927680
++ transfer_total = 75161927683
+- last_use_time = 1772325000
++ last_use_time = 1772328600
+
+=== traffic/log-text
+about the log, numbers as text
+shows body-numbers-as-text
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+setting traffic_log = 1
+start dataset
+client 127.0.0.1
+request POST /mod_mu/users/traffic?key=reference-node-key&node_id=7
+header Host: panel.example.com
+header Content-Type: application/json
+> {"data":[{"user_id":"2","u":"5","d":"6"}]}
+answer 200
+header Content-Type: application/json
+> {"ret":1,"msg":"ok"}
+added hourly_usage id=10
++ id = 10
++ user_id = 2
++ date = 2026-03-01
++ usage = [0,0,0,0,0,0,0,0,0,11,0,0,0,0,0,0,0,0,0,0,0,0,0,0]
+changed node id=7
+- node_bandwidth = 536870912000
++ node_bandwidth = 536870912011
+changed user id=2
+- u = 2147483648
++ u = 2147483653
+- d = 8589934592
++ d = 8589934598
+- transfer_today = 1073741824
++ transfer_today = 1073741835
+- transfer_total = 75161927680
++ transfer_total = 75161927691
+- last_use_time = 1772325000
++ last_use_time = 1772328600
+
+=== traffic/log-customer-61
+about the log, customer 61, for whom something is written there already
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+setting traffic_log = 1
+start dataset
+client 127.0.0.1
+request POST /mod_mu/users/traffic?key=reference-node-key&node_id=7
+header Host: panel.example.com
+header Content-Type: application/json
+> {"data":[{"user_id":61,"u":5,"d":6}]}
+answer 200
+header Content-Type: application/json
+> {"ret":1,"msg":"ok"}
+changed hourly_usage id=1
+- usage = [0,1000,2000,3000,4000,5000,6000,7000,8000,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]
++ usage = [0,1000,2000,3000,4000,5000,6000,7000,8000,11,0,0,0,0,0,0,0,0,0,0,0,0,0,0]
+changed node id=7
+- node_bandwidth = 536870912000
++ node_bandwidth = 536870912011
+changed user id=61
+- u = 2147483648
++ u = 2147483653
+- d = 8589934592
++ d = 8589934598
+- transfer_today = 1073741824
++ transfer_today = 1073741835
+- transfer_total = 75161927680
++ transfer_total = 75161927691
+- last_use_time = 1772325000
++ last_use_time = 1772328600
+
+=== traffic/log-customer-62
+about the log, customer 62, for whom something is written there already
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+setting traffic_log = 1
+start dataset
+client 127.0.0.1
+request POST /mod_mu/users/traffic?key=reference-node-key&node_id=7
+header Host: panel.example.com
+header Content-Type: application/json
+> {"data":[{"user_id":62,"u":5,"d":6}]}
+answer 200
+header Content-Type: application/json
+> {"ret":1,"msg":"ok"}
+added hourly_usage id=10
++ id = 10
++ user_id = 62
++ date = 2026-03-01
++ usage = [0,0,0,0,0,0,0,0,0,11,0,0,0,0,0,0,0,0,0,0,0,0,0,0]
+changed node id=7
+- node_bandwidth = 536870912000
++ node_bandwidth = 536870912011
+changed user id=62
+- u = 2147483648
++ u = 2147483653
+- d = 8589934592
++ d = 8589934598
+- transfer_today = 1073741824
++ transfer_today = 1073741835
+- transfer_total = 75161927680
++ transfer_total = 75161927691
+- last_use_time = 1772325000
++ last_use_time = 1772328600
+
+=== traffic/log-customer-63
+about the log, customer 63, for whom something is written there already
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+setting traffic_log = 1
+start dataset
+client 127.0.0.1
+request POST /mod_mu/users/traffic?key=reference-node-key&node_id=7
+header Host: panel.example.com
+header Content-Type: application/json
+> {"data":[{"user_id":63,"u":5,"d":6}]}
+answer 200
+header Content-Type: application/json
+> {"ret":1,"msg":"ok"}
+changed hourly_usage id=4
+- usage = {}
++ usage = {"9":11}
+changed node id=7
+- node_bandwidth = 536870912000
++ node_bandwidth = 536870912011
+changed user id=63
+- u = 2147483648
++ u = 2147483653
+- d = 8589934592
++ d = 8589934598
+- transfer_today = 1073741824
++ transfer_today = 1073741835
+- transfer_total = 75161927680
++ transfer_total = 75161927691
+- last_use_time = 1772325000
++ last_use_time = 1772328600
+
+=== traffic/log-customer-64
+about the log, customer 64, for whom something is written there already
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+setting traffic_log = 1
+start dataset
+client 127.0.0.1
+request POST /mod_mu/users/traffic?key=reference-node-key&node_id=7
+header Host: panel.example.com
+header Content-Type: application/json
+> {"data":[{"user_id":64,"u":5,"d":6}]}
+answer 200
+header Content-Type: application/json
+> {"ret":1,"msg":"ok"}
+changed hourly_usage id=5
+- usage = [1,2,3]
++ usage = {"0":1,"1":2,"2":3,"9":11}
+changed node id=7
+- node_bandwidth = 536870912000
++ node_bandwidth = 536870912011
+changed user id=64
+- u = 2147483648
++ u = 2147483653
+- d = 8589934592
++ d = 8589934598
+- transfer_today = 1073741824
++ transfer_today = 1073741835
+- transfer_total = 75161927680
++ transfer_total = 75161927691
+- last_use_time = 1772325000
++ last_use_time = 1772328600
+
+=== traffic/log-customer-65
+about the log, customer 65, for whom something is written there already
+shows error-500
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+setting traffic_log = 1
+start dataset
+client 127.0.0.1
+request POST /mod_mu/users/traffic?key=reference-node-key&node_id=7
+header Host: panel.example.com
+header Content-Type: application/json
+> {"data":[{"user_id":65,"u":5,"d":6}]}
+answer 500
+header Content-Type: text/html; charset=UTF-8
+| <!doctype html>
+| <html lang="zh">
+|
+| <head>
+|     <meta charset="utf-8"/>
+|     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
+|     <meta name="referrer" content="never">
+|     <title>500 - SSPanel-UIM</title>
+|     <link rel="icon" href="/favicon.ico">
+|     <link href="/theme/cafe/app.css?v=1798678080" rel="stylesheet"/>
+| </head>
+|
+| <body class="bg-canvas min-h-screen">
+| <div class="flex min-h-screen items-center justify-center px-4">
+|     <div class="w-full max-w-md text-center">
+|         <div class="text-danger text-7xl font-semibold tracking-tight">500</div>
+|         <h1 class="mt-4 text-xl font-semibold tracking-tight">服务器内部错误</h1>
+|         <p class="text-faint mt-2 text-sm leading-relaxed">
+|             Take me home, country roads, to the place, I belong... Oh wait the server is down.
+|         </p>
+|         <a href="/" class="btn-primary btn-sm mt-6">返回主页</a>
+|     </div>
+| </div>
+| </body>
+|
+| </html>
+changed user id=65
+- u = 2147483648
++ u = 2147483653
+- d = 8589934592
++ d = 8589934598
+- transfer_today = 1073741824
++ transfer_today = 1073741835
+- transfer_total = 75161927680
++ transfer_total = 75161927691
+- last_use_time = 1772325000
++ last_use_time = 1772328600
+
+=== traffic/log-customer-66
+about the log, customer 66, for whom something is written there already
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+setting traffic_log = 1
+start dataset
+client 127.0.0.1
+request POST /mod_mu/users/traffic?key=reference-node-key&node_id=7
+header Host: panel.example.com
+header Content-Type: application/json
+> {"data":[{"user_id":66,"u":5,"d":6}]}
+answer 200
+header Content-Type: application/json
+> {"ret":1,"msg":"ok"}
+changed hourly_usage id=7
+- usage = [0.5,1.5,2.5,3.5,4.5,5.5,6.5,7.5,8.5,9.5,10.5,11.5,12.5,13.5,14.5,15.5,16.5,17.5,18.5,19.5,20.5,21.5,22.5,23.5]
++ usage = [0.5,1.5,2.5,3.5,4.5,5.5,6.5,7.5,8.5,20.5,10.5,11.5,12.5,13.5,14.5,15.5,16.5,17.5,18.5,19.5,20.5,21.5,22.5,23.5]
+changed node id=7
+- node_bandwidth = 536870912000
++ node_bandwidth = 536870912011
+changed user id=66
+- u = 2147483648
++ u = 2147483653
+- d = 8589934592
++ d = 8589934598
+- transfer_today = 1073741824
++ transfer_today = 1073741835
+- transfer_total = 75161927680
++ transfer_total = 75161927691
+- last_use_time = 1772325000
++ last_use_time = 1772328600
+
+=== traffic/log-customer-67
+about the log, customer 67, for whom something is written there already
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+setting traffic_log = 1
+start dataset
+client 127.0.0.1
+request POST /mod_mu/users/traffic?key=reference-node-key&node_id=7
+header Host: panel.example.com
+header Content-Type: application/json
+> {"data":[{"user_id":67,"u":5,"d":6}]}
+answer 200
+header Content-Type: application/json
+> {"ret":1,"msg":"ok"}
+changed hourly_usage id=8
+- usage = [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1]
++ usage = [1,1,1,1,1,1,1,1,1,12,1,1,1,1,1,1,1,1,1,1,1,1,1,1]
+changed node id=7
+- node_bandwidth = 536870912000
++ node_bandwidth = 536870912011
+changed user id=67
+- u = 2147483648
++ u = 2147483653
+- d = 8589934592
++ d = 8589934598
+- transfer_today = 1073741824
++ transfer_today = 1073741835
+- transfer_total = 75161927680
++ transfer_total = 75161927691
+- last_use_time = 1772325000
++ last_use_time = 1772328600

@@ -1,0 +1,968 @@
+recordings 1
+group mod_mu-read
+commit 9175298e1d1af187233d2b620628f6d8a3b5778f
+seed 1
+size small
+dataset f888e4470aaaef4f7151e748a29a2f505187cb39d878f693d20df292f776b7fc
+version php = 8.4.29
+version yaml extension = 2.3.0
+version libyaml = 0.2.5
+version redis extension = 6.4.0
+version pcov = 1.0.12
+version time zone data = 2026.6
+version nginx = 1.22.1
+version debian = 12.15
+version composer.lock = bda83b79e19e62991b31ecf202cd8504
+version mariadb = 11.8.10-MariaDB-ubu2404
+version redis = 7.4.12
+version libfaketime = 0.9.14
+
+=== access/ping-no-key
+about no key
+shows key-missing
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request GET /mod_mu/func/ping
+header Host: panel.example.com
+answer 401
+header Content-Type: application/json
+> {"ret":0,"msg":"Invalid request."}
+changes nothing
+
+=== access/ping-wrong-key
+about a wrong key
+shows key-wrong
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request GET /mod_mu/func/ping?key=wrong
+header Host: panel.example.com
+answer 401
+header Content-Type: application/json
+> {"ret":0,"msg":"Invalid request."}
+changes nothing
+
+=== access/ping-key-list
+about the key is a list
+shows key-list error-500
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request GET /mod_mu/func/ping?key[]=reference-node-key
+header Host: panel.example.com
+answer 500
+header Content-Type: text/html; charset=UTF-8
+| <!doctype html>
+| <html lang="zh">
+|
+| <head>
+|     <meta charset="utf-8"/>
+|     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
+|     <meta name="referrer" content="never">
+|     <title>500 - SSPanel-UIM</title>
+|     <link rel="icon" href="/favicon.ico">
+|     <link href="/theme/cafe/app.css?v=1798678080" rel="stylesheet"/>
+| </head>
+|
+| <body class="bg-canvas min-h-screen">
+| <div class="flex min-h-screen items-center justify-center px-4">
+|     <div class="w-full max-w-md text-center">
+|         <div class="text-danger text-7xl font-semibold tracking-tight">500</div>
+|         <h1 class="mt-4 text-xl font-semibold tracking-tight">服务器内部错误</h1>
+|         <p class="text-faint mt-2 text-sm leading-relaxed">
+|             Take me home, country roads, to the place, I belong... Oh wait the server is down.
+|         </p>
+|         <a href="/" class="btn-primary btn-sm mt-6">返回主页</a>
+|     </div>
+| </div>
+| </body>
+|
+| </html>
+changes nothing
+
+=== access/ping-wrong-host
+about the right key, sent to another name
+shows host-wrong
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request GET /mod_mu/func/ping?key=reference-node-key
+header Host: other.example.com
+answer 401
+header Content-Type: application/json
+> {"ret":0,"msg":"Invalid request."}
+changes nothing
+
+=== access/ping-webapi-off
+about the interface for nodes is switched off
+shows webapi-off
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+config webAPI = false
+start dataset
+client 127.0.0.1
+request GET /mod_mu/func/ping?key=reference-node-key
+header Host: panel.example.com
+answer 401
+header Content-Type: application/json
+> {"ret":0,"msg":"Invalid request."}
+changes nothing
+
+=== access/ping-unknown-address
+about checkNodeIp is on, and no node has this address
+shows node-ip-checked
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+config checkNodeIp = true
+start dataset
+client 192.0.2.99
+request GET /mod_mu/func/ping?key=reference-node-key
+header Host: panel.example.com
+answer 401
+header Content-Type: application/json
+> {"ret":0,"msg":"Invalid request IP."}
+changes nothing
+
+=== access/detect-rules-no-key
+about no key
+shows key-missing
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request GET /mod_mu/func/detect_rules
+header Host: panel.example.com
+answer 401
+header Content-Type: application/json
+> {"ret":0,"msg":"Invalid request."}
+changes nothing
+
+=== access/detect-rules-wrong-key
+about a wrong key
+shows key-wrong
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request GET /mod_mu/func/detect_rules?key=wrong
+header Host: panel.example.com
+answer 401
+header Content-Type: application/json
+> {"ret":0,"msg":"Invalid request."}
+changes nothing
+
+=== access/detect-rules-key-list
+about the key is a list
+shows key-list error-500
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request GET /mod_mu/func/detect_rules?key[]=reference-node-key
+header Host: panel.example.com
+answer 500
+header Content-Type: text/html; charset=UTF-8
+| <!doctype html>
+| <html lang="zh">
+|
+| <head>
+|     <meta charset="utf-8"/>
+|     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
+|     <meta name="referrer" content="never">
+|     <title>500 - SSPanel-UIM</title>
+|     <link rel="icon" href="/favicon.ico">
+|     <link href="/theme/cafe/app.css?v=1798678080" rel="stylesheet"/>
+| </head>
+|
+| <body class="bg-canvas min-h-screen">
+| <div class="flex min-h-screen items-center justify-center px-4">
+|     <div class="w-full max-w-md text-center">
+|         <div class="text-danger text-7xl font-semibold tracking-tight">500</div>
+|         <h1 class="mt-4 text-xl font-semibold tracking-tight">服务器内部错误</h1>
+|         <p class="text-faint mt-2 text-sm leading-relaxed">
+|             Take me home, country roads, to the place, I belong... Oh wait the server is down.
+|         </p>
+|         <a href="/" class="btn-primary btn-sm mt-6">返回主页</a>
+|     </div>
+| </div>
+| </body>
+|
+| </html>
+changes nothing
+
+=== access/detect-rules-wrong-host
+about the right key, sent to another name
+shows host-wrong
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request GET /mod_mu/func/detect_rules?key=reference-node-key
+header Host: other.example.com
+answer 401
+header Content-Type: application/json
+> {"ret":0,"msg":"Invalid request."}
+changes nothing
+
+=== access/detect-rules-webapi-off
+about the interface for nodes is switched off
+shows webapi-off
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+config webAPI = false
+start dataset
+client 127.0.0.1
+request GET /mod_mu/func/detect_rules?key=reference-node-key
+header Host: panel.example.com
+answer 401
+header Content-Type: application/json
+> {"ret":0,"msg":"Invalid request."}
+changes nothing
+
+=== access/detect-rules-unknown-address
+about checkNodeIp is on, and no node has this address
+shows node-ip-checked
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+config checkNodeIp = true
+start dataset
+client 192.0.2.99
+request GET /mod_mu/func/detect_rules?key=reference-node-key
+header Host: panel.example.com
+answer 401
+header Content-Type: application/json
+> {"ret":0,"msg":"Invalid request IP."}
+changes nothing
+
+=== access/node-info-no-key
+about no key
+shows key-missing
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request GET /mod_mu/nodes/1/info
+header Host: panel.example.com
+answer 401
+header Content-Type: application/json
+> {"ret":0,"msg":"Invalid request."}
+changes nothing
+
+=== access/node-info-wrong-key
+about a wrong key
+shows key-wrong
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request GET /mod_mu/nodes/1/info?key=wrong
+header Host: panel.example.com
+answer 401
+header Content-Type: application/json
+> {"ret":0,"msg":"Invalid request."}
+changes nothing
+
+=== access/node-info-key-list
+about the key is a list
+shows key-list error-500
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request GET /mod_mu/nodes/1/info?key[]=reference-node-key
+header Host: panel.example.com
+answer 500
+header Content-Type: text/html; charset=UTF-8
+| <!doctype html>
+| <html lang="zh">
+|
+| <head>
+|     <meta charset="utf-8"/>
+|     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
+|     <meta name="referrer" content="never">
+|     <title>500 - SSPanel-UIM</title>
+|     <link rel="icon" href="/favicon.ico">
+|     <link href="/theme/cafe/app.css?v=1798678080" rel="stylesheet"/>
+| </head>
+|
+| <body class="bg-canvas min-h-screen">
+| <div class="flex min-h-screen items-center justify-center px-4">
+|     <div class="w-full max-w-md text-center">
+|         <div class="text-danger text-7xl font-semibold tracking-tight">500</div>
+|         <h1 class="mt-4 text-xl font-semibold tracking-tight">服务器内部错误</h1>
+|         <p class="text-faint mt-2 text-sm leading-relaxed">
+|             Take me home, country roads, to the place, I belong... Oh wait the server is down.
+|         </p>
+|         <a href="/" class="btn-primary btn-sm mt-6">返回主页</a>
+|     </div>
+| </div>
+| </body>
+|
+| </html>
+changes nothing
+
+=== access/node-info-wrong-host
+about the right key, sent to another name
+shows host-wrong
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request GET /mod_mu/nodes/1/info?key=reference-node-key
+header Host: other.example.com
+answer 401
+header Content-Type: application/json
+> {"ret":0,"msg":"Invalid request."}
+changes nothing
+
+=== access/node-info-webapi-off
+about the interface for nodes is switched off
+shows webapi-off
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+config webAPI = false
+start dataset
+client 127.0.0.1
+request GET /mod_mu/nodes/1/info?key=reference-node-key
+header Host: panel.example.com
+answer 401
+header Content-Type: application/json
+> {"ret":0,"msg":"Invalid request."}
+changes nothing
+
+=== access/node-info-unknown-address
+about checkNodeIp is on, and no node has this address
+shows node-ip-checked
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+config checkNodeIp = true
+start dataset
+client 192.0.2.99
+request GET /mod_mu/nodes/1/info?key=reference-node-key
+header Host: panel.example.com
+answer 401
+header Content-Type: application/json
+> {"ret":0,"msg":"Invalid request IP."}
+changes nothing
+
+=== access/probe-config-no-key
+about no key
+shows key-missing
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request GET /mod_mu/nodes/1/tcp-probe
+header Host: panel.example.com
+answer 401
+header Content-Type: application/json
+> {"ret":0,"msg":"Invalid request."}
+changes nothing
+
+=== access/probe-config-wrong-key
+about a wrong key
+shows key-wrong
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request GET /mod_mu/nodes/1/tcp-probe?key=wrong
+header Host: panel.example.com
+answer 401
+header Content-Type: application/json
+> {"ret":0,"msg":"Invalid request."}
+changes nothing
+
+=== access/probe-config-key-list
+about the key is a list
+shows key-list error-500
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request GET /mod_mu/nodes/1/tcp-probe?key[]=reference-node-key
+header Host: panel.example.com
+answer 500
+header Content-Type: text/html; charset=UTF-8
+| <!doctype html>
+| <html lang="zh">
+|
+| <head>
+|     <meta charset="utf-8"/>
+|     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
+|     <meta name="referrer" content="never">
+|     <title>500 - SSPanel-UIM</title>
+|     <link rel="icon" href="/favicon.ico">
+|     <link href="/theme/cafe/app.css?v=1798678080" rel="stylesheet"/>
+| </head>
+|
+| <body class="bg-canvas min-h-screen">
+| <div class="flex min-h-screen items-center justify-center px-4">
+|     <div class="w-full max-w-md text-center">
+|         <div class="text-danger text-7xl font-semibold tracking-tight">500</div>
+|         <h1 class="mt-4 text-xl font-semibold tracking-tight">服务器内部错误</h1>
+|         <p class="text-faint mt-2 text-sm leading-relaxed">
+|             Take me home, country roads, to the place, I belong... Oh wait the server is down.
+|         </p>
+|         <a href="/" class="btn-primary btn-sm mt-6">返回主页</a>
+|     </div>
+| </div>
+| </body>
+|
+| </html>
+changes nothing
+
+=== access/probe-config-wrong-host
+about the right key, sent to another name
+shows host-wrong
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request GET /mod_mu/nodes/1/tcp-probe?key=reference-node-key
+header Host: other.example.com
+answer 401
+header Content-Type: application/json
+> {"ret":0,"msg":"Invalid request."}
+changes nothing
+
+=== access/probe-config-webapi-off
+about the interface for nodes is switched off
+shows webapi-off
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+config webAPI = false
+start dataset
+client 127.0.0.1
+request GET /mod_mu/nodes/1/tcp-probe?key=reference-node-key
+header Host: panel.example.com
+answer 401
+header Content-Type: application/json
+> {"ret":0,"msg":"Invalid request."}
+changes nothing
+
+=== access/probe-config-unknown-address
+about checkNodeIp is on, and no node has this address
+shows node-ip-checked
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+config checkNodeIp = true
+start dataset
+client 192.0.2.99
+request GET /mod_mu/nodes/1/tcp-probe?key=reference-node-key
+header Host: panel.example.com
+answer 401
+header Content-Type: application/json
+> {"ret":0,"msg":"Invalid request IP."}
+changes nothing
+
+=== access/users-no-key
+about no key
+shows key-missing
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request GET /mod_mu/users?node_id=1
+header Host: panel.example.com
+answer 401
+header Content-Type: application/json
+> {"ret":0,"msg":"Invalid request."}
+changes nothing
+
+=== access/users-wrong-key
+about a wrong key
+shows key-wrong
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request GET /mod_mu/users?key=wrong&node_id=1
+header Host: panel.example.com
+answer 401
+header Content-Type: application/json
+> {"ret":0,"msg":"Invalid request."}
+changes nothing
+
+=== access/users-key-list
+about the key is a list
+shows key-list error-500
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request GET /mod_mu/users?key[]=reference-node-key&node_id=1
+header Host: panel.example.com
+answer 500
+header Content-Type: text/html; charset=UTF-8
+| <!doctype html>
+| <html lang="zh">
+|
+| <head>
+|     <meta charset="utf-8"/>
+|     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
+|     <meta name="referrer" content="never">
+|     <title>500 - SSPanel-UIM</title>
+|     <link rel="icon" href="/favicon.ico">
+|     <link href="/theme/cafe/app.css?v=1798678080" rel="stylesheet"/>
+| </head>
+|
+| <body class="bg-canvas min-h-screen">
+| <div class="flex min-h-screen items-center justify-center px-4">
+|     <div class="w-full max-w-md text-center">
+|         <div class="text-danger text-7xl font-semibold tracking-tight">500</div>
+|         <h1 class="mt-4 text-xl font-semibold tracking-tight">服务器内部错误</h1>
+|         <p class="text-faint mt-2 text-sm leading-relaxed">
+|             Take me home, country roads, to the place, I belong... Oh wait the server is down.
+|         </p>
+|         <a href="/" class="btn-primary btn-sm mt-6">返回主页</a>
+|     </div>
+| </div>
+| </body>
+|
+| </html>
+changes nothing
+
+=== access/users-wrong-host
+about the right key, sent to another name
+shows host-wrong
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request GET /mod_mu/users?key=reference-node-key&node_id=1
+header Host: other.example.com
+answer 401
+header Content-Type: application/json
+> {"ret":0,"msg":"Invalid request."}
+changes nothing
+
+=== access/users-webapi-off
+about the interface for nodes is switched off
+shows webapi-off
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+config webAPI = false
+start dataset
+client 127.0.0.1
+request GET /mod_mu/users?key=reference-node-key&node_id=1
+header Host: panel.example.com
+answer 401
+header Content-Type: application/json
+> {"ret":0,"msg":"Invalid request."}
+changes nothing
+
+=== access/users-unknown-address
+about checkNodeIp is on, and no node has this address
+shows node-ip-checked
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+config checkNodeIp = true
+start dataset
+client 192.0.2.99
+request GET /mod_mu/users?key=reference-node-key&node_id=1
+header Host: panel.example.com
+answer 401
+header Content-Type: application/json
+> {"ret":0,"msg":"Invalid request IP."}
+changes nothing
+
+=== access/key-empty
+about the key has no value
+shows key-wrong
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request GET /mod_mu/func/ping?key=
+header Host: panel.example.com
+answer 401
+header Content-Type: application/json
+> {"ret":0,"msg":"Invalid request."}
+changes nothing
+
+=== access/key-case
+about the key in capitals
+shows key-wrong
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request GET /mod_mu/func/ping?key=REFERENCE-NODE-KEY
+header Host: panel.example.com
+answer 401
+header Content-Type: application/json
+> {"ret":0,"msg":"Invalid request."}
+changes nothing
+
+=== access/key-encoded
+about the key with a sign written as %2D
+shows key-right
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request GET /mod_mu/func/ping?key=reference%2Dnode-key
+header Host: panel.example.com
+answer 200
+header Content-Type: application/json
+> {"ret":1,"msg":"Pong? Pong!"}
+changes nothing
+
+=== access/key-last-counts
+about a wrong key and then the right one
+shows key-right
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request GET /mod_mu/func/ping?key=wrong&key=reference-node-key
+header Host: panel.example.com
+answer 200
+header Content-Type: application/json
+> {"ret":1,"msg":"Pong? Pong!"}
+changes nothing
+
+=== access/key-first-does-not
+about the right key and then a wrong one
+shows key-wrong
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request GET /mod_mu/func/ping?key=reference-node-key&key=wrong
+header Host: panel.example.com
+answer 401
+header Content-Type: application/json
+> {"ret":0,"msg":"Invalid request."}
+changes nothing
+
+=== access/key-markup
+about a key that is a piece of a web page
+shows key-wrong
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request GET /mod_mu/func/ping?key=%3Cscript%3Ealert(1)%3C/script%3E
+header Host: panel.example.com
+answer 401
+header Content-Type: application/json
+> {"ret":0,"msg":"Invalid request."}
+changes nothing
+
+=== access/key-list-unlimited
+about the key is a list, and requests are not counted
+shows key-list
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+config enable_rate_limit = false
+start dataset
+client 127.0.0.1
+request GET /mod_mu/func/ping?key[]=reference-node-key
+header Host: panel.example.com
+answer 401
+header Content-Type: application/json
+> {"ret":0,"msg":"Invalid request."}
+changes nothing
+
+=== access/host-port
+about the name with a port
+shows host-wrong
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request GET /mod_mu/func/ping?key=reference-node-key
+header Host: panel.example.com:443
+answer 401
+header Content-Type: application/json
+> {"ret":0,"msg":"Invalid request."}
+changes nothing
+
+=== access/host-capitals
+about the name in capitals
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request GET /mod_mu/func/ping?key=reference-node-key
+header Host: PANEL.EXAMPLE.COM
+answer 401
+header Content-Type: application/json
+> {"ret":0,"msg":"Invalid request."}
+changes nothing
+
+=== access/other-url
+about webAPIUrl is another name, and the request goes there
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+config webAPIUrl = "https://other.example.com"
+start dataset
+client 127.0.0.1
+request GET /mod_mu/func/ping?key=reference-node-key
+header Host: other.example.com
+answer 200
+header Content-Type: application/json
+> {"ret":1,"msg":"Pong? Pong!"}
+changes nothing
+
+=== access/address-local
+about checkNodeIp is on: the machine itself
+shows node-ip-checked
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+config checkNodeIp = true
+start dataset
+client 127.0.0.1
+request GET /mod_mu/func/ping?key=reference-node-key
+header Host: panel.example.com
+answer 200
+header Content-Type: application/json
+> {"ret":1,"msg":"Pong? Pong!"}
+changes nothing
+
+=== access/address-local-6
+about checkNodeIp is on: the machine itself, IPv6
+shows node-ip-checked
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+config checkNodeIp = true
+start dataset
+client ::1
+request GET /mod_mu/func/ping?key=reference-node-key
+header Host: panel.example.com
+answer 200
+header Content-Type: application/json
+> {"ret":1,"msg":"Pong? Pong!"}
+changes nothing
+
+=== access/address-node
+about checkNodeIp is on: the IPv4 address of a node
+shows node-ip-checked
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+config checkNodeIp = true
+start dataset
+client 192.0.2.10
+request GET /mod_mu/func/ping?key=reference-node-key
+header Host: panel.example.com
+answer 200
+header Content-Type: application/json
+> {"ret":1,"msg":"Pong? Pong!"}
+changes nothing
+
+=== access/address-node-6
+about checkNodeIp is on: the IPv6 address of a node
+shows node-ip-checked
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+config checkNodeIp = true
+start dataset
+client 2001:db8::10
+request GET /mod_mu/func/ping?key=reference-node-key
+header Host: panel.example.com
+answer 200
+header Content-Type: application/json
+> {"ret":1,"msg":"Pong? Pong!"}
+changes nothing
+
+=== access/address-node-long
+about checkNodeIp is on: the IPv6 address of a node, written in full
+shows node-ip-checked
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+config checkNodeIp = true
+start dataset
+client 2001:0db8:0000:0000:0000:0000:0000:0010
+request GET /mod_mu/func/ping?key=reference-node-key
+header Host: panel.example.com
+answer 200
+header Content-Type: application/json
+> {"ret":1,"msg":"Pong? Pong!"}
+changes nothing
+
+=== access/address-free
+about checkNodeIp is off: an address that no node has
+shows node-ip-free
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+config checkNodeIp = false
+start dataset
+client 192.0.2.99
+request GET /mod_mu/func/ping?key=reference-node-key
+header Host: panel.example.com
+answer 200
+header Content-Type: application/json
+> {"ret":1,"msg":"Pong? Pong!"}
+changes nothing
+
+=== access/address-free-node
+about checkNodeIp is off: the address of a node
+shows node-ip-free
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+config checkNodeIp = false
+start dataset
+client 192.0.2.10
+request GET /mod_mu/func/ping?key=reference-node-key
+header Host: panel.example.com
+answer 200
+header Content-Type: application/json
+> {"ret":1,"msg":"Pong? Pong!"}
+changes nothing
+
+=== access/limit-reached
+about 120 requests from one address in a minute
+shows limit
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+times 120
+request GET /mod_mu/func/ping?key=reference-node-key
+header Host: panel.example.com
+answer 200
+header Content-Type: application/json
+> {"ret":1,"msg":"Pong? Pong!"}
+changes nothing
+
+=== access/limit-passed
+about one more
+shows limit
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start after access/limit-reached
+client 127.0.0.1
+request GET /mod_mu/func/ping?key=reference-node-key
+header Host: panel.example.com
+answer 401
+header Content-Type: application/json
+> {"ret":0,"msg":"Invalid request."}
+changes nothing
+
+=== access/limit-wrong-key
+about one more, with a wrong key
+shows limit
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start after access/limit-passed
+client 127.0.0.1
+request GET /mod_mu/func/ping?key=wrong
+header Host: panel.example.com
+answer 401
+header Content-Type: application/json
+> {"ret":0,"msg":"Invalid request."}
+changes nothing
+
+=== access/limit-no-key
+about one more, without a key
+shows limit
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start after access/limit-wrong-key
+client 127.0.0.1
+request GET /mod_mu/func/ping?x=1
+header Host: panel.example.com
+answer 401
+header Content-Type: application/json
+> {"ret":0,"msg":"Invalid request."}
+changes nothing
+
+=== access/limit-other-address
+about one from another address
+shows limit
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start after access/limit-no-key
+client 192.0.2.10
+request GET /mod_mu/func/ping?key=reference-node-key
+header Host: panel.example.com
+answer 200
+header Content-Type: application/json
+> {"ret":1,"msg":"Pong? Pong!"}
+changes nothing
+
+=== access/limit-wrong-counts
+about requests with a wrong key are counted as well
+shows limit
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+config rate_limit_webapi_ip = 3
+start dataset
+client 127.0.0.1
+times 3
+request GET /mod_mu/func/ping?key=wrong
+header Host: panel.example.com
+answer 401
+header Content-Type: application/json
+> {"ret":0,"msg":"Invalid request."}
+changes nothing
+
+=== access/limit-wrong-counted
+about so a right one is refused after them
+shows limit
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+config rate_limit_webapi_ip = 3
+start after access/limit-wrong-counts
+client 127.0.0.1
+request GET /mod_mu/func/ping?key=reference-node-key
+header Host: panel.example.com
+answer 401
+header Content-Type: application/json
+> {"ret":0,"msg":"Invalid request."}
+changes nothing
+
+=== access/limit-of-key
+about as many requests as one key may send in a minute, here 3
+shows limit
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+config rate_limit_webapi = 3
+start dataset
+client 127.0.0.1
+times 3
+request GET /mod_mu/func/ping?key=reference-node-key
+header Host: panel.example.com
+answer 200
+header Content-Type: application/json
+> {"ret":1,"msg":"Pong? Pong!"}
+changes nothing
+
+=== access/limit-of-key-passed
+about one more with this key, from another address
+shows limit
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+config rate_limit_webapi = 3
+start after access/limit-of-key
+client 192.0.2.10
+request GET /mod_mu/func/ping?key=reference-node-key
+header Host: panel.example.com
+answer 401
+header Content-Type: application/json
+> {"ret":0,"msg":"Invalid request."}
+changes nothing
+
+=== access/limit-off
+about requests are not counted
+shows limit
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+config enable_rate_limit = false
+config rate_limit_webapi_ip = 1
+start dataset
+client 127.0.0.1
+times 3
+request GET /mod_mu/func/ping?key=reference-node-key
+header Host: panel.example.com
+answer 200
+header Content-Type: application/json
+> {"ret":1,"msg":"Pong? Pong!"}
+changes nothing

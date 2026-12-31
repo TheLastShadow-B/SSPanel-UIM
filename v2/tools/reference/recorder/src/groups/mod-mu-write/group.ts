@@ -1,0 +1,10 @@
+import type { Group } from '../../case.ts';
+import { aliveIp } from './alive-ip.ts';
+import { detectLog } from './detect-log.ts';
+import { probeReport } from './probe-report.ts';
+import { dynamicRate, traffic } from './traffic.ts';
+
+export const modMuWrite: Group = {
+  name: 'mod_mu-write',
+  files: [traffic, dynamicRate, aliveIp, detectLog, probeReport],
+};

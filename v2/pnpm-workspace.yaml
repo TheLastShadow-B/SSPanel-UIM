@@ -2,6 +2,7 @@ packages:
   - apps/*
   - packages/*
   - tools/*
+  - tools/reference/recorder
 
 # One version of each package for the whole workspace. A package.json names it as "catalog:".
 catalogMode: strict

@@ -12,6 +12,7 @@ v2/bin/panel reference xcat Tool createAdmin admin@example.com a-password
 v2/bin/panel reference down
 v2/bin/panel reference suite                                  # the old test suite against the baseline
 v2/bin/panel reference versions
+v2/bin/panel reference coverage                               # record what it answers: v2/docs/recordings.md
 v2/bin/panel reference php v2/tools/legacy/answer.php         # a PHP script of this worktree, with the old code in /app
 v2/bin/panel host v2/tools/reference/check-reference.sh       # is all of this exact and repeatable
 ```

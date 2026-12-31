@@ -1,0 +1,706 @@
+recordings 1
+group mod_mu-read
+commit 9175298e1d1af187233d2b620628f6d8a3b5778f
+seed 1
+size small
+dataset f888e4470aaaef4f7151e748a29a2f505187cb39d878f693d20df292f776b7fc
+version php = 8.4.29
+version yaml extension = 2.3.0
+version libyaml = 0.2.5
+version redis extension = 6.4.0
+version pcov = 1.0.12
+version time zone data = 2026.6
+version nginx = 1.22.1
+version debian = 12.15
+version composer.lock = bda83b79e19e62991b31ecf202cd8504
+version mariadb = 11.8.10-MariaDB-ubu2404
+version redis = 7.4.12
+version libfaketime = 0.9.14
+
+=== etag/node-info-first
+about an answer with its tag
+shows etag-first
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request GET /mod_mu/nodes/11/info?key=reference-node-key
+header Host: panel.example.com
+answer 200
+header Content-Type: application/json
+header ETag: W/"e4a8491c6a51cef0"
+> {
+> "ret":1,
+> "data":{
+> "node_speedlimit":0,
+> "sort":12,
+> "server":"node-11.example.com",
+> "custom_config":{
+> "offset_port_user":"443",
+> "offset_port_node":"8443",
+> "network":"tcp",
+> "security":"reality",
+> "flow":"xtls-rprx-vision",
+> "host":"www.example.com",
+> "reality-opts":{
+> "dest":"www.example.com:443",
+> "server_names":["www.example.com","example.com"],
+> "private_key":"Y2FuYXJ5LXJlYWxpdHktcHJpdmF0ZS1rZXktMDAwMTE",
+> "short_ids":["","0123abcd"],
+> "min_client_ver":"0.0.0"
+> },
+> "enable_vless":"1",
+> "enable_reality":true
+> },
+> "type":"SSPanel-UIM",
+> "version":"2025.1.0"
+> }
+> }
+changes nothing
+
+=== etag/node-info-same
+about the same tag comes back
+shows etag-same
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request GET /mod_mu/nodes/11/info?key=reference-node-key
+header Host: panel.example.com
+header If-None-Match: W/"e4a8491c6a51cef0"
+answer 304
+changes nothing
+
+=== etag/users-first
+about an answer with its tag
+shows etag-first
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request GET /mod_mu/users?key=reference-node-key&node_id=7
+header Host: panel.example.com
+answer 200
+header Content-Type: application/json
+header ETag: W/"06510c2761b3a42c"
+> {
+> "ret":1,
+> "data":[
+> {"id":1,"node_speedlimit":0,"uuid":"ca9a4700-0000-4000-8000-000000000001"},
+> {"id":2,"node_speedlimit":0,"uuid":"ca9a4700-0000-4000-8000-000000000002"},
+> {"id":3,"node_speedlimit":100,"uuid":"ca9a4700-0000-4000-8000-000000000003"},
+> {"id":4,"node_speedlimit":65535,"uuid":"ca9a4700-0000-4000-8000-000000000004"},
+> {"id":6,"node_speedlimit":0,"uuid":"ca9a4700-0000-4000-8000-000000000006"},
+> {"id":8,"node_speedlimit":0,"uuid":"ca9a4700-0000-4000-8000-000000000008"},
+> {"id":10,"node_speedlimit":0,"uuid":"ca9a4700-0000-4000-8000-000000000010"},
+> {"id":15,"node_speedlimit":0,"uuid":"ca9a4700-0000-4000-8000-000000000015"},
+> {"id":20,"node_speedlimit":0,"uuid":"ca9a4700-0000-4000-8000-000000000020"},
+> {"id":24,"node_speedlimit":0,"uuid":"ca9a4700-0000-4000-8000-000000000024"},
+> {"id":26,"node_speedlimit":0,"uuid":"ca9a4700-0000-4000-8000-000000000026"},
+> {"id":27,"node_speedlimit":0,"uuid":"ca9a4700-0000-4000-8000-000000000027"},
+> {"id":28,"node_speedlimit":0,"uuid":"ca9a4700-0000-4000-8000-000000000028"},
+> {"id":29,"node_speedlimit":0,"uuid":"ca9a4700-0000-4000-8000-000000000029"},
+> {"id":30,"node_speedlimit":0,"uuid":"ca9a4700-0000-4000-8000-000000000030"},
+> {"id":31,"node_speedlimit":0,"uuid":"ca9a4700-0000-4000-8000-000000000031"},
+> {"id":32,"node_speedlimit":0,"uuid":"ca9a4700-0000-4000-8000-000000000032"},
+> {"id":33,"node_speedlimit":0,"uuid":"ca9a4700-0000-4000-8000-000000000033"},
+> {"id":34,"node_speedlimit":0,"uuid":"ca9a4700-0000-4000-8000-000000000034"},
+> {"id":35,"node_speedlimit":0,"uuid":"ca9a4700-0000-4000-8000-000000000035"},
+> {"id":36,"node_speedlimit":0,"uuid":"ca9a4700-0000-4000-8000-000000000036"},
+> {"id":37,"node_speedlimit":0,"uuid":"ca9a4700-0000-4000-8000-000000000037"},
+> {"id":38,"node_speedlimit":0,"uuid":"ca9a4700-0000-4000-8000-000000000038"},
+> {"id":41,"node_speedlimit":0,"uuid":"ca9a4700-0000-4000-8000-000000000041"},
+> {"id":43,"node_speedlimit":0,"uuid":"ca9a4700-0000-4000-8000-000000000043"},
+> {"id":45,"node_speedlimit":0,"uuid":"ca9a4700-0000-4000-8000-000000000045"},
+> {"id":46,"node_speedlimit":0,"uuid":"ca9a4700-0000-4000-8000-000000000046"},
+> {"id":49,"node_speedlimit":0,"uuid":"ca9a4700-0000-4000-8000-000000000049"},
+> {"id":51,"node_speedlimit":0,"uuid":"ca9a4700-0000-4000-8000-000000000051"},
+> {"id":57,"node_speedlimit":0,"uuid":"ca9a4700-0000-4000-8000-000000000057"},
+> {"id":58,"node_speedlimit":0,"uuid":"ca9a4700-0000-4000-8000-000000000058"},
+> {"id":61,"node_speedlimit":0,"uuid":"ca9a4700-0000-4000-8000-000000000061"},
+> {"id":62,"node_speedlimit":0,"uuid":"ca9a4700-0000-4000-8000-000000000062"},
+> {"id":63,"node_speedlimit":0,"uuid":"ca9a4700-0000-4000-8000-000000000063"},
+> {"id":64,"node_speedlimit":0,"uuid":"ca9a4700-0000-4000-8000-000000000064"},
+> {"id":65,"node_speedlimit":0,"uuid":"ca9a4700-0000-4000-8000-000000000065"},
+> {"id":66,"node_speedlimit":0,"uuid":"ca9a4700-0000-4000-8000-000000000066"},
+> {"id":67,"node_speedlimit":0,"uuid":"ca9a4700-0000-4000-8000-000000000067"},
+> {"id":303,"node_speedlimit":0,"uuid":"ca9a4700-0000-4000-8000-000000000303"},
+> {"id":306,"node_speedlimit":0,"uuid":"ca9a4700-0000-4000-8000-000000000306"},
+> {"id":308,"node_speedlimit":623,"uuid":"ca9a4700-0000-4000-8000-000000000308"},
+> {"id":309,"node_speedlimit":0,"uuid":"ca9a4700-0000-4000-8000-000000000309"},
+> {"id":313,"node_speedlimit":0,"uuid":"ca9a4700-0000-4000-8000-000000000313"},
+> {"id":316,"node_speedlimit":0,"uuid":"ca9a4700-0000-4000-8000-000000000316"},
+> {"id":317,"node_speedlimit":0,"uuid":"ca9a4700-0000-4000-8000-000000000317"},
+> {"id":318,"node_speedlimit":871,"uuid":"ca9a4700-0000-4000-8000-000000000318"},
+> {"id":323,"node_speedlimit":0,"uuid":"ca9a4700-0000-4000-8000-000000000323"},
+> {"id":324,"node_speedlimit":0,"uuid":"ca9a4700-0000-4000-8000-000000000324"}
+> ]
+> }
+changed node id=7
+- node_heartbeat = 0
++ node_heartbeat = 1772328600
+
+=== etag/users-same
+about the same tag comes back
+shows etag-same
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request GET /mod_mu/users?key=reference-node-key&node_id=7
+header Host: panel.example.com
+header If-None-Match: W/"06510c2761b3a42c"
+answer 304
+changed node id=7
+- node_heartbeat = 0
++ node_heartbeat = 1772328600
+
+=== etag/detect-rules-first
+about an answer with its tag
+shows etag-first
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request GET /mod_mu/func/detect_rules?key=reference-node-key
+header Host: panel.example.com
+answer 200
+header Content-Type: application/json
+header ETag: W/"3dfd5047d58c2ed9"
+> {
+> "ret":1,
+> "data":[
+> {
+> "id":1,
+> "name":"BitTorrent",
+> "text":"\u4e0d\u5141\u8bb8 BT \u4e0b\u8f7d",
+> "regex":"(torrent|\\.torrent|peer_id=|info_hash|get_peers)",
+> "type":1
+> },
+> {
+> "id":2,
+> "name":"\u90ae\u4ef6 \"\u5783\u573e\"",
+> "text":"\u6ee5\u53d1\u90ae\u4ef6 \/ spam",
+> "regex":"^(smtp|mail)\\.example\\.com:(25|465|587)$",
+> "type":1
+> },
+> {"id":3,"name":"Hexadecimal","text":"bytes","regex":"13426974546f7272656e74","type":0},
+> {
+> "id":4,
+> "name":"Characters",
+> "text":"it's \"quoted\" \\ and \/ slashed",
+> "regex":"[\\u4e00-\\u9fa5]\\\/\\\\\"'<&>\ud83d\udc30",
+> "type":1
+> },
+> {"id":5,"name":"","text":"","regex":"","type":0},
+> {"id":6,"name":"2026-03-01","text":"true","regex":"007","type":1},
+> {
+> "id":7,
+> "name":"long",
+> "text":"\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f",
+> "regex":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+> "type":1
+> },
+> {
+> "id":8,
+> "name":"Rule 1",
+> "text":"made from the seed",
+> "regex":"(^|\\.)files-234\\.example\\.(com|net)$",
+> "type":1
+> },
+> {
+> "id":9,
+> "name":"Rule 2",
+> "text":"made from the seed",
+> "regex":"(^|\\.)ads-740\\.example\\.(com|net)$",
+> "type":1
+> },
+> {
+> "id":10,
+> "name":"Rule 3",
+> "text":"made from the seed",
+> "regex":"(^|\\.)games-938\\.example\\.(com|net)$",
+> "type":0
+> },
+> {
+> "id":11,
+> "name":"Rule 4",
+> "text":"made from the seed",
+> "regex":"(^|\\.)games-7\\.example\\.(com|net)$",
+> "type":1
+> }
+> ]
+> }
+changes nothing
+
+=== etag/detect-rules-same
+about the same tag comes back
+shows etag-same
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request GET /mod_mu/func/detect_rules?key=reference-node-key
+header Host: panel.example.com
+header If-None-Match: W/"3dfd5047d58c2ed9"
+answer 304
+changes nothing
+
+=== etag/node-info-wrong
+about another tag
+shows etag-wrong
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request GET /mod_mu/nodes/11/info?key=reference-node-key
+header Host: panel.example.com
+header If-None-Match: W/"0123456789abcdef"
+answer 200
+header Content-Type: application/json
+header ETag: W/"e4a8491c6a51cef0"
+> {
+> "ret":1,
+> "data":{
+> "node_speedlimit":0,
+> "sort":12,
+> "server":"node-11.example.com",
+> "custom_config":{
+> "offset_port_user":"443",
+> "offset_port_node":"8443",
+> "network":"tcp",
+> "security":"reality",
+> "flow":"xtls-rprx-vision",
+> "host":"www.example.com",
+> "reality-opts":{
+> "dest":"www.example.com:443",
+> "server_names":["www.example.com","example.com"],
+> "private_key":"Y2FuYXJ5LXJlYWxpdHktcHJpdmF0ZS1rZXktMDAwMTE",
+> "short_ids":["","0123abcd"],
+> "min_client_ver":"0.0.0"
+> },
+> "enable_vless":"1",
+> "enable_reality":true
+> },
+> "type":"SSPanel-UIM",
+> "version":"2025.1.0"
+> }
+> }
+changes nothing
+
+=== etag/node-info-any
+about a star, which stands for any tag
+shows etag-wrong
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request GET /mod_mu/nodes/11/info?key=reference-node-key
+header Host: panel.example.com
+header If-None-Match: *
+answer 200
+header Content-Type: application/json
+header ETag: W/"e4a8491c6a51cef0"
+> {
+> "ret":1,
+> "data":{
+> "node_speedlimit":0,
+> "sort":12,
+> "server":"node-11.example.com",
+> "custom_config":{
+> "offset_port_user":"443",
+> "offset_port_node":"8443",
+> "network":"tcp",
+> "security":"reality",
+> "flow":"xtls-rprx-vision",
+> "host":"www.example.com",
+> "reality-opts":{
+> "dest":"www.example.com:443",
+> "server_names":["www.example.com","example.com"],
+> "private_key":"Y2FuYXJ5LXJlYWxpdHktcHJpdmF0ZS1rZXktMDAwMTE",
+> "short_ids":["","0123abcd"],
+> "min_client_ver":"0.0.0"
+> },
+> "enable_vless":"1",
+> "enable_reality":true
+> },
+> "type":"SSPanel-UIM",
+> "version":"2025.1.0"
+> }
+> }
+changes nothing
+
+=== etag/node-info-strong
+about the same tag without the sign for a weak one
+shows etag-wrong
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request GET /mod_mu/nodes/11/info?key=reference-node-key
+header Host: panel.example.com
+header If-None-Match: "e4a8491c6a51cef0"
+answer 200
+header Content-Type: application/json
+header ETag: W/"e4a8491c6a51cef0"
+> {
+> "ret":1,
+> "data":{
+> "node_speedlimit":0,
+> "sort":12,
+> "server":"node-11.example.com",
+> "custom_config":{
+> "offset_port_user":"443",
+> "offset_port_node":"8443",
+> "network":"tcp",
+> "security":"reality",
+> "flow":"xtls-rprx-vision",
+> "host":"www.example.com",
+> "reality-opts":{
+> "dest":"www.example.com:443",
+> "server_names":["www.example.com","example.com"],
+> "private_key":"Y2FuYXJ5LXJlYWxpdHktcHJpdmF0ZS1rZXktMDAwMTE",
+> "short_ids":["","0123abcd"],
+> "min_client_ver":"0.0.0"
+> },
+> "enable_vless":"1",
+> "enable_reality":true
+> },
+> "type":"SSPanel-UIM",
+> "version":"2025.1.0"
+> }
+> }
+changes nothing
+
+=== etag/node-info-bare
+about the same tag without quotes
+shows etag-wrong
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request GET /mod_mu/nodes/11/info?key=reference-node-key
+header Host: panel.example.com
+header If-None-Match: e4a8491c6a51cef0
+answer 200
+header Content-Type: application/json
+header ETag: W/"e4a8491c6a51cef0"
+> {
+> "ret":1,
+> "data":{
+> "node_speedlimit":0,
+> "sort":12,
+> "server":"node-11.example.com",
+> "custom_config":{
+> "offset_port_user":"443",
+> "offset_port_node":"8443",
+> "network":"tcp",
+> "security":"reality",
+> "flow":"xtls-rprx-vision",
+> "host":"www.example.com",
+> "reality-opts":{
+> "dest":"www.example.com:443",
+> "server_names":["www.example.com","example.com"],
+> "private_key":"Y2FuYXJ5LXJlYWxpdHktcHJpdmF0ZS1rZXktMDAwMTE",
+> "short_ids":["","0123abcd"],
+> "min_client_ver":"0.0.0"
+> },
+> "enable_vless":"1",
+> "enable_reality":true
+> },
+> "type":"SSPanel-UIM",
+> "version":"2025.1.0"
+> }
+> }
+changes nothing
+
+=== etag/node-info-first-of-two
+about the same tag, then another
+shows etag-several
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request GET /mod_mu/nodes/11/info?key=reference-node-key
+header Host: panel.example.com
+header If-None-Match: W/"e4a8491c6a51cef0", "other"
+answer 200
+header Content-Type: application/json
+header ETag: W/"e4a8491c6a51cef0"
+> {
+> "ret":1,
+> "data":{
+> "node_speedlimit":0,
+> "sort":12,
+> "server":"node-11.example.com",
+> "custom_config":{
+> "offset_port_user":"443",
+> "offset_port_node":"8443",
+> "network":"tcp",
+> "security":"reality",
+> "flow":"xtls-rprx-vision",
+> "host":"www.example.com",
+> "reality-opts":{
+> "dest":"www.example.com:443",
+> "server_names":["www.example.com","example.com"],
+> "private_key":"Y2FuYXJ5LXJlYWxpdHktcHJpdmF0ZS1rZXktMDAwMTE",
+> "short_ids":["","0123abcd"],
+> "min_client_ver":"0.0.0"
+> },
+> "enable_vless":"1",
+> "enable_reality":true
+> },
+> "type":"SSPanel-UIM",
+> "version":"2025.1.0"
+> }
+> }
+changes nothing
+
+=== etag/node-info-last-of-two
+about another tag, then the same
+shows etag-several
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request GET /mod_mu/nodes/11/info?key=reference-node-key
+header Host: panel.example.com
+header If-None-Match: "other", W/"e4a8491c6a51cef0"
+answer 200
+header Content-Type: application/json
+header ETag: W/"e4a8491c6a51cef0"
+> {
+> "ret":1,
+> "data":{
+> "node_speedlimit":0,
+> "sort":12,
+> "server":"node-11.example.com",
+> "custom_config":{
+> "offset_port_user":"443",
+> "offset_port_node":"8443",
+> "network":"tcp",
+> "security":"reality",
+> "flow":"xtls-rprx-vision",
+> "host":"www.example.com",
+> "reality-opts":{
+> "dest":"www.example.com:443",
+> "server_names":["www.example.com","example.com"],
+> "private_key":"Y2FuYXJ5LXJlYWxpdHktcHJpdmF0ZS1rZXktMDAwMTE",
+> "short_ids":["","0123abcd"],
+> "min_client_ver":"0.0.0"
+> },
+> "enable_vless":"1",
+> "enable_reality":true
+> },
+> "type":"SSPanel-UIM",
+> "version":"2025.1.0"
+> }
+> }
+changes nothing
+
+=== etag/node-info-empty
+about no value
+shows etag-wrong
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request GET /mod_mu/nodes/11/info?key=reference-node-key
+header Host: panel.example.com
+header If-None-Match: 
+answer 200
+header Content-Type: application/json
+header ETag: W/"e4a8491c6a51cef0"
+> {
+> "ret":1,
+> "data":{
+> "node_speedlimit":0,
+> "sort":12,
+> "server":"node-11.example.com",
+> "custom_config":{
+> "offset_port_user":"443",
+> "offset_port_node":"8443",
+> "network":"tcp",
+> "security":"reality",
+> "flow":"xtls-rprx-vision",
+> "host":"www.example.com",
+> "reality-opts":{
+> "dest":"www.example.com:443",
+> "server_names":["www.example.com","example.com"],
+> "private_key":"Y2FuYXJ5LXJlYWxpdHktcHJpdmF0ZS1rZXktMDAwMTE",
+> "short_ids":["","0123abcd"],
+> "min_client_ver":"0.0.0"
+> },
+> "enable_vless":"1",
+> "enable_reality":true
+> },
+> "type":"SSPanel-UIM",
+> "version":"2025.1.0"
+> }
+> }
+changes nothing
+
+=== etag/node-info-changed
+about the tag of an answer that has changed since
+shows etag-wrong
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+config appName = "Another name"
+start dataset
+client 127.0.0.1
+request GET /mod_mu/nodes/11/info?key=reference-node-key
+header Host: panel.example.com
+header If-None-Match: W/"e4a8491c6a51cef0"
+answer 200
+header Content-Type: application/json
+header ETag: W/"7100d7d2c7b8bf2d"
+> {
+> "ret":1,
+> "data":{
+> "node_speedlimit":0,
+> "sort":12,
+> "server":"node-11.example.com",
+> "custom_config":{
+> "offset_port_user":"443",
+> "offset_port_node":"8443",
+> "network":"tcp",
+> "security":"reality",
+> "flow":"xtls-rprx-vision",
+> "host":"www.example.com",
+> "reality-opts":{
+> "dest":"www.example.com:443",
+> "server_names":["www.example.com","example.com"],
+> "private_key":"Y2FuYXJ5LXJlYWxpdHktcHJpdmF0ZS1rZXktMDAwMTE",
+> "short_ids":["","0123abcd"],
+> "min_client_ver":"0.0.0"
+> },
+> "enable_vless":"1",
+> "enable_reality":true
+> },
+> "type":"Another name",
+> "version":"2025.1.0"
+> }
+> }
+changes nothing
+
+=== etag/users-changed
+about a second later the list is another one, so the tag does not fit
+shows etag-wrong
+clock 1772328601 = 2026-03-01T09:30:01+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request GET /mod_mu/users?key=reference-node-key&node_id=7
+header Host: panel.example.com
+header If-None-Match: W/"06510c2761b3a42c"
+answer 200
+header Content-Type: application/json
+header ETag: W/"41f370ebe5244255"
+> {
+> "ret":1,
+> "data":[
+> {"id":1,"node_speedlimit":0,"uuid":"ca9a4700-0000-4000-8000-000000000001"},
+> {"id":2,"node_speedlimit":0,"uuid":"ca9a4700-0000-4000-8000-000000000002"},
+> {"id":3,"node_speedlimit":100,"uuid":"ca9a4700-0000-4000-8000-000000000003"},
+> {"id":4,"node_speedlimit":65535,"uuid":"ca9a4700-0000-4000-8000-000000000004"},
+> {"id":6,"node_speedlimit":0,"uuid":"ca9a4700-0000-4000-8000-000000000006"},
+> {"id":8,"node_speedlimit":0,"uuid":"ca9a4700-0000-4000-8000-000000000008"},
+> {"id":15,"node_speedlimit":0,"uuid":"ca9a4700-0000-4000-8000-000000000015"},
+> {"id":20,"node_speedlimit":0,"uuid":"ca9a4700-0000-4000-8000-000000000020"},
+> {"id":24,"node_speedlimit":0,"uuid":"ca9a4700-0000-4000-8000-000000000024"},
+> {"id":26,"node_speedlimit":0,"uuid":"ca9a4700-0000-4000-8000-000000000026"},
+> {"id":27,"node_speedlimit":0,"uuid":"ca9a4700-0000-4000-8000-000000000027"},
+> {"id":28,"node_speedlimit":0,"uuid":"ca9a4700-0000-4000-8000-000000000028"},
+> {"id":29,"node_speedlimit":0,"uuid":"ca9a4700-0000-4000-8000-000000000029"},
+> {"id":30,"node_speedlimit":0,"uuid":"ca9a4700-0000-4000-8000-000000000030"},
+> {"id":31,"node_speedlimit":0,"uuid":"ca9a4700-0000-4000-8000-000000000031"},
+> {"id":32,"node_speedlimit":0,"uuid":"ca9a4700-0000-4000-8000-000000000032"},
+> {"id":33,"node_speedlimit":0,"uuid":"ca9a4700-0000-4000-8000-000000000033"},
+> {"id":34,"node_speedlimit":0,"uuid":"ca9a4700-0000-4000-8000-000000000034"},
+> {"id":35,"node_speedlimit":0,"uuid":"ca9a4700-0000-4000-8000-000000000035"},
+> {"id":36,"node_speedlimit":0,"uuid":"ca9a4700-0000-4000-8000-000000000036"},
+> {"id":37,"node_speedlimit":0,"uuid":"ca9a4700-0000-4000-8000-000000000037"},
+> {"id":38,"node_speedlimit":0,"uuid":"ca9a4700-0000-4000-8000-000000000038"},
+> {"id":41,"node_speedlimit":0,"uuid":"ca9a4700-0000-4000-8000-000000000041"},
+> {"id":43,"node_speedlimit":0,"uuid":"ca9a4700-0000-4000-8000-000000000043"},
+> {"id":45,"node_speedlimit":0,"uuid":"ca9a4700-0000-4000-8000-000000000045"},
+> {"id":46,"node_speedlimit":0,"uuid":"ca9a4700-0000-4000-8000-000000000046"},
+> {"id":49,"node_speedlimit":0,"uuid":"ca9a4700-0000-4000-8000-000000000049"},
+> {"id":50,"node_speedlimit":0,"uuid":"ca9a4700-0000-4000-8000-000000000050"},
+> {"id":51,"node_speedlimit":0,"uuid":"ca9a4700-0000-4000-8000-000000000051"},
+> {"id":57,"node_speedlimit":0,"uuid":"ca9a4700-0000-4000-8000-000000000057"},
+> {"id":58,"node_speedlimit":0,"uuid":"ca9a4700-0000-4000-8000-000000000058"},
+> {"id":61,"node_speedlimit":0,"uuid":"ca9a4700-0000-4000-8000-000000000061"},
+> {"id":62,"node_speedlimit":0,"uuid":"ca9a4700-0000-4000-8000-000000000062"},
+> {"id":63,"node_speedlimit":0,"uuid":"ca9a4700-0000-4000-8000-000000000063"},
+> {"id":64,"node_speedlimit":0,"uuid":"ca9a4700-0000-4000-8000-000000000064"},
+> {"id":65,"node_speedlimit":0,"uuid":"ca9a4700-0000-4000-8000-000000000065"},
+> {"id":66,"node_speedlimit":0,"uuid":"ca9a4700-0000-4000-8000-000000000066"},
+> {"id":67,"node_speedlimit":0,"uuid":"ca9a4700-0000-4000-8000-000000000067"},
+> {"id":303,"node_speedlimit":0,"uuid":"ca9a4700-0000-4000-8000-000000000303"},
+> {"id":306,"node_speedlimit":0,"uuid":"ca9a4700-0000-4000-8000-000000000306"},
+> {"id":308,"node_speedlimit":623,"uuid":"ca9a4700-0000-4000-8000-000000000308"},
+> {"id":309,"node_speedlimit":0,"uuid":"ca9a4700-0000-4000-8000-000000000309"},
+> {"id":313,"node_speedlimit":0,"uuid":"ca9a4700-0000-4000-8000-000000000313"},
+> {"id":316,"node_speedlimit":0,"uuid":"ca9a4700-0000-4000-8000-000000000316"},
+> {"id":317,"node_speedlimit":0,"uuid":"ca9a4700-0000-4000-8000-000000000317"},
+> {"id":318,"node_speedlimit":871,"uuid":"ca9a4700-0000-4000-8000-000000000318"},
+> {"id":323,"node_speedlimit":0,"uuid":"ca9a4700-0000-4000-8000-000000000323"},
+> {"id":324,"node_speedlimit":0,"uuid":"ca9a4700-0000-4000-8000-000000000324"}
+> ]
+> }
+changed node id=7
+- node_heartbeat = 0
++ node_heartbeat = 1772328601
+
+=== etag/users-head
+about HEAD with the same tag
+shows etag-same head
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request HEAD /mod_mu/users?key=reference-node-key&node_id=7
+header Host: panel.example.com
+header If-None-Match: W/"06510c2761b3a42c"
+answer 304
+changed node id=7
+- node_heartbeat = 0
++ node_heartbeat = 1772328600
+
+=== etag/probe-config-any
+about the measuring settings have no tag
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request GET /mod_mu/nodes/1/tcp-probe?key=reference-node-key
+header Host: panel.example.com
+header If-None-Match: *
+answer 200
+header Cache-Control: no-store
+header Content-Type: application/json
+> {
+> "ret":1,
+> "data":{
+> "enabled":true,
+> "threshold_ms":250,
+> "interval_seconds":60,
+> "timeout_ms":2000,
+> "attempts":10,
+> "targets":[
+> {"id":1,"carrier":"telecom","label":"\u5317\u4eac\u7535\u4fe1","ip":"192.0.2.101","port":80},
+> {"id":2,"carrier":"telecom","label":"\u4e0a\u6d77\u7535\u4fe1 \"2\"","ip":"192.0.2.102","port":443},
+> {"id":3,"carrier":"unicom","label":"Unicom \/ \u5e7f\u5dde","ip":"192.0.2.103","port":65535},
+> {
+> "id":4,
+> "carrier":"mobile",
+> "label":"\u5e7f\u5dde\u79fb\u52a8 \ud83d\udc30",
+> "ip":"192.0.2.104",
+> "port":1
+> }
+> ],
+> "config_hash":"1c9fd525e0de9eb87f1c5d4c615b3f72e19303cde559bdc0d995eaa119deb015"
+> }
+> }
+changes nothing

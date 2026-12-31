@@ -1,0 +1,15 @@
+# Which code of the old panel the recordings have to run through: one line for each file or folder. For a file of
+# which only a part is used, the names of the functions follow. What is not covered stands, with the reason, in
+# v2/recordings/not-covered.txt.
+src/Controllers/WebAPI
+src/Middleware/NodeToken.php
+src/Utils/ResponseHelper.php
+src/Services/DynamicRate.php
+src/Services/RateLimit.php
+src/Services/TcpProbe.php installed targets groupOf interval config decode validateReport report
+src/Services/TcpProbeGroup.php installed
+src/Utils/TcpProbeStatus.php median summarize stabilize
+src/Utils/Tools.php genSs2022UserPk isIPv4 isIPv6 ipLimitKey
+# of the other models (DetectLog, DetectRule, Node, OnlineLog, User) these routes use no function
+src/Models/Config.php obtain
+src/Models/HourlyUsage.php add

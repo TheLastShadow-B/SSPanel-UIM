@@ -495,9 +495,15 @@ importers:
       '@panel/copy':
         specifier: workspace:*
         version: link:../../tools/copy
+      '@panel/dataset':
+        specifier: workspace:*
+        version: link:../../tools/dataset
       '@panel/db':
         specifier: workspace:*
         version: link:../db
+      '@panel/recorder':
+        specifier: workspace:*
+        version: link:../../tools/reference/recorder
       prettier:
         specifier: 'catalog:'
         version: 3.10.3
@@ -549,11 +555,29 @@ importers:
         specifier: 'catalog:'
         version: 4.6.7
 
+  tools/dataset:
+    dependencies:
+      '@panel/db':
+        specifier: workspace:*
+        version: link:../../packages/db
+
   tools/node:
     dependencies:
       zod:
         specifier: 'catalog:'
         version: 4.6.7
+
+  tools/reference/recorder:
+    dependencies:
+      '@panel/dataset':
+        specifier: workspace:*
+        version: link:../../dataset
+      '@panel/db':
+        specifier: workspace:*
+        version: link:../../../packages/db
+      ioredis:
+        specifier: 'catalog:'
+        version: 6.2.0
 
 packages:
 

@@ -1,0 +1,381 @@
+recordings 1
+group mod_mu-read
+commit 9175298e1d1af187233d2b620628f6d8a3b5778f
+seed 1
+size small
+dataset f888e4470aaaef4f7151e748a29a2f505187cb39d878f693d20df292f776b7fc
+version php = 8.4.29
+version yaml extension = 2.3.0
+version libyaml = 0.2.5
+version redis extension = 6.4.0
+version pcov = 1.0.12
+version time zone data = 2026.6
+version nginx = 1.22.1
+version debian = 12.15
+version composer.lock = bda83b79e19e62991b31ecf202cd8504
+version mariadb = 11.8.10-MariaDB-ubu2404
+version redis = 7.4.12
+version libfaketime = 0.9.14
+
+=== probe-config/node-1
+about node 1: the first group
+shows route-probe-config probe-groups
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request GET /mod_mu/nodes/1/tcp-probe?key=reference-node-key
+header Host: panel.example.com
+answer 200
+header Cache-Control: no-store
+header Content-Type: application/json
+> {
+> "ret":1,
+> "data":{
+> "enabled":true,
+> "threshold_ms":250,
+> "interval_seconds":60,
+> "timeout_ms":2000,
+> "attempts":10,
+> "targets":[
+> {"id":1,"carrier":"telecom","label":"\u5317\u4eac\u7535\u4fe1","ip":"192.0.2.101","port":80},
+> {"id":2,"carrier":"telecom","label":"\u4e0a\u6d77\u7535\u4fe1 \"2\"","ip":"192.0.2.102","port":443},
+> {"id":3,"carrier":"unicom","label":"Unicom \/ \u5e7f\u5dde","ip":"192.0.2.103","port":65535},
+> {
+> "id":4,
+> "carrier":"mobile",
+> "label":"\u5e7f\u5dde\u79fb\u52a8 \ud83d\udc30",
+> "ip":"192.0.2.104",
+> "port":1
+> }
+> ],
+> "config_hash":"1c9fd525e0de9eb87f1c5d4c615b3f72e19303cde559bdc0d995eaa119deb015"
+> }
+> }
+changes nothing
+
+=== probe-config/node-2
+about node 2: measuring is switched off
+shows route-probe-config
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request GET /mod_mu/nodes/2/tcp-probe?key=reference-node-key
+header Host: panel.example.com
+answer 200
+header Cache-Control: no-store
+header Content-Type: application/json
+> {
+> "ret":1,
+> "data":{
+> "enabled":false,
+> "threshold_ms":250,
+> "interval_seconds":60,
+> "timeout_ms":2000,
+> "attempts":10,
+> "targets":[
+> {"id":1,"carrier":"telecom","label":"\u5317\u4eac\u7535\u4fe1","ip":"192.0.2.101","port":80},
+> {"id":2,"carrier":"telecom","label":"\u4e0a\u6d77\u7535\u4fe1 \"2\"","ip":"192.0.2.102","port":443},
+> {"id":3,"carrier":"unicom","label":"Unicom \/ \u5e7f\u5dde","ip":"192.0.2.103","port":65535},
+> {
+> "id":4,
+> "carrier":"mobile",
+> "label":"\u5e7f\u5dde\u79fb\u52a8 \ud83d\udc30",
+> "ip":"192.0.2.104",
+> "port":1
+> }
+> ],
+> "config_hash":"f52b5b58a59949e91fd4864731326a5c6abb4c95a4a957f5670927f875ba1dc2"
+> }
+> }
+changes nothing
+
+=== probe-config/node-3
+about node 3: the second group, another threshold
+shows route-probe-config probe-groups
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request GET /mod_mu/nodes/3/tcp-probe?key=reference-node-key
+header Host: panel.example.com
+answer 200
+header Cache-Control: no-store
+header Content-Type: application/json
+> {
+> "ret":1,
+> "data":{
+> "enabled":true,
+> "threshold_ms":100,
+> "interval_seconds":60,
+> "timeout_ms":2000,
+> "attempts":10,
+> "targets":[{"id":5,"carrier":"mobile","label":"relay entry","ip":"192.0.2.101","port":80}],
+> "config_hash":"7de95280ffed8c3107a085742eb0821b2e788d1405c67dd94c2a63250a752561"
+> }
+> }
+changes nothing
+
+=== probe-config/node-4
+about node 4: a group without targets
+shows route-probe-config probe-groups
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request GET /mod_mu/nodes/4/tcp-probe?key=reference-node-key
+header Host: panel.example.com
+answer 200
+header Cache-Control: no-store
+header Content-Type: application/json
+> {
+> "ret":1,
+> "data":{
+> "enabled":true,
+> "threshold_ms":250,
+> "interval_seconds":60,
+> "timeout_ms":2000,
+> "attempts":10,
+> "targets":[],
+> "config_hash":"481baacbc3bc2554c2c915645ce4f09f7f5b339a976713a14fc1ab4636a10de5"
+> }
+> }
+changes nothing
+
+=== probe-config/node-5
+about node 5: a group with 13 targets, which takes two minutes
+shows route-probe-config probe-groups
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request GET /mod_mu/nodes/5/tcp-probe?key=reference-node-key
+header Host: panel.example.com
+answer 200
+header Cache-Control: no-store
+header Content-Type: application/json
+> {
+> "ret":1,
+> "data":{
+> "enabled":true,
+> "threshold_ms":300,
+> "interval_seconds":120,
+> "timeout_ms":2000,
+> "attempts":10,
+> "targets":[
+> {"id":6,"carrier":"telecom","label":"192.0.2.111:8443","ip":"192.0.2.111","port":8443},
+> {"id":7,"carrier":"unicom","label":"192.0.2.112:8443","ip":"192.0.2.112","port":8443},
+> {"id":8,"carrier":"mobile","label":"192.0.2.113:8443","ip":"192.0.2.113","port":8443},
+> {"id":9,"carrier":"telecom","label":"192.0.2.114:8443","ip":"192.0.2.114","port":8443},
+> {"id":10,"carrier":"unicom","label":"192.0.2.115:8443","ip":"192.0.2.115","port":8443},
+> {"id":11,"carrier":"mobile","label":"192.0.2.116:8443","ip":"192.0.2.116","port":8443},
+> {"id":12,"carrier":"telecom","label":"192.0.2.117:8443","ip":"192.0.2.117","port":8443},
+> {"id":13,"carrier":"unicom","label":"192.0.2.118:8443","ip":"192.0.2.118","port":8443},
+> {"id":14,"carrier":"mobile","label":"192.0.2.119:8443","ip":"192.0.2.119","port":8443},
+> {"id":15,"carrier":"telecom","label":"192.0.2.120:8443","ip":"192.0.2.120","port":8443},
+> {"id":16,"carrier":"unicom","label":"192.0.2.121:8443","ip":"192.0.2.121","port":8443},
+> {"id":17,"carrier":"mobile","label":"192.0.2.122:8443","ip":"192.0.2.122","port":8443},
+> {"id":18,"carrier":"telecom","label":"192.0.2.123:8443","ip":"192.0.2.123","port":8443}
+> ],
+> "config_hash":"de63a6728a230d1560fbf74e0bdf995c8ba3b941eed7d5ca6fcfe068781f5844"
+> }
+> }
+changes nothing
+
+=== probe-config/node-8
+about node 8: a group that is not there
+shows route-probe-config probe-groups
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request GET /mod_mu/nodes/8/tcp-probe?key=reference-node-key
+header Host: panel.example.com
+answer 200
+header Cache-Control: no-store
+header Content-Type: application/json
+> {
+> "ret":1,
+> "data":{
+> "enabled":true,
+> "threshold_ms":250,
+> "interval_seconds":60,
+> "timeout_ms":2000,
+> "attempts":10,
+> "targets":[],
+> "config_hash":"481baacbc3bc2554c2c915645ce4f09f7f5b339a976713a14fc1ab4636a10de5"
+> }
+> }
+changes nothing
+
+=== probe-config/node-9
+about node 9: a node that is no longer there
+shows route-probe-config node-missing
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request GET /mod_mu/nodes/9/tcp-probe?key=reference-node-key
+header Host: panel.example.com
+answer 200
+header Cache-Control: no-store
+header Content-Type: application/json
+> {"ret":1,"data":{"enabled":false}}
+changes nothing
+
+=== probe-config/node-11
+about node 11: a node that was never set up for it
+shows route-probe-config
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request GET /mod_mu/nodes/11/tcp-probe?key=reference-node-key
+header Host: panel.example.com
+answer 200
+header Cache-Control: no-store
+header Content-Type: application/json
+> {
+> "ret":1,
+> "data":{
+> "enabled":false,
+> "threshold_ms":250,
+> "interval_seconds":60,
+> "timeout_ms":2000,
+> "attempts":10,
+> "targets":[
+> {"id":1,"carrier":"telecom","label":"\u5317\u4eac\u7535\u4fe1","ip":"192.0.2.101","port":80},
+> {"id":2,"carrier":"telecom","label":"\u4e0a\u6d77\u7535\u4fe1 \"2\"","ip":"192.0.2.102","port":443},
+> {"id":3,"carrier":"unicom","label":"Unicom \/ \u5e7f\u5dde","ip":"192.0.2.103","port":65535},
+> {
+> "id":4,
+> "carrier":"mobile",
+> "label":"\u5e7f\u5dde\u79fb\u52a8 \ud83d\udc30",
+> "ip":"192.0.2.104",
+> "port":1
+> }
+> ],
+> "config_hash":"f52b5b58a59949e91fd4864731326a5c6abb4c95a4a957f5670927f875ba1dc2"
+> }
+> }
+changes nothing
+
+=== probe-config/node-51
+about node 51: a hidden node
+shows route-probe-config node-hidden
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request GET /mod_mu/nodes/51/tcp-probe?key=reference-node-key
+header Host: panel.example.com
+answer 200
+header Cache-Control: no-store
+header Content-Type: application/json
+> {"ret":1,"data":{"enabled":false}}
+changes nothing
+
+=== probe-config/node-999
+about node 999: a node that is not there
+shows route-probe-config node-missing
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request GET /mod_mu/nodes/999/tcp-probe?key=reference-node-key
+header Host: panel.example.com
+answer 200
+header Cache-Control: no-store
+header Content-Type: application/json
+> {"ret":1,"data":{"enabled":false}}
+changes nothing
+
+=== probe-config/id-zeros
+about a number after zeros
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request GET /mod_mu/nodes/0001/tcp-probe?key=reference-node-key
+header Host: panel.example.com
+answer 200
+header Cache-Control: no-store
+header Content-Type: application/json
+> {
+> "ret":1,
+> "data":{
+> "enabled":true,
+> "threshold_ms":250,
+> "interval_seconds":60,
+> "timeout_ms":2000,
+> "attempts":10,
+> "targets":[
+> {"id":1,"carrier":"telecom","label":"\u5317\u4eac\u7535\u4fe1","ip":"192.0.2.101","port":80},
+> {"id":2,"carrier":"telecom","label":"\u4e0a\u6d77\u7535\u4fe1 \"2\"","ip":"192.0.2.102","port":443},
+> {"id":3,"carrier":"unicom","label":"Unicom \/ \u5e7f\u5dde","ip":"192.0.2.103","port":65535},
+> {
+> "id":4,
+> "carrier":"mobile",
+> "label":"\u5e7f\u5dde\u79fb\u52a8 \ud83d\udc30",
+> "ip":"192.0.2.104",
+> "port":1
+> }
+> ],
+> "config_hash":"1c9fd525e0de9eb87f1c5d4c615b3f72e19303cde559bdc0d995eaa119deb015"
+> }
+> }
+changes nothing
+
+=== probe-config/id-too-large
+about a number that is more than PHP and the database can hold
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request GET /mod_mu/nodes/99999999999999999999/tcp-probe?key=reference-node-key
+header Host: panel.example.com
+answer 200
+header Cache-Control: no-store
+header Content-Type: application/json
+> {"ret":1,"data":{"enabled":false}}
+changes nothing
+
+=== probe-config/id-1abc
+about a number and then letters
+shows node-id-1abc
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request GET /mod_mu/nodes/1abc/tcp-probe?key=reference-node-key
+header Host: panel.example.com
+answer 404
+header Content-Type: text/html; charset=UTF-8
+| <!doctype html>
+| <html lang="zh">
+|
+| <head>
+|     <meta charset="utf-8"/>
+|     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
+|     <meta name="referrer" content="never">
+|     <title>404 - SSPanel-UIM</title>
+|     <link rel="icon" href="/favicon.ico">
+|     <link href="/theme/cafe/app.css?v=1798678080" rel="stylesheet"/>
+| </head>
+|
+| <body class="bg-canvas min-h-screen">
+| <div class="flex min-h-screen items-center justify-center px-4">
+|     <div class="w-full max-w-md text-center">
+|         <div class="text-primary text-7xl font-semibold tracking-tight">404</div>
+|         <h1 class="mt-4 text-xl font-semibold tracking-tight">你所尝试访问的页面不存在</h1>
+|         <p class="text-faint mt-2 text-sm leading-relaxed">
+|             Take me home, country roads, to the place, I belong...
+|         </p>
+|         <a href="/" class="btn-primary btn-sm mt-6">返回主页</a>
+|     </div>
+| </div>
+| </body>
+|
+| </html>
+changes nothing

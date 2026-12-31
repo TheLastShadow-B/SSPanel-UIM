@@ -1,0 +1,80 @@
+# Recordings
+
+A recording says what the old panel did with one request: what it answered, byte for byte, and which rows of its database changed. The new panel is built against these files; nobody has to run PHP for that.
+
+| Where | What |
+| --- | --- |
+| `recordings/<group>/<file>.txt` | the recordings: `mod_mu-read`, `mod_mu-write`, and `jobs`, which has one small example |
+| `recordings/coverage.txt` | which lines of the old code ran while recording |
+| `recordings/not-covered.txt` | why the other lines did not run; written and reviewed by hand |
+| `tools/dataset` | the made-up data that every recording starts from, made from a seed. `nodes.ts` and `customers.ts` say what each number stands for; the database says it too, in `node.name` and `user.remark` |
+| `tools/dataset/src/canaries.json` | what every made-up password, key and token looks like, so that a scan finds one that got out |
+| `tools/reference/recorder` | the recorder. Its cases are in `src/groups/`, its seed is in `seed` |
+
+## A recording
+
+The first lines of a file name the commit of the old panel, the seed and the checksum of the data, and the version of everything it ran on. Then:
+
+```
+=== traffic/customer-text-more
+about user_id is the number and then letters
+shows body-numbers-as-text
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request POST /mod_mu/users/traffic?key=reference-node-key&node_id=7
+header Host: panel.example.com
+header Content-Type: application/json
+> {"data":[{"user_id":"2abc","u":10,"d":20}]}
+answer 200
+header Content-Type: application/json
+> {"ret":1,"msg":"ok"}
+changed user id=2
+- u = 2147483648
++ u = 2147483658
+```
+
+(Shortened: more columns changed, and a row of `node`.)
+
+- **`shows`** names cases of `src/required.ts`. Each of them needs at least one recording.
+- **`clock`** is the moment on every clock of the panel. It stands still.
+- **`config <name>`** and **`setting <name>`** are there when a setting of `config/.config.php` (as JSON) or of the table `config` is not the usual one.
+- **`start`** is `dataset`, with nothing counted for the rate limits yet, or `after <name>`: the database and the limits are as the recording before left them.
+- **`client`** is the address that the request comes from. **`times 120`** means that the same request was sent so often, and every answer was this one.
+- **`header`** lines of an answer are sorted by name. `src/headers-left-out.json` lists those that are left out, each with its reason. `Content-Length` of a request is left out too: it follows from the body.
+- **A body** has a line for each piece: `> text`, `| text` with a line break after it, `% text` with bytes written as `%0D`. Put together, the pieces are the exact bytes. Long JSON is cut after commas and brackets, so that a difference is one line.
+- **Changes** are `added`, `changed` or `removed`, with the table and its key, then `-` before and `+` after. A value is `= text`, `% text` with `%XX`, `is empty` or `is null`: the text that MariaDB prints. `changes nothing` stands alone.
+- **A job** has `job <words after php xcat>` and `exit <code>` instead of the request and the answer. Mail that it queues is an added row of `email_queue`.
+
+Read them in code with `readFile` from `@panel/recorder`.
+
+## Recording
+
+```sh
+v2/bin/panel reference coverage                               # everything, into v2/.out/recordings, and what it covers
+v2/bin/panel reference record mod_mu-write                    # one group
+v2/bin/panel reference record all --seed 7                    # other data
+v2/bin/panel run --pull v2/.out/recordings -- true            # bring them here
+cp -R v2/.out/recordings/. v2/recordings/                     # take them over
+```
+
+Take over a `coverage.txt` only from `reference coverage`. `reference record --reuse` uses the panel that is up, which saves the start while you write cases.
+
+Two checks look after the files:
+
+- `v2/bin/panel check recordings` runs without the old panel. It reads every file, compares it with the cases and the generator, and looks for names and addresses of the real world.
+- `v2/bin/panel host v2/tools/reference/check-recordings.sh` records everything twice from nothing and compares every byte. With a seed behind it, it does the same for other data. Run it after a change to the recorder, the generator or the reference panel.
+
+## Reading a difference
+
+Never change a recording by hand. When one is different after recording again, one of these changed: the case (`about`, `request`), the generator (`dataset` in the first lines, and then usually much more), the reference panel (`version`), or something in it depends on time or chance, which is a mistake of the recorder. `git diff v2/recordings` shows the lines; `=== ` above them is the case.
+
+## Adding a case
+
+1. Add an entry to a file in `src/groups/<group>/`: a name that will stay, `about`, `shows`, and `request`. Use `ask` for a GET and `report` for a POST. A request can use an earlier answer of the same file, as `etag.ts` does. `follows: true` starts from what the case before it left.
+2. Data that is missing goes into `tools/dataset`, under a number that was never used. That changes the checksum, so everything is recorded again.
+3. A new kind of case that must not get lost gets a line in `src/required.ts`.
+4. Record, read what came out, and take it over.
+
+A new group is a folder with a `group.ts` and one line in `src/groups/index.ts`. More of the old code to cover is one line in `coverage/scope.txt`: a folder, or a file with the functions that are used.
