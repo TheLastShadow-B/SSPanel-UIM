@@ -57,3 +57,6 @@ docs/plans/
 
 # 本地工作笔记,不入库
 新增功能说明.md
+
+# v2: detailed output of checks, brought back from the test machine
+v2/.out/

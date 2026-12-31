@@ -1,0 +1,146 @@
+#!/usr/bin/env bash
+# The one entry point for working on the new panel.
+#
+# On a developer machine it sends this worktree to the worktree's own slot on the
+# test machine, runs the command there and returns the output and the exit code.
+# Inside a slot's container (PANEL_INSIDE=1) it starts the command line program.
+#
+# The test machine is an SSH alias. It comes from PANEL_HOST, or from
+# `git config panel.host`, and is never written to a tracked file.
+#
+# Written for bash 3.2, the version macOS ships.
+set -euo pipefail
+
+root=$(cd "$(dirname "$0")/../.." && pwd -P)
+
+if [ "${PANEL_INSIDE:-}" = 1 ]; then
+  exec node "$root/v2/packages/cli/src/main.ts" "$@"
+fi
+
+base=/srv/panel
+die() { echo "panel: $*" >&2; exit 2; }
+
+usage() {
+  cat <<'TXT'
+Usage: panel <command>
+
+  doctor                         is the test machine fit for work, and are the services that were there first unchanged
+  run [options] -- <command>     run a command in a container in this worktree's slot
+      --pull <path>              bring this file or folder back into the worktree afterwards (repeatable)
+      --timeout <seconds>        stop the run after this long (default 1200)
+      --memory <size>            memory limit of the run (default 4g)
+  host <script> [args]           run a script of this worktree on the test machine itself, outside a container
+  slot name | info | list        this worktree's slot, its ports and names; all slots
+  slot clean [<slot>]            remove a slot and everything it left behind
+  <anything else>                handed to the panel program inside a container (check, status, up, ...)
+TXT
+}
+
+host=${PANEL_HOST:-$(git -C "$root" config --get panel.host || true)}
+[ -n "$host" ] || die "no test machine set; export PANEL_HOST=<ssh alias>"
+
+slot_name() {
+  local name
+  name=$(basename "$root")
+  # a member of a multi-repository workspace is named after the workspace
+  [ -e "$(dirname "$root")/.orca-task-folder.json" ] && name=$(basename "$(dirname "$root")")
+  name=$(printf '%s' "$name" | tr '[:upper:]' '[:lower:]' | tr -c 'a-z0-9' '-' | cut -c1-24 | sed 's/^-*//; s/-*$//')
+  printf '%s-%s' "${name:-slot}" "$(printf '%s' "$root" | shasum | cut -c1-6)"
+}
+slot=${PANEL_SLOT_NAME:-$(slot_name)}
+case $slot in *[!a-z0-9-]*|'') die "bad slot name: $slot" ;; esac
+
+ssh_opts="-o BatchMode=yes -o ConnectTimeout=15"
+as_panel="runuser -u panel --"
+
+quote() { local out='' a; for a in "$@"; do out="$out $(printf '%q' "$a")"; done; printf '%s' "$out"; }
+
+# Runs slotctl from the slot's own copy of the code, as the project account.
+remote() {
+  # shellcheck disable=SC2086
+  ssh $ssh_opts "$host" "cd / && $as_panel bash $base/slots/$slot/src/v2/tools/server/slotctl$(quote "$@")"
+}
+
+# As remote(), but the far side sees its input close, and stops, when this side goes away.
+remote_attached() {
+  local pipe pid status=0
+  pipe=$(mktemp -d)/hold
+  mkfifo "$pipe"
+  # shellcheck disable=SC2086
+  ssh $ssh_opts "$host" "cd / && $as_panel bash $base/slots/$slot/src/v2/tools/server/slotctl$(quote "$@")" <"$pipe" &
+  pid=$!
+  exec 9>"$pipe"
+  trap 'exec 9>&-; kill $pid 2>/dev/null || true; rm -rf "$(dirname "$pipe")"; exit 130' INT TERM HUP
+  wait $pid || status=$?
+  exec 9>&-
+  rm -rf "$(dirname "$pipe")"
+  trap - INT TERM HUP
+  return $status
+}
+
+sync_up() {
+  local list dir
+  dir=$(mktemp -d)
+  list=$dir/files
+  # tracked files and new files that are not ignored; a tracked file deleted here is left out
+  (cd "$root" && git ls-files -co --exclude-standard | LC_ALL=C sort -u | while IFS= read -r f; do
+    if [ -e "$f" ] || [ -L "$f" ]; then printf '%s\n' "$f"; fi
+  done) >"$list"
+  # shellcheck disable=SC2086
+  ssh $ssh_opts "$host" "cd / && $as_panel mkdir -p $base/slots/$slot/src $base/slots/$slot/out" </dev/null
+  rsync -lptz --files-from="$list" -e "ssh $ssh_opts" --rsync-path="$as_panel rsync" "$root/" "$host:$base/slots/$slot/src/" </dev/null
+  # files that an earlier run sent and that no longer exist here
+  # shellcheck disable=SC2086
+  ssh $ssh_opts "$host" "cd / && $as_panel sh -c 'cd $base/slots/$slot && cat > files.new && { [ ! -e files ] || LC_ALL=C comm -23 files files.new | while IFS= read -r f; do rm -f \"src/\$f\"; done; } && mv files.new files'" <"$list"
+  rm -rf "$dir"
+}
+
+pull() {
+  local p
+  for p in "$@"; do
+    case $p in /*|*..*) die "--pull takes a path inside the worktree: $p" ;; esac
+    mkdir -p "$root/$(dirname "$p")"
+    rsync -rlptz -e "ssh $ssh_opts" --rsync-path="$as_panel rsync" "$host:$base/slots/$slot/src/$p" "$root/$(dirname "$p")/" </dev/null
+  done
+}
+
+commit=$(git -C "$root" rev-parse HEAD)
+[ -z "$(git -C "$root" status --porcelain | head -1)" ] || commit="$commit-dirty"
+
+run() {
+  local pulls=() opts=() status=0
+  while [ $# -gt 0 ]; do
+    case $1 in
+      --pull) pulls+=("$2"); shift 2 ;;
+      --timeout|--memory) opts+=("$1" "$2"); shift 2 ;;
+      --) shift; break ;;
+      *) die "unknown option for run: $1" ;;
+    esac
+  done
+  [ $# -gt 0 ] || die "run needs a command after --"
+  sync_up
+  remote_attached run "$slot" --commit "$commit" ${opts[@]+"${opts[@]}"} -- "$@" || status=$?
+  if [ ${#pulls[@]} -gt 0 ]; then pull "${pulls[@]}"; fi
+  return $status
+}
+
+case ${1:-} in
+  ''|help|-h|--help) usage ;;
+  doctor) sync_up; remote doctor "$slot" </dev/null ;;
+  run) shift; run "$@" ;;
+  host) shift; [ $# -gt 0 ] || die "host needs a script"; sync_up; remote_attached host "$slot" --commit "$commit" -- "$@" ;;
+  slot)
+    case ${2:-info} in
+      name) echo "$slot" ;;
+      info) sync_up; remote info "$slot" </dev/null ;;
+      list) sync_up; remote list </dev/null ;;
+      clean)
+        target=${3:-$slot}
+        case $target in *[!a-z0-9-]*) die "bad slot name: $target" ;; esac
+        # slotctl removes the folder it lives in, so it is sent over instead of run from there
+        # shellcheck disable=SC2086
+        ssh $ssh_opts "$host" "cd / && $as_panel bash -s -- clean $target" <"$root/v2/tools/server/slotctl" ;;
+      *) die "unknown slot command: $2" ;;
+    esac ;;
+  *) run --pull v2/.out -- v2/bin/panel "$@" ;;
+esac

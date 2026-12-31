@@ -1,0 +1,246 @@
+#!/usr/bin/env bash
+# Runs on the test machine, as the project account. Called by v2/bin/panel.
+#
+# A slot is everything one worktree owns here: a folder, databases, a Redis key
+# prefix, a block of ports and its containers. Two slots never share any of these.
+set -euo pipefail
+
+base=/srv/panel
+state=$base/state
+slots=$base/slots
+max_runs=4        # test runs at one time, over all slots
+port_first=20000  # slot N owns port_first + N*20 up to +19
+ports_per_slot=20
+network=panel
+
+uid=$(id -u)
+export HOME=$base/home XDG_RUNTIME_DIR=/run/user/$uid
+export DOCKER_HOST=unix://$XDG_RUNTIME_DIR/docker.sock DOCKER_CLI_HINTS=false
+umask 027
+
+die() { echo "slotctl: $*" >&2; exit 2; }
+secret() { head -c 24 /dev/urandom | base64 | tr -dc 'a-zA-Z0-9' | head -c 24; }
+sql() { docker exec -i -e MYSQL_PWD="$DB_ROOT_PASSWORD" panel-mariadb mariadb -uroot -N -B; } # statements on standard input
+redis() { docker exec -i -e REDISCLI_AUTH="$REDIS_PASSWORD" panel-redis redis-cli --no-auth-warning "$@"; }
+
+[ "$(id -un)" = panel ] || die "run me as the account 'panel'"
+mkdir -p "$state/slots"
+
+# --- shared services -------------------------------------------------------
+
+shared_up() {
+  exec 8>"$state/shared.lock"; flock 8
+  [ -e "$state/shared.env" ] || (umask 077; printf 'DB_ROOT_PASSWORD=%s\nREDIS_PASSWORD=%s\n' "$(secret)" "$(secret)" >"$state/shared.env")
+  # shellcheck disable=SC1091
+  . "$state/shared.env"
+  docker network inspect $network >/dev/null 2>&1 ||
+    docker network create -o com.docker.network.bridge.host_binding_ipv4=127.0.0.1 $network >/dev/null
+  if [ "$(docker inspect -f '{{.State.Running}}' panel-mariadb 2>/dev/null)" != true ]; then
+    docker rm -f panel-mariadb >/dev/null 2>&1 || true
+    docker run -d --name panel-mariadb --network $network --network-alias mariadb --restart unless-stopped \
+      --memory 3g --label panel.shared=1 -v panel-mariadb:/var/lib/mysql -e MARIADB_ROOT_PASSWORD="$DB_ROOT_PASSWORD" \
+      mariadb:11.8 --innodb-buffer-pool-size=1G --innodb-flush-log-at-trx-commit=0 --sync-binlog=0 --skip-log-bin \
+      --max-connections=500 --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci >/dev/null
+  fi
+  if [ "$(docker inspect -f '{{.State.Running}}' panel-redis 2>/dev/null)" != true ]; then
+    docker rm -f panel-redis >/dev/null 2>&1 || true
+    docker run -d --name panel-redis --network $network --network-alias redis --restart unless-stopped \
+      --memory 512m --label panel.shared=1 redis:7-alpine redis-server --save '' --appendonly no --requirepass "$REDIS_PASSWORD" >/dev/null
+  fi
+  local i
+  for i in $(seq 60); do
+    if echo 'select 1' | sql >/dev/null 2>&1 && [ "$(redis ping 2>/dev/null)" = PONG ]; then flock -u 8; return; fi
+    sleep 1
+  done
+  die "the shared database or Redis did not start"
+}
+
+# --- slots -----------------------------------------------------------------
+
+slot_file() { echo "$state/slots/$1.env"; }
+
+prepare() {
+  local slot=$1 f n used
+  f=$(slot_file "$slot")
+  exec 7>"$state/slots.lock"; flock 7
+  if [ ! -e "$f" ]; then
+    used=$(find "$state/slots" -name '*.env' -exec sed -n 's/^PANEL_SLOT_INDEX=//p' {} +)
+    n=1; while grep -qx "$n" <<<"$used"; do n=$((n + 1)); done
+    (umask 077; cat >"$f" <<ENV
+PANEL_SLOT=$slot
+PANEL_SLOT_INDEX=$n
+PANEL_PORT_BASE=$((port_first + n * ports_per_slot))
+PANEL_DB_HOST=mariadb
+PANEL_DB_PORT=3306
+PANEL_DB_USER=slot$n
+PANEL_DB_PASSWORD=$(secret)
+PANEL_DB_PREFIX=slot${n}_
+PANEL_REDIS_HOST=redis
+PANEL_REDIS_PORT=6379
+PANEL_REDIS_USER=slot$n
+PANEL_REDIS_PASSWORD=$(secret)
+PANEL_REDIS_PREFIX=slot$n:
+ENV
+    )
+  fi
+  touch "$f"
+  flock -u 7
+  set -a
+  # shellcheck disable=SC1090
+  . "$f"
+  set +a
+  shared_up
+  # the slot's account can touch only databases and keys that carry its prefix
+  sql <<SQL
+CREATE USER IF NOT EXISTS '$PANEL_DB_USER'@'%' IDENTIFIED BY '$PANEL_DB_PASSWORD';
+GRANT ALL PRIVILEGES ON \`${PANEL_DB_USER}\_%\`.* TO '$PANEL_DB_USER'@'%';
+SQL
+  redis ACL SETUSER "$PANEL_REDIS_USER" reset on ">$PANEL_REDIS_PASSWORD" "~$PANEL_REDIS_PREFIX*" "&$PANEL_REDIS_PREFIX*" \
+    +@all -@admin -flushall -flushdb -swapdb >/dev/null
+}
+
+image() {
+  local file=$1 tag
+  tag=panel-$(basename "$file" .Dockerfile):$(sha1sum "$file" | cut -c1-12)
+  if ! docker image inspect "$tag" >/dev/null 2>&1; then
+    exec 6>"$state/build.lock"; flock 6
+    docker image inspect "$tag" >/dev/null 2>&1 || docker build -q -t "$tag" - <"$file" >&2
+    flock -u 6
+  fi
+  echo "$tag"
+}
+
+take_run() { # waits for one of the run places; the lock is held until this process ends
+  local i waited=0
+  while :; do
+    for i in $(seq $max_runs); do
+      exec 5>"$state/run.$i.lock"
+      if flock -n 5; then return; fi
+    done
+    [ $waited = 1 ] || { echo "waiting: $max_runs runs are already going" >&2; waited=1; }
+    sleep 1
+  done
+}
+
+run() {
+  local slot=$1 commit='' timeout=1200 memory=4g; shift
+  while [ $# -gt 0 ]; do
+    case $1 in
+      --commit) commit=$2; shift 2 ;;
+      --timeout) timeout=$2; shift 2 ;;
+      --memory) memory=$2; shift 2 ;;
+      --) shift; break ;;
+      *) die "unknown option: $1" ;;
+    esac
+  done
+  prepare "$slot"
+  local img name pid watcher status=0
+  img=$(image "$slots/$slot/src/v2/tools/server/images/node.Dockerfile")
+  take_run
+  name=panel-$slot-run-$$
+  mkdir -p "$base/cache/pnpm"
+  timeout --signal=TERM --kill-after=15 "$timeout" docker run --rm --init --name "$name" --network $network \
+    --label panel.slot="$slot" --memory "$memory" --memory-swap "$memory" --pids-limit 2048 --shm-size 512m \
+    --env-file "$(slot_file "$slot")" -e PANEL_INSIDE=1 -e PANEL_COMMIT="$commit" -e CI=1 \
+    -v "$slots/$slot/src:/work" -v "$base/cache/pnpm:/pnpm" -w /work "$img" "$@" </dev/null &
+  pid=$!
+  # our input closes when the caller goes away: stop the container then
+  { cat >/dev/null; docker rm -f "$name" >/dev/null 2>&1; } <&0 &
+  watcher=$!
+  wait $pid || status=$?
+  kill $watcher 2>/dev/null || true
+  if [ $status = 124 ] || [ $status = 137 ]; then
+    docker rm -f "$name" >/dev/null 2>&1 || true
+    echo "slotctl: the run was stopped (time limit ${timeout}s or memory limit $memory)" >&2
+  fi
+  return $status
+}
+
+host() { # a script of the worktree, on this machine, with the slot's settings; for starting service containers
+  local slot=$1 commit='' script; shift
+  while [ $# -gt 0 ]; do
+    case $1 in --commit) commit=$2; shift 2 ;; --) shift; break ;; *) die "unknown option: $1" ;; esac
+  done
+  script=$1; shift
+  case $script in /*|*..*) die "the script must be inside the worktree" ;; esac
+  prepare "$slot"
+  export PANEL_COMMIT=$commit PANEL_NETWORK=$network PANEL_SRC=$slots/$slot/src
+  cd "$PANEL_SRC"
+  exec bash "$script" "$@" </dev/null
+}
+
+leftovers() { # prints what is still there of a slot; nothing when it is gone
+  local slot=$1 n=$2 p
+  [ ! -e "$slots/$slot" ] || echo "folder $slots/$slot"
+  docker ps -aq --filter label=panel.slot="$slot" | sed 's/^/container /'
+  docker volume ls -q --filter label=panel.slot="$slot" | sed 's/^/volume /'
+  [ -n "$n" ] || return 0
+  echo "show databases" | sql | grep "^slot${n}_" | sed 's/^/database /' || true
+  redis --scan --pattern "slot$n:*" | sed '/^$/d; s/^/key /'
+  for p in $(ss -tlnH | awk '{print $4}' | sed 's/.*://' | sort -un); do
+    if [ "$p" -ge $((port_first + n * ports_per_slot)) ] && [ "$p" -lt $((port_first + (n + 1) * ports_per_slot)) ]; then echo "port $p"; fi
+  done
+}
+
+clean() {
+  local slot=$1 f n='' ids left
+  case $slot in *[!a-z0-9-]*|'') die "bad slot name: $slot" ;; esac
+  f=$(slot_file "$slot")
+  shared_up
+  [ ! -e "$f" ] || n=$(sed -n 's/^PANEL_SLOT_INDEX=//p' "$f")
+  ids=$(docker ps -aq --filter label=panel.slot="$slot")
+  # shellcheck disable=SC2086
+  [ -z "$ids" ] || docker rm -fv $ids >/dev/null
+  ids=$(docker volume ls -q --filter label=panel.slot="$slot")
+  # shellcheck disable=SC2086
+  [ -z "$ids" ] || docker volume rm -f $ids >/dev/null
+  if [ -n "$n" ]; then
+    echo "show databases" | sql | sed -n "/^slot${n}_/s/.*/DROP DATABASE \`&\`;/p" | sql
+    echo "DROP USER IF EXISTS 'slot$n'@'%';" | sql
+    redis --scan --pattern "slot$n:*" | sed '/^$/d' | while read -r k; do redis DEL "$k" </dev/null >/dev/null; done
+    redis ACL DELUSER "slot$n" >/dev/null
+  fi
+  # files made by other users inside a container belong to mapped ids that only a container can remove
+  if [ -e "$slots/$slot" ]; then
+    docker run --rm -v "$slots:/slots" redis:7-alpine rm -rf "/slots/$slot"
+  fi
+  left=$(leftovers "$slot" "$n")
+  [ -z "$left" ] || { echo "$left"; die "slot $slot is not clean"; }
+  rm -f "$f"
+  echo "slot $slot removed: no folder, container, volume, database, key or port left"
+}
+
+# --- doctor ----------------------------------------------------------------
+
+doctor() {
+  local bad=0 all=0 out
+  item() { # item <text> <ok?> [detail]
+    all=$((all + 1))
+    if [ "$2" = 0 ]; then echo "ok    $1${3:+  ($3)}"; else echo "FAIL  $1${3:+  ($3)}"; bad=$((bad + 1)); fi
+  }
+  local rc=0
+  # the services that were on this machine before the project came
+  # shellcheck disable=SC2046
+  out=$(systemctl show $(sed -n 's/^Id=//p' $base/operator-services.baseline) -p Id,ActiveState,SubState,ActiveEnterTimestamp,NRestarts,MainPID | diff $base/operator-services.baseline -) || rc=1
+  item "earlier services unchanged" $rc "${out:-same state, start time, process and restart count as before the first install}"
+  rc=0; docker info >/dev/null 2>&1 || rc=1; item "container runtime" $rc "$(docker version -f '{{.Server.Version}}' 2>/dev/null), rootless"
+  [ $rc = 0 ] || { echo "RESULT doctor pass=false score=$((all - bad))/$all"; return 1; }
+  rc=0; (shared_up) || rc=1; item "shared MariaDB and Redis" $rc
+  rc=0; out=$(ss -tulnpH | awk '/pid=/ {print $5}' | grep -vE '^(127\.|\[::1\])' || true); [ -z "$out" ] || rc=1
+  item "nothing of the project listens beyond localhost" $rc "$out"
+  out=$(df --output=avail -BG $base | tail -1 | tr -dc 0-9); rc=0; [ "$out" -ge 15 ] || rc=1; item "disk space, at least 15 GB free" $rc "$out GB"
+  out=$(awk '/MemAvailable/ {print int($2/1048576)}' /proc/meminfo); rc=0; [ "$out" -ge 8 ] || rc=1; item "memory, at least 8 GB available" $rc "$out GB"
+  rc=0; out=$(cat "/sys/fs/cgroup/user.slice/user-$uid.slice/memory.max"); [ "$out" != max ] || rc=1; item "memory limit on the whole project" $rc "$((out / 1073741824)) GB"
+  echo "RESULT doctor pass=$([ $bad = 0 ] && echo true || echo false) score=$((all - bad))/$all"
+  [ $bad = 0 ]
+}
+
+cmd=${1:-}; shift || true
+case $cmd in
+  run|host) "$cmd" "$@" ;;
+  info) prepare "$1"; grep -v PASSWORD "$(slot_file "$1")"; docker ps --filter label=panel.slot="$1" --format 'container {{.Names}} {{.Status}}' ;;
+  list) for f in "$state"/slots/*.env; do [ -e "$f" ] || continue; echo "$(sed -n 's/^PANEL_SLOT_INDEX=//p' "$f") $(basename "$f" .env) last used $(date -r "$f" '+%F %T')"; done | sort -n ;;
+  clean) clean "$1" ;;
+  doctor) doctor ;;
+  *) die "unknown command: $cmd" ;;
+esac
