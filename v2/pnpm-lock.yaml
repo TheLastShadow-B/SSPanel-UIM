@@ -545,12 +545,18 @@ importers:
       '@panel/core':
         specifier: workspace:*
         version: link:../../packages/core
+      '@panel/dataset':
+        specifier: workspace:*
+        version: link:../dataset
       '@panel/db':
         specifier: workspace:*
         version: link:../../packages/db
       '@panel/node':
         specifier: workspace:*
         version: link:../node
+      '@panel/recorder':
+        specifier: workspace:*
+        version: link:../reference/recorder
       playwright:
         specifier: 'catalog:'
         version: 1.66.1
