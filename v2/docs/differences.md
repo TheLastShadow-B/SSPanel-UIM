@@ -23,3 +23,9 @@ Where the new panel behaves differently from the old one on purpose. One row for
 | An address below `/mod_mu` that no route has gets 404, whatever words it contains | Nodes have no use for the pages of the operator | not yet approved |
 | The limits for nodes, the name of the panel and whether a node's address is checked are settings in the database | They can be changed while the panel runs | not yet approved |
 | A node's key is counted for the limit as it was sent, markup in it included | No node sends such a key, and only somebody who has the right one can see the difference | not yet approved |
+| The token of a subscription is looked for as it was sent, markup in it included, and refused when nobody has it | The panel never made a token with markup in it, so only somebody who changed the address by hand can see the difference | not yet approved |
+| In the name of a client program, `<` and `>` are stored as `&lt;` and `&gt;`, and everything else as it came. A name that is longer than 1,024 characters after that is refused | The name is harmless on every page, and nothing of it is lost | not yet approved |
+| An address that differs from `/mod_mu` or `/sub` only in capitals gets 404, never a page of the web apps | It is sent by a program, which has no use for a page | not yet approved |
+| Of two nodes with the same class and name, the one with the smaller number comes first in a subscription | The order is the same each time | not yet approved |
+| The switch for subscriptions, their limits and the entry groups are settings in the database, and the profiles for Clash and Stash have a table of their own | They can be changed while the panel runs | not yet approved |
+| A profile for Clash or Stash that is broken fails with status 500, and the log names the part | An app keeps the file that it has, instead of getting one without nodes | not yet approved |

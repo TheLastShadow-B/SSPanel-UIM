@@ -37,6 +37,16 @@ test('they count for the recordings alone', () => {
   }
 });
 
+test('they count for the profiles that the panel ships, and not beside them', () => {
+  const feature = 'v2/apps/api/src/features/subscription';
+  expect(wrong(`${feature}/profiles/clash.json`, `"${known}"`)).toEqual([]);
+  for (const file of [`${feature}/clash.json`, `${feature}/profiles.ts`, `v2/apps/web/${feature}/profiles/a.json`]) {
+    expect(wrong(file, `"${known}"`)).toEqual([`${file}:1 a public IPv4 address`]);
+  }
+  const file = `${feature}/profiles/clash.json`;
+  expect(wrong(file, `"${another}"`)).toEqual([`${file}:1 a public IPv4 address`]);
+});
+
 test('everything else is refused in a recording too', () => {
   const file = 'v2/recordings/sub-clash/clash.txt';
   expect(wrong(file, `- ${another}`)).toEqual([`${file}:1 a public IPv4 address`]);

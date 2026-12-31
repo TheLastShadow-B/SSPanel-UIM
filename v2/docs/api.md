@@ -39,7 +39,7 @@ export const nodes: Feature = { name: 'nodes', routes: [list] };
 
 ## Raw addresses
 
-`/mod_mu` and `/sub` are mounted with `raw` instead of `routes` (`src/routing/raw.ts`). The handler returns the status, the headers in their order and spelling, and the bytes. No error format, no header and no JSON is added; unknown addresses below the prefix and exceptions get the answers that the mount itself defines. Node adds only `Date`, `Connection`, `Keep-Alive`, and `Transfer-Encoding: chunked` when the handler gives no `Content-Length`.
+`/mod_mu` and `/sub` are mounted with `raw` instead of `routes` (`src/routing/raw.ts`). The handler returns the status, the headers in their order and spelling, and the bytes. No error format, no header and no JSON is added; unknown addresses below the prefix and exceptions get the answers that the mount itself defines. An address that differs from a prefix only in capitals gets the mount's answer for an unknown one. Node adds only `Date`, `Connection`, `Keep-Alive`, and `Transfer-Encoding: chunked` when the handler gives no `Content-Length`.
 
 ## The interface for nodes
 
@@ -53,6 +53,25 @@ export const nodes: Feature = { name: 'nodes', routes: [list] };
 - **Rows** are checked with a schema before they go to a node, as everything from outside is.
 - **Asking for the customers** is also the sign that a node is alive: it sets `node_heartbeat`, also when the answer is 304 or that the node has used up its bandwidth.
 - **HEAD** is answered by the route for GET, without the body.
+
+## The subscriptions
+
+`/sub/<token>/<format>` is the feature `src/features/subscription/`. A customer's app asks there for a file with the nodes in the form that it reads. `mount.ts` puts the steps in their order, and each step has a file of its own:
+
+| Step | Where |
+| --- | --- |
+| The address is decoded, taken apart, and each part is decoded once more. What does not fit gets the page for 404, and another method than GET and HEAD the one for 405 | `mount.ts` |
+| Who gets a subscription: the switch, the `Host`, the limits, the token and whether the customer is banned. For everybody else there is one answer, so a banned customer and a token that nobody has look the same | `customer.ts` |
+| Which nodes, and in what order | `nodes.ts` |
+| The entry of the customer's group in place of the address that nodes behind a relay have in common | `entry-groups.ts` |
+| The file | `formats/` |
+| The row in `subscribe_log`, and the mail about a new address | `log.ts` |
+
+- **A format** is one file in `formats/` and one line in `index.ts`. It is given the customer, the nodes and the customer's link, and returns text (`format.ts`). The settings of a node were written by hand, so any value can stand at any place in them: read them with `phpAt`, `phpInt` and the others of `legacy.md`, which do what PHP does with a value of the wrong kind.
+- **A profile** is what stands around the nodes. The operator's own is a row of `app_profile`, and without one the profile in `profiles/` counts, which comes with the program. A format that names a profile gets it; `cmfa` and `calsh-hako` take the nodes from `clash` and put them into a fixed profile. `profiles/` holds nothing but these fixed texts, because the check `private` lets addresses of public services stand there.
+- **Limits** are for each address and each token, in this order. A request that the token's limit refuses has counted for the address, and one that the address's limit refuses does not count for the token. HEAD counts like GET. A format that does not exist, a wrong `Host` and the switch refuse before anything is counted.
+- **The name of the client program** comes from a stranger and is shown on pages. `<` and `>` are stored as `&lt;` and `&gt;`. A name that does not fit into the column then is refused, never cut.
+- **Every failure** is an exception and becomes the page for 500: a limit of 0, a method of Shadowsocks 2022 that is no text, a name of a program that is too long or not UTF-8, a notice for a messenger, and a profile that is broken.
 
 ## The web apps
 

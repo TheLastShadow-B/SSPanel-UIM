@@ -147,31 +147,35 @@ function sendRaw(context: Context<Env>, { status, headers, body }: RawReply): Re
   return RESPONSE_ALREADY_SENT;
 }
 
-function mountRaw(app: App, mount: RawMount, services: Services): void {
-  const answer =
-    (route: string, handle: RawMount['otherwise']) =>
-    async (context: Context<Env>): Promise<Response> => {
-      context.set('route', route);
-      const call: RawCall = {
-        params: context.req.param(),
-        request: context.req.raw,
-        address: context.var.address,
-        body: async () => {
-          const bytes = context.var.body ?? (await readBody(context.req.raw, mount.bodyLimit));
-          context.set('body', bytes);
-          return bytes;
-        },
-        services,
-        db: services.database.unit(),
-        log: context.var.log,
-      };
-      try {
-        return sendRaw(context, await handle(call));
-      } catch (error) {
-        if (!(error instanceof ProblemError)) logFailure(context, services, error);
-        return sendRaw(context, mount.failure(error));
-      }
+/** Turns a handler of raw answers into one of Hono's. */
+const answerRaw =
+  (mount: RawMount, services: Services) =>
+  (route: string, handle: RawMount['otherwise']) =>
+  async (context: Context<Env>): Promise<Response> => {
+    context.set('route', route);
+    const call: RawCall = {
+      params: context.req.param(),
+      request: context.req.raw,
+      address: context.var.address,
+      body: async () => {
+        const bytes = context.var.body ?? (await readBody(context.req.raw, mount.bodyLimit));
+        context.set('body', bytes);
+        return bytes;
+      },
+      services,
+      db: services.database.unit(),
+      log: context.var.log,
     };
+    try {
+      return sendRaw(context, await handle(call));
+    } catch (error) {
+      if (!(error instanceof ProblemError)) logFailure(context, services, error);
+      return sendRaw(context, mount.failure(error));
+    }
+  };
+
+function mountRaw(app: App, mount: RawMount, services: Services): void {
+  const answer = answerRaw(mount, services);
   for (const { method, path, handle } of mount.routes) {
     app.on(method.toUpperCase(), honoPath(mount.prefix + path), answer(mount.prefix + path, handle));
   }
@@ -232,13 +236,17 @@ export function createApp(services: Services, { features, web, onAnswer }: AppOp
     await next();
   });
 
-  for (const mount of features.flatMap((feature) => feature.raw ?? [])) mountRaw(app, mount, services);
+  const mounts = features.flatMap((feature) => feature.raw ?? []);
+  for (const mount of mounts) mountRaw(app, mount, services);
   const routes = features.flatMap((feature) => feature.routes ?? []);
   for (const route of routes) mountRoute(app, route, services, onAnswer);
   refuseOtherMethods(app, routes);
 
   app.notFound((context) => {
     const { path, raw } = context.req;
+    // a program that writes the address in capitals is still a program, and has no use for a page of the web apps
+    const mount = mounts.find(({ prefix }) => `${path.toLowerCase()}/`.startsWith(`${prefix}/`));
+    if (mount) return answerRaw(mount, services)(`${mount.prefix}/*`, mount.otherwise)(context);
     if (web && !isForApi(path) && !isForPrograms(path)) {
       const { route, response } = web(raw);
       context.set('route', route);

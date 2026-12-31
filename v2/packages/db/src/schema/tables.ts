@@ -15,6 +15,17 @@ export interface AnnouncementTable {
   content: HasDefault<string>;
 }
 
+export interface AppProfileTable {
+  /** varchar(16): 订阅格式:clash 或 stash */
+  format: string;
+  /** mediumtext: 节点之前的配置 */
+  config: string;
+  /** mediumtext: 加入全部节点的分组 */
+  group_indexes: string;
+  /** mediumtext: 分组与规则 */
+  group_config: string;
+}
+
 export interface ConfigTable {
   /** bigint(20) unsigned: 配置ID */
   id: HasDefault<Int64>;
@@ -709,6 +720,7 @@ export interface UserMoneyLogTable {
 
 export interface Tables {
   announcement: AnnouncementTable;
+  app_profile: AppProfileTable;
   config: ConfigTable;
   detect_ban_log: DetectBanLogTable;
   detect_list: DetectListTable;

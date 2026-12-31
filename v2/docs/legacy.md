@@ -47,6 +47,21 @@ const file = toPhpYaml({
 
 Compared once with `json_decode()` and `json_encode()` of PHP 8.4.29 on 150,000 random texts, of which half were JSON.
 
+## Values of the wrong kind
+
+The settings of a node are JSON that people write by hand: a port comes as `"443"`, a switch as `"0"`, a list as a text. PHP makes something out of all of them, and the subscriptions show what. These functions do the same:
+
+| Function | In PHP |
+| --- | --- |
+| `phpAt(value, 'a', 0)` | `$value['a'][0] ?? null`. A number takes one byte out of a text |
+| `phpInt`, `phpBool`, `phpText` | `(int)`, `(bool)`, `(string)` |
+| `phpIsPositive(value)` | `$value > 0` |
+| `phpTrim(text)` | `trim()` |
+| `isPhpArray`, `phpValues`, `phpMapOf` | `is_array()`, `array_values()`, and a copy that can be changed |
+| `phpMerge(a, b)`, `phpAppend(array, values)` | `array_merge()`, `$array[] = $value` |
+
+Compared once with PHP 8.4.29 on 60,000 random values: the three casts, `> 0` and `trim()`. `(string)` of a float rounds to 14 digits, the setting `precision`, and in the middle between two numbers to the even one.
+
 ## Reading a query
 
 `phpQuery(query)` reads what stands behind the `?` as PHP fills `$_GET`: of a name that is there twice the last one counts, a dot or a space in a name becomes `_`, and `key[]=a` is an array, for which it returns `phpArray` instead of the content. Compared once with `parse_str()` on 60,000 random queries.

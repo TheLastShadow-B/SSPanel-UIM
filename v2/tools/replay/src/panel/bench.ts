@@ -15,7 +15,7 @@ import {
 } from '@panel/db/tools';
 import { changedTables, differences, type Change, type State } from '@panel/recorder';
 import { apply, quote, undo, type Session } from './apply.ts';
-import { PlaceError } from './places.ts';
+import { PlaceError, splitSettings } from './places.ts';
 
 type Row = Readonly<Record<string, string | null>>;
 
@@ -53,6 +53,8 @@ export class Bench {
   #now: Snapshot;
   /** Settings of the table `config` that are not as at the start. */
   #settings: Readonly<Record<string, string>> = {};
+  /** The rows of the table `app_profile`, as text. At the start there is none. */
+  #profiles = '[]';
 
   private constructor(
     { options, session, redis, folder }: { options: DatabaseOptions; session: Session; redis: Redis; folder: string },
@@ -109,6 +111,7 @@ export class Bench {
       await this.#session.run(`ALTER TABLE ${quote(table)} AUTO_INCREMENT = ${BigInt(next)}`);
     }
     this.#settings = {};
+    this.#profiles = '[]';
     this.#now = this.#first;
     let cursor = '0';
     do {
@@ -118,8 +121,13 @@ export class Bench {
     } while (cursor !== '0');
   }
 
-  /** Gives these settings of `config` their values, and all others the ones they have at the start. */
-  async setSettings(wanted: Readonly<Record<string, string>>): Promise<void> {
+  /**
+   * Gives these settings of `config` their values, and all others the ones they have at the start. The same with the
+   * profiles of `app_profile`: a format that is not named has no row.
+   */
+  async setSettings(settings: Readonly<Record<string, string>>): Promise<void> {
+    const { config: wanted, profiles } = splitSettings(settings);
+    await this.#setProfiles(profiles);
     const usual = new Map(
       [...(this.#first.rows.get('config')?.values() ?? [])].map((row) => [itemOf(row), row['value']]),
     );
@@ -134,6 +142,22 @@ export class Bench {
     }
     if (fresh.length > 0) await this.changes();
     this.#settings = wanted;
+  }
+
+  async #setProfiles(profiles: ReadonlyMap<string, Readonly<Record<string, string>>>): Promise<void> {
+    const wanted = JSON.stringify([...profiles]);
+    if (wanted === this.#profiles) return;
+    await this.#session.run('DELETE FROM app_profile');
+    for (const [format, parts] of profiles) {
+      const columns = ['format', ...Object.keys(parts)].map(quote).join(', ');
+      const values = [format, ...Object.values(parts)];
+      await this.#session.run(
+        `INSERT INTO app_profile (${columns}) VALUES (${values.map(() => '?').join(', ')})`,
+        values,
+      );
+    }
+    this.#profiles = wanted;
+    await this.changes();
   }
 
   /** What is different since the last time. */

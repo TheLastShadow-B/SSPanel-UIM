@@ -39,6 +39,12 @@ const days = settings.number('rememberMeDuration', 7, { min: 1, max: 3650 });
 
 There are `yesOrNo`, `number` (whole numbers), `text` and `list`. An empty text is no, 0, '' or an empty list, as in the old panel. A value that does not fit is a `SettingError`, which names the setting and not the value. Read the settings in each request and keep nothing, so that a change counts at once. Never log them: some are secrets.
 
+## The profiles of the subscriptions
+
+What the operator writes around the nodes of a subscription is too long for `config`. It stands in the table `app_profile`, one row for each format (`clash`, `stash`) with three parts in JSON: `config`, `group_indexes` (the groups that every node is added to) and `group_config`. Without a row, the profile that comes with the program counts.
+
+The order of the keys, whole numbers against floats, and `[]` against `{}` can matter to the program that reads the file. So write the parts with `toPhpJson` and read them with `fromPhpJson`, never with `JSON`.
+
 ## Adding a migration
 
 1. Add a file `v2/packages/db/migrations/0001-add-passkeys.sql` with the next free number.
