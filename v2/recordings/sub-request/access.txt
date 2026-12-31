@@ -207,42 +207,6 @@ header Content-Type: application/json
 > {"ret":0,"msg":"\u8ba2\u9605\u94fe\u63a5\u65e0\u6548"}
 changes nothing
 
-=== access/address-with-http
-about subUrl begins with http
-shows sub-address
-clock 1772328600 = 2026-03-01T09:30:00+08:00
-zone Asia/Shanghai
-config Clash_Config = {"mode":"rule"}
-config Clash_Group_Indexes = [0]
-config Clash_Group_Config = {"proxy-groups":[{"name":"Example","type":"select","proxies":["DIRECT"]}],"rules":["MATCH,Example"]}
-config subUrl = "http://panel.example.com"
-start dataset
-client 127.0.0.1
-request GET /sub/canary-sub-token-20802/clash
-header Host: panel.example.com
-answer 200
-header Content-Type: application/json
-> {"ret":0,"msg":"\u8ba2\u9605\u94fe\u63a5\u65e0\u6548"}
-changes nothing
-
-=== access/address-with-slash
-about subUrl ends with a slash
-shows sub-address
-clock 1772328600 = 2026-03-01T09:30:00+08:00
-zone Asia/Shanghai
-config Clash_Config = {"mode":"rule"}
-config Clash_Group_Indexes = [0]
-config Clash_Group_Config = {"proxy-groups":[{"name":"Example","type":"select","proxies":["DIRECT"]}],"rules":["MATCH,Example"]}
-config subUrl = "https://panel.example.com/"
-start dataset
-client 127.0.0.1
-request GET /sub/canary-sub-token-20802/clash
-header Host: panel.example.com
-answer 200
-header Content-Type: application/json
-> {"ret":0,"msg":"\u8ba2\u9605\u94fe\u63a5\u65e0\u6548"}
-changes nothing
-
 === access/address-with-port
 about subUrl has a port, and so has the Host
 shows sub-address

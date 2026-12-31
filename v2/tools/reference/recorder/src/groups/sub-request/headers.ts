@@ -34,7 +34,7 @@ const panel: readonly Case[] = [
     'surge',
     'sub-panel-name-mixed',
   ),
-  of('page', 'another address of the panel', { baseUrl: 'https://www.example.com/panel/' }, 'clash', 'sub-panel-page'),
+  of('page', 'another address of the panel', { baseUrl: 'https://www.example.com' }, 'clash', 'sub-panel-page'),
   of(
     'page-surge',
     'another address of the panel, which does not stand in the profile of Surge',

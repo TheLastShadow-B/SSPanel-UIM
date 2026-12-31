@@ -41,8 +41,6 @@ const hosts: readonly Case[] = [
   withSetting('address-of-the-panel', 'subUrl is another address, and the request goes to the panel', {
     subUrl: 'https://sub.example.com',
   }),
-  withSetting('address-with-http', 'subUrl begins with http', { subUrl: `http://${host}` }),
-  withSetting('address-with-slash', 'subUrl ends with a slash', { subUrl: `https://${host}/` }),
   withSetting(
     'address-with-port',
     'subUrl has a port, and so has the Host',

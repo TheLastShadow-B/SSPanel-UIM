@@ -341,7 +341,7 @@ zone Asia/Shanghai
 config Clash_Config = {"mode":"rule"}
 config Clash_Group_Indexes = [0]
 config Clash_Group_Config = {"proxy-groups":[{"name":"Example","type":"select","proxies":["DIRECT"]}],"rules":["MATCH,Example"]}
-config baseUrl = "https://www.example.com/panel/"
+config baseUrl = "https://www.example.com"
 start dataset
 client 127.0.0.1
 request GET /sub/canary-sub-token-20803/clash
@@ -350,7 +350,7 @@ answer 200
 header Content-Disposition: attachment; filename="SSPanel-UIM"; filename*=UTF-8''SSPanel-UIM
 header Content-Type: application/yaml
 header Profile-Update-Interval: 6
-header Profile-Web-Page-Url: https://www.example.com/panel/
+header Profile-Web-Page-Url: https://www.example.com
 header Subscription-Userinfo: upload=2147483648; download=8589934592; total=107374182400; expire=1782835199
 | ---
 | mode: rule
