@@ -52,7 +52,8 @@ export function scan(
   const names = aliases.map((alias) => new RegExp(`(?<![a-z0-9])${escape(alias)}(?![a-z0-9])`, 'i'));
   return text.split('\n').flatMap((content, index) => {
     const kinds: string[] = [];
-    if (addresses(content).some((address) => isPublic(address) && !accepted.has(address))) kinds.push('a public IPv4 address');
+    if (addresses(content).some((address) => isPublic(address) && !accepted.has(address)))
+      kinds.push('a public IPv4 address');
     if (privateKey.test(content)) kinds.push('a private key');
     if (names.some((name) => name.test(content))) kinds.push('the SSH alias of a real machine');
     return kinds.map((kind) => ({ line: index + 1, kind }));
