@@ -14,9 +14,9 @@
 | `apps/api` | the HTTP server: the API, `/mod_mu`, `/sub`, incoming messages from other services | started: the foundation and the health answer; see `api.md` |
 | `apps/worker` | scheduled jobs and queues | not created yet |
 | `apps/web` | the customers' app and the operator's app | started: the frame, the components and sample pages |
-| `recordings/` | recorded answers of the old panel, which the new one is compared with | not created yet |
-| `tools/` | what runs beside the panel: the test machine's scripts, the reference panel, stand-ins | started |
-| `docs/` | this file, `api.md`, `configuration.md`, `database.md`, `differences.md`, `web.md`, and the ledger | started |
+| `recordings/` | recorded answers of the old panel, which the new one is compared with | started: `/mod_mu`; see `recordings.md` |
+| `tools/` | what runs beside the panel: the test machine's scripts, the reference panel and its recorder, the generator of made-up data, stand-ins | started |
+| `docs/` | this file, `api.md`, `configuration.md`, `database.md`, `differences.md`, `recordings.md`, `web.md`, and the ledger | started |
 
 A package is created by the task that has something to put in it, never ahead of time.
 
