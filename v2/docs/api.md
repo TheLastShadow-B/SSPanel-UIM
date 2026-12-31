@@ -22,7 +22,7 @@ export const nodes: Feature = { name: 'nodes', routes: [list] };
 - **Schemas** that the web apps use too belong in `packages/contract`. A schema of an answer only describes: no defaults and no transformations.
 - **Access** is one entry. The permission check, the description (`x-module`, `x-level`, `x-access`) and later the tools of agents read it. `edit` includes `read`. The modules are in `packages/contract/src/modules.ts`.
 - **Input** is checked before the handler runs, and every wrong field is reported at once. Use `z.strictObject` for a body, so that a misspelt field is refused instead of ignored.
-- **The database** is `db` in the call, one unit for each request; see `database.md`. Do not open others from `services.database`. When the database cannot be reached, the answer is 503 `unavailable`.
+- **The database** is `db` in the call, one unit for each request; see `database.md`. Do not open others from `services.database`; only what several requests share has one of its own (below). When the database cannot be reached, the answer is 503 `unavailable`.
 - **Failures**: `throw new ProblemError('not_found')`. The codes are in `packages/contract/src/problems.ts`; a new one is one line there. Any other exception becomes a 500 that says nothing about its cause, and a line in the log.
 - **Order**: list an address without parameters before one that would match it too, such as `/things/new` before `/things/{id}`.
 - **Tests** go next to the feature, use `testApp` from `src/testing/harness.ts`, and get every answer that the route describes at least once: `panel check api` counts them.
@@ -52,7 +52,18 @@ export const nodes: Feature = { name: 'nodes', routes: [list] };
 - **The node** that a request is about comes from `forNode` in `node.ts`, which also answers when there is none or when it is hidden. The id is compared as the text that was sent.
 - **Rows** are checked with a schema before they go to a node, as everything from outside is.
 - **Asking for the customers** is also the sign that a node is alive: it sets `node_heartbeat`, also when the answer is 304 or that the node has used up its bandwidth.
+- **Many nodes at the same moment** share the work, because they tend to ask in the same second and one program answers them all. `customer-lists.ts` reads the customers and their devices once for all nodes that wait, and writes a list once for all nodes that are to hear the same. Whoever asks while a reading runs gets the next one: nobody hears what was read before they asked, and nothing is kept, so a banned customer is gone at the next request. `customers-cost.test.ts` notices when a list becomes expensive. It counts statements, timers and processor time in comparison with fixed work, because the clock of a busy machine proves nothing.
 - **HEAD** is answered by the route for GET, without the body.
+
+## Long work
+
+The program has one thread, so whatever it does for one request, all others wait for. `src/load/` has what helps:
+
+- `shared(work)` lets everybody who asks at about the same moment share one piece of work that begins after they asked. One runs and one waits at most. The work belongs to no single request, so it opens a unit of its own, `services.database.unit({ newest: true })`.
+- `inPieces(items, each)` goes through a long list and lets others have a turn after every few hundred items. Use it for everything that can be thousands of rows.
+- `oneByOne()` lets those who are ready at the same moment go on one after the other, with a turn for others in between.
+
+`request.signal` says whether the caller has gone away. Look at it before long work that only the caller needs.
 
 ## The web apps
 

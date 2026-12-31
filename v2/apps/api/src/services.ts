@@ -17,7 +17,10 @@ export interface Services {
   readonly log: Log;
   /** Adds the configured prefix to every key by itself. */
   readonly redis: Redis;
-  /** A handler does not open units of its own: `db` in its call is the one of the request. */
+  /**
+   * A handler does not open units of its own: `db` in its call is the one of the request. Only what several requests
+   * share has its own, see `load/shared.ts`.
+   */
   readonly database: Database;
   /** Without it nobody is signed in, and every route that is not public answers 401. */
   readonly authenticate?: Authenticate;

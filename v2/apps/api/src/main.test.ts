@@ -67,7 +67,7 @@ test('it listens on 127.0.0.1, answers, and stops cleanly on SIGTERM', async () 
 
   // a connection that is kept alive must not hold the server back
   const agent = new Agent({ keepAlive: true });
-  const response = await fetchFrom(Number(port), '/api/v1/health?key=x', agent);
+  const response = await fetchFrom(Number(port), '/api/v1/health?key=x', { agent });
   expect(response.statusCode).toBe(200);
   expect(await json(response)).toEqual({ data: { up: true, database: true, redis: true } });
 

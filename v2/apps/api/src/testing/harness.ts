@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { appendFileSync } from 'node:fs';
-import { get, type Agent, type IncomingMessage } from 'node:http';
+import { get, type IncomingMessage, type RequestOptions } from 'node:http';
 import { fixedClock, type FixedClock } from '@panel/core';
 import { openDatabase, type Database } from '@panel/db';
 import type { Redis } from 'ioredis';
@@ -54,9 +54,9 @@ export async function testRedis(): Promise<Redis> {
 const silent = createLog(fixedClock(new Date(0)), 'silent');
 
 /** Sends a GET to a server that is listening. The body of the answer must be read, or thrown away. */
-export const fetchFrom = (port: number, path: string, agent?: Agent): Promise<IncomingMessage> =>
+export const fetchFrom = (port: number, path: string, more: RequestOptions = {}): Promise<IncomingMessage> =>
   new Promise((resolve, reject) => {
-    get({ port, path, ...(agent && { agent }) }, resolve).on('error', reject);
+    get({ port, path, ...more }, resolve).on('error', reject);
   });
 
 /** The keys of the tests: `Bearer <name>` or the cookie `login=<name>` is this caller. */

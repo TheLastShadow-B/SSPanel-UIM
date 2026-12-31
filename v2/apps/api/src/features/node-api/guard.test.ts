@@ -1,6 +1,7 @@
 import { openDatabase } from '@panel/db';
 import { testDatabase } from '@panel/db/testing';
 import { afterAll, beforeEach, expect, test } from 'vitest';
+import { withoutSetting } from '../../testing/database.ts';
 import { baseUrl, testApp, testConfig, testRedis, type TestApp } from '../../testing/harness.ts';
 import { nodeApi } from './index.ts';
 
@@ -90,6 +91,32 @@ test('only the machine itself and the nodes may ask, the hidden ones too', async
   }
   await set('check_node_ip', '0');
   expect(await status(right, { from: '192.0.2.99' })).toBe(200);
+});
+
+test('behind a web server the address that it added counts, not what the sender wrote before it', async () => {
+  await db.insertInto('node').values({ name: 'three', ipv4: '192.0.2.30', password: 'three' }).execute();
+  for (const claimed of ['127.0.0.1', '::1', '192.0.2.30', 'unknown', '']) {
+    const from = `${claimed}, 192.0.2.99`;
+    const refused = await send(right, { from });
+    expect([from, refused.status, await refused.text()]).toEqual([from, 401, '{"ret":0,"msg":"Invalid request IP."}']);
+  }
+  expect(await status(right, { from: '192.0.2.99, 192.0.2.30' })).toBe(200);
+  // and so does its limit, whoever the sender claims to be
+  await set('rate_limit_webapi_ip', '2');
+  const claims = ['203.0.113.1', '203.0.113.2', '203.0.113.3'];
+  const found: number[] = [];
+  for (const claimed of claims) found.push(await status(right, { from: `${claimed}, 192.0.2.30` }));
+  expect(found).toEqual([200, 401, 401]);
+});
+
+test('when the row of a setting is missing, addresses are checked and requests are counted', async () => {
+  await withoutSetting(db, 'check_node_ip', async () => {
+    expect(await status(right, { from: '192.0.2.99' })).toBe(401);
+  });
+  await set('rate_limit_webapi_ip', '1');
+  await withoutSetting(db, 'enable_rate_limit', async () => {
+    expect(await statuses(2, right)).toEqual([200, 401]);
+  });
 });
 
 test('an address may ask so often in a real minute, whatever the key is', async () => {

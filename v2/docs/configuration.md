@@ -13,7 +13,7 @@ What belongs here is what the program needs before it can reach its database, an
 | `PANEL_LOG_LEVEL` | `fatal`, `error`, `warn`, `info`, `debug` or `trace` | `info` |
 | `PANEL_HTTP_HOST` | The address the server listens on | `127.0.0.1` |
 | `PANEL_HTTP_PORT` | The port it listens on; 0 takes any free one | `3000` |
-| `PANEL_TRUSTED_PROXIES` | The web servers in front of the panel: addresses, or ranges such as `192.0.2.0/24`, with commas between them. Only what they write into `X-Forwarded-For` is believed. Behind such a server this has to be set, or everybody seems to have its address | the other end of the connection counts |
+| `PANEL_TRUSTED_PROXIES` | The web servers in front of the panel: addresses, or ranges such as `192.0.2.0/24`, with commas between them. Only what they write into `X-Forwarded-For` is believed. Behind such a server this has to be set, or everybody seems to have its address; [what the server must do](#a-web-server-in-front) | the other end of the connection counts |
 | `PANEL_WEB_DIR` | The folder with the built web apps: the customers' in `customer/`, the operator's in `admin/`. They are read once, at the start | only the API is answered |
 | `PANEL_KEY` | The secret that signatures and tokens are made with | required |
 | `PANEL_BASE_URL` | The address of the panel, such as `https://example.com`: small letters, no path, no `/` at the end | required |
@@ -43,6 +43,25 @@ What belongs here is what the program needs before it can reach its database, an
 | `PANEL_REDIS_TLS` | `true` or `false`: whether the connection is encrypted | `false` |
 | `PANEL_REDIS_TLS_CA_FILE` | The certificate that the Redis server's one is checked against | the ones Node knows |
 
+### A web server in front
+
+The panel speaks HTTP and leaves TLS to a web server in front of it. That server has to do two things, because the panel decides by them who may ask:
+
+- **Pass on the name that was asked for as `Host`**, as the caller wrote it. Nodes are answered only under the name in `PANEL_NODE_API_URL`. Many servers send the address of the panel instead when nothing is configured, and then every node gets 401 `Invalid request.`
+- **Add the address of the caller at the end of `X-Forwarded-For`**, or replace the header by that address. Everybody can write this header, so the panel reads it from the end and believes only what the servers in `PANEL_TRUSTED_PROXIES` wrote. A server that passes on what the caller wrote, and adds nothing, lets everybody choose their address: they get past `check_node_ip`, and the limits for an address never fill.
+
+For nginx on the same machine, with `PANEL_TRUSTED_PROXIES=127.0.0.1`:
+
+```nginx
+location / {
+    proxy_pass http://127.0.0.1:3000;
+    proxy_set_header Host $http_host;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+}
+```
+
+With several servers in a row each adds the address it was called from, and all of them stand in `PANEL_TRUSTED_PROXIES`. To try it, call `/mod_mu/func/ping?key=…` through the web server from a machine that is no node, while `check_node_ip` is on. The answer must be 401 `Invalid request IP.`, also with `X-Forwarded-For: 127.0.0.1` in the request. 401 `Invalid request.` means that the key or the name is wrong.
+
 ## Where each key of the old panel went
 
 Every key of `config/.config.example.php`, in its order. A test compares this table with that file, and the one above with the code. The replay of the recordings reads it to put the new panel into the state that the old one had (`recordings.md`).
@@ -63,7 +82,7 @@ Every key of `config/.config.example.php`, in its order. A test compares this ta
 | `webAPI` | `PANEL_NODE_API` | |
 | `webAPIUrl` | `PANEL_NODE_API_URL` | Not given: the same as `PANEL_BASE_URL` |
 | `muKey` | `PANEL_NODE_KEY` | The value `ChangeMe` is refused |
-| `checkNodeIp` | database setting `check_node_ip` | The interface for nodes: whether a request must come from the address of a node. The machine itself is always let in, so behind a web server `PANEL_TRUSTED_PROXIES` has to be set for this to have any effect |
+| `checkNodeIp` | database setting `check_node_ip` | The interface for nodes: whether a request must come from the address of a node. The machine itself is always let in, so behind a web server this has an effect only when `PANEL_TRUSTED_PROXIES` is set and [the server adds the address of the caller](#a-web-server-in-front) |
 | `db_host` | `PANEL_DB_HOST` | |
 | `db_socket` | `PANEL_DB_SOCKET` | If given, the host is not used |
 | `db_database` | `PANEL_DB_NAME` | |
