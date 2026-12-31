@@ -7,7 +7,7 @@
 import { writeFileSync } from 'node:fs';
 import type { Page } from 'playwright';
 import { spec } from './design-spec.ts';
-import { look, openScenes, pool, showWholePage, type Scene } from './look.ts';
+import { look, lookAtAll, openScenes, type Scene, showWholePage } from './look.ts';
 import { controlsNow, measure, outOfReach, partInColour, strokes, type Fault } from './measure.ts';
 import { openBrowser } from './open.ts';
 
@@ -42,7 +42,7 @@ const browser = await openBrowser();
 const { scenes, close } = await openScenes(folder, ({ picture }) => picture !== undefined);
 try {
   const shares: string[] = [];
-  const looks = await pool(
+  const looks = await lookAtAll(
     scenes
       .filter(({ name }) => name.includes(only))
       .map((scene) => () => {
@@ -71,7 +71,7 @@ try {
     5,
   );
   looks.sort((a, b) => a.name.localeCompare(b.name));
-  writeFileSync(reportFile, JSON.stringify({ looks, notes: shares.sort() }, null, 1));
+  writeFileSync(reportFile, JSON.stringify({ looks, notes: [...new Set(shares)].sort() }, null, 1));
 } finally {
   await browser.close();
   close();
