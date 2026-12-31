@@ -148,6 +148,7 @@ const around = {
   'sub-limit-token': 'the limit of a token',
   'sub-limit-what-counts': 'what counts for a limit and what does not',
   'sub-limit-order': 'a request over the first limit does not count for the second',
+  'sub-limit-opens': 'a limit opens again when its minute is over',
   'sub-limit-zero': 'limits of 0',
   'sub-limit-off': 'the limits are off',
   'sub-panel-name-quotes': 'a panel name with quotes',

@@ -72,6 +72,11 @@ export const limits: CaseFile = {
       ['so the token has one left, from another address', { client: there, request: ok }],
       ['and then none', { client: there, request: ok }],
     ]),
+    ...story('token-refused', 'sub-limit-what-counts', { ...profile, rate_limit_sub_ip: 3, rate_limit_sub: 1 }, [
+      ['a customer asks as often as a token is allowed', { request: ok }],
+      ['twice more: refused because of the token, and both count for the address', { times: 2, request: ok }],
+      ['so another customer is refused from this address', { request: subscribe(other, 'clash') }],
+    ]),
     ...story('one', 'sub-limit-usual', { ...profile, rate_limit_sub_ip: 1, rate_limit_sub: 1 }, [
       ['both limits are one request', { request: ok }],
       ['the second', { request: ok }],
@@ -89,7 +94,11 @@ export const limits: CaseFile = {
     ...story('method', 'sub-limit-what-counts', onlyAddress, [
       ['a method that is not allowed does not count', { times: 5, request: request('POST', ok.target) }],
       ['three requests with GET are allowed after it', { times: 3, request: ok }],
-      ['HEAD counts too', { request: request('HEAD', ok.target) }],
+      ['HEAD is over the limit then as well', { request: request('HEAD', ok.target) }],
+    ]),
+    ...story('head', 'sub-limit-what-counts', onlyAddress, [
+      ['HEAD as often as an address is allowed', { times: 3, request: request('HEAD', ok.target) }],
+      ['it counts, so GET is refused after it', { request: ok }],
     ]),
     ...story('nodes', 'sub-limit-what-counts', profile, [
       ['nothing of this counts for the limits of /mod_mu', { times: 5, counts: true, request: ok }],

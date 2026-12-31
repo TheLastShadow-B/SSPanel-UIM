@@ -4,7 +4,7 @@ A recording says what the old panel did with one request: what it answered, byte
 
 | Where | What |
 | --- | --- |
-| `recordings/<group>/<file>.txt` | the recordings: `mod_mu-read` and `mod_mu-write` for the nodes, and `mod_mu-targets`, which has the few that need more targets; `sub-clash` (clash, stash, cmfa, calsh-hako), `sub-surge` and `sub-request` (all that surrounds a profile) for the customers' apps; `jobs`, which has one small example |
+| `recordings/<group>/<file>.txt` | the recordings: `mod_mu-read` and `mod_mu-write` for the nodes, and `mod_mu-targets`, which has the few that need more targets; `sub-clash` (clash, stash, cmfa, calsh-hako), `sub-surge`, `sub-request` (all that surrounds a profile) and `sub-window` (what a limit forgets after its minute) for the customers' apps; `jobs`, which has one small example |
 | `recordings/coverage.txt` | which lines of the old code ran while recording |
 | `recordings/not-covered.txt` | why the other lines did not run; written and reviewed by hand |
 | `recordings/checksums.txt` | a checksum for each recording. The recorder writes it, so a recording that was changed in another way is noticed |
@@ -39,7 +39,7 @@ changed user id=2
 
 (Shortened: more columns changed, and a row of `node`.)
 
-- **`size`** in the first lines says which data it was made from: `makeDataset(seed, size)` gives it. `small` is for the nodes, `targets` is the same with more targets for their probes and without the rows from the seed, and `sub` is for the customers' apps.
+- **`size`** in the first lines says which data it was made from: `makeDataset(seed, size)` gives it. `small` is for the nodes, and for `sub-window`; `targets` is the same with more targets for their probes and without the rows from the seed, and `sub` is for the other recordings of the customers' apps.
 - **`shows`** names cases of `src/required.ts`. Each of them needs at least one recording.
 - **`clock`** is the moment on every clock of the panel. It stands still.
 - **`config <name>`** and **`setting <name>`** are there when a setting of `config/.config.php` (as JSON) or of the table `config` is not the usual one. The recorder refuses a case that sets a value of `config.php` which is there anyway.
@@ -69,7 +69,7 @@ Each recorded request goes over a socket to the real server of `apps/api`, on a 
 - every header, with its spelling. One that is missing counts, and so does one too many. Only those in `headers-left-out.json` are not looked at. The order of different headers is not in the recordings, so it is not compared;
 - every changed row in every table, also in tables that the recording does not name. A table or column that only the new panel has counts too.
 
-It takes a few seconds for all of them, except where a recording waits: about a minute with `limit-window`. The result counts recordings: one is identical or it is not.
+It takes a few seconds for all of them, except where a recording waits: about a minute with `mod_mu-read/limit-window`, with `sub-window`, or with both. The result counts recordings: one is identical or it is not.
 
 ### Building a group
 
@@ -161,6 +161,22 @@ Some rules that are easy to miss, each with the recordings that show it:
 | A kind reads only its own options. `sni` does not count for VLESS, TUIC and Hysteria 2, not even without `host`; for Trojan and VMess it counts in Surge | `sub-clash/clash/unread-options`, `sub-surge/surge/unread-options` |
 | In Surge, `http` as the type in `header` keeps VMess and VLESS out only over tcp. Over ws it does not count | `sub-surge/surge/unread-header`, `sub-surge/surge/vmess-header` |
 
+### The limits of `/sub`
+
+Two limits hold for a minute here as well: `rate_limit_sub_ip` is how many requests an address may send, and `rate_limit_sub` how many may bear the same token. They count for themselves; nothing of `/mod_mu` counts for them.
+
+| Rule | Recordings |
+| --- | --- |
+| What a limit refuses is answered like an unknown token: 200, with `"ret":0` in the body | `sub-request/limits/address-2`, `sub-request/limits/token-2` |
+| The address is looked at first. A request that it may not send does not count for the token | `sub-request/limits/order-2`, `sub-request/limits/order-3` |
+| Then the token is looked at. A request that is over the limit of the token has counted for its address already, and the next customer at that address may be refused because of it | `sub-request/limits/token-refused-2`, `sub-request/limits/token-refused-3` |
+| HEAD counts like GET | `sub-request/limits/head-1`, `sub-request/limits/head-2` |
+| A request with an unknown token counts for the address, and so does one with the token of a banned customer | `sub-request/limits/address-counts-3`, `sub-request/limits/address-counts-4`, `sub-request/limits/address-counts-6` |
+| These do not count: a request to another Host, one for an unknown format, one with a method that is not allowed (405) | `sub-request/limits/address-counts-1`, `sub-request/limits/address-counts-2`, `sub-request/limits/method-1` |
+| The minute of a count begins with its first request and ends 60 seconds later, as for the nodes. Then everything in it is forgotten at once, however new it is, and nothing makes it longer: no request that counts, and none that is refused | `sub-window/limit-window/minute-2`, `sub-window/limit-window/minute-3`, `sub-window/limit-window/minute-4`, `sub-window/limit-window/minute-5` |
+
+`sub-window` waits for 61 seconds, like `mod_mu-read/limit-window`. It starts from the data of the nodes for that reason: the replay sends side by side what starts from the same data, so both minutes pass together.
+
 ## Recording
 
 ```sh
@@ -188,7 +204,7 @@ It also fails for a case without a recording, a recording without a case, a line
 
 What it cannot know is whether the old panel really answers so. Whoever changes a recording and its checksum together, or takes over a recording made on a wrong panel, is found only by the other check.
 
-**`v2/bin/panel host v2/tools/reference/check-recordings.sh`** asks the old panel. It records everything twice from nothing, on two panels at the same time, and compares every byte of the two with each other and with `v2/recordings`. It takes two minutes, one of which is the wait in `limit-window`, and it is not part of `panel check`. With a seed behind it, it does the same for other data, which it can only compare with itself. Another seed changes which of its nodes are hidden, which have an address of their own, which of its customers is an administrator, and all their values; the requests for these nodes, from these addresses and about these customers follow the data. Run it after a change to a case, the recorder, the generator or the reference panel.
+**`v2/bin/panel host v2/tools/reference/check-recordings.sh`** asks the old panel. It records everything twice from nothing, on two panels at the same time, and compares every byte of the two with each other and with `v2/recordings`. It takes three minutes, two of which are the waits in `mod_mu-read/limit-window` and `sub-window`, and it is not part of `panel check`. With a seed behind it, it does the same for other data, which it can only compare with itself. Another seed changes which of its nodes are hidden, which have an address of their own, which of its customers is an administrator, and all their values; the requests for these nodes, from these addresses and about these customers follow the data. Run it after a change to a case, the recorder, the generator or the reference panel.
 
 ## Reading a difference
 
