@@ -54,6 +54,8 @@ export const nodes: Feature = { name: 'nodes', routes: [list] };
 - **Asking for the customers** is also the sign that a node is alive: it sets `node_heartbeat`, also when the answer is 304 or that the node has used up its bandwidth.
 - **HEAD** is answered by the route for GET, without the body.
 - **A report** is read by `reportOf` in `reports.ts`: a list under `data`, whose entries are read with `field`, which gives null for what is not there. What an entry says becomes a number by the rules of PHP, from `@panel/legacy`. A node that gets an error sends the same report again, so nothing that was written may count twice then.
+- **Traffic** is booked by `traffic.ts` in one transaction: the customers in `customer-counters.ts`, the log of today in `hourly-log.ts` when `traffic_log` is on, and last the node. All of it counts or nothing. The rows of the customers are locked first, in the order of their ids, so that reports at the same moment all count and do not block each other for good. The bytes are added in the program (`traffic-sums.ts`), never in SQL: MariaDB makes a floating-point number of its own from a text, and the last digits would differ. The rate comes from `node-rate.ts` and counts against the quota; `transfer_total`, the log and the node get what really went through.
+- **A customer who is not there** in a report of traffic is one decision, `UnknownCustomer` in `traffic.ts`.
 - **Results of the probes** go to the address where the node asks what to measure. `probe-report.ts` compares them with those settings and tells the node in Chinese what is wrong, with status 422. What the results mean is in `packages/core/src/probes/`.
 
 ## The web apps

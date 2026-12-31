@@ -22,4 +22,5 @@ Where the new panel behaves differently from the old one on purpose. One row for
 | When the database cannot be reached, a node gets status 500 and the page for a failure | The nodes keep what they have, and whoever watches the panel sees a failure as one | not yet approved |
 | An address below `/mod_mu` that no route has gets 404, whatever words it contains | Nodes have no use for the pages of the operator | not yet approved |
 | The limits for nodes, the name of the panel and whether a node's address is checked are settings in the database | They can be changed while the panel runs | not yet approved |
-| When one entry of a report about broken rules cannot be written, none of the report is | The node sends the same report again, and nothing counts twice against a customer | not yet approved |
+| A report of traffic or of broken rules is written down as a whole or not at all: when one entry of it cannot be, or the database goes away, nothing of it is kept and the node gets status 500 | The node sends the same report again, and nothing counts twice against a customer | not yet approved |
+| Reports of traffic that come at the same moment wait for each other, so that every one counts | Customers are billed for what they used | not yet approved |

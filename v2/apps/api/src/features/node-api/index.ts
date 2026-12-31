@@ -8,6 +8,7 @@ import { nodeMount, type NodeRoute } from './mount.ts';
 import { nodeInfo } from './node-info.ts';
 import { probeReport } from './probe-report.ts';
 import { probeSettings } from './probe-settings.ts';
+import { traffic } from './traffic.ts';
 
 /** One line for each address that nodes use. */
 const routes: readonly NodeRoute[] = [
@@ -15,6 +16,7 @@ const routes: readonly NodeRoute[] = [
   { method: 'get', path: '/nodes/{id}/tcp-probe', handle: probeSettings },
   { method: 'post', path: '/nodes/{id}/tcp-probe', handle: probeReport },
   { method: 'get', path: '/users', handle: customers },
+  { method: 'post', path: '/users/traffic', handle: traffic },
   { method: 'post', path: '/users/aliveip', handle: aliveIp },
   { method: 'post', path: '/users/detectlog', handle: detectLog },
   { method: 'get', path: '/func/detect_rules', handle: detectRules },
