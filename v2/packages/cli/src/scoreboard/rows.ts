@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { closedRows } from '../checks/ledger/ledger.ts';
 import { v2 } from '../lib/paths.ts';
-import { coveredLines, recordingCount } from './recordings.ts';
+import { coveredLines, identicalRecordings } from './recordings.ts';
 import { tableRows } from './table.ts';
 
 export interface Row {
@@ -14,11 +14,7 @@ export interface Row {
 // One line per row. The task that builds a source adds its `read`.
 export const rows: readonly Row[] = [
   { title: 'ledger rows closed', read: () => closedRows() },
-  {
-    title: 'recordings identical',
-    // the replay against the new panel will say how many of them are
-    read: () => `not compared yet; ${recordingCount()} recorded`,
-  },
+  { title: 'recordings identical', read: () => identicalRecordings() },
   { title: 'old code covered by recordings', read: () => coveredLines() },
   {
     title: 'deliberate differences',

@@ -1,0 +1,30 @@
+import { expect, test } from 'vitest';
+import { readRecordings } from './choose.ts';
+import { lessStrict, lessStrictFor } from './less-strict.ts';
+import { faultsOfLists } from './lists.ts';
+
+const all = readRecordings();
+
+test('every entry of the lists is about a recording', () => {
+  expect(faultsOfLists(all)).toEqual([]);
+});
+
+test('an entry that no recording needs is a fault', () => {
+  const lenient = [
+    ...lessStrict,
+    { shows: 'ping', answered: 418, status: [400, 499], rows: true, reason: 'none' },
+  ] as const;
+  expect(faultsOfLists(all, { lenient, must: ['mod_mu-read', 'mod_mu-nothing'] })).toEqual([
+    'less-strict.ts: no recording needs the entry for ping, answered 418',
+    expect.stringMatching(/^must-pass\.ts: no recording has the name "mod_mu-nothing"/),
+  ]);
+});
+
+test('only an answer of the kind that the reason speaks of is compared less strictly', () => {
+  for (const { name, recording } of all.flatMap(({ steps }) => steps)) {
+    const entry = lessStrictFor(recording);
+    if (!('answer' in recording)) expect([name, entry]).toEqual([name, undefined]);
+    else if (entry) expect([name, [405, 500]]).toEqual([name, expect.arrayContaining([recording.answer.status])]);
+    else expect([name, recording.answer.status]).not.toEqual([name, 500]);
+  }
+});

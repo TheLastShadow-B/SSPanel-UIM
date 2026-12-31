@@ -45,10 +45,10 @@ What belongs here is what the program needs before it can reach its database, an
 
 ## Where each key of the old panel went
 
-Every key of `config/.config.example.php`, in its order. A test compares this table with that file, and the one above with the code.
+Every key of `config/.config.example.php`, in its order. A test compares this table with that file, and the one above with the code. The replay of the recordings reads it to put the new panel into the state that the old one had (`recordings.md`).
 
 - A name such as `PANEL_KEY`: the new key. The old value keeps its meaning unless the note says otherwise.
-- **database setting**: becomes a setting in the database. The task that builds the feature creates it and carries the old value over.
+- **database setting**: becomes a setting in the database. The task that builds the feature creates it and carries the old value over. It then writes the setting's name behind the words, as in: database setting `name`. That is the `item` of its row in the table `config`, with 1 for yes, 0 for no and JSON for a list.
 - **later task**: stays part of the start configuration, and gets its key from the task that builds the feature.
 - **no longer needed**: nothing takes its place, for the reason given.
 
