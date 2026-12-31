@@ -13,10 +13,10 @@
 | `packages/legacy` | encoders whose output is the same as the old panel's, byte for byte | not created yet |
 | `apps/api` | the HTTP server: the API, `/mod_mu`, `/sub`, incoming messages from other services | started: the foundation and the health answer; see `api.md` |
 | `apps/worker` | scheduled jobs and queues | not created yet |
-| `apps/web` | the customers' app and the operator's app | not created yet |
+| `apps/web` | the customers' app and the operator's app | started: the frame, the components and sample pages |
 | `recordings/` | recorded answers of the old panel, which the new one is compared with | not created yet |
 | `tools/` | what runs beside the panel: the test machine's scripts, the reference panel, stand-ins | started |
-| `docs/` | this file, `api.md`, `configuration.md`, `differences.md`, and the ledger | started |
+| `docs/` | this file, `api.md`, `configuration.md`, `differences.md`, `web.md`, and the ledger | started |
 
 A package is created by the task that has something to put in it, never ahead of time.
 
@@ -29,7 +29,7 @@ A package is created by the task that has something to put in it, never ahead of
 3. Another package that uses it lists `"@panel/<name>": "workspace:*"` in its dependencies.
 4. Renew the lock file (below).
 
-The compiler settings in `v2/tsconfig.json` cover every package by themselves. Only `apps/web` is left out, because code for a browser needs other settings: it brings its own `tsconfig.json` that extends `../../tsconfig.json`. The `types` check fails for a file that no settings cover.
+The compiler settings in `v2/tsconfig.json` cover every package by themselves. Only `apps/web` is left out, because code for a browser needs other settings: its own `tsconfig.json` extends `../../tsconfig.json`. `docs/web.md` says how that package is put together. The `types` check fails for a file that no settings cover.
 
 Imports name the file with its ending: `import { Money } from './money.ts'`. Only syntax that can be erased is allowed, so no `enum`, no `namespace` and no parameter properties.
 
@@ -59,6 +59,7 @@ What the present ones make sure of is printed by `panel check --list`. Some thin
 
 - **lint**: comments that switch a rule off have no effect. An exception is made in `eslint.config.ts`, with its reason.
 - **clock** looks at `packages/core`, `apps/api` and `apps/worker`. Only `core/src/clock/system-clock.ts` may read the system's time.
+- **web-a11y** opens what **web-build** built in Chromium, which is part of the container's image. The version in `tools/server/images/node.Dockerfile` and that of `playwright` in the catalog change together.
 - **money** goes by names. A value whose name ends in a word such as price, amount, balance, fee or refund must not have the type `number`. It cannot recognise money under another name.
 - **openapi** compares `packages/contract/openapi.json` with what the routes say. When it fails, the new one is in `v2/.out/openapi.json`.
 - **api** runs the tests of the features and counts the answers they got: every status that a route describes, at least once.

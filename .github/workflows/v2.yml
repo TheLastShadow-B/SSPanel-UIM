@@ -32,7 +32,7 @@ jobs:
           timeout 60 sh -c 'until [ "$(docker inspect --format "{{.State.Health.Status}}" panel-redis)" = healthy ]; do sleep 1; done'
       - name: panel check
         run: >-
-          docker run --rm --init --env PANEL_INSIDE=1 --env PANEL_COMMIT="$GITHUB_SHA" --env CI=1
+          docker run --rm --init --shm-size 512m --env PANEL_INSIDE=1 --env PANEL_COMMIT="$GITHUB_SHA" --env CI=1
           --network panel --env PANEL_REDIS_HOST=redis
           --volume "$PWD:/work" --workdir /work panel-node v2/bin/panel check
       - name: Details of the checks

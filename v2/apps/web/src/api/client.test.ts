@@ -1,0 +1,117 @@
+import { describe, expect, it, vi } from 'vitest';
+import { createClient, type ClientOptions } from './client.ts';
+import { ApiProblem } from './problem.ts';
+
+const json = (status: number, body: unknown, headers: Record<string, string> = {}): Response =>
+  new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json', ...headers } });
+
+const problem = (status: number, code: string, more: object = {}): Response =>
+  json(status, { type: 'about:blank', title: code, status, code, request_id: '01J0', ...more });
+
+/** A client whose server gives these answers, one after the other. */
+function clientWith(answers: readonly (Response | Error)[], options: ClientOptions = {}) {
+  const left = [...answers];
+  const fetch = vi.fn<(address: unknown, init?: RequestInit) => Promise<Response>>(() => {
+    const next = left.shift();
+    if (next === undefined) return Promise.reject(new Error('no answer left'));
+    return next instanceof Error ? Promise.reject(next) : Promise.resolve(next);
+  });
+  return { client: createClient({ ...options, fetch }), fetch };
+}
+
+const readName = (body: unknown): string => {
+  if (typeof body === 'object' && body !== null && 'name' in body && typeof body.name === 'string') return body.name;
+  throw new TypeError('no name');
+};
+
+async function failure(work: Promise<unknown>): Promise<ApiProblem> {
+  const error: unknown = await work.then(
+    () => null,
+    (reason: unknown) => reason,
+  );
+  if (error instanceof ApiProblem) return error;
+  throw new Error('it did not fail with an ApiProblem', { cause: error });
+}
+
+describe('the API client', () => {
+  it('sends JSON, the token and the key, and reads the answer', async () => {
+    const { client, fetch } = clientWith([json(201, { name: 'HK 01' })], { csrfToken: () => 'token' });
+    const name = await client.send('POST', '/admin/nodes', readName, {
+      body: { name: 'HK 01' },
+      idempotencyKey: 'key-1',
+      search: { notify: false, group: undefined },
+    });
+    expect(name).toBe('HK 01');
+    const [address, init] = fetch.mock.calls[0] ?? [];
+    expect(address).toBe('/api/v1/admin/nodes?notify=false');
+    expect(init).toMatchObject({ method: 'POST', credentials: 'same-origin', body: '{"name":"HK 01"}' });
+    expect(init?.headers).toMatchObject({ 'Idempotency-Key': 'key-1', 'X-CSRF-Token': 'token' });
+  });
+
+  it('gives the message for each wrong field', async () => {
+    const errors = [
+      { field: 'speed_limit_mbps', code: 'too_large', message: '最大 65535' },
+      { field: 'speed_limit_mbps', code: 'other', message: 'second' },
+      { field: 7 },
+    ];
+    const { client } = clientWith([problem(422, 'validation_failed', { errors })]);
+    const error = await failure(client.send('PATCH', '/admin/nodes/1', readName, { body: {} }));
+    expect(error).toMatchObject({ status: 422, code: 'validation_failed', requestId: '01J0' });
+    expect([...error.fields]).toEqual([['speed_limit_mbps', '最大 65535']]);
+  });
+
+  it('asks to sign in once for all requests, then sends each again with what was typed', async () => {
+    const signInAgain = vi.fn(() => Promise.resolve(true));
+    const { client, fetch } = clientWith(
+      [problem(401, 'signed_out'), problem(401, 'signed_out'), json(200, { name: 'a' }), json(200, { name: 'b' })],
+      { signInAgain },
+    );
+    const names = await Promise.all([
+      client.send('PATCH', '/me', readName, { body: { name: 'a' } }),
+      client.get('/me', readName),
+    ]);
+    expect(names).toEqual(['a', 'b']);
+    expect(signInAgain).toHaveBeenCalledTimes(1);
+    expect(fetch.mock.calls[2]?.[1]?.body).toBe('{"name":"a"}');
+  });
+
+  it('gives up on 401 when nobody signs in, and after one repetition', async () => {
+    const refused = clientWith([problem(401, 'signed_out')], { signInAgain: () => Promise.resolve(false) });
+    expect((await failure(refused.client.get('/me', readName))).status).toBe(401);
+    expect(refused.fetch).toHaveBeenCalledTimes(1);
+    const again = clientWith([problem(401, 'signed_out'), problem(401, 'signed_out')], {
+      signInAgain: () => Promise.resolve(true),
+    });
+    expect((await failure(again.client.get('/me', readName))).status).toBe(401);
+    expect(again.fetch).toHaveBeenCalledTimes(2);
+  });
+
+  it('tells a lost connection, an unreadable answer and a page of a proxy apart', async () => {
+    const { client } = clientWith([
+      new TypeError('failed to fetch'),
+      new Response('<html>', { status: 200 }),
+      json(200, { nome: 'x' }),
+      new Response('<html>Bad gateway</html>', { status: 502 }),
+      problem(429, 'too_many_requests', {}),
+    ]);
+    const codes: string[] = [];
+    for (let index = 0; index < 5; index++) codes.push((await failure(client.get('/me', readName))).code);
+    expect(codes).toEqual(['no_connection', 'unreadable_answer', 'unreadable_answer', 'http_502', 'too_many_requests']);
+  });
+
+  it('passes on an abort as an abort', async () => {
+    const stop = new AbortController();
+    const { client } = clientWith([new DOMException('stopped', 'AbortError')]);
+    stop.abort();
+    await expect(client.get('/me', readName, { signal: stop.signal })).rejects.toMatchObject({ name: 'AbortError' });
+  });
+
+  it('reads how long to wait', async () => {
+    const { client } = clientWith([
+      json(429, { code: 'too_many_requests' }, { 'retry-after': '7' }),
+      json(429, { code: 'too_many_requests' }, { 'retry-after': 'soon' }),
+    ]);
+    expect((await failure(client.get('/me', readName))).retryAfterSeconds).toBe(7);
+    expect((await failure(client.get('/me', readName))).retryAfterSeconds).toBeNull();
+  });
+});
