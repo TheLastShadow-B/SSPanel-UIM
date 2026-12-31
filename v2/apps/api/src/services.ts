@@ -9,6 +9,11 @@ import type { Log } from './log/log.ts';
 export interface Services {
   readonly config: Config;
   readonly clock: Clock;
+  /**
+   * The time outside of the panel, which goes on also where `clock` stands still or was moved. Only for how long
+   * something lasts, such as a limit of requests. Everything else asks `clock`.
+   */
+  readonly realTime: Clock;
   readonly log: Log;
   /** Adds the configured prefix to every key by itself. */
   readonly redis: Redis;

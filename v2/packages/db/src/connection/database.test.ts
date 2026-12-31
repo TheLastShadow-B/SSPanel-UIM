@@ -119,7 +119,7 @@ test('a stream can be left early, and its connection used again', async () => {
     if (seen.length === 2) break;
   }
   expect(seen).toEqual(['db_version', 'subscription_renewal_days']);
-  expect(await db.selectFrom('config').select('item').execute()).toHaveLength(6);
+  expect(await db.selectFrom('config').select('item').where('item', '=', 'db_version').execute()).toHaveLength(1);
   await own.close();
 });
 

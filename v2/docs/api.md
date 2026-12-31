@@ -41,6 +41,16 @@ export const nodes: Feature = { name: 'nodes', routes: [list] };
 
 `/mod_mu` and `/sub` are mounted with `raw` instead of `routes` (`src/routing/raw.ts`). The handler returns the status, the headers in their order and spelling, and the bytes. No error format, no header and no JSON is added; unknown addresses below the prefix and exceptions get the answers that the mount itself defines. Node adds only `Date`, `Connection`, `Keep-Alive`, and `Transfer-Encoding: chunked` when the handler gives no `Content-Length`.
 
+## The interface for nodes
+
+`/mod_mu` is the feature `src/features/node-api/`. An address is one line in its `index.ts`; `nodeMount` puts the rest around it.
+
+- **Who may ask** is decided by `refusal` in `guard.ts` before a handler runs: the key, the limits, the switch for the interface, the `Host` and the address of a node. The order is part of the interface, because it decides what is counted.
+- **Limits** are for each address and each key, so many in a minute. `withinLimits` in `src/access/limits.ts` counts them in Redis and takes the names, so other features can use it. The minute is one of real time, `services.realTime`, and not of the panel's clock, because the clock of the local copy can stand still. Without Redis a request that would be counted fails.
+- **What is not there** gets the old panel's page for 404 or 405 without a look at the key, and is not counted. A failure gets its page for 500. The pages are in `pages.ts`.
+- **A handler** gets the call of a raw address and `query`, the part behind the `?` as PHP reads it. A parameter such as `{id}` is a number of one digit or more, as text. `answer.ts` has the answers: `json`, `done` and `refused`.
+- **HEAD** is answered by the route for GET, without the body.
+
 ## The web apps
 
 `PANEL_WEB_DIR` names a folder with the built apps in `customer/` and `admin/`, as `apps/web/tools/build.ts` writes them. The server then answers every address that no feature has with a page or file of the operator's app below `/admin/`, and of the customers' app elsewhere (`src/web/web.ts`). Addresses below `/api`, `/mod_mu`, `/sub`, `/payment/notify` and `/callback` are never answered with a page. Without the key the API works alone.

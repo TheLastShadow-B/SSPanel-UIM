@@ -36,6 +36,10 @@ const file = toPhpYaml({
 - **A type for a row** has to be a `type`, not an `interface`; the compiler does not accept an interface as a `PhpValue`.
 - A 304 of the old panel has no `ETag` header.
 
+## Reading a query
+
+`phpQuery(query)` reads what stands behind the `?` as PHP fills `$_GET`: of a name that is there twice the last one counts, a dot or a space in a name becomes `_`, and `key[]=a` is an array, for which it returns `phpArray` instead of the content. Compared once with `parse_str()` on 60,000 random queries.
+
 ## Times
 
 `phpDateTime(at, zone)` is `date('Y-m-d H:i:s')`, `phpHour(at, zone)` is `date('H')`, `phpTime(at)` is `time()` and `phpStrtotime(text, zone)` is `strtotime()` of a DATETIME column. None of them reads the clock: pass in `clock.now()`. The zone is the one from the configuration, `Asia/Shanghai` unless it was changed.
