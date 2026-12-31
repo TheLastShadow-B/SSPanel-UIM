@@ -1,7 +1,11 @@
 import { health as answer } from '@panel/contract';
 import type { Feature } from '../../routing/feature.ts';
 import { defineRoute } from '../../routing/route.ts';
-import type { Probe } from '../../services.ts';
+
+/** Something that the panel depends on. `ping` rejects when it does not answer. */
+interface Probe {
+  ping(): Promise<unknown>;
+}
 
 const patienceMs = 2000;
 

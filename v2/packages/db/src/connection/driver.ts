@@ -46,9 +46,9 @@ class Unit {
   wrote: boolean;
   turn: number;
 
-  constructor(pools: Pools) {
+  constructor(pools: Pools, newest: boolean) {
     this.pools = pools;
-    this.wrote = !pools.separate;
+    this.wrote = newest || !pools.separate;
     this.turn = pools.nextTurn();
   }
 }
@@ -117,8 +117,8 @@ class UnitConnection implements DatabaseConnection {
 class UnitDriver implements Driver {
   readonly #unit: Unit;
 
-  constructor(pools: Pools) {
-    this.#unit = new Unit(pools);
+  constructor(pools: Pools, newest: boolean) {
+    this.#unit = new Unit(pools, newest);
   }
 
   init(): Promise<void> {
@@ -157,9 +157,9 @@ class UnitDriver implements Driver {
   }
 }
 
-/** Lets the query builder speak to our connections, as one unit of work. */
-export const unitDialect = (pools: Pools): Dialect => ({
-  createDriver: () => new UnitDriver(pools),
+/** Lets the query builder speak to our connections, as one unit of work. `newest`: as if it had written already. */
+export const unitDialect = (pools: Pools, newest: boolean): Dialect => ({
+  createDriver: () => new UnitDriver(pools, newest),
   createQueryCompiler: () => new MysqlQueryCompiler(),
   createAdapter: () => new MysqlAdapter(),
   createIntrospector: (db) => new MysqlIntrospector(db),

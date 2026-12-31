@@ -1,3 +1,4 @@
+import type { Unit } from '@panel/db';
 import type { Services } from '../services.ts';
 import type { Log } from '../log/log.ts';
 
@@ -18,6 +19,8 @@ export interface RawCall {
   /** The bytes of the body. Throws a ProblemError `body_too_large` above the mount's limit. */
   readonly body: () => Promise<Uint8Array>;
   readonly services: Services;
+  /** The database, for this request alone. */
+  readonly db: Unit;
   /** Writes with the request's id. Never log a header, an address or a body. */
   readonly log: Log;
 }
