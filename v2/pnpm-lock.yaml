@@ -222,6 +222,9 @@ catalogs:
     vitest:
       specifier: 5.1.2
       version: 5.1.2
+    xxhash-wasm:
+      specifier: 1.1.0
+      version: 1.1.0
     zod:
       specifier: 4.6.7
       version: 4.6.7
@@ -298,6 +301,12 @@ importers:
         version: 4.6.7
 
   packages/core: {}
+
+  packages/legacy:
+    dependencies:
+      xxhash-wasm:
+        specifier: 'catalog:'
+        version: 1.1.0
 
 packages:
 
@@ -1204,6 +1213,9 @@ packages:
     resolution: {integrity: sha512-BN22B5eaMMI9UMtjrGd5g5eCYPpCPDUy0FJXbYsaT5zYxjFOckS53SQDE3pWkVoWpHXVb3BrYcEN4Twa55B5cA==}
     engines: {node: '>=0.10.0'}
 
+  xxhash-wasm@1.1.0:
+    resolution: {integrity: sha512-147y/6YNh+tlp6nd/2pWq38i9h6mz/EuQ6njIrmW8D1BS5nCqs0P6DG+m6zTGnNz5I+uhZ0SHxBs9BsPrwcKDA==}
+
   yaml@2.9.1:
     resolution: {integrity: sha512-3NxN8+78OdzbT7C/WjGsyfPAtJaN3FNDsWxv7Y7mcDsT/oOmgW8BpyQQFFBnvZE3j9Y2Sdz1ULFLezL7Eb2yFw==}
     engines: {node: '>= 14.6'}
@@ -1979,6 +1991,8 @@ snapshots:
   why-is-node-running@3.2.1: {}
 
   word-wrap@1.2.5: {}
+
+  xxhash-wasm@1.1.0: {}
 
   yaml@2.9.1: {}
 
