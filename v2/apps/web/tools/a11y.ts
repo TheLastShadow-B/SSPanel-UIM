@@ -6,6 +6,7 @@
  * violation of the security policy among them), and requests to other servers. Pictures go to screens/.
  */
 import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { availableParallelism } from 'node:os';
 import { dirname, resolve } from 'node:path';
 import { AxeBuilder } from '@axe-core/playwright';
 import type { Browser, Page } from 'playwright';
@@ -169,7 +170,8 @@ try {
       }
     }
   }
-  const looks = await pool(jobs, 12);
+  // more pages at once than the machine can carry would only make each of them late
+  const looks = await pool(jobs, Math.min(12, availableParallelism() * 2));
   looks.sort((a, b) => a.name.localeCompare(b.name));
   writeFileSync(reportFile, JSON.stringify(looks, null, 1));
 } finally {

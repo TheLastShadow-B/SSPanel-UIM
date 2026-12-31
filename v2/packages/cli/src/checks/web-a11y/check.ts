@@ -16,13 +16,14 @@ const check: Check = {
   async run() {
     rmSync(report, { force: true });
     const { code, output } = await exec('timeout', [
-      '90',
+      // only for a run that hangs: 26 seconds on the test machine, 77 on the small one of the workflow
+      '180',
       'node',
       'apps/web/tools/a11y.ts',
       resolve(out, 'web'),
       report,
     ]);
-    if (code === 124) return { notRun: 'the browser run was not done after 90 seconds' };
+    if (code === 124) return { notRun: 'the browser run was not done after 180 seconds' };
     if (code !== 0) return { notRun: `the browser run failed with exit code ${code}: ${output.trim().slice(0, 2000)}` };
     const looks = array(parseJson(readFileSync(report, 'utf8')), 'the report').map((entry) => {
       const look = object(entry, 'a look');
