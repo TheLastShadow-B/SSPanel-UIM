@@ -3,7 +3,7 @@ group sub-clash
 commit 9175298e1d1af187233d2b620628f6d8a3b5778f
 seed 1
 size sub
-dataset a16ec9f7fa77f3e43c4fb0aabd3100ee620246b6cfbd0bc5a5d999b04c16c6f4
+dataset db46977f130975608925a79cea196a1ac62db4c72f9782a32a8e1855b161cfcb
 version php = 8.4.29
 version yaml extension = 2.3.0
 version libyaml = 0.2.5
@@ -4323,6 +4323,58 @@ header Subscription-Userinfo: upload=2147483648; download=8589934592; total=1073
 |   h2-opts: ~
 |   http-opts: ~
 |   grpc-opts: ~
+| - name: Host in header, over ws
+|   type: vmess
+|   server: node-16629.example.com
+|   port: 443
+|   uuid: ca9a4700-0000-4000-8000-000000020166
+|   alterId: 0
+|   cipher: auto
+|   udp: true
+|   tls: true
+|   skip-cert-verify: false
+|   servername: header.example.com
+|   network: ws
+|   ws-opts: ~
+|   h2-opts: ~
+|   http-opts: ~
+|   grpc-opts: ~
+| - name: Host in header, and ws-opts without one
+|   type: vmess
+|   server: node-16630.example.com
+|   port: 443
+|   uuid: ca9a4700-0000-4000-8000-000000020166
+|   alterId: 0
+|   cipher: auto
+|   udp: true
+|   tls: true
+|   skip-cert-verify: false
+|   servername: header.example.com
+|   network: ws
+|   ws-opts:
+|     path: /live
+|   h2-opts: ~
+|   http-opts: ~
+|   grpc-opts: ~
+| - name: Host in header, and another in ws-opts
+|   type: vmess
+|   server: node-16631.example.com
+|   port: 443
+|   uuid: ca9a4700-0000-4000-8000-000000020166
+|   alterId: 0
+|   cipher: auto
+|   udp: true
+|   tls: true
+|   skip-cert-verify: false
+|   servername: header.example.com
+|   network: ws
+|   ws-opts:
+|     path: /live
+|     headers:
+|       Host: cdn.example.com
+|   h2-opts: ~
+|   http-opts: ~
+|   grpc-opts: ~
 | proxy-groups:
 | - name: Example
 |   type: select
@@ -4356,6 +4408,9 @@ header Subscription-Userinfo: upload=2147483648; download=8589934592; total=1073
 |   - header is {"request":{"headers":{"Host":{"a":"a.example.com"}}}}
 |   - header is {"request":{"headers":{"Host":[5,"a.example.com"]}}}
 |   - header is {"request":{"headers":{"Host":[["a.example.com"]]}}}
+|   - Host in header, over ws
+|   - Host in header, and ws-opts without one
+|   - Host in header, and another in ws-opts
 | rules:
 | - MATCH,Example
 | ...
@@ -8168,6 +8223,52 @@ header Subscription-Userinfo: upload=2147483648; download=8589934592; total=1073
 |   ws-opts: ~
 |   h2-opts: ~
 |   grpc-opts: ~
+| - name: Host in header, over ws
+|   type: vless
+|   server: node-18529.example.com
+|   port: 443
+|   uuid: ca9a4700-0000-4000-8000-000000020185
+|   udp: true
+|   tls: true
+|   skip-cert-verify: false
+|   servername: header.example.com
+|   network: ws
+|   client-fingerprint: chrome
+|   ws-opts: ~
+|   h2-opts: ~
+|   grpc-opts: ~
+| - name: Host in header, and ws-opts without one
+|   type: vless
+|   server: node-18530.example.com
+|   port: 443
+|   uuid: ca9a4700-0000-4000-8000-000000020185
+|   udp: true
+|   tls: true
+|   skip-cert-verify: false
+|   servername: header.example.com
+|   network: ws
+|   client-fingerprint: chrome
+|   ws-opts:
+|     path: /live
+|   h2-opts: ~
+|   grpc-opts: ~
+| - name: Host in header, and another in ws-opts
+|   type: vless
+|   server: node-18531.example.com
+|   port: 443
+|   uuid: ca9a4700-0000-4000-8000-000000020185
+|   udp: true
+|   tls: true
+|   skip-cert-verify: false
+|   servername: header.example.com
+|   network: ws
+|   client-fingerprint: chrome
+|   ws-opts:
+|     path: /live
+|     headers:
+|       Host: cdn.example.com
+|   h2-opts: ~
+|   grpc-opts: ~
 | proxy-groups:
 | - name: Example
 |   type: select
@@ -8201,6 +8302,9 @@ header Subscription-Userinfo: upload=2147483648; download=8589934592; total=1073
 |   - header is {"request":{"headers":{"Host":{"a":"a.example.com"}}}}
 |   - header is {"request":{"headers":{"Host":[5,"a.example.com"]}}}
 |   - header is {"request":{"headers":{"Host":[["a.example.com"]]}}}
+|   - Host in header, over ws
+|   - Host in header, and ws-opts without one
+|   - Host in header, and another in ws-opts
 | rules:
 | - MATCH,Example
 | ...
@@ -8947,6 +9051,49 @@ header Subscription-Userinfo: upload=2147483648; download=8589934592; total=1073
 |   h2-opts: ~
 |   grpc-opts: ~
 |   flow: XTLS-RPRX-VISION
+| - name: an unknown flow over ws
+|   type: vless
+|   server: node-18813.example.com
+|   port: 443
+|   uuid: ca9a4700-0000-4000-8000-000000020188
+|   udp: true
+|   tls: true
+|   skip-cert-verify: false
+|   servername: www.example.com
+|   network: ws
+|   client-fingerprint: chrome
+|   ws-opts: ~
+|   h2-opts: ~
+|   grpc-opts: ~
+| - name: an unknown flow without TLS
+|   type: vless
+|   server: node-18814.example.com
+|   port: 443
+|   uuid: ca9a4700-0000-4000-8000-000000020188
+|   udp: true
+|   tls: false
+|   skip-cert-verify: false
+|   servername: www.example.com
+|   network: tcp
+|   client-fingerprint: chrome
+|   ws-opts: ~
+|   h2-opts: ~
+|   grpc-opts: ~
+|   flow: another
+| - name: a flow and an empty network
+|   type: vless
+|   server: node-18815.example.com
+|   port: 443
+|   uuid: ca9a4700-0000-4000-8000-000000020188
+|   udp: true
+|   tls: true
+|   skip-cert-verify: false
+|   servername: www.example.com
+|   network: ""
+|   client-fingerprint: chrome
+|   ws-opts: ~
+|   h2-opts: ~
+|   grpc-opts: ~
 | proxy-groups:
 | - name: Example
 |   type: select
@@ -8964,6 +9111,9 @@ header Subscription-Userinfo: upload=2147483648; download=8589934592; total=1073
 |   - flow is ["xtls-rprx-vision"]
 |   - flow is "none"
 |   - flow is "XTLS-RPRX-VISION"
+|   - an unknown flow over ws
+|   - an unknown flow without TLS
+|   - a flow and an empty network
 | rules:
 | - MATCH,Example
 | ...
@@ -10216,6 +10366,24 @@ header Subscription-Userinfo: upload=2147483648; download=8589934592; total=1073
 |     public-key: NHeM7FnCgD7sVSCAGPqR47vPDjRDb_gMR5xqQxp1Kgk
 |     short-id: ""
 |   flow: xtls-rprx-vision
+| - name: no server_names, and Host in header
+|   type: vless
+|   server: node-19418.example.com
+|   port: 443
+|   uuid: ca9a4700-0000-4000-8000-000000020194
+|   udp: true
+|   tls: true
+|   skip-cert-verify: false
+|   servername: header.example.com
+|   network: tcp
+|   client-fingerprint: chrome
+|   ws-opts: ~
+|   h2-opts: ~
+|   grpc-opts: ~
+|   reality-opts:
+|     public-key: NHeM7FnCgD7sVSCAGPqR47vPDjRDb_gMR5xqQxp1Kgk
+|     short-id: ""
+|   flow: xtls-rprx-vision
 | proxy-groups:
 | - name: Example
 |   type: select
@@ -10238,6 +10406,7 @@ header Subscription-Userinfo: upload=2147483648; download=8589934592; total=1073
 |   - reality-opts/server_names is [true]
 |   - reality-opts/server_names is [["www.example.com"]]
 |   - reality-opts/server_names is [{"a":"www.example.com"}]
+|   - no server_names, and Host in header
 | rules:
 | - MATCH,Example
 | ...

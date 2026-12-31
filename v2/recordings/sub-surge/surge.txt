@@ -3,7 +3,7 @@ group sub-surge
 commit 9175298e1d1af187233d2b620628f6d8a3b5778f
 seed 1
 size sub
-dataset a16ec9f7fa77f3e43c4fb0aabd3100ee620246b6cfbd0bc5a5d999b04c16c6f4
+dataset db46977f130975608925a79cea196a1ac62db4c72f9782a32a8e1855b161cfcb
 version php = 8.4.29
 version yaml extension = 2.3.0
 version libyaml = 0.2.5
@@ -1223,6 +1223,9 @@ header Subscription-Userinfo: upload=2147483648; download=8589934592; total=1073
 | header is {"request":{"headers":{"Host":{"a":"a.example.com"}}}} = vmess, node-16626.example.com, 443, username=ca9a4700-0000-4000-8000-000000020166, vmess-aead=true, ws=false, tls=true, sni=www.example.com, skip-cert-verify=false, udp-relay=true
 | header is {"request":{"headers":{"Host":[5,"a.example.com"]}}} = vmess, node-16627.example.com, 443, username=ca9a4700-0000-4000-8000-000000020166, vmess-aead=true, ws=false, tls=true, sni=5, skip-cert-verify=false, udp-relay=true
 | header is {"request":{"headers":{"Host":[["a.example.com"]]}}} = vmess, node-16628.example.com, 443, username=ca9a4700-0000-4000-8000-000000020166, vmess-aead=true, ws=false, tls=true, sni=Array, skip-cert-verify=false, udp-relay=true
+| Host in header, over ws = vmess, node-16629.example.com, 443, username=ca9a4700-0000-4000-8000-000000020166, vmess-aead=true, ws=true, ws-headers=Host:header.example.com, tls=true, sni=header.example.com, skip-cert-verify=false, udp-relay=true
+| Host in header, and ws-opts without one = vmess, node-16630.example.com, 443, username=ca9a4700-0000-4000-8000-000000020166, vmess-aead=true, ws=true, ws-path=/live, ws-headers=Host:header.example.com, tls=true, sni=header.example.com, skip-cert-verify=false, udp-relay=true
+| Host in header, and another in ws-opts = vmess, node-16631.example.com, 443, username=ca9a4700-0000-4000-8000-000000020166, vmess-aead=true, ws=true, ws-path=/live, ws-headers=Host:cdn.example.com, tls=true, sni=cdn.example.com, skip-cert-verify=false, udp-relay=true
 |
 | [Proxy Group]
 | Default Routing = select, Global, DIRECT, REJECT
@@ -2028,6 +2031,9 @@ header Subscription-Userinfo: upload=2147483648; download=8589934592; total=1073
 | header is {"request":{"headers":{"Host":{"a":"a.example.com"}}}} = vless, node-18526.example.com, 443, username=ca9a4700-0000-4000-8000-000000020185, tls=true, sni=www.example.com, skip-cert-verify=false
 | header is {"request":{"headers":{"Host":[5,"a.example.com"]}}} = vless, node-18527.example.com, 443, username=ca9a4700-0000-4000-8000-000000020185, tls=true, sni=5, skip-cert-verify=false
 | header is {"request":{"headers":{"Host":[["a.example.com"]]}}} = vless, node-18528.example.com, 443, username=ca9a4700-0000-4000-8000-000000020185, tls=true, sni=Array, skip-cert-verify=false
+| Host in header, over ws = vless, node-18529.example.com, 443, username=ca9a4700-0000-4000-8000-000000020185, ws=true, ws-headers=Host:header.example.com, tls=true, sni=header.example.com, skip-cert-verify=false
+| Host in header, and ws-opts without one = vless, node-18530.example.com, 443, username=ca9a4700-0000-4000-8000-000000020185, ws=true, ws-path=/live, ws-headers=Host:header.example.com, tls=true, sni=header.example.com, skip-cert-verify=false
+| Host in header, and another in ws-opts = vless, node-18531.example.com, 443, username=ca9a4700-0000-4000-8000-000000020185, ws=true, ws-path=/live, ws-headers=Host:cdn.example.com, tls=true, sni=header.example.com, skip-cert-verify=false
 |
 | [Proxy Group]
 | Default Routing = select, Global, DIRECT, REJECT
@@ -2240,6 +2246,8 @@ header Subscription-Userinfo: upload=2147483648; download=8589934592; total=1073
 | flow is null = vless, node-18805.example.com, 443, username=ca9a4700-0000-4000-8000-000000020188, tls=true, sni=www.example.com, skip-cert-verify=false
 | flow is "" = vless, node-18806.example.com, 443, username=ca9a4700-0000-4000-8000-000000020188, tls=true, sni=www.example.com, skip-cert-verify=false
 | flow is false = vless, node-18809.example.com, 443, username=ca9a4700-0000-4000-8000-000000020188, tls=true, sni=www.example.com, skip-cert-verify=false
+| an unknown flow over ws = vless, node-18813.example.com, 443, username=ca9a4700-0000-4000-8000-000000020188, ws=true, ws-headers=Host:www.example.com, tls=true, sni=www.example.com, skip-cert-verify=false
+| an unknown flow without TLS = vless, node-18814.example.com, 443, username=ca9a4700-0000-4000-8000-000000020188
 |
 | [Proxy Group]
 | Default Routing = select, Global, DIRECT, REJECT
@@ -2503,6 +2511,7 @@ header Subscription-Userinfo: upload=2147483648; download=8589934592; total=1073
 | reality-opts/server_names is [true] = vless, node-19415.example.com, 443, username=ca9a4700-0000-4000-8000-000000020194, flow=xtls-rprx-vision, sni=1, reality-public-key=NHeM7FnCgD7sVSCAGPqR47vPDjRDb_gMR5xqQxp1Kgk
 | reality-opts/server_names is [["www.example.com"]] = vless, node-19416.example.com, 443, username=ca9a4700-0000-4000-8000-000000020194, flow=xtls-rprx-vision, sni=Array, reality-public-key=NHeM7FnCgD7sVSCAGPqR47vPDjRDb_gMR5xqQxp1Kgk
 | reality-opts/server_names is [{"a":"www.example.com"}] = vless, node-19417.example.com, 443, username=ca9a4700-0000-4000-8000-000000020194, flow=xtls-rprx-vision, sni=Array, reality-public-key=NHeM7FnCgD7sVSCAGPqR47vPDjRDb_gMR5xqQxp1Kgk
+| no server_names, and Host in header = vless, node-19418.example.com, 443, username=ca9a4700-0000-4000-8000-000000020194, flow=xtls-rprx-vision, sni=header.example.com, reality-public-key=NHeM7FnCgD7sVSCAGPqR47vPDjRDb_gMR5xqQxp1Kgk
 |
 | [Proxy Group]
 | Default Routing = select, Global, DIRECT, REJECT

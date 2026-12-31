@@ -157,6 +157,14 @@ const reality: Config = { offset_port_node: 443, network: 'tcp', security: 'real
 const realityWith = (options: Config): Config => ({ ...reality, 'reality-opts': options });
 const hysteria: Config = { offset_port_node: 443, host };
 
+/** The name of the server can also stand in the header of tcp, and that place counts for ws too. */
+const hostInHeader: Config = { request: { headers: { Host: ['header.example.com'] } } };
+const headerOverWs: Option['more'] = [
+  ['Host in header, over ws', { ...overWs, header: hostInHeader }],
+  ['Host in header, and ws-opts without one', { ...overWs, header: hostInHeader, 'ws-opts': { path: '/live' } }],
+  ['Host in header, and another in ws-opts', { ...overWs, header: hostInHeader, 'ws-opts': ws }],
+];
+
 /** An option that has a second spelling: the first one wins, unless it is null. */
 const spellings = (first: string, second: string, base: Config, one: Json, two: Json): Option['more'] => [
   [`${second} instead`, { ...base, [second]: two }],
@@ -289,7 +297,7 @@ const byKind: Readonly<Partial<Record<Kind, readonly Option[]>>> = {
     option('vmess', 'security', all, { ...tls, 'reality-opts': { private_key: key } }, security),
     option('vmess', 'encryption', clashes, tls, text('auto', 'none', 'zero', 'aes-128-gcm')),
     option('vmess', 'network', all, { ...tls, 'ws-opts': ws }, network),
-    option('vmess', 'header', all, tls, header),
+    option('vmess', 'header', all, tls, header, headerOverWs),
     option('vmess', 'host', all, { ...overWs, 'ws-opts': { path: '/live' } }, text(host)),
     option('vmess', 'allow_insecure', all, tls, flag),
     option('vmess', 'udp', all, tls, flag),
@@ -335,13 +343,24 @@ const byKind: Readonly<Partial<Record<Kind, readonly Option[]>>> = {
     ...ports('vless', tls),
     option('vless', 'security', all, { ...tls, 'reality-opts': { private_key: key } }, security),
     option('vless', 'network', all, { ...tls, flow: 'xtls-rprx-vision', 'ws-opts': ws }, network),
-    option('vless', 'header', all, tls, header),
+    option('vless', 'header', all, tls, header, headerOverWs),
     option('vless', 'host', all, overWs, text(host)),
     option('vless', 'allow_insecure', all, tls, flag),
-    option('vless', 'flow', all, tls, {
-      ...text('xtls-rprx-vision', 'xtls-rprx-vision-udp443', 'xtls-rprx-direct'),
-      wrong: [5, true, false, ['xtls-rprx-vision'], 'none', 'XTLS-RPRX-VISION'],
-    }),
+    option(
+      'vless',
+      'flow',
+      all,
+      tls,
+      {
+        ...text('xtls-rprx-vision', 'xtls-rprx-vision-udp443', 'xtls-rprx-direct'),
+        wrong: [5, true, false, ['xtls-rprx-vision'], 'none', 'XTLS-RPRX-VISION'],
+      },
+      [
+        ['an unknown flow over ws', { ...overWs, flow: 'another' }],
+        ['an unknown flow without TLS', { ...tls, security: 'none', flow: 'another' }],
+        ['a flow and an empty network', { ...tls, network: '', flow: 'xtls-rprx-vision' }],
+      ],
+    ),
     option('vless', 'fingerprint', clashes, tls, text('chrome', 'safari')),
     option('vless', 'udp', clashes, tls, flag),
     option('vless', 'reality-opts', all, reality, {
@@ -360,12 +379,19 @@ const byKind: Readonly<Partial<Record<Kind, readonly Option[]>>> = {
       ['public_key and a private_key', realityWith({ private_key: key, public_key: publicKey })],
       ['public_key and a broken private_key', realityWith({ private_key: 'broken', public_key: publicKey })],
     ]),
-    option('vless', 'reality-opts.server_names', all, realityWith({ private_key: key }), {
-      there: [['a.example.com', 'b.example.com'], [host]],
-      missing,
-      empty: ['', [], {}, ['', 'b.example.com'], [null, 'b.example.com']],
-      wrong: ['a.example.com', 5, { a: host }, { '1': host }, [5], [true], [[host]], [{ a: host }]],
-    }),
+    option(
+      'vless',
+      'reality-opts.server_names',
+      all,
+      realityWith({ private_key: key }),
+      {
+        there: [['a.example.com', 'b.example.com'], [host]],
+        missing,
+        empty: ['', [], {}, ['', 'b.example.com'], [null, 'b.example.com']],
+        wrong: ['a.example.com', 5, { a: host }, { '1': host }, [5], [true], [[host]], [{ a: host }]],
+      },
+      [['no server_names, and Host in header', { ...realityWith({ private_key: key }), header: hostInHeader }]],
+    ),
     option('vless', 'reality-opts.short_ids', all, realityWith({ private_key: key, server_names: [host] }), {
       there: [['0123abcd', ''], ['01'], ['00'], ['1e10']],
       missing,
