@@ -1011,6 +1011,12 @@ fc043e4fdc0b3e75 mod_mu-write/probe-report/body-too-long-off
 7aae55d58580be9b mod_mu-write/limits/report-2
 db60e9cc923922cb mod_mu-write/limits/report-3
 8621d7ccc26b6801 mod_mu-write/limits/report-4
+388f7cc52339eadd sub-window/limit-window/minute-1
+1a70615b5f3cdace sub-window/limit-window/minute-2
+a0279f2774885ac8 sub-window/limit-window/minute-3
+7e36789982e93341 sub-window/limit-window/minute-4
+f3c4aa92c9c35392 sub-window/limit-window/minute-5
+ff37358bc7b622c5 sub-window/limit-window/minute-6
 faeeee1e3d549c5b mod_mu-targets/probe-report/config-3
 2c497ffb6d09c22e mod_mu-targets/probe-report/longest
 bb5306528c1df89f mod_mu-targets/probe-report/too-long
@@ -1429,6 +1435,9 @@ a299d330e8af83fd sub-request/limits/order-1
 3c79cef2390a7433 sub-request/limits/order-2
 7470a3c7e89cf2f4 sub-request/limits/order-3
 e9f306f958929c6e sub-request/limits/order-4
+0e37681eecdfa3d5 sub-request/limits/token-refused-1
+90e2d47473e85239 sub-request/limits/token-refused-2
+91f4db5224d24289 sub-request/limits/token-refused-3
 b889c5c3ab297db6 sub-request/limits/one-1
 f6d3372727d64f09 sub-request/limits/one-2
 93d1f6b5b0df0bfb sub-request/limits/zero-1
@@ -1436,7 +1445,9 @@ d6ce006b644df1a8 sub-request/limits/zero-2
 e4f07f9a16e05c7a sub-request/limits/off-1
 9caa79d62ca11f1a sub-request/limits/method-1
 7409c42e3cfca977 sub-request/limits/method-2
-52d5ba552c1e735e sub-request/limits/method-3
+5c390b1a22e82a7b sub-request/limits/method-3
+041ad580a772d7a8 sub-request/limits/head-1
+672f87b37dc38930 sub-request/limits/head-2
 1689994fce1f9750 sub-request/limits/nodes-1
 6455242608e7314b sub-request/headers/name-quotes
 f0772f915fc2416d sub-request/headers/name-spaces
