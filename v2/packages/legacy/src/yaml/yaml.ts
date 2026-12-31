@@ -1,6 +1,6 @@
 import { floatText } from '../float/float.ts';
 import { intText, isIntKey, PhpFloat, readArray, textOf, type PhpValue } from '../value/value.ts';
-import { Emitter, scalar, type Place, type Scalar } from './emitter.ts';
+import { Emitter, scalar, type Scalar } from './emitter.ts';
 import { looksLikeAnotherType } from './scalar-type.ts';
 
 /** y_write_string() in the yaml extension's emit.c. */
@@ -22,22 +22,22 @@ function scalarOf(value: null | boolean | number | bigint | string | Uint8Array 
   return stringScalar(value);
 }
 
-function write(emitter: Emitter, value: PhpValue, place: Place): void {
+function write(emitter: Emitter, value: PhpValue): void {
   if (value === null || typeof value !== 'object' || value instanceof PhpFloat || value instanceof Uint8Array) {
-    emitter.scalar(scalarOf(value), place);
+    emitter.scalar(scalarOf(value));
     return;
   }
   const array = readArray(value);
   if (!array.list) {
     const entries = array.entries.map(([key, item]) => [keyScalar(key), item] as const);
     emitter.blockMapping(entries, (item) => {
-      write(emitter, item, { mapping: true, simpleKey: false });
+      write(emitter, item);
     });
   } else if (array.list.length === 0) {
     emitter.emptySequence();
   } else {
-    emitter.blockSequence(array.list, place, (item) => {
-      write(emitter, item, { mapping: false, simpleKey: false });
+    emitter.blockSequence(array.list, (item) => {
+      write(emitter, item);
     });
   }
 }
@@ -46,7 +46,7 @@ function write(emitter: Emitter, value: PhpValue, place: Place): void {
 export function toPhpYaml(value: PhpValue): string {
   const emitter = new Emitter();
   emitter.documentStart();
-  write(emitter, value, { mapping: false, simpleKey: false });
+  write(emitter, value);
   emitter.documentEnd();
   return emitter.text;
 }

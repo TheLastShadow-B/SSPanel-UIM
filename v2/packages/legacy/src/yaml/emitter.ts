@@ -4,14 +4,6 @@ import { analyzeScalar, type ScalarAnalysis } from './scalar-analysis.ts';
 /** What the yaml extension asks for. libyaml takes another style when this one cannot hold the text. */
 export type ScalarStyle = 'plain' | 'double-quoted' | 'literal';
 
-/** Where a node stands. */
-export interface Place {
-  /** It is a key or a value of a map (mapping_context). */
-  readonly mapping: boolean;
-  /** It is a key in front of its ":" on one line (simple_key_context). */
-  readonly simpleKey: boolean;
-}
-
 /** A scalar with everything that is known about it before it is written. */
 export interface Scalar {
   readonly text: string;
@@ -98,10 +90,11 @@ export class Emitter {
   }
 
   /** yaml_emitter_emit_block_sequence_item, for all items. */
-  blockSequence<T>(items: readonly T[], place: Place, writeItem: (item: T) => void): void {
+  blockSequence<T>(items: readonly T[], writeItem: (item: T) => void): void {
     // A list that is the value of a key does not get an indentation of its own, unless it starts on
-    // the line of a ":" that has its own line.
-    const indentless = place.mapping && !this.#indention;
+    // the line of a ":" that has its own line. libyaml also asks for mapping_context here; the other
+    // places are the top, which has no indentation, and behind a "-", where #indention is true.
+    const indentless = !this.#indention;
     this.#indented({ flow: false, indentless }, () => {
       for (const item of items) {
         this.#writeIndent();
@@ -117,11 +110,11 @@ export class Emitter {
       for (const [key, value] of entries) {
         this.#writeIndent();
         if (isSimpleKey(key)) {
-          this.scalar(key, { mapping: true, simpleKey: true });
+          this.scalar(key, { foldable: false });
           this.#writeIndicator(':');
         } else {
           this.#writeIndicator('?', { needsSpace: true, isIndention: true });
-          this.scalar(key, { mapping: true, simpleKey: false });
+          this.scalar(key);
           this.#writeIndent();
           this.#writeIndicator(':', { needsSpace: true, isIndention: true });
         }
@@ -130,14 +123,15 @@ export class Emitter {
     });
   }
 
-  /** yaml_emitter_select_scalar_style and yaml_emitter_process_scalar. */
-  scalar({ text, style, analysis }: Scalar, { simpleKey }: Place): void {
+  /**
+   * yaml_emitter_select_scalar_style and yaml_emitter_process_scalar. A key in front of its ":" is not
+   * folded; it has no line break either, or it would stand behind a "?".
+   */
+  scalar({ text, style, analysis }: Scalar, { foldable } = { foldable: true }): void {
     this.#indented({ flow: true, indentless: false }, () => {
-      const foldable = !simpleKey;
-      if (simpleKey && analysis.multiline) this.#writeDoubleQuoted(text, foldable);
-      else if (style === 'plain' && analysis.plainAllowed) this.#writePlain(text, foldable);
+      if (style === 'plain' && analysis.plainAllowed) this.#writePlain(text, foldable);
       else if (style === 'plain' && analysis.singleQuotedAllowed) this.#writeSingleQuoted(text, foldable);
-      else if (style === 'literal' && analysis.literalAllowed && !simpleKey) this.#writeLiteral(text);
+      else if (style === 'literal' && analysis.literalAllowed) this.#writeLiteral(text);
       else this.#writeDoubleQuoted(text, foldable);
     });
   }
