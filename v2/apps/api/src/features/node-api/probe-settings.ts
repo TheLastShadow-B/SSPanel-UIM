@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto';
+import type { Unit } from '@panel/db';
 import { toPhpJson, type PhpValue } from '@panel/legacy';
 import { z } from 'zod';
 import { json } from './answer.ts';
@@ -29,22 +30,21 @@ export function secondsBetweenRounds(targets: number): number {
   return Math.max(1, Math.ceil((measuring + spareSeconds) / 60)) * 60;
 }
 
-const uncached = (data: PhpValue) => json({ ret: 1, data }, { headers: [['Cache-Control', 'no-store']] });
-
-/**
- * GET /mod_mu/nodes/{id}/tcp-probe: which addresses in China the node measures, and how. The hash stands for all of it.
- * The node sends it back with its results, so that those of older settings are not taken for new ones.
- */
-export async function probeSettings({ params: { id = '' }, db }: NodeCall) {
-  const node = await db.selectFrom('node').select('id').where('id', '=', id).where('type', '=', 1).executeTakeFirst();
-  if (!node) return uncached({ enabled: false });
-
-  const found = await db
+/** What a node was set up to measure. */
+export async function probeOf(db: Unit, nodeId: number, { lock = false } = {}) {
+  const query = db
     .selectFrom('tcp_probe')
     .select(['enabled', 'threshold_ms', 'group_id'])
-    .where('node_id', '=', Number(node.id))
-    .executeTakeFirst();
-  const own = found ? probe.parse(found) : usual;
+    .where('node_id', '=', nodeId);
+  const found = await (lock ? query.forUpdate() : query).executeTakeFirst();
+  return found && probe.parse(found);
+}
+
+/**
+ * Which addresses in China the node measures, and how. The hash stands for all of it. The node sends it back with its
+ * results, so that those of older settings are not taken for new ones.
+ */
+export async function settingsFor(db: Unit, own: z.infer<typeof probe>) {
   const targets = await db
     .selectFrom('tcp_probe_target')
     .select(['id', 'carrier', 'label', 'ip', 'port'])
@@ -59,5 +59,15 @@ export async function probeSettings({ params: { id = '' }, db }: NodeCall) {
     attempts,
     targets: targets.map((row) => target.parse(row)),
   };
-  return uncached({ ...settings, config_hash: createHash('sha256').update(toPhpJson(settings)).digest('hex') });
+  return { ...settings, config_hash: createHash('sha256').update(toPhpJson(settings)).digest('hex') };
+}
+export type ProbeSettings = Awaited<ReturnType<typeof settingsFor>>;
+
+const uncached = (data: PhpValue) => json({ ret: 1, data }, { headers: [['Cache-Control', 'no-store']] });
+
+/** GET /mod_mu/nodes/{id}/tcp-probe: what the node measures. */
+export async function probeSettings({ params: { id = '' }, db }: NodeCall) {
+  const node = await db.selectFrom('node').select('id').where('id', '=', id).where('type', '=', 1).executeTakeFirst();
+  if (!node) return uncached({ enabled: false });
+  return uncached(await settingsFor(db, (await probeOf(db, Number(node.id))) ?? usual));
 }

@@ -54,6 +54,7 @@ export const nodes: Feature = { name: 'nodes', routes: [list] };
 - **Asking for the customers** is also the sign that a node is alive: it sets `node_heartbeat`, also when the answer is 304 or that the node has used up its bandwidth.
 - **HEAD** is answered by the route for GET, without the body.
 - **A report** is read by `reportOf` in `reports.ts`: a list under `data`, whose entries are read with `field`, which gives null for what is not there. What an entry says becomes a number by the rules of PHP, from `@panel/legacy`. A node that gets an error sends the same report again, so nothing that was written may count twice then.
+- **Results of the probes** go to the address where the node asks what to measure. `probe-report.ts` compares them with those settings and tells the node in Chinese what is wrong, with status 422. What the results mean is in `packages/core/src/probes/`.
 
 ## The web apps
 
