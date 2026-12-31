@@ -43,8 +43,6 @@ test('a value of another type is an error that names the setting, and not the va
   await put('t_two', '2');
   const settings = await read('t_wrong', 't_decimal', 't_large', 't_object', 't_nested', 't_two');
   for (const [name, use] of [
-    ['t_wrong', () => settings.yesOrNo('t_wrong', true)],
-    ['t_two', () => settings.yesOrNo('t_two', true)],
     ['t_wrong', () => settings.number('t_wrong', 1)],
     ['t_decimal', () => settings.number('t_decimal', 1)],
     ['t_large', () => settings.number('t_large', 1)],
@@ -57,6 +55,35 @@ test('a value of another type is an error that names the setting, and not the va
     expect(use).toThrow(`the setting ${name} must be`);
     expect(use).not.toThrow(wrong);
   }
+});
+
+test('every text but 0 and an empty one is yes, as in the old panel', async () => {
+  for (const [value, expected] of [
+    ['1', true],
+    ['true', true],
+    ['false', true],
+    ['on', true],
+    ['2', true],
+    [' ', true],
+    ['00', true],
+    ['0', false],
+    ['', false],
+  ] as const) {
+    await database.unit().deleteFrom('config').where('item', '=', 't_text_as_yes').execute();
+    await put('t_text_as_yes', value);
+    expect([value, (await read('t_text_as_yes')).yesOrNo('t_text_as_yes', !expected)]).toEqual([value, expected]);
+  }
+});
+
+test('a number that does not fit is the default of the caller, when somebody is told', async () => {
+  await put('t_misfit', 'a-value-nobody-may-see');
+  const told: SettingError[] = [];
+  const settings = await readSettings(database.unit(), ['t_misfit', 't_number'], { onMisfit: (one) => told.push(one) });
+  expect(settings.number('t_misfit', 7, { min: 1, max: 9 })).toBe(7);
+  expect(settings.number('t_number', 5)).toBe(-12);
+  expect(told.map(({ setting, message }) => [setting, message])).toEqual([
+    ['t_misfit', 'the setting t_misfit must be a whole number from 1 to 9'],
+  ]);
 });
 
 test('a change counts at the next look, and the first of two rows counts', async () => {

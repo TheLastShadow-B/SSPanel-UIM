@@ -3,7 +3,7 @@ group sub-request
 commit 9175298e1d1af187233d2b620628f6d8a3b5778f
 seed 1
 size sub
-dataset db46977f130975608925a79cea196a1ac62db4c72f9782a32a8e1855b161cfcb
+dataset a93fe6070d284ad1804df2c2dbe1ef45173fd7c24d812d142cc0101d376ec1f7
 version php = 8.4.29
 version yaml extension = 2.3.0
 version libyaml = 0.2.5
@@ -455,49 +455,6 @@ header Content-Type: application/json
 > {"ret":0,"msg":"\u8ba2\u9605\u94fe\u63a5\u65e0\u6548"}
 changes nothing
 
-=== access/format-encoded
-about a letter of the format is encoded
-shows sub-format-unknown
-clock 1772328600 = 2026-03-01T09:30:00+08:00
-zone Asia/Shanghai
-config Clash_Config = {"mode":"rule"}
-config Clash_Group_Indexes = [0]
-config Clash_Group_Config = {"proxy-groups":[{"name":"Example","type":"select","proxies":["DIRECT"]}],"rules":["MATCH,Example"]}
-start dataset
-client 127.0.0.1
-request GET /sub/canary-sub-token-20802/%63lash
-header Host: panel.example.com
-answer 200
-header Content-Disposition: attachment; filename="SSPanel-UIM"; filename*=UTF-8''SSPanel-UIM
-header Content-Type: application/yaml
-header Profile-Update-Interval: 6
-header Profile-Web-Page-Url: https://panel.example.com
-header Subscription-Userinfo: upload=2147483648; download=8589934592; total=107374182400; expire=1782835199
-| ---
-| mode: rule
-| proxies:
-| - name: The only one
-|   type: trojan
-|   server: node-80201.example.com
-|   sni: www.example.com
-|   port: 443
-|   password: ca9a4700-0000-4000-8000-000000020802
-|   network: tcp
-|   udp: true
-|   skip-cert-verify: false
-|   ws-opts: ~
-|   grpc-opts: ~
-| proxy-groups:
-| - name: Example
-|   type: select
-|   proxies:
-|   - DIRECT
-|   - The only one
-| rules:
-| - MATCH,Example
-| ...
-changes nothing
-
 === access/format-zero
 about the number 0
 shows sub-format-unknown
@@ -547,6 +504,48 @@ header Host: panel.example.com
 answer 200
 header Content-Type: application/json
 > {"ret":0,"msg":"\u8ba2\u9605\u94fe\u63a5\u65e0\u6548"}
+changes nothing
+
+=== access/format-encoded
+about a letter of the format is encoded, which makes no difference
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+config Clash_Config = {"mode":"rule"}
+config Clash_Group_Indexes = [0]
+config Clash_Group_Config = {"proxy-groups":[{"name":"Example","type":"select","proxies":["DIRECT"]}],"rules":["MATCH,Example"]}
+start dataset
+client 127.0.0.1
+request GET /sub/canary-sub-token-20802/%63lash
+header Host: panel.example.com
+answer 200
+header Content-Disposition: attachment; filename="SSPanel-UIM"; filename*=UTF-8''SSPanel-UIM
+header Content-Type: application/yaml
+header Profile-Update-Interval: 6
+header Profile-Web-Page-Url: https://panel.example.com
+header Subscription-Userinfo: upload=2147483648; download=8589934592; total=107374182400; expire=1782835199
+| ---
+| mode: rule
+| proxies:
+| - name: The only one
+|   type: trojan
+|   server: node-80201.example.com
+|   sni: www.example.com
+|   port: 443
+|   password: ca9a4700-0000-4000-8000-000000020802
+|   network: tcp
+|   udp: true
+|   skip-cert-verify: false
+|   ws-opts: ~
+|   grpc-opts: ~
+| proxy-groups:
+| - name: Example
+|   type: select
+|   proxies:
+|   - DIRECT
+|   - The only one
+| rules:
+| - MATCH,Example
+| ...
 changes nothing
 
 === access/token-missing
@@ -1202,7 +1201,7 @@ changes nothing
 
 === access/method-probe
 about the method PROBE
-shows sub-methods
+shows method-unknown
 clock 1772328600 = 2026-03-01T09:30:00+08:00
 zone Asia/Shanghai
 config Clash_Config = {"mode":"rule"}

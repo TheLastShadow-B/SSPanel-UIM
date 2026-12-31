@@ -3,7 +3,7 @@ group mod_mu-read
 commit 9175298e1d1af187233d2b620628f6d8a3b5778f
 seed 1
 size small
-dataset f888e4470aaaef4f7151e748a29a2f505187cb39d878f693d20df292f776b7fc
+dataset 10812cd6a18c80359621ad1ee2d33ed6e5322a6f56519b6f83c487915ee178ab
 version php = 8.4.29
 version yaml extension = 2.3.0
 version libyaml = 0.2.5
@@ -888,7 +888,7 @@ request HEAD /mod_mu/users?key=reference-node-key&node_id=1
 header Host: panel.example.com
 answer 200
 header Content-Type: application/json
-header ETag: W/"dfd856b546b3cfcc"
+header ETag: W/"68923837cdd97699"
 changed node id=1
 - node_heartbeat = 0
 + node_heartbeat = 1772328600

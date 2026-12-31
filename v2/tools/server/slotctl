@@ -35,11 +35,12 @@ shared_up() {
   . "$state/shared.env"
   docker network inspect $network >/dev/null 2>&1 ||
     docker network create -o com.docker.network.bridge.host_binding_ipv4=127.0.0.1 $network >/dev/null
+  # test databases come and go all day and its memory grows with them, far beyond the pool: it once ran into 3 GB
   if [ "$(docker inspect -f '{{.State.Running}}' panel-mariadb 2>/dev/null)" != true ]; then
     docker rm -f panel-mariadb >/dev/null 2>&1 || true
     docker run -d --name panel-mariadb --network $network --network-alias mariadb --restart unless-stopped \
-      --memory 3g --label panel.shared=1 -v panel-mariadb:/var/lib/mysql -e MARIADB_ROOT_PASSWORD="$DB_ROOT_PASSWORD" \
-      mariadb:11.8 --innodb-buffer-pool-size=1G --innodb-flush-log-at-trx-commit=0 --sync-binlog=0 --skip-log-bin \
+      --memory 4g --label panel.shared=1 -v panel-mariadb:/var/lib/mysql -e MARIADB_ROOT_PASSWORD="$DB_ROOT_PASSWORD" \
+      mariadb:11.8 --innodb-buffer-pool-size=512M --innodb-flush-log-at-trx-commit=0 --sync-binlog=0 --skip-log-bin \
       --max-connections=500 --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci >/dev/null
   fi
   if [ "$(docker inspect -f '{{.State.Running}}' panel-redis 2>/dev/null)" != true ]; then

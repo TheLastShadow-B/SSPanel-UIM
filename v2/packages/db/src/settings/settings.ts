@@ -11,6 +11,9 @@ export class SettingError extends Error {
   }
 }
 
+/** Is told about a number that does not fit. The error names the setting, and not the value. */
+export type OnMisfit = (misfit: SettingError) => void;
+
 function parseList(text: string): readonly string[] | undefined {
   let value: unknown;
   try {
@@ -34,20 +37,23 @@ function parseList(text: string): readonly string[] | undefined {
  */
 export class Settings<Name extends string> {
   readonly #texts: ReadonlyMap<string, string>;
+  readonly #onMisfit: OnMisfit | undefined;
 
-  constructor(texts: ReadonlyMap<string, string>) {
+  constructor(texts: ReadonlyMap<string, string>, onMisfit?: OnMisfit) {
     this.#texts = texts;
+    this.#onMisfit = onMisfit;
   }
 
+  /** Every text but 0 and an empty one is yes, as in the old panel. */
   yesOrNo(name: Name, otherwise: boolean): boolean {
     const text = this.#texts.get(name);
-    if (text === undefined) return otherwise;
-    if (text === '1') return true;
-    if (text === '0' || text === '') return false;
-    throw new SettingError(name, 'must be 1 for yes or 0 for no');
+    return text === undefined ? otherwise : text !== '0' && text !== '';
   }
 
-  /** A whole number. For one with decimals, such as a price, read the text. */
+  /**
+   * A whole number. For one with decimals, such as a price, read the text. One that does not fit is an error, or the
+   * caller's default when `readSettings` was told whom to tell.
+   */
   number(
     name: Name,
     otherwise: number,
@@ -60,7 +66,10 @@ export class Settings<Name extends string> {
     if (text === undefined) return otherwise;
     const value = /^-?\d+$/.test(text) ? Number(text) : text === '' ? 0 : Number.NaN;
     if (value >= min && value <= max) return value;
-    throw new SettingError(name, `must be a whole number from ${min} to ${max}`);
+    const misfit = new SettingError(name, `must be a whole number from ${min} to ${max}`);
+    if (!this.#onMisfit) throw misfit;
+    this.#onMisfit(misfit);
+    return otherwise;
   }
 
   text(name: Name, otherwise: string): string {
@@ -84,6 +93,7 @@ export class Settings<Name extends string> {
 export async function readSettings<const Name extends string>(
   db: Unit,
   names: readonly Name[],
+  { onMisfit }: { readonly onMisfit?: OnMisfit } = {},
 ): Promise<Settings<Name>> {
   const rows = await db
     .selectFrom('config')
@@ -94,5 +104,5 @@ export async function readSettings<const Name extends string>(
   const texts = new Map<string, string>();
   // the table can hold a name twice; the first row counts, as in the old panel
   for (const { item, value } of rows) if (!texts.has(item)) texts.set(item, value);
-  return new Settings(texts);
+  return new Settings(texts, onMisfit);
 }

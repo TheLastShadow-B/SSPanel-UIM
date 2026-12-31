@@ -3,8 +3,9 @@ import { getCookie } from 'hono/cookie';
 import { ProblemError } from '../errors/problem.ts';
 import type { Access } from '../routing/route.ts';
 import type { Services } from '../services.ts';
+import { canonicalAddress } from './address.ts';
 import { bearerKey, changesState, refuseWrongCsrfToken } from './forgery.ts';
-import { allows, type Credentials, type Principal } from './principal.ts';
+import { allows, browserOf, type Credentials, type Principal } from './principal.ts';
 
 function credentialsOf(context: Context): Credentials | undefined {
   const key = bearerKey(context.req.raw.headers);
@@ -14,16 +15,26 @@ function credentialsOf(context: Context): Credentials | undefined {
 }
 
 /** Lets a request through to a route, or ends it with 401 or 403. Returns who is calling, if that matters. */
-export async function admit(access: Access, context: Context, services: Services): Promise<Principal | undefined> {
+export async function admit(
+  access: Access,
+  context: Context,
+  services: Services,
+  address: string,
+): Promise<Principal | undefined> {
   if (access === 'public') return undefined;
+  const { headers } = context.req.raw;
   const credentials = credentialsOf(context);
-  const principal = credentials && (await services.authenticate?.(credentials));
+  const sender = { address: canonicalAddress(address), browser: browserOf(headers) };
+  const principal = credentials && (await services.authenticate(credentials, sender));
+  if (!principal && access === 'session') return undefined;
   if (!principal) throw new ProblemError('not_signed_in', { headers: { 'www-authenticate': 'Bearer' } });
   if (credentials.kind === 'cookies' && changesState(context.req.method)) {
     // a login without a session cannot have a token, so it cannot change anything
     if (principal.session === undefined) throw new ProblemError('invalid_csrf_token');
-    refuseWrongCsrfToken(context.req.raw.headers, services.config.key, principal.session);
+    refuseWrongCsrfToken(headers, services.config.key, principal.session);
   }
+  if (access === 'session') return principal;
+  if (principal.banned === true) throw new ProblemError('account_banned');
   if (access === 'customer') {
     if (!principal.customer) throw new ProblemError('customers_only');
   } else if (!allows(principal.grants, access.module, access.level)) {

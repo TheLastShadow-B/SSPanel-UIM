@@ -1,6 +1,20 @@
 export { etagOf, matchesEtag } from './etag/etag.ts';
 export { decodePhpJson, fromPhpJson, PhpDecodeError, type PhpDecodeOptions } from './json/from-json.ts';
 export { toPhpJson } from './json/json.ts';
+export {
+  isPhpArray,
+  phpAppend,
+  phpAt,
+  phpBool,
+  phpFirst,
+  phpInt,
+  phpIsPositive,
+  phpMapOf,
+  phpMerge,
+  phpText,
+  phpTrim,
+  phpValues,
+} from './loose/loose.ts';
 export { nodeAnswer } from './node-answer/node-answer.ts';
 export {
   fromWholeColumn,

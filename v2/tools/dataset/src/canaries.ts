@@ -6,6 +6,9 @@ export type Canary = Readonly<Record<'kind' | 'where' | 'text', string>>;
 /** The list in canaries.json. A scan for secrets that got out can read that file, or this. */
 export const canaries: readonly Canary[] = file.canaries;
 
+/** Secrets that hold none of those texts, and why. */
+export const withoutCanary: readonly Readonly<Record<'kind' | 'where' | 'why', string>>[] = file.without;
+
 const base64 = (text: string): string => Buffer.from(text, 'latin1').toString('base64');
 
 /** Values for the fields that hold a secret. The number makes them different from each other. */
@@ -22,6 +25,12 @@ export const secret = {
   /** 32 bytes, which is what an X25519 key must have. */
   realityKey: (id: number) =>
     base64(`canary-reality-private-key-${String(id).padStart(5, '0')}`)
+      .replaceAll('+', '-')
+      .replaceAll('/', '_')
+      .replace(/=+$/, ''),
+  /** The same with the four characters that the two alphabets of base64 write in their own way: here `-` and `_`. */
+  realityKeyWithSigns: (id: number) =>
+    base64(`canary-reality->>>???private-${String(id).padStart(3, '0')}`)
       .replaceAll('+', '-')
       .replaceAll('/', '_')
       .replace(/=+$/, ''),

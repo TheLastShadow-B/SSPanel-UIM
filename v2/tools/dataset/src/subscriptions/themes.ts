@@ -16,6 +16,7 @@ import {
   type Theme,
   type ThemeNode,
 } from './theme.ts';
+import { unreadThemes } from './unread.ts';
 
 const host = 'www.example.com';
 const ws = { path: '/live', headers: { Host: 'cdn.example.com' } };
@@ -73,6 +74,10 @@ const title: Readonly<Record<KnownKind, string>> = {
   trojan: 'Trojan',
   hysteria2: 'Hysteria 2',
 };
+
+/** The same key in the ways in which it can be written: as the key tool prints it, and as base64 has it elsewhere. */
+const keyWithSigns = secret.realityKeyWithSigns(1);
+const keyInBase64 = keyWithSigns.replaceAll('-', '+').replaceAll('_', '/');
 
 /** Settings that are JSON, but not a map with something in it. JavaScript cannot write some of these numbers. */
 const noSettings = ['{}', '[]', 'null', '123', '1.5', 'true', '"text"', '["text"]', '{"offset_port_node":443.}'];
@@ -340,6 +345,23 @@ const written: readonly Theme[] = [
     shows: ['trojan-transports'],
     nodes: networks.map((network) => node(`over ${network}`, 'trojan', { ...transports, network })),
   },
+  {
+    number: 890,
+    name: 'reality-keys',
+    about: 'one REALITY private key in both alphabets of base64: every node has the same public key',
+    formats: all,
+    shows: ['reality-keys'],
+    nodes: (
+      [
+        ['with - and _', keyWithSigns],
+        ['with + and /', keyInBase64],
+        ['with + and /, and = at its end', `${keyInBase64}=`],
+      ] as const
+    ).map(([name, private_key]) =>
+      node(`The key ${name}`, 'vless', { ...usual.vless, 'reality-opts': { ...reality, private_key } }),
+    ),
+  },
+  ...unreadThemes,
 ];
 
 const places: readonly [string, ...string[]] = [

@@ -55,9 +55,9 @@ page	admin/user/index.tpl	Customers	resources/views/cafe/admin/user/index.tpl	M9
 page	auth/login.tpl	Sign-in	resources/views/cafe/auth/login.tpl	M2	rebuild			open
 page	auth/mfa.tpl	Second step of a sign-in	resources/views/cafe/auth/mfa.tpl	M5	rebuild			open
 page	auth/register.tpl	Registration, or a notice that it is closed	resources/views/cafe/auth/register.tpl	M5	rebuild			open
-page	captcha/ajax.tpl	Captcha: adds the answer to a request	resources/views/cafe/captcha/ajax.tpl	M2	rebuild			open
-page	captcha/div.tpl	Captcha: place where it appears	resources/views/cafe/captcha/div.tpl	M2	rebuild			open
-page	captcha/js.tpl	Captcha: loads the service's script	resources/views/cafe/captcha/js.tpl	M2	rebuild			open
+page	captcha/ajax.tpl	Captcha: adds the answer to a request	resources/views/cafe/captcha/ajax.tpl	M5	rebuild			open
+page	captcha/div.tpl	Captcha: place where it appears	resources/views/cafe/captcha/div.tpl	M5	rebuild			open
+page	captcha/js.tpl	Captcha: loads the service's script	resources/views/cafe/captcha/js.tpl	M5	rebuild			open
 page	gateway/cryptomus.tpl	Pay with Cryptomus	resources/views/cafe/gateway/cryptomus.tpl	M7	drop			open
 page	gateway/epay.tpl	Pay with EPay	resources/views/cafe/gateway/epay.tpl	M7	drop			open
 page	gateway/f2f.tpl	Pay with Alipay face to face	resources/views/cafe/gateway/f2f.tpl	M7	drop			open
@@ -104,9 +104,9 @@ page	user/payment_method.tpl	Saved card	resources/views/cafe/user/payment_method
 page	user/product.tpl	Shop	resources/views/cafe/user/product.tpl	M7	rebuild			open
 page	user/profile.tpl	Account information	resources/views/cafe/user/profile.tpl	M5	rebuild			open
 page	user/rate.tpl	Traffic rate by hour	resources/views/cafe/user/rate.tpl	M6	rebuild			open
-page	user/server.tpl	Nodes and their state	resources/views/cafe/user/server.tpl	M2	rebuild			open
-page	user/server_detail.tpl	One node	resources/views/cafe/user/server_detail.tpl	M2	rebuild			open
-page	user/server_probe.tpl	Carrier test results of one node	resources/views/cafe/user/server_probe.tpl	M2	rebuild			open
+page	user/server.tpl	Nodes and their state	resources/views/cafe/user/server.tpl	M6	rebuild			open
+page	user/server_detail.tpl	One node	resources/views/cafe/user/server_detail.tpl	M6	rebuild			open
+page	user/server_probe.tpl	Carrier test results of one node	resources/views/cafe/user/server_probe.tpl	M6	rebuild			open
 page	user/subscription.tpl	Subscription, renewal state and traffic use	resources/views/cafe/user/subscription.tpl	M7	rebuild			open
 page	user/ticket/index.tpl	Own tickets	resources/views/cafe/user/ticket/index.tpl	M8	rebuild			open
 page	user/ticket/view.tpl	One own ticket	resources/views/cafe/user/ticket/view.tpl	M8	rebuild			open

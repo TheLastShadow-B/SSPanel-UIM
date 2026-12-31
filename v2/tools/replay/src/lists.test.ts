@@ -20,11 +20,20 @@ test('an entry that no recording needs is a fault', () => {
   ]);
 });
 
+/** The statuses besides 405 and 500 that an entry may be about: each of them for its own words, and for no other. */
+const alsoAccepted: Readonly<Record<string, number>> = {
+  'key-with-markup': 401,
+  'sub-token-cleaned': 200,
+  'sub-log-agent-cleaned': 200,
+};
+
 test('only an answer of the kind that the reason speaks of is compared less strictly', () => {
   for (const { name, recording } of all.flatMap(({ steps }) => steps)) {
     const entry = lessStrictFor(recording);
     if (!('answer' in recording)) expect([name, entry]).toEqual([name, undefined]);
-    else if (entry) expect([name, [405, 500]]).toEqual([name, expect.arrayContaining([recording.answer.status])]);
-    else expect([name, recording.answer.status]).not.toEqual([name, 500]);
+    else if (entry) {
+      const accepted = [alsoAccepted[entry.shows], 405, 500];
+      expect([name, accepted]).toEqual([name, expect.arrayContaining([recording.answer.status])]);
+    } else expect([name, recording.answer.status]).not.toEqual([name, 500]);
   }
 });

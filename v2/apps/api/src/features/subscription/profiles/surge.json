@@ -1,0 +1,30 @@
+{
+  "general": [
+    "dns-server = system, 223.5.5.5, 119.29.29.29",
+    "encrypted-dns-server = https://doh.pub/dns-query",
+    "hijack-dns = 8.8.8.8:53, 8.8.4.4:53",
+    "always-real-ip = *.lan, *.local, *.msftncsi.com, *.msftconnecttest.com, *.srv.nintendo.net, *.stun.playstation.net, *.xboxlive.com, *.battle.net, *.battlenet.com, *.battlenet.com.cn, *.blzstatic.cn, stun.cloudflare.com, stun.miwifi.com, turn.cloudflare.com, xbox.*.microsoft.com",
+    "skip-proxy = 127.0.0.1, 192.168.0.0/16, 10.0.0.0/8, 172.16.0.0/12, 100.64.0.0/10, 169.254.0.0/16, 224.0.0.0/4, localhost, *.local",
+    "exclude-simple-hostnames = true",
+    "internet-test-url = http://www.apple.com/library/test/success.html",
+    "proxy-test-url = http://cp.cloudflare.com/generate_204",
+    "proxy-test-udp = apple.com@172.64.36.1",
+    "test-timeout = 5",
+    "udp-priority = true",
+    "ipv6 = true",
+    "ipv6-vif = auto",
+    "auto-suspend = false",
+    "compatibility-mode = 5",
+    "hybrid = true",
+    "allow-wifi-access = false",
+    "loglevel = notify"
+  ],
+  "rules": [
+    "DOMAIN-SET,https://nmslcf2.pages.dev/Rules/Clash/surge_apple_cdn_set,Apple & MS,extended-matching",
+    "RULE-SET,https://nmslcf2.pages.dev/Rules/Clash/surge_apple_services,Apple & MS,extended-matching",
+    "RULE-SET,https://nmslcf2.pages.dev/Rules/Clash/surge_microsoft_services,Apple & MS,extended-matching",
+    "# AI Services RULE-SET URL pending — routes AI traffic via AI Services group when added",
+    "GEOIP,CN,DIRECT,no-resolve",
+    "FINAL,Default Routing,dns-failed"
+  ]
+}

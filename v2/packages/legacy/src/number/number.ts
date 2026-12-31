@@ -1,5 +1,6 @@
 import { shortFloatText } from '../float/float.ts';
-import { intText, PhpFloat, phpFloat, type PhpValue } from '../value/value.ts';
+import { phpBool, phpInt } from '../loose/loose.ts';
+import { intText, PhpFloat, phpFloat, PhpMap, type PhpValue } from '../value/value.ts';
 
 /** A number of PHP: `number` and `bigint` are an int, as everywhere in this package. */
 export type PhpNumber = number | bigint | PhpFloat;
@@ -57,38 +58,20 @@ export function phpProduct(a: PhpNumber, b: PhpNumber): PhpNumber {
   return phpFloat(asFloat(a) * asFloat(b));
 }
 
-/**
- * (int) $value. A float loses its fraction and what is beyond 64 bits; a text beyond them is the largest int. A PhpMap
- * counts as an object, which is what `{}` is for json_decode($json): that is 1 even when it is empty.
- */
-export function toPhpInt(value: PhpValue): bigint {
-  if (typeof value === 'number' || typeof value === 'bigint') return BigInt(intText(value));
-  if (value instanceof PhpFloat) {
-    return Number.isFinite(value.value) ? BigInt.asIntN(64, BigInt(Math.trunc(value.value))) : 0n;
-  }
-  if (typeof value === 'string' || value instanceof Uint8Array) {
-    const number = numberIn(textIn(value)) ?? 0;
-    if (!(number instanceof PhpFloat)) return BigInt(number);
-    if (!Number.isFinite(number.value)) return 0n;
-    const whole = BigInt(Math.trunc(number.value));
-    return isInt(whole) ? whole : whole > 0n ? intMax : intMin;
-  }
-  return isTrue(value) ? 1n : 0n;
-}
+// phpInt() and phpBool() read a PhpMap as an array, which `{}` is for json_decode($json, true). For json_decode($json) it
+// is an object, and an object is 1 and true even when it is empty. That is how these three read it.
 
-/** (float) $value, with the same rule for a PhpMap. A text that begins with no number is 0. */
+/** (int) $value. */
+export const toPhpInt = (value: PhpValue): bigint => (value instanceof PhpMap ? 1n : BigInt(phpInt(value)));
+
+/** Whether PHP takes the value for true. */
+export const isTrue = (value: PhpValue): boolean => value instanceof PhpMap || phpBool(value);
+
+/** (float) $value. A text that begins with no number is 0. */
 export function toPhpFloat(value: PhpValue): number {
   if (typeof value === 'number' || typeof value === 'bigint' || value instanceof PhpFloat) return asFloat(value);
   if (typeof value === 'string' || value instanceof Uint8Array) return Number(beginning.exec(textIn(value))?.[1] ?? 0);
   return isTrue(value) ? 1 : 0;
-}
-
-/** Whether PHP takes the value for true. A PhpMap counts as an object here too, and an object is true. */
-export function isTrue(value: PhpValue): boolean {
-  if (value instanceof PhpFloat) return value.value !== 0;
-  if (value instanceof Uint8Array) return isTrue(textIn(value));
-  if (Array.isArray(value)) return value.length > 0;
-  return value !== null && value !== false && value !== 0 && value !== 0n && value !== '' && value !== '0';
 }
 
 /** (string) $number, which is also what PHP sends to the database for it. */

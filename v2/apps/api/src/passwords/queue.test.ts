@@ -1,0 +1,330 @@
+import { fixedClock } from '@panel/core';
+import { describe, expect, test } from 'vitest';
+import { OutOfLine, PasswordQueue, type Place, type Room } from './queue.ts';
+
+/** Lets everything that can go on do so. */
+const settle = (): Promise<void> => new Promise((resolve) => void setImmediate(resolve));
+const minute = 60_000;
+
+/** A queue whose checks end when the test says so. A try is named after its sender unless the test says otherwise. */
+function lab(room: Partial<Room> = {}) {
+  const clock = fixedClock(new Date('2027-01-01T00:00:00Z'));
+  const queue = new PasswordQueue(clock, room);
+  const running: string[] = [];
+  const out: string[] = [];
+  const ends = new Map<string, () => void>();
+  const places = new Map<string, Place>();
+  const enter = (
+    name: string,
+    {
+      known = false,
+      shared = false,
+      sender = name,
+      gone,
+    }: { known?: boolean; shared?: boolean; sender?: string; gone?: AbortSignal } = {},
+  ): string => {
+    const place = queue.enter({ name: sender, isKnown: known, isShared: shared }, gone && (() => gone));
+    if (typeof place === 'string') return place;
+    places.set(name, place);
+    place
+      .check(async () => {
+        running.push(name);
+        await new Promise<void>((resolve) => ends.set(name, resolve));
+        running.splice(running.indexOf(name), 1);
+      })
+      .catch((error: unknown) => {
+        out.push(error instanceof OutOfLine ? name : String(error));
+        place.leave('anything else');
+      });
+    return 'in';
+  };
+  const end = async (name: string, result: Parameters<Place['leave']>[0] = 'anything else'): Promise<void> => {
+    await settle();
+    ends.get(name)?.();
+    await settle();
+    places.get(name)?.leave(result);
+  };
+  return {
+    clock,
+    queue,
+    enter,
+    running: async () => {
+      await settle();
+      return [...running].sort();
+    },
+    /** Those that lost their place while they waited. */
+    out: async () => {
+      await settle();
+      return [...out];
+    },
+    /** The check ends, and the try is over. */
+    end,
+    /** So many wrong passwords of this sender, one after the other, while nobody else is there. */
+    fail: async (sender: string, times: number, more: { known?: boolean; shared?: boolean } = {}) => {
+      for (let i = 0; i < times; i++) {
+        expect(enter(`${sender} fails`, { ...more, sender })).toBe('in');
+        await settle();
+        await end(`${sender} fails`, 'wrong password');
+      }
+    },
+  };
+}
+
+test('two checks at a time for everybody, and among equals the one that came first is next', async () => {
+  const { enter, running, end } = lab();
+  for (const name of ['a', 'b', 'c', 'd']) expect(enter(name)).toBe('in');
+  expect(await running()).toEqual(['a', 'b']);
+  await end('b');
+  expect(await running()).toEqual(['a', 'c']);
+  await end('a');
+  expect(await running()).toEqual(['c', 'd']);
+});
+
+test('the line has an end, and says so at once', async () => {
+  const { enter, running, end } = lab();
+  // two are at work and 24 wait
+  for (let i = 0; i < 26; i++) expect([i, enter(`other-${i}`)]).toEqual([i, 'in']);
+  expect(enter('late')).toBe('full');
+  // known browsers have a place and a line of their own
+  for (let i = 0; i < 13; i++) expect([i, enter(`known-${i}`, { known: true })]).toEqual([i, 'in']);
+  expect(enter('known late', { known: true })).toBe('full');
+  expect(await running()).toEqual(['known-0', 'other-0', 'other-1']);
+  await end('known-0');
+  expect(await running()).toEqual(['known-1', 'other-0', 'other-1']);
+  await end('other-0');
+  expect(await running()).toEqual(['known-1', 'other-1', 'other-2']);
+  expect(enter('later')).toBe('in');
+});
+
+test('known browsers take the places of others only while nobody else waits', async () => {
+  const { enter, running, end } = lab();
+  for (const name of ['k1', 'k2', 'k3', 'k4']) enter(name, { known: true });
+  expect(await running()).toEqual(['k1', 'k2', 'k3']);
+  enter('other');
+  await end('k2');
+  expect(await running()).toEqual(['k1', 'k3', 'other']);
+  await end('k1');
+  expect(await running()).toEqual(['k3', 'k4', 'other']);
+});
+
+describe('who goes first', () => {
+  // without the turns that are not for the best
+  const longestEvery = Number.POSITIVE_INFINITY;
+
+  test.each([false, true])(
+    'the one with fewer wrong passwords, whenever it came (known browsers: %j)',
+    async (known) => {
+      const { enter, running, end, fail } = lab({ shared: known ? 0 : 1, longestEvery });
+      await fail('three', 3, { known });
+      await fail('one', 1, { known });
+      for (const name of ['busy', 'three', 'one', 'none', 'none too']) expect(enter(name, { known })).toBe('in');
+      const order: string[] = [];
+      for (let i = 0; i < 5; i++) {
+        const [name = ''] = await running();
+        order.push(name);
+        await end(name);
+      }
+      expect(order).toEqual(['busy', 'none', 'none too', 'one', 'three']);
+    },
+  );
+
+  test('of the address that many customers share a tenth is held against it', async () => {
+    const { enter, running, end, fail } = lab({ shared: 1, longestEvery });
+    await fail('node', 15, { shared: true });
+    await fail('two', 2);
+    await fail('one', 1);
+    enter('busy');
+    enter('two');
+    enter('node', { shared: true });
+    enter('one');
+    const order: string[] = [];
+    for (let i = 0; i < 4; i++) {
+      const [name = ''] = await running();
+      order.push(name);
+      await end(name);
+    }
+    expect(order).toEqual(['busy', 'one', 'node', 'two']);
+  });
+
+  test('what is held against a sender is forgotten after 15 minutes', async () => {
+    const { enter, running, end, fail, clock } = lab({ shared: 1, longestEvery });
+    await fail('was bad', 9);
+    clock.advance(10 * minute);
+    await fail('is bad', 1);
+    clock.advance(5 * minute);
+    for (const name of ['busy', 'is bad', 'was bad']) enter(name);
+    await end('busy');
+    expect(await running()).toEqual(['was bad']);
+  });
+
+  test('every fourth turn is for the one that has waited longest, so nobody waits for ever', async () => {
+    const { enter, running, end, fail } = lab({ shared: 1, waiting: 24 });
+    await fail('patient', 5);
+    enter('busy');
+    enter('patient');
+    // somebody better is always there
+    const order: string[] = [];
+    for (let i = 0; i < 6; i++) {
+      enter(`better ${i}`);
+      const [name = ''] = await running();
+      order.push(name);
+      await end(name);
+    }
+    expect(order).toContain('patient');
+  });
+});
+
+describe('when the line is full', () => {
+  /** One is at work and two wait, each with this many wrong passwords. */
+  async function full(first: number, second: number, newcomer: number) {
+    const it = lab({ shared: 1, waiting: 2, longestEvery: Number.POSITIVE_INFINITY });
+    await it.fail('first', first);
+    await it.fail('second', second);
+    await it.fail('newcomer', newcomer);
+    for (const name of ['busy', 'first', 'second']) expect(it.enter(name)).toBe('in');
+    return it;
+  }
+
+  test('a better one takes the place of the worst, who hears it at once', async () => {
+    for (const [first, second, loser] of [
+      [3, 1, 'first'],
+      [1, 3, 'second'],
+      // among equals the one that came last
+      [2, 2, 'second'],
+    ] as const) {
+      const { enter, out, running, end } = await full(first, second, 0);
+      expect(enter('newcomer')).toBe('in');
+      expect(await out()).toEqual([loser]);
+      await end('busy');
+      expect(await running()).toEqual(['newcomer']);
+    }
+  });
+
+  test('one that is no better is refused, and takes nobody’s place', async () => {
+    for (const newcomer of [2, 5]) {
+      const { enter, out } = await full(1, 2, newcomer);
+      expect(enter('newcomer')).toBe('full');
+      expect(await out()).toEqual([]);
+    }
+  });
+
+  test('among those that did nothing wrong, one that was never refused is better than one that was', async () => {
+    const { enter, clock, out, end, running } = lab({ shared: 1, waiting: 1, longestEvery: Number.POSITIVE_INFINITY });
+    expect([enter('busy'), enter('early'), enter('attack')]).toEqual(['in', 'in', 'full']);
+    clock.advance(3000);
+    await end('busy');
+    expect(await running()).toEqual(['early']);
+    // it did what it was told, and waits; then somebody comes for the first time
+    expect(enter('attack')).toBe('in');
+    expect(enter('customer')).toBe('in');
+    expect(await out()).toEqual(['attack']);
+    // but a single wrong password is worse than many refusals
+    const other = lab({ shared: 1, waiting: 1, longestEvery: Number.POSITIVE_INFINITY });
+    await other.fail('failed once', 1);
+    for (const name of ['busy', 'failed once']) expect(other.enter(name)).toBe('in');
+    expect(other.enter('refused')).toBe('in');
+    expect(await other.out()).toEqual(['failed once']);
+  });
+
+  test('a check that has begun is never stopped', async () => {
+    const { enter, fail, running, out } = lab({ shared: 1, waiting: 1 });
+    await fail('bad', 9);
+    enter('bad');
+    expect(await running()).toEqual(['bad']);
+    expect([enter('good'), enter('good too')]).toEqual(['in', 'full']);
+    expect([await running(), await out()]).toEqual([['bad'], []]);
+  });
+
+  test('coming again sooner than told is held against a sender, and waiting politely is not', async () => {
+    const { enter, clock, out } = await full(0, 0, 0);
+    expect(enter('newcomer')).toBe('full');
+    clock.advance(3000);
+    expect(enter('newcomer')).toBe('full');
+    // the others have been here all the time and did nothing wrong, so nobody is better yet
+    clock.advance(1000);
+    expect(enter('first', { sender: 'first' })).toBe('full');
+    expect(enter('first', { sender: 'first' })).toBe('full');
+    expect(await out()).toEqual([]);
+    clock.advance(2000);
+    expect(enter('newcomer')).toBe('in');
+    expect(await out()).toEqual(['first']);
+  });
+});
+
+test('one sender has three tries under way at most, until they are over and not only checked', async () => {
+  const { queue, enter, end } = lab();
+  for (const name of ['a', 'b', 'c']) expect(enter(name, { sender: 'one' })).toBe('in');
+  expect(enter('d', { sender: 'one' })).toBe('under way');
+  expect(enter('d', { sender: 'two' })).toBe('in');
+  await end('a');
+  expect(enter('e', { sender: 'one' })).toBe('in');
+
+  const place = queue.enter({ name: 'three', isKnown: true, isShared: false });
+  if (typeof place === 'string') throw new Error(place);
+  await place.check(() => Promise.resolve());
+  for (const name of ['f', 'g']) expect(enter(name, { sender: 'three', known: true })).toBe('in');
+  expect(enter('h', { sender: 'three', known: true })).toBe('under way');
+  place.leave('anything else');
+  // leaving twice does not make room twice
+  place.leave('anything else');
+  expect(enter('h', { sender: 'three', known: true })).toBe('in');
+  expect(enter('i', { sender: 'three', known: true })).toBe('under way');
+});
+
+test('a sender that many customers share has ten', () => {
+  const { enter } = lab();
+  const answers = Array.from({ length: 12 }, (_, i) => enter(`try ${i}`, { sender: 'node', shared: true }));
+  expect(answers.filter((one) => one === 'in')).toHaveLength(10);
+  expect(answers.at(-1)).toBe('under way');
+});
+
+test('a try that fails, or leaves before its turn, gives its place back', async () => {
+  const { queue, enter, running } = lab({ shared: 1 });
+  const sender = (name: string) => ({ name, isKnown: false, isShared: false });
+  const [first, second] = [queue.enter(sender('first')), queue.enter(sender('second'))];
+  if (typeof first === 'string' || typeof second === 'string') throw new Error('no place');
+  enter('third');
+  await expect(first.check(() => Promise.reject(new Error('the database went away')))).rejects.toThrow('went away');
+  first.leave('anything else');
+  expect(await running()).toEqual([]);
+  // it has the turn, and goes without using it
+  second.leave('anything else');
+  expect(await running()).toEqual(['third']);
+});
+
+describe('a sender that goes away', () => {
+  test('while it waits leaves the line, and that is held against it', async () => {
+    const { enter, running, end, out } = lab({ shared: 1, waiting: 2, longestEvery: Number.POSITIVE_INFINITY });
+    const [going, here] = [new AbortController(), new AbortController()];
+    enter('busy');
+    enter('going', { gone: going.signal });
+    enter('here', { gone: here.signal });
+    expect(enter('late')).toBe('full');
+    going.abort();
+    expect(await out()).toEqual(['going']);
+    // there is room again, and whoever comes and goes is behind
+    enter('going again', { sender: 'going' });
+    await end('busy');
+    expect(await running()).toEqual(['here']);
+  });
+
+  test('before it comes gets no place, and during its check changes nothing', async () => {
+    const { enter, running, out } = lab({ shared: 1 });
+    const during = new AbortController();
+    enter('working', { gone: during.signal });
+    expect(await running()).toEqual(['working']);
+    during.abort();
+    enter('gone already', { gone: AbortSignal.abort() });
+    expect([await running(), await out()]).toEqual([['working'], ['gone already']]);
+  });
+});
+
+test('it remembers a bounded number of senders, and forgets first the one that it has known longest', async () => {
+  const { fail, enter, running, end } = lab({ shared: 1, longestEvery: Number.POSITIVE_INFINITY });
+  await fail('oldest', 5);
+  await fail('second', 5);
+  for (let i = 0; i < 9999; i++) await fail(`filler ${i}`, 1);
+  for (const name of ['busy', 'second', 'oldest']) enter(name);
+  await end('busy');
+  expect(await running()).toEqual(['oldest']);
+}, 60_000);

@@ -9,7 +9,7 @@ import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { AxeBuilder } from '@axe-core/playwright';
 import type { Browser, Page } from 'playwright';
-import { look, openScenes, pool, showWholePage, watch, type Look } from './look.ts';
+import { look, lookAtAll, openScenes, showWholePage, watch, type Look } from './look.ts';
 import { openBrowser, serve } from './open.ts';
 import { readFirstPage } from './report.ts';
 import type { Step } from './steps.ts';
@@ -61,7 +61,7 @@ const apps = await Promise.all(
   (['customer', 'admin'] as const).map(async (target) => ({ target, site: await serve(target, folder) })),
 );
 try {
-  const looks = await pool(
+  const looks = await lookAtAll(
     [
       ...apps.map(
         ({ target, site }) =>

@@ -5,11 +5,14 @@ import { fixedClock, type FixedClock } from '@panel/core';
 import { openDatabase, type Database } from '@panel/db';
 import type { Redis } from 'ioredis';
 import { afterAll } from 'vitest';
+import { NodeAddresses } from '../access/node-address.ts';
 import type { Authenticate, Principal } from '../access/principal.ts';
 import { createApp, type App } from '../app.ts';
 import { parseConfig, type Config } from '../config/config.ts';
 import { createLog } from '../log/log.ts';
+import { PasswordQueue } from '../passwords/queue.ts';
 import { createRedis } from '../redis/client.ts';
+import { authenticateBySession } from '../sessions/authenticate.ts';
 import { nameOf } from '../routing/faults.ts';
 import type { Feature } from '../routing/feature.ts';
 import type { Services } from '../services.ts';
@@ -83,28 +86,43 @@ export interface TestOptions {
   readonly features: readonly Feature[];
   readonly web?: Web;
   readonly callers?: Callers;
+  /** Takes the place of the panel's own way to find out who is calling. */
+  readonly authenticate?: Authenticate;
   readonly config?: Config;
   readonly redis?: Redis;
+  readonly passwordQueue?: PasswordQueue;
   /** The database, or the parts of one that the test is about. Without it there is none that answers a query. */
   readonly database?: Partial<Database>;
 }
 
 /**
- * The application as it runs in production, with a clock that stands still, a log that can be read, and
- * callers that the test names. An answer that does not match its description becomes a 500.
+ * The application as it runs in production, with a clock that stands still and a log that can be read. Callers
+ * are those that the test names; without `callers`, those who sign in. An answer that does not match its description becomes a 500.
  */
-export function testApp({ features, web, callers, config = testConfig(), redis, database }: TestOptions): TestApp {
+export function testApp({
+  features,
+  web,
+  callers,
+  authenticate = callers && authenticateAs(callers),
+  config = testConfig(),
+  redis,
+  database,
+  passwordQueue,
+}: TestOptions): TestApp {
   const clock = fixedClock(new Date('2026-01-31T12:00:00Z'));
   const realTime = fixedClock(new Date('2027-01-01T00:00:00Z'));
   let lines = '';
+  const all: Database = { ...openDatabase(config.database), ping: () => Promise.resolve(), ...database };
   const services: Services = {
     config,
     clock,
     realTime,
     log: createLog(clock, 'trace', { write: (line) => void (lines += line) }),
     redis: redis ?? createRedis(config.redis, silent),
-    database: { ...openDatabase(config.database), ping: () => Promise.resolve(), ...database },
-    ...(callers && { authenticate: authenticateAs(callers) }),
+    database: all,
+    passwordQueue: passwordQueue ?? new PasswordQueue(realTime),
+    nodeAddresses: new NodeAddresses(all, realTime),
+    authenticate: authenticate ?? authenticateBySession({ config, clock, database: all }),
   };
   const app = createApp(services, {
     features,

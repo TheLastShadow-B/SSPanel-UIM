@@ -1,3 +1,4 @@
+import { checksumOfText } from './checksums.ts';
 import { FormatError } from './format.ts';
 
 // Which lines of the old code ran while recording. v2/recordings/coverage.txt holds the result, and
@@ -49,7 +50,8 @@ export function writeCoverage({ commit, seed, lines, ran }: Coverage): string {
     [...can].map((line) => [...ran.values()].some((of) => of.get(file)?.has(line))),
   );
   const covered = `covered ${all.filter(Boolean).length} of ${all.length} lines`;
-  const out = ['coverage 1', `commit ${commit}`, `seed ${seed}`, covered];
+  const head = ['coverage 1', `commit ${commit}`, `seed ${seed}`, covered];
+  const out: string[] = [];
   // by name, because a file is read from its beginning, and its first group need not be the first of all
   const groups = [...ran].sort(([a], [b]) => (a < b ? -1 : 1));
   for (const [file, can] of lines) {
@@ -59,13 +61,14 @@ export function writeCoverage({ commit, seed, lines, ran }: Coverage): string {
       if (seen && seen.size > 0) out.push(`ran ${group} ${writeRanges(seen, can)}`);
     }
   }
-  return `${out.join('\n')}\n`;
+  // it goes over everything else in the file, so that a line changed by hand is noticed
+  return `${[...head, `checksum ${checksumOfText([...head, ...out].join('\n'))}`, ...out].join('\n')}\n`;
 }
 
 export function readCoverage(text: string): Coverage {
   const [head = '', ...blocks] = text.trimEnd().split('\n\n');
   const [, commit = '', seed = ''] =
-    /^coverage 1\ncommit ([0-9a-f]{40})\nseed (\d+)\ncovered \d+ of \d+ lines$/.exec(head) ??
+    /^coverage 1\ncommit ([0-9a-f]{40})\nseed (\d+)\ncovered \d+ of \d+ lines\nchecksum [0-9a-f]{16}$/.exec(head) ??
     fail('the first lines are not as they should be');
   const lines = new Map<string, ReadonlySet<number>>();
   const ran = new Map<string, Map<string, ReadonlySet<number>>>();

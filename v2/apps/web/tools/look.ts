@@ -7,6 +7,8 @@ import { steps, type Step } from './steps.ts';
 export interface Look {
   readonly name: string;
   readonly problems: readonly string[];
+  /** The time for the whole page was over before anything was found. */
+  readonly late?: boolean;
 }
 
 export interface Device {
@@ -82,7 +84,9 @@ export async function look(
   context.setDefaultTimeout(8000);
   const page = await context.newPage();
   const problems = watch(page, new URL(address).origin);
-  const late = setTimeout(() => {
+  let late = false;
+  const limit = setTimeout(() => {
+    late = problems.length === 0;
     problems.push('it was not done after 20 seconds');
     void context.close();
   }, 20_000);
@@ -97,9 +101,26 @@ export async function look(
     problems.push(`it could not be done: ${String(error).split('\n').slice(0, 3).join(' ')}`);
     if (failed !== undefined) await page.screenshot({ path: failed }).catch(() => null);
   }
-  clearTimeout(late);
+  clearTimeout(limit);
   await context.close();
-  return { name, problems };
+  return { name, problems, late };
+}
+
+/**
+ * Looks at all pages, a few at a time. One that only took too long gets a second look at the end, when no other page is
+ * open: a page that hangs hangs again, one that had to wait for a busy machine does not. Whatever else was found stays.
+ */
+export async function lookAtAll(jobs: readonly (() => Promise<Look>)[], most: number): Promise<Look[]> {
+  const again: (() => Promise<Look>)[] = [];
+  const looks = await pool(
+    jobs.map((job) => async () => {
+      const first = await job();
+      if (first.late) again.push(job);
+      return first;
+    }),
+    most,
+  );
+  return [...looks.filter(({ late }) => !late), ...(await pool(again, 1))];
 }
 
 /**

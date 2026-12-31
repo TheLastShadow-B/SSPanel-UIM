@@ -15,6 +15,17 @@ export interface AnnouncementTable {
   content: HasDefault<string>;
 }
 
+export interface AppProfileTable {
+  /** varchar(16): 订阅格式:clash 或 stash */
+  format: string;
+  /** mediumtext: 节点之前的配置 */
+  config: string;
+  /** mediumtext: 加入全部节点的分组 */
+  group_indexes: string;
+  /** mediumtext: 分组与规则 */
+  group_config: string;
+}
+
 export interface ConfigTable {
   /** bigint(20) unsigned: 配置ID */
   id: HasDefault<Int64>;
@@ -357,6 +368,29 @@ export interface ProductTable {
   sale_count: HasDefault<number>;
   /** int(11): 库存 */
   stock: HasDefault<number>;
+}
+
+export interface SessionTable {
+  /** bigint(20) unsigned */
+  id: HasDefault<Int64>;
+  /** char(64): SHA-256 of the token in the cookie; the token itself is stored nowhere */
+  token_hash: string;
+  /** bigint(20) unsigned: The account; it may be gone, and the session is then none */
+  user_id: Int64;
+  /** char(64): Keyed hash of the password hash and the email address at the sign-in; it fits no longer when one of them changes */
+  account_fingerprint: string;
+  /** int(11) unsigned: Unix time of the sign-in */
+  began_at: number;
+  /** int(11) unsigned: Unix time of the last use, written once a minute at most */
+  used_at: number;
+  /** int(11) unsigned: Unix time at which it ends unless it is used before */
+  ends_at: number;
+  /** tinyint(1) unsigned: Whether it outlives the browser: it then ends some days after the sign-in, used or not */
+  remembered: number;
+  /** varchar(45): Network address at the sign-in */
+  address: string;
+  /** text: The name that the browser gave itself at the sign-in (User-Agent) */
+  browser: string;
 }
 
 export interface StripeEventTable {
@@ -709,6 +743,7 @@ export interface UserMoneyLogTable {
 
 export interface Tables {
   announcement: AnnouncementTable;
+  app_profile: AppProfileTable;
   config: ConfigTable;
   detect_ban_log: DetectBanLogTable;
   detect_list: DetectListTable;
@@ -727,6 +762,7 @@ export interface Tables {
   payback: PaybackTable;
   paylist: PaylistTable;
   product: ProductTable;
+  session: SessionTable;
   stripe_event: StripeEventTable;
   subscribe_log: SubscribeLogTable;
   subscription: SubscriptionTable;

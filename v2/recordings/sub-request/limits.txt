@@ -3,7 +3,7 @@ group sub-request
 commit 9175298e1d1af187233d2b620628f6d8a3b5778f
 seed 1
 size sub
-dataset db46977f130975608925a79cea196a1ac62db4c72f9782a32a8e1855b161cfcb
+dataset a93fe6070d284ad1804df2c2dbe1ef45173fd7c24d812d142cc0101d376ec1f7
 version php = 8.4.29
 version yaml extension = 2.3.0
 version libyaml = 0.2.5
@@ -1051,6 +1051,90 @@ header Content-Type: application/json
 > {"ret":0,"msg":"\u8ba2\u9605\u94fe\u63a5\u65e0\u6548"}
 changes nothing
 
+=== limits/token-refused-1
+about a customer asks as often as a token is allowed
+shows sub-limit-what-counts
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+config Clash_Config = {"mode":"rule"}
+config Clash_Group_Indexes = [0]
+config Clash_Group_Config = {"proxy-groups":[{"name":"Example","type":"select","proxies":["DIRECT"]}],"rules":["MATCH,Example"]}
+config rate_limit_sub_ip = 3
+config rate_limit_sub = 1
+start dataset
+client 192.0.2.10
+request GET /sub/canary-sub-token-20802/clash
+header Host: panel.example.com
+answer 200
+header Content-Disposition: attachment; filename="SSPanel-UIM"; filename*=UTF-8''SSPanel-UIM
+header Content-Type: application/yaml
+header Profile-Update-Interval: 6
+header Profile-Web-Page-Url: https://panel.example.com
+header Subscription-Userinfo: upload=2147483648; download=8589934592; total=107374182400; expire=1782835199
+| ---
+| mode: rule
+| proxies:
+| - name: The only one
+|   type: trojan
+|   server: node-80201.example.com
+|   sni: www.example.com
+|   port: 443
+|   password: ca9a4700-0000-4000-8000-000000020802
+|   network: tcp
+|   udp: true
+|   skip-cert-verify: false
+|   ws-opts: ~
+|   grpc-opts: ~
+| proxy-groups:
+| - name: Example
+|   type: select
+|   proxies:
+|   - DIRECT
+|   - The only one
+| rules:
+| - MATCH,Example
+| ...
+changes nothing
+
+=== limits/token-refused-2
+about twice more: refused because of the token, and both count for the address
+shows sub-limit-what-counts
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+config Clash_Config = {"mode":"rule"}
+config Clash_Group_Indexes = [0]
+config Clash_Group_Config = {"proxy-groups":[{"name":"Example","type":"select","proxies":["DIRECT"]}],"rules":["MATCH,Example"]}
+config rate_limit_sub_ip = 3
+config rate_limit_sub = 1
+start after limits/token-refused-1
+client 192.0.2.10
+times 2
+request GET /sub/canary-sub-token-20802/clash
+header Host: panel.example.com
+answer 200
+header Content-Type: application/json
+> {"ret":0,"msg":"\u8ba2\u9605\u94fe\u63a5\u65e0\u6548"}
+changes nothing
+
+=== limits/token-refused-3
+about so another customer is refused from this address
+shows sub-limit-what-counts
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+config Clash_Config = {"mode":"rule"}
+config Clash_Group_Indexes = [0]
+config Clash_Group_Config = {"proxy-groups":[{"name":"Example","type":"select","proxies":["DIRECT"]}],"rules":["MATCH,Example"]}
+config rate_limit_sub_ip = 3
+config rate_limit_sub = 1
+start after limits/token-refused-2
+client 192.0.2.10
+request GET /sub/canary-sub-token-20803/clash
+header Host: panel.example.com
+answer 200
+header Content-Type: application/json
+> {"ret":0,"msg":"\u8ba2\u9605\u94fe\u63a5\u65e0\u6548"}
+changes nothing
+
 === limits/one-1
 about both limits are one request
 shows sub-limit-usual
@@ -1342,7 +1426,7 @@ header Subscription-Userinfo: upload=2147483648; download=8589934592; total=1073
 changes nothing
 
 === limits/method-3
-about HEAD counts too
+about HEAD is over the limit then as well
 shows sub-limit-what-counts
 clock 1772328600 = 2026-03-01T09:30:00+08:00
 zone Asia/Shanghai
@@ -1357,4 +1441,91 @@ request HEAD /sub/canary-sub-token-20802/clash
 header Host: panel.example.com
 answer 200
 header Content-Type: application/json
+changes nothing
+
+=== limits/head-1
+about HEAD as often as an address is allowed
+shows sub-limit-what-counts
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+config Clash_Config = {"mode":"rule"}
+config Clash_Group_Indexes = [0]
+config Clash_Group_Config = {"proxy-groups":[{"name":"Example","type":"select","proxies":["DIRECT"]}],"rules":["MATCH,Example"]}
+config rate_limit_sub_ip = 3
+config rate_limit_sub = 100
+start dataset
+client 192.0.2.10
+times 3
+request HEAD /sub/canary-sub-token-20802/clash
+header Host: panel.example.com
+answer 200
+header Content-Disposition: attachment; filename="SSPanel-UIM"; filename*=UTF-8''SSPanel-UIM
+header Content-Type: application/yaml
+header Profile-Update-Interval: 6
+header Profile-Web-Page-Url: https://panel.example.com
+header Subscription-Userinfo: upload=2147483648; download=8589934592; total=107374182400; expire=1782835199
+changes nothing
+
+=== limits/head-2
+about it counts, so GET is refused after it
+shows sub-limit-what-counts
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+config Clash_Config = {"mode":"rule"}
+config Clash_Group_Indexes = [0]
+config Clash_Group_Config = {"proxy-groups":[{"name":"Example","type":"select","proxies":["DIRECT"]}],"rules":["MATCH,Example"]}
+config rate_limit_sub_ip = 3
+config rate_limit_sub = 100
+start after limits/head-1
+client 192.0.2.10
+request GET /sub/canary-sub-token-20802/clash
+header Host: panel.example.com
+answer 200
+header Content-Type: application/json
+> {"ret":0,"msg":"\u8ba2\u9605\u94fe\u63a5\u65e0\u6548"}
+changes nothing
+
+=== limits/nodes-1
+about nothing of this counts for the limits of /mod_mu
+shows sub-limit-what-counts
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+config Clash_Config = {"mode":"rule"}
+config Clash_Group_Indexes = [0]
+config Clash_Group_Config = {"proxy-groups":[{"name":"Example","type":"select","proxies":["DIRECT"]}],"rules":["MATCH,Example"]}
+start dataset
+client 192.0.2.10
+times 5
+request GET /sub/canary-sub-token-20802/clash
+header Host: panel.example.com
+answer 200
+header Content-Disposition: attachment; filename="SSPanel-UIM"; filename*=UTF-8''SSPanel-UIM
+header Content-Type: application/yaml
+header Profile-Update-Interval: 6
+header Profile-Web-Page-Url: https://panel.example.com
+header Subscription-Userinfo: upload=2147483648; download=8589934592; total=107374182400; expire=1782835199
+| ---
+| mode: rule
+| proxies:
+| - name: The only one
+|   type: trojan
+|   server: node-80201.example.com
+|   sni: www.example.com
+|   port: 443
+|   password: ca9a4700-0000-4000-8000-000000020802
+|   network: tcp
+|   udp: true
+|   skip-cert-verify: false
+|   ws-opts: ~
+|   grpc-opts: ~
+| proxy-groups:
+| - name: Example
+|   type: select
+|   proxies:
+|   - DIRECT
+|   - The only one
+| rules:
+| - MATCH,Example
+| ...
+counted nothing
 changes nothing

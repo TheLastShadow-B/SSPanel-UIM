@@ -1,9 +1,11 @@
 import type { Clock } from '@panel/core';
 import type { Database } from '@panel/db';
 import type { Redis } from 'ioredis';
+import type { NodeAddresses } from './access/node-address.ts';
 import type { Authenticate } from './access/principal.ts';
 import type { Config } from './config/config.ts';
 import type { Log } from './log/log.ts';
+import type { PasswordQueue } from './passwords/queue.ts';
 
 /** What the handlers work with. The program makes the real ones, a test passes in its own. */
 export interface Services {
@@ -17,8 +19,10 @@ export interface Services {
   readonly log: Log;
   /** Adds the configured prefix to every key by itself. */
   readonly redis: Redis;
-  /** A handler does not open units of its own: `db` in its call is the one of the request. */
+  /** A handler uses `db` of its call, unless it needs the newest state: `database.unit({ newest: true })`. */
   readonly database: Database;
-  /** Without it nobody is signed in, and every route that is not public answers 401. */
-  readonly authenticate?: Authenticate;
+  readonly authenticate: Authenticate;
+  /** Every check of a password goes through it. There is one for the whole program. */
+  readonly passwordQueue: PasswordQueue;
+  readonly nodeAddresses: NodeAddresses;
 }

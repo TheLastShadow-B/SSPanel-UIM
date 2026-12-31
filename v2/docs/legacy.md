@@ -54,12 +54,28 @@ Compared once with `json_decode()` and `json_encode()` of PHP 8.4.29 on 150,000 
 
 What a node reports is calculated as PHP does it, because the last digits are written to the database.
 
-- `toPhpNumber(value)` is what a value is in `$value + 0`: an int or a float, and an error for what PHP does not calculate with. `toPhpInt`, `toPhpFloat` and `isTrue` are `(int)`, `(float)` and `if`. All of them take a `PhpMap` for an object, so they belong to JSON that was read with `objects`.
+- `toPhpNumber(value)` is what a value is in `$value + 0`: an int or a float, and an error for what PHP does not calculate with. `toPhpInt`, `toPhpFloat` and `isTrue` are `(int)`, `(float)` and `if`. All of them take a `PhpMap` for an object, so they belong to JSON that was read with `objects`; `phpInt` and `phpBool` below take it for an array.
 - `phpSum` and `phpProduct` stay exact as long as both numbers are ints and the result has 64 bits. With a float they calculate with floats.
 - `numberText(number)` is `(string) $number`, which PHP sends to the database: an int in full, a float with 14 digits, such as `1.2345678901235E+17`.
 - `inWholeColumn(number)` is what a column `BIGINT UNSIGNED` holds after that. It throws where the database refuses. `fromWholeColumn` is what PHP reads from there.
 
 Compared once with PHP 8.4.29 on 800,000 random texts, as many numbers and half as many pairs of numbers. One thing is different: PHP misreads a text of 19 digits and more that ends in `e+` or `e-` without a digit behind it.
+
+## Values of the wrong kind
+
+The settings of a node are JSON that people write by hand: a port comes as `"443"`, a switch as `"0"`, a list as a text. PHP makes something out of all of them, and the subscriptions show what. These functions do the same:
+
+| Function | In PHP |
+| --- | --- |
+| `phpAt(value, 'a', 0)` | `$value['a'][0] ?? null`. A number takes one byte out of a text |
+| `phpFirst(a, b)` | `$a ?? $b` |
+| `phpInt`, `phpBool`, `phpText` | `(int)`, `(bool)`, `(string)` |
+| `phpIsPositive(value)` | `$value > 0` |
+| `phpTrim(text)` | `trim()` |
+| `isPhpArray`, `phpValues`, `phpMapOf` | `is_array()`, `array_values()`, and a copy that can be changed |
+| `phpMerge(a, b)`, `phpAppend(array, values)` | `array_merge()`, `$array[] = $value` |
+
+Compared once with PHP 8.4.29 on 60,000 random values: the three casts, `> 0` and `trim()`. `(string)` of a float rounds to 14 digits, the setting `precision`, and in the middle between two numbers to the even one.
 
 ## Reading a query
 

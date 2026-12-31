@@ -4,8 +4,9 @@ import { DatabaseError } from '@panel/db';
 import { Hono, type Context } from 'hono';
 import { matchedRoutes } from 'hono/route';
 import { addressFinder } from './access/address.ts';
-import { changesState, isForPrograms, refuseForgedRequest } from './access/forgery.ts';
+import { changesState, isForPrograms, refuseForeignPage, refuseForgedRequest } from './access/forgery.ts';
 import { admit } from './access/gate.ts';
+import { secretsOf } from './config/config.ts';
 import { ProblemError, problemResponse } from './errors/problem.ts';
 import { once, type StoredAnswer } from './idempotency/idempotency.ts';
 import { describeFailure, valuesOf } from './log/failure.ts';
@@ -50,15 +51,9 @@ const defaultBodyLimit = 1024 * 1024;
 const isForApi = (path: string): boolean => path === '/api' || path.startsWith('/api/');
 const honoPath = (path: string): string => path.replaceAll(/\{([^}]*)\}/g, ':$1');
 
-/** The secrets that the installation itself holds. */
-const ownSecrets = ({ config }: Services): string[] =>
-  [config.key, config.nodeApi.key, config.database.password, config.redis.login?.password].filter(
-    (value) => value !== undefined,
-  );
-
 function logFailure(context: Context<Env>, services: Services, error: unknown): void {
   const body = context.var.body && new TextDecoder().decode(context.var.body);
-  const secrets = [...ownSecrets(services), ...valuesOf(context.req.raw, body, context.var.route)];
+  const secrets = [...secretsOf(services.config), ...valuesOf(context.req.raw, body, context.var.route)];
   context.var.log.error({ route: context.var.route, error: describeFailure(error, secrets) }, 'unexpected error');
 }
 
@@ -79,7 +74,8 @@ function mountRoute(app: App, route: Route, services: Services, onAnswer: AppOpt
     const { requestId, log } = context.var;
     const { raw } = context.req;
     context.set('route', route.path);
-    const principal = await admit(route.access, context, services);
+    if (route.onlyFromOwnPages) refuseForeignPage(raw.headers, services.config.baseUrl);
+    const principal = await admit(route.access, context, services, context.var.address);
 
     let bytes: Uint8Array = new Uint8Array();
     if (changesState(route.method.toUpperCase())) {
@@ -147,31 +143,35 @@ function sendRaw(context: Context<Env>, { status, headers, body }: RawReply): Re
   return RESPONSE_ALREADY_SENT;
 }
 
-function mountRaw(app: App, mount: RawMount, services: Services): void {
-  const answer =
-    (route: string, handle: RawMount['otherwise']) =>
-    async (context: Context<Env>): Promise<Response> => {
-      context.set('route', route);
-      const call: RawCall = {
-        params: context.req.param(),
-        request: context.req.raw,
-        address: context.var.address,
-        body: async () => {
-          const bytes = context.var.body ?? (await readBody(context.req.raw, mount.bodyLimit));
-          context.set('body', bytes);
-          return bytes;
-        },
-        services,
-        db: services.database.unit(),
-        log: context.var.log,
-      };
-      try {
-        return sendRaw(context, await handle(call));
-      } catch (error) {
-        if (!(error instanceof ProblemError)) logFailure(context, services, error);
-        return sendRaw(context, mount.failure(error));
-      }
+/** Turns a handler of raw answers into one of Hono's. */
+const answerRaw =
+  (mount: RawMount, services: Services) =>
+  (route: string, handle: RawMount['otherwise']) =>
+  async (context: Context<Env>): Promise<Response> => {
+    context.set('route', route);
+    const call: RawCall = {
+      params: context.req.param(),
+      request: context.req.raw,
+      address: context.var.address,
+      body: async () => {
+        const bytes = context.var.body ?? (await readBody(context.req.raw, mount.bodyLimit));
+        context.set('body', bytes);
+        return bytes;
+      },
+      services,
+      db: services.database.unit(),
+      log: context.var.log,
     };
+    try {
+      return sendRaw(context, await handle(call));
+    } catch (error) {
+      if (!(error instanceof ProblemError)) logFailure(context, services, error);
+      return sendRaw(context, mount.failure(error));
+    }
+  };
+
+function mountRaw(app: App, mount: RawMount, services: Services): void {
+  const answer = answerRaw(mount, services);
   for (const { method, path, handle } of mount.routes) {
     app.on(method.toUpperCase(), honoPath(mount.prefix + path), answer(mount.prefix + path, handle));
   }
@@ -207,14 +207,22 @@ export function createApp(services: Services, { features, web, onAnswer }: AppOp
   const { clock, config } = services;
   const app: App = new Hono<Env>();
   const addressOf = addressFinder(config.http.trustedProxies);
+  let mayWarn = config.http.trustedProxies.length === 0;
 
   app.use(async (context, next) => {
     const start = clock.now().getTime();
     const requestId = newRequestId(clock);
     const log = services.log.child({ requestId });
     context.set('requestId', requestId);
-    context.set('address', addressOf(peerOf(context.env), context.req.raw.headers.get('x-forwarded-for')));
+    const forwardedFor = context.req.raw.headers.get('x-forwarded-for');
+    context.set('address', addressOf(peerOf(context.env), forwardedFor));
     context.set('log', log);
+    if (mayWarn && forwardedFor !== null) {
+      mayWarn = false;
+      services.log.warn(
+        'a request came with X-Forwarded-For, but PANEL_TRUSTED_PROXIES is empty: if a web server stands in front of the panel, everybody seems to have its address and shares its limits',
+      );
+    }
     context.set('route', null);
     await next();
     log.info(
@@ -232,13 +240,17 @@ export function createApp(services: Services, { features, web, onAnswer }: AppOp
     await next();
   });
 
-  for (const mount of features.flatMap((feature) => feature.raw ?? [])) mountRaw(app, mount, services);
+  const mounts = features.flatMap((feature) => feature.raw ?? []);
+  for (const mount of mounts) mountRaw(app, mount, services);
   const routes = features.flatMap((feature) => feature.routes ?? []);
   for (const route of routes) mountRoute(app, route, services, onAnswer);
   refuseOtherMethods(app, routes);
 
   app.notFound((context) => {
     const { path, raw } = context.req;
+    // a program that writes the address in capitals is still a program, and has no use for a page of the web apps
+    const mount = mounts.find(({ prefix }) => `${path.toLowerCase()}/`.startsWith(`${prefix}/`));
+    if (mount) return answerRaw(mount, services)(`${mount.prefix}/*`, mount.otherwise)(context);
     if (web && !isForApi(path) && !isForPrograms(path)) {
       const { route, response } = web(raw);
       context.set('route', route);

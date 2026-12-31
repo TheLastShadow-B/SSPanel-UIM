@@ -16,7 +16,7 @@ v2/bin/panel down                                  # remove it all
 - The data is the small dataset of `v2/tools/dataset`, the same one that the recordings start from. `nodes.ts` and `customers.ts` there say what each number stands for, and so do `node.name` and `user.remark`.
 - The data is about one moment, `moment` in `v2/tools/dataset/src/moment.ts`: 1 March 2026, 09:30 in Shanghai. The clock therefore starts there; with the real time, plans would have ended and measurements would be old. Other data (`--data`) has the real time, unless `--clock` says otherwise.
 - The data is loaded into the tables of the old panel, and the migrations run after that, as they will with real data.
-- Nobody can sign in with this data: its customers have no password that is known.
+- Nobody can sign in with this data: its customers have no password that is known. `sign-in.md` says how to give one to an operator or a customer.
 
 ## Opening it
 

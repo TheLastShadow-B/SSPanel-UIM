@@ -98,6 +98,9 @@ const own = {
   'vmess-transports': 'VMess over every transport',
   'vless-transports': 'VLESS over every transport',
   'trojan-transports': 'Trojan over every transport',
+  'reality-keys': 'REALITY private keys in both alphabets of base64, and with = at the end',
+  'unread-ports': 'a Shadowsocks node with the ports of the other kinds, which do not count',
+  'unread-options': 'options of other kinds, which do not count: sni, security, flow, fingerprint, plugin',
 };
 const ofProfiles = {
   'passed-on': 'options that are passed on, with everything that JSON can hold',
@@ -107,6 +110,8 @@ const ofProfiles = {
   'profile-groups-missing': 'a profile without the group that gets the names',
   'profile-same-parts': 'a profile with the same parts twice',
 };
+/** Where these two do not read what Surge reads. */
+const ofBoth = { 'unread-insecure': 'allow_insecure of Hysteria 2 and TUIC, which does not count' };
 const ofRegions = {
   'regions-hk': 'nodes of one region: HK',
   'regions-jp': 'nodes of one region: JP',
@@ -143,6 +148,7 @@ const around = {
   'sub-limit-token': 'the limit of a token',
   'sub-limit-what-counts': 'what counts for a limit and what does not',
   'sub-limit-order': 'a request over the first limit does not count for the second',
+  'sub-limit-opens': 'a limit opens again when its minute is over',
   'sub-limit-zero': 'limits of 0',
   'sub-limit-off': 'the limits are off',
   'sub-panel-name-quotes': 'a panel name with quotes',
@@ -184,8 +190,9 @@ export const subscriptions: Readonly<Record<string, string>> = {
     {},
   ),
   ...['clash', 'stash', 'surge'].reduce((all, format) => ({ ...all, ...inFormat(format, own) }), {}),
-  ...['clash', 'stash'].reduce((all, format) => ({ ...all, ...inFormat(format, ofProfiles) }), {}),
+  ...['clash', 'stash'].reduce((all, format) => ({ ...all, ...inFormat(format, { ...ofProfiles, ...ofBoth }) }), {}),
   ...inFormat('surge', ofRegions),
+  'surge-unread-header': 'surge: type http in header over ws, where it does not count',
   'calsh-hako-regions-hk': 'calsh-hako: nodes of one region',
   ...options('clash', ofClash),
   ...options('stash', ofClash),

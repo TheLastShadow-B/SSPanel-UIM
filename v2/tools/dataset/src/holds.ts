@@ -1,7 +1,11 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import type { Dataset } from '@panel/db/tools';
 import { canaries, type Canary } from './canaries.ts';
+import { firstSeeded as firstSeededCustomer } from './customers.ts';
 import type { Size } from './dataset.ts';
 import { localTime, moment } from './moment.ts';
+import { firstSeeded as firstSeededNode } from './nodes.ts';
 import type { TableName } from './table.ts';
 
 type Row = Readonly<Record<string, string | null>>;
@@ -45,16 +49,24 @@ const names = ['user', 'link', 'mfa_devices', 'user_invite_code', 'gift_card', '
 
 type Wanted = readonly (readonly [what: string, count: (rows: Rows) => number])[];
 
+/** The settings of the reference panel are a file, not a table. */
+const referenceSettings = readFileSync(resolve(import.meta.dirname, '../../reference/config.php'), 'utf8');
+/** How often this file gives a setting exactly this text. */
+const inSettings = (setting: string, text: string): number =>
+  referenceSettings.split('\n').filter((line) => line === `$_ENV['${setting}'] = '${text}';`).length;
+
 const secrets = (which: (canary: Canary) => boolean): Wanted =>
   canaries.filter(which).map(({ kind: what, where, text }) => {
     const [table, column = ''] = where.split('.');
+    const [, setting] = /^config\.php (\w+)$/.exec(where) ?? [];
     const count = (rows: Rows): number =>
-      names
-        .filter((name) => name === table)
-        .flatMap(rows)
-        .filter((row) => row[column]?.includes(text)).length;
-    // the settings of the reference panel are a file, not a table
-    return [`canaries: ${what}`, where.startsWith('config.php') ? () => 1 : count] as const;
+      setting === undefined
+        ? names
+            .filter((name) => name === table)
+            .flatMap(rows)
+            .filter((row) => row[column]?.includes(text)).length
+        : inSettings(setting, text);
+    return [`canaries: ${what}`, count] as const;
   });
 
 /** What every dataset must hold, whatever its seed and its size, each with a way to count it. */
@@ -78,6 +90,7 @@ const everywhere: Wanted = [
         ({ node_bandwidth_limit: limit, node_bandwidth: node }) => limit !== '0' && n(limit) < n(node),
       ).length,
   ],
+  ['nodes of no known kind', (rows) => kind(rows, '99')],
   ['nodes of group 0', (rows) => rows('node').filter(({ node_group }) => node_group === '0').length],
   ['nodes of another group', (rows) => rows('node').filter(({ node_group }) => node_group !== '0').length],
   ['nodes of level 0', (rows) => rows('node').filter(({ node_class }) => node_class === '0').length],
@@ -116,6 +129,11 @@ const everywhere: Wanted = [
 
 /** What the nodes ask for and report, and what else the panel keeps. */
 const small: Wanted = [
+  ['nodes of no known type', (rows) => rows('node').filter(({ type }) => !['0', '1'].includes(type ?? '')).length],
+  [
+    'hidden nodes with an address of their own',
+    (rows) => rows('node').filter(({ type, ipv4 }) => type === '0' && ipv4 !== '127.0.0.1').length,
+  ],
   ['node settings with a slash, quotes and Chinese', (rows) => custom(rows, /(?=.*\/)(?=.*\\")(?=.*[\u4e00-\u9fff])/)],
   ...['0', '1'].map(
     (type) =>
@@ -148,9 +166,39 @@ const small: Wanted = [
   ...secrets(({ where }) => !/^(user\.(passwd|uuid)|link|node|config)/.test(where)),
 ];
 
+const seededNodes = (rows: Rows, test: (hidden: boolean, addressed: boolean) => boolean): number =>
+  rows('node').filter(
+    ({ id, type, ipv4, ipv6 }) =>
+      n(id) >= firstSeededNode && test(type === '0', ipv4 !== '127.0.0.1' || ipv6 !== '::1'),
+  ).length;
+
+/** What another seed must bring, so that it tests more than the rows that are written by hand. */
+const fromSeed: Wanted = [
+  ['nodes from the seed that are hidden', (rows) => seededNodes(rows, (hidden) => hidden)],
+  ['nodes from the seed that are not hidden', (rows) => seededNodes(rows, (hidden) => !hidden)],
+  [
+    'hidden nodes from the seed with an address of their own',
+    (rows) => seededNodes(rows, (hidden, own) => hidden && own),
+  ],
+  [
+    'other nodes from the seed with an address of their own',
+    (rows) => seededNodes(rows, (hidden, own) => !hidden && own),
+  ],
+  ['nodes from the seed without an address of their own', (rows) => seededNodes(rows, (_, own) => !own)],
+  [
+    'administrators from the seed',
+    (rows) => rows('user').filter(({ id, is_admin }) => n(id) >= firstSeededCustomer && is_admin === '1').length,
+  ],
+];
+
+/** What makes a report of a node longer. */
+const manyTargets: Wanted = [['more than 31 targets', (rows) => Math.max(0, rows('tcp_probe_target').length - 31)]];
+
 /** What only the apps of customers get to see. */
 const subscriptions: Wanted = [
-  ['nodes of no known kind', (rows) => kind(rows, '99')],
+  ['REALITY private keys with - and _', (rows) => custom(rows, /"private_key":"(?=[^"]*-)(?=[^"]*_)[^"]{43}"/)],
+  ['REALITY private keys with + and /', (rows) => custom(rows, /"private_key":"(?=[^"]*\+)(?=[^"]*\/)[^"]{43}"/)],
+  ['REALITY private keys with = at the end', (rows) => custom(rows, /"private_key":"(?=[^"]*\+)[^"]{43}="/)],
   [
     'nodes with a name that another one has',
     (rows) => rows('node').length - new Set(rows('node').map(({ name }) => name)).size,
@@ -169,7 +217,9 @@ export interface Held {
 
 export function holds(dataset: Dataset, size: Size): readonly Held[] {
   const rows = rowsOf(dataset);
-  return [...everywhere, ...(size === 'sub' ? subscriptions : small)].map(([what, count]) => ({
+  const seeded = [...small, ...fromSeed];
+  const more = { small: seeded, large: seeded, targets: [...small, ...manyTargets], sub: subscriptions }[size];
+  return [...everywhere, ...more].map(([what, count]) => ({
     what,
     count: count(rows),
   }));

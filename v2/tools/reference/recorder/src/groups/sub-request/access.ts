@@ -75,7 +75,6 @@ const names: readonly Case[] = [
     ['capitals', 'a format in capitals', 'CLASH'],
     ['space', 'a space behind the format', 'clash%20'],
     ['ending', 'the format with the ending of a file', 'clash.txt'],
-    ['encoded', 'a letter of the format is encoded', '%63lash'],
     ['zero', 'the number 0', '0'],
     ['chinese', 'a format in Chinese', '%E6%97%A0'],
     ['trojan', 'the name of a kind of node', 'trojan'],
@@ -86,6 +85,12 @@ const names: readonly Case[] = [
     config,
     request: subscribe(customer, format),
   })),
+  {
+    name: 'format-encoded',
+    about: 'a letter of the format is encoded, which makes no difference',
+    config,
+    request: subscribe(customer, '%63lash'),
+  },
 ];
 
 const path = (name: string, about: string, target: string, method = 'GET', shows = 'sub-path'): Case => ({
@@ -107,9 +112,10 @@ const paths: readonly Case[] = [
   path('path-capitals', 'the path in capitals', `/SUB/${token}/clash`),
   path('trailing-slash', 'a slash at the end', `/sub/${token}/clash/`, 'GET', 'sub-trailing-slash'),
   path('head', 'HEAD', ok.target, 'HEAD', 'sub-head'),
-  ...['POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS', 'PROBE'].map((method) =>
+  ...['POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'].map((method) =>
     path(`method-${method.toLowerCase()}`, `the method ${method}`, ok.target, method, 'sub-methods'),
   ),
+  path('method-probe', 'the method PROBE', ok.target, 'PROBE', 'method-unknown'),
 ];
 
 const asToken = (name: string, about: string, written: number | string, shows: string): Case => ({

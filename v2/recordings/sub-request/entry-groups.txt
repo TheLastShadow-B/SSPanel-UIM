@@ -3,7 +3,7 @@ group sub-request
 commit 9175298e1d1af187233d2b620628f6d8a3b5778f
 seed 1
 size sub
-dataset db46977f130975608925a79cea196a1ac62db4c72f9782a32a8e1855b161cfcb
+dataset a93fe6070d284ad1804df2c2dbe1ef45173fd7c24d812d142cc0101d376ec1f7
 version php = 8.4.29
 version yaml extension = 2.3.0
 version libyaml = 0.2.5
@@ -439,8 +439,6 @@ zone Asia/Shanghai
 config Clash_Config = {"mode":"rule"}
 config Clash_Group_Indexes = [0]
 config Clash_Group_Config = {"proxy-groups":[{"name":"Example","type":"select","proxies":["DIRECT"]}],"rules":["MATCH,Example"]}
-config entry_shared_domain = ""
-config entry_group_domains = []
 start dataset
 client 127.0.0.1
 request GET /sub/canary-sub-token-20831/clash
@@ -508,7 +506,6 @@ zone Asia/Shanghai
 config Clash_Config = {"mode":"rule"}
 config Clash_Group_Indexes = [0]
 config Clash_Group_Config = {"proxy-groups":[{"name":"Example","type":"select","proxies":["DIRECT"]}],"rules":["MATCH,Example"]}
-config entry_shared_domain = ""
 config entry_group_domains = {"1":"one.example.com","2":"two.example.com","255":"last.example.com"}
 start dataset
 client 127.0.0.1
@@ -785,7 +782,6 @@ config Clash_Config = {"mode":"rule"}
 config Clash_Group_Indexes = [0]
 config Clash_Group_Config = {"proxy-groups":[{"name":"Example","type":"select","proxies":["DIRECT"]}],"rules":["MATCH,Example"]}
 config entry_shared_domain = "entry.example.com"
-config entry_group_domains = []
 start dataset
 client 127.0.0.1
 request GET /sub/canary-sub-token-20831/clash

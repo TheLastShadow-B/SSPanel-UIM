@@ -1,6 +1,7 @@
 import { customerOf, tokenOf } from '@panel/dataset';
 import { request, subscribe, type Case, type CaseFile } from '../../case.ts';
 import { smallProfile, themeNamed } from '../../subscriptions.ts';
+import { story as storyOf } from '../story.ts';
 
 const [one, other] = [customerOf(themeNamed('one-node')), customerOf(themeNamed('no-node'))];
 const [here, there] = ['192.0.2.10', '192.0.2.11'];
@@ -8,22 +9,12 @@ const profile = smallProfile('clash');
 const onlyAddress = { ...profile, rate_limit_sub_ip: 3, rate_limit_sub: 100 };
 const onlyToken = { ...profile, rate_limit_sub_ip: 100, rate_limit_sub: 3 };
 
-type Part = Omit<Case, 'name' | 'about' | 'shows' | 'follows'>;
-/** Requests one after the other, which start with nothing counted. */
 const story = (
   name: string,
   shows: string,
   config: Case['config'],
-  parts: readonly (readonly [about: string, part: Part])[],
-): readonly Case[] =>
-  parts.map(([about, part], index) => ({
-    name: `${name}-${index + 1}`,
-    about,
-    shows: [shows],
-    ...(index === 0 ? { config: config ?? {} } : { follows: true }),
-    client: here,
-    ...part,
-  }));
+  parts: Parameters<typeof storyOf>[3],
+): readonly Case[] => storyOf(name, config, { shows: [shows], client: here }, parts);
 
 const ok = subscribe(one, 'clash');
 
@@ -81,6 +72,11 @@ export const limits: CaseFile = {
       ['so the token has one left, from another address', { client: there, request: ok }],
       ['and then none', { client: there, request: ok }],
     ]),
+    ...story('token-refused', 'sub-limit-what-counts', { ...profile, rate_limit_sub_ip: 3, rate_limit_sub: 1 }, [
+      ['a customer asks as often as a token is allowed', { request: ok }],
+      ['twice more: refused because of the token, and both count for the address', { times: 2, request: ok }],
+      ['so another customer is refused from this address', { request: subscribe(other, 'clash') }],
+    ]),
     ...story('one', 'sub-limit-usual', { ...profile, rate_limit_sub_ip: 1, rate_limit_sub: 1 }, [
       ['both limits are one request', { request: ok }],
       ['the second', { request: ok }],
@@ -98,7 +94,14 @@ export const limits: CaseFile = {
     ...story('method', 'sub-limit-what-counts', onlyAddress, [
       ['a method that is not allowed does not count', { times: 5, request: request('POST', ok.target) }],
       ['three requests with GET are allowed after it', { times: 3, request: ok }],
-      ['HEAD counts too', { request: request('HEAD', ok.target) }],
+      ['HEAD is over the limit then as well', { request: request('HEAD', ok.target) }],
+    ]),
+    ...story('head', 'sub-limit-what-counts', onlyAddress, [
+      ['HEAD as often as an address is allowed', { times: 3, request: request('HEAD', ok.target) }],
+      ['it counts, so GET is refused after it', { request: ok }],
+    ]),
+    ...story('nodes', 'sub-limit-what-counts', profile, [
+      ['nothing of this counts for the limits of /mod_mu', { times: 5, counts: true, request: ok }],
     ]),
   ],
 };

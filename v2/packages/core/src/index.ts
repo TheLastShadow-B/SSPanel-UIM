@@ -11,4 +11,5 @@ export {
   type ProbeState,
 } from './probes/probe-status.ts';
 export { rateAt, type DynamicRate } from './rates/dynamic-rate.ts';
+export { realityPublicKey } from './reality/public-key.ts';
 export { shadowsocks2022Key } from './shadowsocks/key.ts';
