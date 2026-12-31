@@ -64,7 +64,7 @@ Take over a `coverage.txt` only from `reference coverage`. `reference record --r
 
 Two checks look after the files:
 
-- `v2/bin/panel check recordings` runs without the old panel. It reads every file, compares it with the cases and the generator, and looks for names and addresses of the real world.
+- `v2/bin/panel check recordings` runs without the old panel. It reads every file, compares it with the cases and the generator, and looks for names and addresses of the real world. Those that stand in the old panel's own fixed texts for the customers' apps are accepted, here and in the check `private`, exactly as they stand there and only below `v2/recordings`; `checks/private/old-texts.ts` names the five files.
 - `v2/bin/panel host v2/tools/reference/check-recordings.sh` records everything twice from nothing and compares every byte. With a seed behind it, it does the same for other data. Run it after a change to the recorder, the generator or the reference panel.
 
 ## Reading a difference

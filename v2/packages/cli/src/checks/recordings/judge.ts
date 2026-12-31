@@ -13,7 +13,8 @@ import {
   type RecordingFile,
 } from '@panel/recorder';
 import { checksum, makeDataset } from '@panel/dataset';
-import { outside } from './outside.ts';
+import { readOldTexts } from '../private/old-texts.ts';
+import { outside, written } from './outside.ts';
 
 /** The files in v2/recordings: their text by their path from there. */
 export type Files = ReadonlyMap<string, string>;
@@ -41,6 +42,7 @@ export function judge(files: Files, seed = committedSeed()): Verdict {
 
   const dataset = makeDataset(seed, size);
   const origin = { ...readVersions(), seed, size, dataset: checksum(dataset) };
+  const old = written(readOldTexts());
   const left = new Set(files.keys());
   const shown = new Map(Object.keys(required).map((name) => [name, 0]));
   let recordings = 0;
@@ -69,7 +71,7 @@ export function judge(files: Files, seed = committedSeed()): Verdict {
         ...(JSON.stringify(read.origin.versions) === JSON.stringify(wanted.versions)
           ? []
           : ['it names other versions than versions.json']),
-        ...outside(text).map(({ line, what }) => `line ${line} has ${what}`),
+        ...outside(text, old).map(({ line, what }) => `line ${line} has ${what}`),
       ]);
 
       const planned = new Map(plannedOf(file, dataset).map((one) => [one.name, one]));

@@ -1,5 +1,5 @@
 import { BlockList, isIPv6 } from 'node:net';
-import { scan } from '../private/scan.ts';
+import { addresses, scan } from '../private/scan.ts';
 
 /** IPv6 blocks that nobody has: for documentation, for tests, or for use inside a network. */
 const harmless = new BlockList();
@@ -22,14 +22,25 @@ const sixes = /(?<![\w:.])[0-9a-f]{0,4}(?::[0-9a-f]{0,4}){2,7}(?![\w:])/gi;
 const isReal = (address: string): boolean =>
   isIPv6(address) && /^[23]/.test(address.padStart(4, '0')) && !harmless.check(address, 'ipv6');
 
-/** Addresses and names in this text that could belong to somebody. */
-export function outside(text: string): readonly { readonly line: number; readonly what: string }[] {
+/** Every address and name in this text, each exactly as it stands there. */
+export const written = (text: string): ReadonlySet<string> =>
+  new Set([...addresses(text), ...(text.match(names) ?? []), ...(text.match(sixes) ?? [])]);
+
+/** Addresses and names in this text that could belong to somebody, except those that are `accepted`. */
+export function outside(
+  text: string,
+  accepted: ReadonlySet<string> = new Set(),
+): readonly { readonly line: number; readonly what: string }[] {
   return [
-    ...scan(text, []).map(({ line, kind }) => ({ line, what: kind })),
+    ...scan(text, [], accepted).map(({ line, kind }) => ({ line, what: kind })),
     ...text.split('\n').flatMap((content, index) => {
       const found = [
-        ...(content.match(names) ?? []).filter((name) => !madeUp.test(name)).map(() => 'a name that is not made up'),
-        ...(content.match(sixes) ?? []).filter(isReal).map(() => 'a public IPv6 address'),
+        ...(content.match(names) ?? [])
+          .filter((name) => !madeUp.test(name) && !accepted.has(name))
+          .map(() => 'a name that is not made up'),
+        ...(content.match(sixes) ?? [])
+          .filter((address) => isReal(address) && !accepted.has(address))
+          .map(() => 'a public IPv6 address'),
       ];
       return [...new Set(found)].map((what) => ({ line: index + 1, what }));
     }),
