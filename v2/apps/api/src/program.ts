@@ -12,6 +12,7 @@ import { createRedis } from './redis/client.ts';
 import { createHttpServer, listen, stop } from './server.ts';
 import type { Services } from './services.ts';
 import { authenticateBySession } from './sessions/authenticate.ts';
+import { panelName } from './web/panel-name.ts';
 import { createWeb, WebFolderError, type Web } from './web/web.ts';
 
 function refuseConfig(message: string): never {
@@ -28,10 +29,10 @@ function readConfig(): Config {
   }
 }
 
-async function readWeb(folder: string | undefined): Promise<Web | undefined> {
+async function readWeb(folder: string | undefined, name: () => Promise<string>): Promise<Web | undefined> {
   if (folder === undefined) return undefined;
   try {
-    return await createWeb(folder);
+    return await createWeb(folder, name);
   } catch (error) {
     if (!(error instanceof WebFolderError)) throw error;
     refuseConfig(`PANEL_WEB_DIR: ${error.message}`);
@@ -74,7 +75,7 @@ export async function run(clock: Clock): Promise<void> {
     passwordQueue: new PasswordQueue(systemClock),
     nodeAddresses: new NodeAddresses(database, systemClock),
   };
-  const web = await readWeb(config.webFolder);
+  const web = await readWeb(config.webFolder, panelName(services));
   const server = createHttpServer(createApp(services, { features, ...(web && { web }) }), services);
 
   // the server starts without Redis and without the database too, and says so in its health answer

@@ -1,9 +1,13 @@
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { fixedClock } from '@panel/core';
+import { testDatabase } from '@panel/db/testing';
 import { afterAll, expect, test } from 'vitest';
 import { health } from '../features/health/index.ts';
+import { createLog } from '../log/log.ts';
 import { testApp } from '../testing/harness.ts';
+import { panelName } from './panel-name.ts';
 import { createWeb } from './web.ts';
 
 const folder = mkdtempSync(join(tmpdir(), 'panel-web-'));
@@ -16,7 +20,7 @@ for (const name of ['customer', 'admin']) {
   writeFileSync(join(folder, name, 'assets', `${name}-1a2b.js`), `'${name}'`);
 }
 
-const { app, logged } = testApp({ features: [health], web: await createWeb(folder) });
+const { app, logged } = testApp({ features: [health], web: await createWeb(folder, () => Promise.resolve('Panel')) });
 const ask = async (path: string, init?: RequestInit): Promise<[number, string]> => {
   const response = await app.request(path, init);
   return [response.status, await response.text()];
@@ -69,5 +73,47 @@ test('without the folder the API works alone', async () => {
 });
 
 test('a folder that holds no apps is refused', async () => {
-  await expect(createWeb(join(folder, 'customer'))).rejects.toThrow('customer/index.html cannot be read');
+  await expect(createWeb(join(folder, 'customer'), () => Promise.resolve('Panel'))).rejects.toThrow(
+    'customer/index.html cannot be read',
+  );
+});
+
+test('the name of the panel is the setting app_name, as it is when a page is opened', async () => {
+  const { database } = await testDatabase();
+  const log = createLog(fixedClock(new Date(0)), 'silent');
+  const web = await createWeb(folder, panelName({ database, log }));
+  const titles = async (): Promise<string[]> => {
+    const pages = await Promise.all(['/', '/admin/nodes'].map((path) => web(new Request(`https://x.example${path}`))));
+    return Promise.all(
+      pages.map(async ({ response }) => /<title>(.*)<\/title>/.exec(await response.text())?.[1] ?? ''),
+    );
+  };
+  const rename = (value: string) =>
+    database.unit().updateTable('config').set({ value }).where('item', '=', 'app_name').execute();
+  expect(await titles()).toEqual(['SSPanel-UIM', 'SSPanel-UIM']);
+  await rename('咖啡 & <b>');
+  expect(await titles()).toEqual(['咖啡 &amp; &lt;b&gt;', '咖啡 &amp; &lt;b&gt;']);
+  await rename(' ');
+  expect(await titles()).toEqual(['SSPanel-UIM', 'SSPanel-UIM']);
+});
+
+test('a page opens without the database, with the last name', async () => {
+  let answer: () => Promise<never> = () => Promise.reject(new Error('away'));
+  const { database } = await testDatabase();
+  const unit = database.unit();
+  let isAway = false;
+  const name = panelName({
+    log: createLog(fixedClock(new Date(0)), 'silent'),
+    database: {
+      ...database,
+      unit: () => (isAway ? unit.withPlugin({ transformQuery: ({ node }) => node, transformResult: answer }) : unit),
+    },
+  });
+  await unit.updateTable('config').set({ value: 'Known' }).where('item', '=', 'app_name').execute();
+  expect(await name()).toBe('Known');
+  isAway = true;
+  expect(await name()).toBe('Known');
+  // and when it does not even say that it is away
+  answer = () => new Promise(() => undefined);
+  expect(await name()).toBe('Known');
 });

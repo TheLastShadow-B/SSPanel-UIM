@@ -246,13 +246,13 @@ export function createApp(services: Services, { features, web, onAnswer }: AppOp
   for (const route of routes) mountRoute(app, route, services, onAnswer);
   refuseOtherMethods(app, routes);
 
-  app.notFound((context) => {
+  app.notFound(async (context) => {
     const { path, raw } = context.req;
     // a program that writes the address in capitals is still a program, and has no use for a page of the web apps
     const mount = mounts.find(({ prefix }) => `${path.toLowerCase()}/`.startsWith(`${prefix}/`));
     if (mount) return answerRaw(mount, services)(`${mount.prefix}/*`, mount.otherwise)(context);
     if (web && !isForApi(path) && !isForPrograms(path)) {
-      const { route, response } = web(raw);
+      const { route, response } = await web(raw);
       context.set('route', route);
       return response;
     }
