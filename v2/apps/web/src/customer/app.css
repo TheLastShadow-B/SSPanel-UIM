@@ -1,0 +1,7 @@
+@import '../theme.css';
+
+/* where the names of styles are looked for; the other app is not here, so its styles are not in this file */
+@source './';
+@source '../components';
+@source '../shell';
+@source '../ui';

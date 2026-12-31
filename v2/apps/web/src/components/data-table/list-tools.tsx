@@ -1,0 +1,134 @@
+import { ArrowUpDownIcon, ChevronDownIcon, SearchIcon } from 'lucide-react';
+import { useEffect, useRef } from 'react';
+import { Button } from '../../ui/button.tsx';
+import {
+  DropdownMenu,
+  DropdownMenuCheckboxItem,
+  DropdownMenuContent,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuTrigger,
+} from '../../ui/dropdown-menu.tsx';
+import { Input } from '../../ui/input.tsx';
+import { useComponentWording } from '../wording.ts';
+import type { ListState } from './address.ts';
+import type { Column, Filter } from './column.ts';
+
+const usual = 'usual';
+
+/** What stands above a list: the search, a menu for each filter, and on a phone the order. */
+export function ListTools<Row extends object>({
+  columns,
+  filters,
+  list,
+  onListChange,
+}: {
+  readonly columns: readonly Column<Row>[];
+  readonly filters: readonly Filter<Row>[];
+  readonly list: ListState;
+  readonly onListChange: (list: ListState) => void;
+}) {
+  const wording = useComponentWording();
+  const search = useRef<HTMLInputElement>(null);
+
+  // "/" goes to the search from anywhere on the page, unless somebody is typing
+  useEffect(() => {
+    const listen = (event: KeyboardEvent): void => {
+      if (event.key !== '/' || event.ctrlKey || event.metaKey || event.altKey) return;
+      const { target } = event;
+      if (target instanceof HTMLElement && target.closest('input, textarea, [contenteditable], [role="dialog"]'))
+        return;
+      event.preventDefault();
+      search.current?.focus();
+    };
+    document.addEventListener('keydown', listen);
+    return () => {
+      document.removeEventListener('keydown', listen);
+    };
+  }, []);
+
+  const sortable = columns.filter((column) => column.sortable);
+  const order = list.sort ? `${list.sort.descending ? '-' : ''}${list.sort.column}` : usual;
+
+  return (
+    <div className="flex flex-wrap items-center gap-2">
+      <div className="relative basis-full @min-[600px]:max-w-72 @min-[600px]:min-w-48 @min-[600px]:flex-1 @min-[600px]:basis-0">
+        <SearchIcon
+          aria-hidden
+          className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground"
+        />
+        <Input
+          ref={search}
+          type="search"
+          aria-label={wording.table.search}
+          placeholder={wording.table.search}
+          maxLength={100}
+          className="pl-8"
+          value={list.search}
+          onChange={(event) => {
+            onListChange({ ...list, search: event.target.value });
+          }}
+        />
+      </div>
+      {filters.map((filter) => {
+        const chosen = list.filters[filter.id] ?? [];
+        const words = filter.options.filter(({ value }) => chosen.includes(value)).map(({ label }) => label);
+        return (
+          <DropdownMenu key={filter.id}>
+            <DropdownMenuTrigger render={<Button variant="outline" />}>
+              {filter.label}
+              {words.length > 0 && <span className="font-normal text-muted-foreground">{words.join(', ')}</span>}
+              <span className="sr-only">{wording.table.filter}</span>
+              <ChevronDownIcon aria-hidden />
+            </DropdownMenuTrigger>
+            <DropdownMenuContent className="w-auto">
+              {filter.options.map((option) => (
+                <DropdownMenuCheckboxItem
+                  key={option.value}
+                  checked={chosen.includes(option.value)}
+                  closeOnClick={false}
+                  onCheckedChange={(checked) => {
+                    const next = checked ? [...chosen, option.value] : chosen.filter((value) => value !== option.value);
+                    onListChange({ ...list, filters: { ...list.filters, [filter.id]: next } });
+                  }}
+                >
+                  {option.label}
+                </DropdownMenuCheckboxItem>
+              ))}
+            </DropdownMenuContent>
+          </DropdownMenu>
+        );
+      })}
+      {sortable.length > 0 && (
+        <DropdownMenu>
+          <DropdownMenuTrigger render={<Button variant="outline" className="@min-[600px]:hidden" />}>
+            <ArrowUpDownIcon aria-hidden />
+            {wording.table.sortBy}
+          </DropdownMenuTrigger>
+          <DropdownMenuContent className="w-auto">
+            <DropdownMenuRadioGroup
+              value={order}
+              onValueChange={(next: string) => {
+                const column = next.replace(/^-/, '');
+                onListChange({
+                  ...list,
+                  sort: next === usual ? null : { column, descending: next.startsWith('-') },
+                });
+              }}
+            >
+              <DropdownMenuRadioItem value={usual}>{wording.table.sortDefault}</DropdownMenuRadioItem>
+              {sortable.flatMap((column) => [
+                <DropdownMenuRadioItem key={column.id} value={column.id}>
+                  {wording.table.ascending(column.header)}
+                </DropdownMenuRadioItem>,
+                <DropdownMenuRadioItem key={`-${column.id}`} value={`-${column.id}`}>
+                  {wording.table.descending(column.header)}
+                </DropdownMenuRadioItem>,
+              ])}
+            </DropdownMenuRadioGroup>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      )}
+    </div>
+  );
+}

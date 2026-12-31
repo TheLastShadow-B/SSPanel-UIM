@@ -1,0 +1,17 @@
+import { componentsZh, shellZh } from '../../wording/shared.zh.ts';
+
+/** Every word the operator's app says. */
+export const zh = {
+  components: componentsZh,
+  shell: shellZh,
+  menu: {
+    today: '今天',
+    nodes: '节点',
+    customers: '客户',
+    sales: '销售',
+    support: '工单',
+    records: '记录',
+    settings: '设置',
+  },
+  empty: { title: '这里还没有内容', help: '这个页面正在制作中。' },
+};
