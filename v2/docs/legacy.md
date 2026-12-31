@@ -45,7 +45,21 @@ const file = toPhpYaml({
 - What is no JSON for PHP gives `null`, and so does the text `null`. That is also `TRUE`, half of a surrogate pair, bytes that are no UTF-8, and more than 511 levels.
 - `fromPhpJson(text, { objects: true })` is `json_decode($text)`. It refuses a key that begins with a NUL. Do not write its result again: PHP would write each map as an object.
 
-Compared once with `json_decode()` and `json_encode()` of PHP 8.4.29 on 150,000 random texts, of which half were JSON.
+- `decodePhpJson` is the same, but throws a `PhpDecodeError` whose message is that of `json_last_error_msg()`. Its option `depth` is the one of `json_decode()`.
+- `phpArrayList` gives the values of an array that `array_is_list()` takes for a list.
+
+Compared once with `json_decode()` and `json_encode()` of PHP 8.4.29 on 150,000 random texts, of which half were JSON. The messages were compared on 1,200,000 texts, most of them broken.
+
+## Numbers
+
+What a node reports is calculated as PHP does it, because the last digits are written to the database.
+
+- `toPhpNumber(value)` is what a value is in `$value + 0`: an int or a float, and an error for what PHP does not calculate with. `toPhpInt`, `toPhpFloat` and `isTrue` are `(int)`, `(float)` and `if`. All of them take a `PhpMap` for an object, so they belong to JSON that was read with `objects`.
+- `phpSum` and `phpProduct` stay exact as long as both numbers are ints and the result has 64 bits. With a float they calculate with floats.
+- `numberText(number)` is `(string) $number`, which PHP sends to the database: an int in full, a float with 14 digits, such as `1.2345678901235E+17`.
+- `inWholeColumn(number)` is what a column `BIGINT UNSIGNED` holds after that. It throws where the database refuses. `fromWholeColumn` is what PHP reads from there.
+
+Compared once with PHP 8.4.29 on 800,000 random texts, as many numbers and half as many pairs of numbers. One thing is different: PHP misreads a text of 19 digits and more that ends in `e+` or `e-` without a digit behind it.
 
 ## Reading a query
 
