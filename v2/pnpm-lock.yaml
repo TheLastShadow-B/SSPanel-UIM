@@ -365,6 +365,9 @@ importers:
       '@panel/db':
         specifier: workspace:*
         version: link:../../packages/db
+      '@panel/web':
+        specifier: workspace:*
+        version: link:../web
       hono:
         specifier: 'catalog:'
         version: 5.0.6
@@ -474,6 +477,9 @@ importers:
 
   packages/cli:
     dependencies:
+      '@panel/copy':
+        specifier: workspace:*
+        version: link:../../tools/copy
       '@panel/db':
         specifier: workspace:*
         version: link:../db
@@ -500,6 +506,33 @@ importers:
       mysql2:
         specifier: 'catalog:'
         version: 3.27.0(@types/node@26.6.12)
+
+  tools/copy:
+    dependencies:
+      '@panel/api':
+        specifier: workspace:*
+        version: link:../../apps/api
+      '@panel/core':
+        specifier: workspace:*
+        version: link:../../packages/core
+      '@panel/db':
+        specifier: workspace:*
+        version: link:../../packages/db
+      '@panel/node':
+        specifier: workspace:*
+        version: link:../node
+      playwright:
+        specifier: 'catalog:'
+        version: 1.66.1
+      zod:
+        specifier: 'catalog:'
+        version: 4.6.7
+
+  tools/node:
+    dependencies:
+      zod:
+        specifier: 'catalog:'
+        version: 4.6.7
 
 packages:
 

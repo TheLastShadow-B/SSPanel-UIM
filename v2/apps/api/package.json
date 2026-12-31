@@ -12,6 +12,7 @@
     "@panel/contract": "workspace:*",
     "@panel/core": "workspace:*",
     "@panel/db": "workspace:*",
+    "@panel/web": "workspace:*",
     "hono": "catalog:",
     "ioredis": "catalog:",
     "pino": "catalog:",
