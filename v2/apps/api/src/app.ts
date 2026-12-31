@@ -2,7 +2,7 @@ import type { HttpBindings } from '@hono/node-server';
 import { RESPONSE_ALREADY_SENT } from '@hono/node-server/utils/response';
 import { Hono, type Context } from 'hono';
 import { matchedRoutes } from 'hono/route';
-import { refuseForgedRequest, changesState } from './access/forgery.ts';
+import { changesState, isForPrograms, refuseForgedRequest } from './access/forgery.ts';
 import { admit } from './access/gate.ts';
 import { ProblemError, problemResponse } from './errors/problem.ts';
 import { once, type StoredAnswer } from './idempotency/idempotency.ts';
@@ -16,6 +16,7 @@ import { checkInput, isJson, parseJsonBody, readBody } from './routing/input.ts'
 import type { RawCall, RawMount, RawReply } from './routing/raw.ts';
 import type { Answer, Route } from './routing/route.ts';
 import type { Services } from './services.ts';
+import type { Web } from './web/web.ts';
 
 interface Env {
   Bindings: Partial<HttpBindings>;
@@ -34,11 +35,15 @@ export type App = Hono<Env>;
 
 export interface AppOptions {
   readonly features: readonly Feature[];
+  /** The web apps. Without them every address that no feature has gets 404. */
+  readonly web?: Web;
   /** Told about every answer that was compared with its description. */
   readonly onAnswer?: (route: Route, status: number, wrong: readonly string[]) => void;
 }
 
 const defaultBodyLimit = 1024 * 1024;
+/** Everything below it belongs to the API: an address that it does not have is a failure of the API, not a page. */
+const isForApi = (path: string): boolean => path === '/api' || path.startsWith('/api/');
 const honoPath = (path: string): string => path.replaceAll(/\{([^}]*)\}/g, ':$1');
 
 /** The secrets that the installation itself holds. */
@@ -174,7 +179,7 @@ function refuseOtherMethods(app: App, routes: readonly Route[]): void {
 }
 
 /** Puts the server's application together. Refuses features that do not describe themselves completely. */
-export function createApp(services: Services, { features, onAnswer }: AppOptions): App {
+export function createApp(services: Services, { features, web, onAnswer }: AppOptions): App {
   const faults = faultsOf(features);
   if (faults.length > 0) {
     throw new Error(
@@ -212,7 +217,15 @@ export function createApp(services: Services, { features, onAnswer }: AppOptions
   for (const route of routes) mountRoute(app, route, services, onAnswer);
   refuseOtherMethods(app, routes);
 
-  app.notFound((context) => problemResponse(new ProblemError('not_found'), context.var.requestId));
+  app.notFound((context) => {
+    const { path, raw } = context.req;
+    if (web && !isForApi(path) && !isForPrograms(path)) {
+      const { route, response } = web(raw);
+      context.set('route', route);
+      return response;
+    }
+    return problemResponse(new ProblemError('not_found'), context.var.requestId);
+  });
   app.onError((error, context) => {
     if (error instanceof ProblemError) return problemResponse(error, context.var.requestId);
     logFailure(context, services, error);

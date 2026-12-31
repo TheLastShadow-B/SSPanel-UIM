@@ -1,6 +1,7 @@
 packages:
   - apps/*
   - packages/*
+  - tools/*
 
 # One version of each package for the whole workspace. A package.json names it as "catalog:".
 catalogMode: strict
@@ -50,6 +51,7 @@ catalog:
   typescript: 6.0.3
   vite: 8.4.6
   vitest: 5.1.2
+  xxhash-wasm: 1.1.0
   zod: 4.6.7
 saveExact: true
 

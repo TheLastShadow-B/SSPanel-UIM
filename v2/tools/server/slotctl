@@ -231,6 +231,7 @@ doctor() {
   out=$(df --output=avail -BG $base | tail -1 | tr -dc 0-9); rc=0; [ "$out" -ge 15 ] || rc=1; item "disk space, at least 15 GB free" $rc "$out GB"
   out=$(awk '/MemAvailable/ {print int($2/1048576)}' /proc/meminfo); rc=0; [ "$out" -ge 8 ] || rc=1; item "memory, at least 8 GB available" $rc "$out GB"
   rc=0; out=$(cat "/sys/fs/cgroup/user.slice/user-$uid.slice/memory.max"); [ "$out" != max ] || rc=1; item "memory limit on the whole project" $rc "$((out / 1073741824)) GB"
+  rc=0; out=$(host "$1" -- v2/tools/copy/copy.sh status 2>&1) || rc=1; item "local copy of this slot" $rc "$out"
   echo "RESULT doctor pass=$([ $bad = 0 ] && echo true || echo false) score=$((all - bad))/$all"
   [ $bad = 0 ]
 }
@@ -241,6 +242,7 @@ case $cmd in
   info) prepare "$1"; grep -v PASSWORD "$(slot_file "$1")"; docker ps --filter label=panel.slot="$1" --format 'container {{.Names}} {{.Status}}' ;;
   list) for f in "$state"/slots/*.env; do [ -e "$f" ] || continue; echo "$(sed -n 's/^PANEL_SLOT_INDEX=//p' "$f") $(basename "$f" .env) last used $(date -r "$f" '+%F %T')"; done | sort -n ;;
   clean) clean "$1" ;;
-  doctor) doctor ;;
+  doctor) doctor "$1" ;;
+  image) image "$slots/$1/src/v2/tools/server/images/node.Dockerfile" ;;
   *) die "unknown command: $cmd" ;;
 esac

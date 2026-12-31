@@ -31,6 +31,7 @@ test('the least that is needed, and what the rest becomes', () => {
   expect(parseConfig(minimum)).toMatchObject({
     environment: 'production',
     http: { host: '127.0.0.1', port: 3000 },
+    webFolder: undefined,
     timeZone: 'Asia/Shanghai',
     nodeApi: { enabled: true, url: 'https://panel.example.com', key: 'n' },
     subUrl: 'https://panel.example.com',
@@ -54,6 +55,7 @@ test('a wrong value is refused by the name of its key, and never repeated', () =
     ['PANEL_ENV', 'wrong-value'],
     ['PANEL_HTTP_PORT', '65536'],
     ['PANEL_HTTP_PORT', '80wrong-value'],
+    ['PANEL_WEB_DIR', 'wrong-value'],
     ['PANEL_KEY', 'ChangeMe'],
     ['PANEL_NODE_KEY', 'ChangeMe'],
     ['PANEL_BASE_URL', 'https://wrong-value.example.com/'],

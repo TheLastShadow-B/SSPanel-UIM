@@ -318,6 +318,9 @@ catalogs:
     vitest:
       specifier: 5.1.2
       version: 5.1.2
+    xxhash-wasm:
+      specifier: 1.1.0
+      version: 1.1.0
     zod:
       specifier: 4.6.7
       version: 4.6.7
@@ -371,6 +374,9 @@ importers:
       '@panel/db':
         specifier: workspace:*
         version: link:../../packages/db
+      '@panel/web':
+        specifier: workspace:*
+        version: link:../web
       hono:
         specifier: 'catalog:'
         version: 5.0.6
@@ -486,6 +492,9 @@ importers:
 
   packages/cli:
     dependencies:
+      '@panel/copy':
+        specifier: workspace:*
+        version: link:../../tools/copy
       '@panel/db':
         specifier: workspace:*
         version: link:../db
@@ -512,6 +521,39 @@ importers:
       mysql2:
         specifier: 'catalog:'
         version: 3.27.0(@types/node@26.6.12)
+
+  packages/legacy:
+    dependencies:
+      xxhash-wasm:
+        specifier: 'catalog:'
+        version: 1.1.0
+
+  tools/copy:
+    dependencies:
+      '@panel/api':
+        specifier: workspace:*
+        version: link:../../apps/api
+      '@panel/core':
+        specifier: workspace:*
+        version: link:../../packages/core
+      '@panel/db':
+        specifier: workspace:*
+        version: link:../../packages/db
+      '@panel/node':
+        specifier: workspace:*
+        version: link:../node
+      playwright:
+        specifier: 'catalog:'
+        version: 1.66.1
+      zod:
+        specifier: 'catalog:'
+        version: 4.6.7
+
+  tools/node:
+    dependencies:
+      zod:
+        specifier: 'catalog:'
+        version: 4.6.7
 
 packages:
 
@@ -2158,6 +2200,9 @@ packages:
       utf-8-validate:
         optional: true
 
+  xxhash-wasm@1.1.0:
+    resolution: {integrity: sha512-147y/6YNh+tlp6nd/2pWq38i9h6mz/EuQ6njIrmW8D1BS5nCqs0P6DG+m6zTGnNz5I+uhZ0SHxBs9BsPrwcKDA==}
+
   yallist@3.1.1:
     resolution: {integrity: sha512-a4UGQaWPH59mOXUYnAG2ewncQS4i4F43Tv3JoAM+s2VDAmS9NsK8GpDMLrCHPksFT7h3K6TOoUNn2pb7RoXx4g==}
 
@@ -3628,6 +3673,8 @@ snapshots:
   word-wrap@1.2.5: {}
 
   ws@8.23.4: {}
+
+  xxhash-wasm@1.1.0: {}
 
   yallist@3.1.1: {}
 

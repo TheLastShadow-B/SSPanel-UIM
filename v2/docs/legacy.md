@@ -1,0 +1,63 @@
+# Output that is the same as PHP's
+
+`v2/packages/legacy` prints JSON, ETags, YAML and times byte for byte as the old panel does. The answers to the nodes (`/mod_mu`) and the subscription files (`/sub`) are built with it, and nothing else is: the new API has ordinary JSON.
+
+## Writing an answer
+
+```ts
+import { matchesEtag, nodeAnswer, phpFloat, phpMap, toPhpYaml } from '@panel/legacy';
+
+const users = rows.map((row) => ({
+  id: row.id, //                                a number is a PHP int
+  u: row.u, //                                  so is a bigint, up to 64 bits
+  node_speedlimit: phpFloat(row.speedlimit), // a float has to say so
+  passwd: row.passwd,
+}));
+const { body, etag } = nodeAnswer(users); // {"ret":1,"data":…}, and the hash of the data part alone
+if (matchesEtag(etag, request.header('If-None-Match'))) return new Response(null, { status: 304 });
+return new Response(body, { headers: { ETag: etag } });
+
+const file = toPhpYaml({
+  'mixed-port': 7890,
+  proxies: [{ name: '香港 01', port: 443, 'plugin-opts': null }],
+  hosts: phpMap([
+    ['router', '192.0.2.1'],
+    [7, 'a key that reads as a number'],
+  ]),
+});
+```
+
+- **Ints and floats** print differently: a float of 10^17 is `1.0e+17`. A plain number with a fraction, or too large for JavaScript to hold exactly, is refused.
+- **Keys** keep their order. JavaScript moves a key such as `7` to the front of an object, so an object with one is refused; `phpMap` takes any key in any order.
+- **An array is a list** when its keys are 0 to n-1 in order, as in PHP. An empty object is therefore `[]`, never `{}`.
+- **What PHP refuses** throws `PhpEncodeError`: in JSON infinity, NAN and more than 512 levels, in both formats a string that is not valid UTF-8. Bytes from a source that may hold such strings go in as a `Uint8Array`. The levels are those of the whole body, so `nodeAnswer` takes data of up to 511.
+- **What is no PHP value** throws a `TypeError`: `undefined` above all, because PHP prints a null and a missing key differently. Write `null` or leave the key out.
+- **One case where PHP writes and we refuse**, in YAML: a string that starts with a word such as `null`, followed by a NUL and by bytes that are an encoded surrogate or lie beyond U+10FFFF. No column with the character set utf8mb4 or utf8mb3 can hold such bytes.
+- **A type for a row** has to be a `type`, not an `interface`; the compiler does not accept an interface as a `PhpValue`.
+- A 304 of the old panel has no `ETag` header.
+
+## Times
+
+`phpDateTime(at, zone)` is `date('Y-m-d H:i:s')`, `phpHour(at, zone)` is `date('H')`, `phpTime(at)` is `time()` and `phpStrtotime(text, zone)` is `strtotime()` of a DATETIME column. None of them reads the clock: pass in `clock.now()`. The zone is the one from the configuration, `Asia/Shanghai` unless it was changed.
+
+`phpStrtotime('')` is `false`, which the old panel prints as nothing. The skipped hour in spring is read as if the clock had not changed, and of a doubled hour in autumn the first one counts.
+
+The history of the zones comes with Node, and PHP has its own. Compared on 31 December 2026, at every change of every zone up to 2100, with 2026e in Node and 2026.6 in the reference:
+
+- Asia/Shanghai and UTC are the same throughout.
+- After 1970 only Cuba differs, between 1 November 2026 and 14 March 2027: its new rule came with the later version.
+- Before 1970, 116 zones differ, for example America/Sao_Paulo until 1966. PHP keeps local records that Node leaves out.
+
+## How we know
+
+`v2/bin/panel host v2/tools/legacy/compare.sh` makes random values, has PHP in the reference image and this code encode them, and compares the bytes. It aims at the hard cases on purpose; `generate.ts` and `generate-text.ts` say which. Both sides also describe the value that they have in memory, and the descriptions must be the same, so a value cannot change on the way unnoticed. Then it compares the settings that the subscriptions start from, without nodes, with 12 and with 200. On a difference it prints the seed and the smallest value that still differs; `--seed` repeats a run.
+
+`v2/bin/panel check legacy` does without PHP. It repeats the cases in `v2/packages/cli/src/checks/legacy/cases.txt`, which PHP answered once. They are chosen in `v2/tools/legacy/cases.ts`, at least one for each rule, and are valid for one version of the reference. To renew them:
+
+```sh
+v2/bin/panel host v2/tools/legacy/compare.sh --write-cases
+v2/bin/panel run --pull v2/.out/legacy-cases.txt -- true
+cp v2/.out/legacy-cases.txt v2/packages/cli/src/checks/legacy/cases.txt
+```
+
+The code follows the C sources of PHP 8.4.29, of the yaml extension 2.3.0 and of libyaml 0.2.5, and names the function of each rule. Read those when something differs.
