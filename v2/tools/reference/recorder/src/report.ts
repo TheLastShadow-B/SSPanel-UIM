@@ -99,7 +99,7 @@ table(
 for (const [name, number] of shown) expect(number > 0, `no recording shows "${name}"`);
 
 console.log('\nRows of the dataset for each thing it has to hold');
-const held = holds(makeDataset(coverage.seed, size));
+const held = holds(makeDataset(coverage.seed, size), size);
 table(
   held.map(({ what, count: rows }) => `${String(rows).padStart(4)} ${what}`),
   2,

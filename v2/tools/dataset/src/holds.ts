@@ -1,5 +1,6 @@
 import type { Dataset } from '@panel/db/tools';
-import { canaries } from './canaries.ts';
+import { canaries, type Canary } from './canaries.ts';
+import type { Size } from './dataset.ts';
 import { localTime, moment } from './moment.ts';
 import type { TableName } from './table.ts';
 
@@ -42,8 +43,22 @@ const limited = (rows: Rows, test: (seen: number, limit: number) => boolean): nu
 const now = localTime(moment);
 const names = ['user', 'link', 'mfa_devices', 'user_invite_code', 'gift_card', 'node', 'config'] as const;
 
-/** What every dataset must hold, whatever its seed, each with a way to count it. */
-const wanted: readonly (readonly [what: string, count: (rows: Rows) => number])[] = [
+type Wanted = readonly (readonly [what: string, count: (rows: Rows) => number])[];
+
+const secrets = (which: (canary: Canary) => boolean): Wanted =>
+  canaries.filter(which).map(({ kind: what, where, text }) => {
+    const [table, column = ''] = where.split('.');
+    const count = (rows: Rows): number =>
+      names
+        .filter((name) => name === table)
+        .flatMap(rows)
+        .filter((row) => row[column]?.includes(text)).length;
+    // the settings of the reference panel are a file, not a table
+    return [`canaries: ${what}`, where.startsWith('config.php') ? () => 1 : count] as const;
+  });
+
+/** What every dataset must hold, whatever its seed and its size, each with a way to count it. */
+const everywhere: Wanted = [
   ...['0', '1', '2', '3', '11', '12', '14', '15'].map(
     (sort) => [`nodes of the kind ${sort}`, (rows: Rows) => kind(rows, sort)] as const,
   ),
@@ -55,7 +70,6 @@ const wanted: readonly (readonly [what: string, count: (rows: Rows) => number])[
   ['node settings inside each other', (rows) => custom(rows, /\{"\w+":\{"\w+":\{/)],
   ['node settings with an empty list and an empty map', (rows) => custom(rows, /\{\}.*\[\]/)],
   ['node settings with whole numbers written as fractions', (rows) => custom(rows, /:\d+\.0+[,}]/)],
-  ['node settings with a slash, quotes and Chinese', (rows) => custom(rows, /(?=.*\/)(?=.*\\")(?=.*[\u4e00-\u9fff])/)],
   ['hidden nodes', (rows) => rows('node').filter(({ type }) => type === '0').length],
   [
     'nodes over their bandwidth',
@@ -64,6 +78,45 @@ const wanted: readonly (readonly [what: string, count: (rows: Rows) => number])[
         ({ node_bandwidth_limit: limit, node_bandwidth: node }) => limit !== '0' && n(limit) < n(node),
       ).length,
   ],
+  ['nodes of group 0', (rows) => rows('node').filter(({ node_group }) => node_group === '0').length],
+  ['nodes of another group', (rows) => rows('node').filter(({ node_group }) => node_group !== '0').length],
+  ['nodes of level 0', (rows) => rows('node').filter(({ node_class }) => node_class === '0').length],
+  ['nodes of a higher level', (rows) => rows('node').filter(({ node_class }) => node_class !== '0').length],
+  ['customers with an entry group', (rows) => rows('user').filter(({ entry_group }) => entry_group !== '0').length],
+  ['banned customers', (rows) => rows('user').filter(({ is_banned }) => is_banned === '1').length],
+  ['expired customers', (rows) => rows('user').filter(({ class_expire }) => (class_expire ?? '') < now).length],
+  [
+    'customers who expire this very second',
+    (rows) => rows('user').filter(({ class_expire }) => class_expire === now).length,
+  ],
+  ['customers out of traffic', (rows) => rows('user').filter((user) => used(user) > allowed(user)).length],
+  [
+    'customers exactly at their traffic',
+    (rows) => rows('user').filter((user) => used(user) > 0n && used(user) === allowed(user)).length,
+  ],
+  ['administrators', (rows) => rows('user').filter(({ is_admin }) => is_admin === '1').length],
+  ...['aes-128-gcm', 'aes-256-gcm', 'chacha8-poly1305', 'chacha12-poly1305', 'chacha20-poly1305'].map(
+    (method) =>
+      [`nodes with 2022-blake3-${method}`, (rows: Rows) => custom(rows, new RegExp(`2022-blake3-${method}`))] as const,
+  ),
+  [
+    'Shadowsocks 2022 nodes for which no key can be made',
+    (rows) =>
+      rows('node').filter(({ sort, custom_config }) => sort === '1' && /"method":"(?!2022)/.test(custom_config ?? ''))
+        .length,
+  ],
+  ['names outside ASCII', (rows) => named(rows, /\P{ASCII}/u)],
+  ['names that look like a number', (rows) => named(rows, /^-?\d[\dx.e]*F?$/)],
+  ['names that look like yes, no or nothing', (rows) => named(rows, /^(true|false|no|null|~)$/i)],
+  ['names that look like a date', (rows) => named(rows, /^\d{4}-\d\d-\d\d$/)],
+  ['names of 200 characters and more', (rows) => named(rows, /^.{200,}$/)],
+  ['the largest number of PHP', (rows) => rows('user').filter(({ u }) => u === '9223372036854775807').length],
+  ...secrets(({ where }) => /^(user\.(passwd|uuid)|link|node|config)/.test(where)),
+];
+
+/** What the nodes ask for and report, and what else the panel keeps. */
+const small: Wanted = [
+  ['node settings with a slash, quotes and Chinese', (rows) => custom(rows, /(?=.*\/)(?=.*\\")(?=.*[\u4e00-\u9fff])/)],
   ...['0', '1'].map(
     (type) =>
       [
@@ -76,26 +129,9 @@ const wanted: readonly (readonly [what: string, count: (rows: Rows) => number])[
     'nodes with decimals in the rate',
     (rows) => rows('node').filter((node) => !node['traffic_rate']?.endsWith('.00')).length,
   ],
-  ['nodes of group 0', (rows) => rows('node').filter(({ node_group }) => node_group === '0').length],
-  ['nodes of another group', (rows) => rows('node').filter(({ node_group }) => node_group !== '0').length],
-  ['nodes of level 0', (rows) => rows('node').filter(({ node_class }) => node_class === '0').length],
-  ['nodes of a higher level', (rows) => rows('node').filter(({ node_class }) => node_class !== '0').length],
-  ['customers with an entry group', (rows) => rows('user').filter(({ entry_group }) => entry_group !== '0').length],
   ['ordinary customers', (rows) => rows('user').filter(({ remark }) => remark === 'ordinary').length],
-  ['banned customers', (rows) => rows('user').filter(({ is_banned }) => is_banned === '1').length],
-  ['expired customers', (rows) => rows('user').filter(({ class_expire }) => (class_expire ?? '') < now).length],
-  [
-    'customers who expire this very second',
-    (rows) => rows('user').filter(({ class_expire }) => class_expire === now).length,
-  ],
-  ['customers out of traffic', (rows) => rows('user').filter((user) => used(user) > allowed(user)).length],
-  [
-    'customers exactly at their traffic',
-    (rows) => rows('user').filter((user) => used(user) > 0n && used(user) === allowed(user)).length,
-  ],
   ['customers with more addresses than allowed', (rows) => limited(rows, (seen, limit) => seen > limit)],
   ['customers with as many addresses as allowed', (rows) => limited(rows, (seen, limit) => seen === limit)],
-  ['administrators', (rows) => rows('user').filter(({ is_admin }) => is_admin === '1').length],
   ['customers with a speed limit', (rows) => rows('user').filter((user) => user['node_speedlimit'] !== '0').length],
   ['devices seen less than 90 seconds ago', (rows) => [...devices(rows).values()].reduce((sum, seen) => sum + seen, 0)],
   [
@@ -104,37 +140,26 @@ const wanted: readonly (readonly [what: string, count: (rows: Rows) => number])[
   ],
   ['devices with IPv4', (rows) => rows('online_log').filter(({ ip }) => ip?.startsWith('::ffff:')).length],
   ['devices with IPv6', (rows) => rows('online_log').filter(({ ip }) => !ip?.startsWith('::ffff:')).length],
-  ...['aes-128-gcm', 'aes-256-gcm', 'chacha8-poly1305', 'chacha12-poly1305', 'chacha20-poly1305'].map(
-    (method) =>
-      [`nodes with 2022-blake3-${method}`, (rows: Rows) => custom(rows, new RegExp(`2022-blake3-${method}`))] as const,
-  ),
-  [
-    'Shadowsocks 2022 nodes for which no key can be made',
-    (rows) =>
-      rows('node').filter(({ sort, custom_config }) => sort === '1' && /"method":"(?!2022)/.test(custom_config ?? ''))
-        .length,
-  ],
   ['probe groups', (rows) => rows('tcp_probe_group').length],
   ['probe sources', (rows) => rows('tcp_probe_source').length],
   ['detect rules', (rows) => rows('detect_list').length],
-  ['names outside ASCII', (rows) => named(rows, /\P{ASCII}/u)],
-  ['names that look like a number', (rows) => named(rows, /^-?\d[\dx.e]*F?$/)],
-  ['names that look like yes, no or nothing', (rows) => named(rows, /^(true|false|no|null|~)$/i)],
-  ['names that look like a date', (rows) => named(rows, /^\d{4}-\d\d-\d\d$/)],
-  ['names of 200 characters and more', (rows) => named(rows, /^.{200,}$/)],
-  ['the largest number of PHP', (rows) => rows('user').filter(({ u }) => u === '9223372036854775807').length],
   ['amounts of money below nothing', (rows) => rows('user').filter(({ money }) => money?.startsWith('-')).length],
   ['columns that hold nothing', (rows) => rows('user').filter((user) => user['last_login_time'] === null).length],
-  ...canaries.map(({ kind: what, where, text }) => {
-    const [table, column = ''] = where.split('.');
-    const count = (rows: Rows): number =>
-      names
-        .filter((name) => name === table)
-        .flatMap(rows)
-        .filter((row) => row[column]?.includes(text)).length;
-    // the settings of the reference panel are a file, not a table
-    return [`canaries: ${what}`, where.startsWith('config.php') ? () => 1 : count] as const;
-  }),
+  ...secrets(({ where }) => !/^(user\.(passwd|uuid)|link|node|config)/.test(where)),
+];
+
+/** What only the apps of customers get to see. */
+const subscriptions: Wanted = [
+  ['nodes of no known kind', (rows) => kind(rows, '99')],
+  [
+    'nodes with a name that another one has',
+    (rows) => rows('node').length - new Set(rows('node').map(({ name }) => name)).size,
+  ],
+  [
+    'links whose customer is gone',
+    (rows) => rows('link').filter(({ userid }) => !rows('user').some(({ id }) => id === userid)).length,
+  ],
+  ['the largest number of the database', (rows) => rows('user').filter(({ u }) => u === '18446744073709551615').length],
 ];
 
 export interface Held {
@@ -142,7 +167,10 @@ export interface Held {
   readonly count: number;
 }
 
-export function holds(dataset: Dataset): readonly Held[] {
+export function holds(dataset: Dataset, size: Size): readonly Held[] {
   const rows = rowsOf(dataset);
-  return wanted.map(([what, count]) => ({ what, count: count(rows) }));
+  return [...everywhere, ...(size === 'sub' ? subscriptions : small)].map(([what, count]) => ({
+    what,
+    count: count(rows),
+  }));
 }
