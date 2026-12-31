@@ -195,6 +195,12 @@ catalogs:
     '@eslint/js':
       specifier: 10.0.1
       version: 10.0.1
+    '@fontsource-variable/geist':
+      specifier: 6.0.1
+      version: 6.0.1
+    '@fontsource-variable/noto-sans-sc':
+      specifier: 6.0.1
+      version: 6.0.1
     '@hono/node-server':
       specifier: 2.2.0
       version: 2.2.0
@@ -270,9 +276,6 @@ catalogs:
     kysely:
       specifier: 0.29.10
       version: 0.29.10
-    lucide-react:
-      specifier: 1.96.0
-      version: 1.96.0
     mysql2:
       specifier: 3.27.0
       version: 3.27.0
@@ -291,6 +294,9 @@ catalogs:
     react-dom:
       specifier: 19.3.1
       version: 19.3.1
+    reicon-react:
+      specifier: 1.2.7
+      version: 1.2.7
     sonner:
       specifier: 2.0.8
       version: 2.0.8
@@ -383,6 +389,9 @@ importers:
       '@base-ui/react':
         specifier: 'catalog:'
         version: 1.10.0(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      '@fontsource-variable/geist':
+        specifier: 'catalog:'
+        version: 6.0.1
       '@tanstack/react-form':
         specifier: 'catalog:'
         version: 1.33.6(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -404,15 +413,15 @@ importers:
       cn:
         specifier: 'catalog:'
         version: 0.5.2
-      lucide-react:
-        specifier: 'catalog:'
-        version: 1.96.0(@types/react@19.3.4)(react@19.3.1)
       react:
         specifier: 'catalog:'
         version: 19.3.1
       react-dom:
         specifier: 'catalog:'
         version: 19.3.1(react@19.3.1)
+      reicon-react:
+        specifier: 'catalog:'
+        version: 1.2.7(react@19.3.1)
       sonner:
         specifier: 'catalog:'
         version: 2.0.8(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -423,6 +432,9 @@ importers:
       '@babel/core':
         specifier: 'catalog:'
         version: 8.1.9
+      '@fontsource-variable/noto-sans-sc':
+        specifier: 'catalog:'
+        version: 6.0.1
       '@rolldown/plugin-babel':
         specifier: 'catalog:'
         version: 0.3.2(@babel/core@8.1.9)(@babel/runtime@8.1.8)(rolldown@1.6.0)(vite@8.4.6(@types/node@26.6.12)(jiti@2.7.0)(yaml@2.9.1))
@@ -730,6 +742,12 @@ packages:
 
   '@floating-ui/utils@0.2.13':
     resolution: {integrity: sha512-5dSoJ3TQsGLtUbvINWs/cpQv8VIzMF7s3axJYsYdhE7D8CFVwT60c3RTEuXZVCmwlIp36dqaeBQ5mvy4c0A2jg==}
+
+  '@fontsource-variable/geist@6.0.1':
+    resolution: {integrity: sha512-4/ativG71vj54y7bqfHT6PvSzTmKAIQSg8h9ESi0PeSIdCzwrlrcGW/H9P3yE9UkJ3V1ef6U5XSqrZyKzYzgYw==}
+
+  '@fontsource-variable/noto-sans-sc@6.0.1':
+    resolution: {integrity: sha512-r0MRzKz3oF4+Owc1/Pc5mI6H/gMBL/TW8qWmdqhiSPuXmS1F+t4lAz5VpuXD9y/F7BOvqAglnDIK8JY+KOrJlA==}
 
   '@hono/node-server@2.2.0':
     resolution: {integrity: sha512-eRiJ2DMgLE5RPSUmU/MApJpXf5TqK3RnGdqXldPExzX/90FdXN4o92r4TDSXowMSEJ6HSNJB6XfBiuiGsqdP4g==}
@@ -1730,15 +1748,6 @@ packages:
     resolution: {integrity: sha512-5J9ysMYUpYIg9RF2vJpy9SinEmSviFSe0GyPpCQ4L5QSkLAgeLXlTAOu2ZwWUU5m+0SBl6gUU1R1ZQB3aKypfA==}
     engines: {bun: '>=1.0.0', deno: '>=1.30.0', node: '>=8.0.0'}
 
-  lucide-react@1.96.0:
-    resolution: {integrity: sha512-ctA7nWIg+xWPGZZDZbvoQuwelmaE0jFLu4NDujKRCLvIH49gV7K/IC0ed+B45YeKo3Gxkd7cEnbups/9k07hhw==}
-    peerDependencies:
-      '@types/react': '*'
-      react: ^16.5.1 || ^17.0.0 || ^18.0.0 || ^19.0.0
-    peerDependenciesMeta:
-      '@types/react':
-        optional: true
-
   lz-string@1.5.0:
     resolution: {integrity: sha512-h5bgJWpxJNswbU7qCrV0tIKQCaS3blPDrqKWx+QxzuzL1zGUzij9XCWLrSLsJPu5t+eWA/ycetzYAO5IOMcWAQ==}
     hasBin: true
@@ -1884,6 +1893,11 @@ packages:
   redis-errors@1.2.0:
     resolution: {integrity: sha512-1qny3OExCf0UvUV/5wpYKf2YwPcOqXzkwKKSmKHiE6ZMQs5heeE/c8eXK+PNllPvmjgAbfnsbpkGZWy8cBpn9w==}
     engines: {node: '>=4'}
+
+  reicon-react@1.2.7:
+    resolution: {integrity: sha512-kQAKEUa0m731XJwR1BDWFHHVTdj308kkvy91+0ZFpXPmKJZZ98+cA1Kd/gPTnvofRv3iP2G04GWb6ID7I0tOmA==}
+    peerDependencies:
+      react: '>=16.8.0'
 
   reselect@5.4.0:
     resolution: {integrity: sha512-ctMQkknXkJENJBshtyFPQ649/icfW2AwdPI5yKPUaRXeCgjm0a+TSfVv+KCin5BrvMp6j58VCnfU4gDXiFEQEQ==}
@@ -2448,6 +2462,10 @@ snapshots:
       react-dom: 19.3.1(react@19.3.1)
 
   '@floating-ui/utils@0.2.13': {}
+
+  '@fontsource-variable/geist@6.0.1': {}
+
+  '@fontsource-variable/noto-sans-sc@6.0.1': {}
 
   '@hono/node-server@2.2.0(hono@5.0.6)':
     dependencies:
@@ -3302,12 +3320,6 @@ snapshots:
 
   lru.min@1.1.5: {}
 
-  lucide-react@1.96.0(@types/react@19.3.4)(react@19.3.1):
-    dependencies:
-      react: 19.3.1
-    optionalDependencies:
-      '@types/react': 19.3.4
-
   lz-string@1.5.0: {}
 
   magic-string@1.5.4:
@@ -3437,6 +3449,10 @@ snapshots:
   real-require@1.0.0: {}
 
   redis-errors@1.2.0: {}
+
+  reicon-react@1.2.7(react@19.3.1):
+    dependencies:
+      react: 19.3.1
 
   reselect@5.4.0: {}
 

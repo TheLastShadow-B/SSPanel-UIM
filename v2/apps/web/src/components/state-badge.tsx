@@ -1,23 +1,24 @@
 import { cn } from 'cn';
+import AlertTriangle from 'reicon-react/icons/AlertTriangle';
+import Check from 'reicon-react/icons/Check';
+import Clock from 'reicon-react/icons/Clock';
+import Minus from 'reicon-react/icons/Minus';
+import { Icon, type Glyph } from './icon.tsx';
 
-/** The four states of anything that is watched. The colour is the same everywhere; the word says what it means here. */
+/** The four states of anything that is watched. The shape and the weight are the same everywhere; the word is not. */
 export type State = 'normal' | 'slow' | 'down' | 'unknown';
 
-const dots: Record<State, string> = {
-  normal: 'bg-normal',
-  slow: 'bg-slow',
-  down: 'bg-down',
-  unknown: 'bg-unknown',
+const looks: Record<State, { readonly glyph: Glyph; readonly look: string }> = {
+  normal: { glyph: Check, look: 'text-muted-foreground' },
+  slow: { glyph: Clock, look: 'font-medium text-foreground' },
+  down: { glyph: AlertTriangle, look: 'font-bold text-foreground' },
+  unknown: { glyph: Minus, look: 'text-muted-foreground' },
 };
 
-const words: Record<State, string> = {
-  normal: 'text-foreground',
-  slow: 'font-medium text-slow',
-  down: 'font-medium text-down',
-  unknown: 'text-muted-foreground',
-};
-
-/** A state as a colour and a word. The word is required: many people cannot tell the colours apart. */
+/**
+ * A state as a word, an icon and a weight. There is one accent in the panel and it does not mean a state, so what needs
+ * attention is darker and heavier than what does not.
+ */
 export function StateBadge({
   state,
   word,
@@ -27,9 +28,10 @@ export function StateBadge({
   readonly word: string;
   readonly className?: string;
 }) {
+  const { glyph, look } = looks[state];
   return (
-    <span className={cn('inline-flex items-center gap-1.5 text-sm whitespace-nowrap', words[state], className)}>
-      <span aria-hidden className={cn('size-2 shrink-0 rounded-full', dots[state])} />
+    <span data-slot="state" className={cn('-ml-1 flex w-fit items-center gap-1 whitespace-nowrap', look, className)}>
+      <Icon of={glyph} />
       {word}
     </span>
   );

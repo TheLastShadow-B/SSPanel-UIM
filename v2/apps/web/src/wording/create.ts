@@ -13,7 +13,6 @@ export interface ShellWording {
   readonly openMenu: string;
   readonly account: string;
   readonly noPage: string;
-  readonly noPageHelp: string;
   readonly pageFailed: string;
 }
 

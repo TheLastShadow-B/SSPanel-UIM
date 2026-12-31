@@ -38,6 +38,8 @@ const watch: Plugin = {
     const start = resolve(web, places[target].firstPage);
     for (const chunk of Object.values(bundle)) {
       if (chunk.type === 'chunk' && (chunk.isEntry || chunk.moduleIds.includes(start))) add(chunk.fileName);
+      // the page asks for the font at once
+      if (chunk.fileName.endsWith('.woff2')) firstPage.add(chunk.fileName);
     }
   },
 };

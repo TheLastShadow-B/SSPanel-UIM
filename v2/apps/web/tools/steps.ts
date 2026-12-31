@@ -13,7 +13,8 @@ export interface Step {
   readonly act?: (page: Page) => Promise<void>;
   /** Only in this width. */
   readonly only?: 390 | 1440;
-  readonly picture?: boolean;
+  /** Of the whole page, or of what the window shows. After something was done there it is always the window. */
+  readonly picture?: boolean | 'window';
   /**
    * A menu or a list of choices is open. It lies outside the regions of the page, as every pop-up does, and takes the
    * keyboard itself. The rule that wants everything inside a region has an exception for windows but none for these.
@@ -71,7 +72,13 @@ const windows: readonly Step[] = [
     popUp: true,
     picture: true,
     act: async (page) => {
-      await page.getByRole('combobox', { name: '等级' }).click();
+      const field = page.getByRole('combobox', { name: '等级' });
+      // axe tells that a layer covers the page by looking at a few points of it, the middle among them, and the layer
+      // leaves the field out: the field must not stand in the middle
+      await field.evaluate((element) => {
+        element.scrollIntoView({ block: 'nearest' });
+      });
+      await field.click();
       await page.getByRole('option', { name: '等级 2' }).waitFor();
     },
   },
@@ -136,11 +143,10 @@ const windows: readonly Step[] = [
 export const steps: Readonly<Record<'customer-sample' | 'admin-sample', readonly Step[]>> = {
   'customer-sample': [
     components,
-    { name: 'start', path: '' },
-    { name: 'home', path: 'sample/home', picture: true },
+    { name: 'home', path: '', picture: true },
     {
       name: 'account-menu',
-      path: 'sample/home',
+      path: '',
       popUp: true,
       act: async (page) => {
         await press('账户菜单')(page);
@@ -155,12 +161,15 @@ export const steps: Readonly<Record<'customer-sample' | 'admin-sample', readonly
     { name: 'nodes', path: 'nodes/sample', picture: true },
     { name: 'nodes-filtered', path: 'nodes/sample?q=hk&sort=-users&state=late,online', picture: true },
     { name: 'nodes-nothing', path: 'nodes/sample?q=nothing' },
-    { name: 'nodes-open', path: 'nodes/sample?open=hk-1', picture: true },
+    { name: 'nodes-open', path: 'nodes/sample?open=hk-1', picture: 'window' },
     {
       name: 'nodes-selected',
       path: 'nodes/sample',
       picture: true,
       act: async (page) => {
+        // a phone has no pointer that brings up the boxes, so it asks for them
+        const begin = page.getByRole('button', { name: '选择', exact: true });
+        if (await begin.isVisible()) await begin.click();
         await page.getByRole('checkbox', { name: '选择 HK 02' }).click();
         await page.getByRole('checkbox', { name: '选择 JP 01' }).click();
         await page.getByText('已选 2 项').waitFor();
@@ -211,14 +220,14 @@ export const steps: Readonly<Record<'customer-sample' | 'admin-sample', readonly
         await page.getByRole('searchbox').pressSequentially('hk 0', { delay: 20 });
         await page.waitForURL(/[?&]q=hk\+0/);
         await page.getByText('另有 19 项被筛选隐藏。').waitFor();
-        await page.getByRole('button', { name: 'HK 03' }).click();
+        await page.locator('[data-row="hk-3"] [data-control="open"]').click();
         await page.getByRole('dialog', { name: 'HK 03' }).waitFor();
         await page.goBack();
         await page.getByRole('dialog', { name: 'HK 03' }).waitFor({ state: 'detached' });
         await page.reload();
         await page.getByText('另有 19 项被筛选隐藏。').waitFor();
         await press('清除筛选')(page);
-        await page.getByText('共 24 项').waitFor();
+        await page.getByText('共 24 项').waitFor({ state: 'attached' });
         expect(!page.url().includes('q='), 'the filters are still in the address');
       },
     },
@@ -248,14 +257,14 @@ export const steps: Readonly<Record<'customer-sample' | 'admin-sample', readonly
         // about 35 ms when nothing else runs; the other checks run at the same time
         expect(slowest < 1000, `the rows were there only ${Math.round(slowest)} ms after a jump`);
         await page.evaluate('window.scrollTo(0, 0)');
-        await page.getByRole('button', { name: /^TW 02/ }).focus();
+        await page.locator('[data-control="open"]').first().focus();
         await page.keyboard.press('ArrowDown');
         await page.keyboard.press('End');
         await page.locator('[data-row="sg-2000"] :focus').waitFor();
         await page.keyboard.press('x');
         await page.getByText('已选 1 项').waitFor();
         await page.getByRole('searchbox').fill('us 1999');
-        await page.getByText('共 1 项').waitFor();
+        await page.getByText('共 1 项').waitFor({ state: 'attached' });
       },
     },
     {

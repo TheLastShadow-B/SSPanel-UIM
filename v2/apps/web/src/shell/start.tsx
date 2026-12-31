@@ -57,7 +57,7 @@ export function startApp<Wording extends AppWording>({
         <Outlet />
       </Shell>
     ),
-    notFoundComponent: () => <PageHeader title={shell.noPage} summary={shell.noPageHelp} />,
+    notFoundComponent: () => <PageHeader title={shell.noPage} />,
   });
   const routes = pages.map(({ path, load }) =>
     createRoute({ getParentRoute: () => rootRoute, path, component: lazyRouteComponent(load, 'Page') }),

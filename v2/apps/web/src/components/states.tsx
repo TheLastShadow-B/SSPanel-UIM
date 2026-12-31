@@ -1,31 +1,18 @@
-import { InboxIcon, TriangleAlertIcon } from 'lucide-react';
 import type { ReactNode } from 'react';
+import AlertTriangle from 'reicon-react/icons/AlertTriangle';
 import { Button } from '../ui/button.tsx';
-import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '../ui/empty.tsx';
+import { Empty, EmptyTitle } from '../ui/empty.tsx';
 import { Skeleton } from '../ui/skeleton.tsx';
+import { Icon } from './icon.tsx';
 import { problemText } from './problem-text.ts';
 import { useComponentWording } from './wording.ts';
 
-/** There is nothing, and that is no fault. Says why, and what to do about it. */
-export function EmptyState({
-  title,
-  help,
-  action,
-}: {
-  readonly title: string;
-  readonly help?: string;
-  readonly action?: ReactNode;
-}) {
+/** There is nothing, and that is no fault. One sentence, and what to do about it. */
+export function EmptyState({ title, action }: { readonly title: string; readonly action?: ReactNode }) {
   return (
     <Empty>
-      <EmptyHeader>
-        <EmptyMedia variant="icon">
-          <InboxIcon aria-hidden />
-        </EmptyMedia>
-        <EmptyTitle>{title}</EmptyTitle>
-        {help !== undefined && <EmptyDescription>{help}</EmptyDescription>}
-      </EmptyHeader>
-      {action !== undefined && <EmptyContent>{action}</EmptyContent>}
+      <EmptyTitle className="text-muted-foreground">{title}</EmptyTitle>
+      {action}
     </Empty>
   );
 }
@@ -43,18 +30,13 @@ export function FailedState({
   const wording = useComponentWording();
   return (
     <Empty role="alert">
-      <EmptyHeader>
-        <EmptyMedia variant="icon" className="text-down">
-          <TriangleAlertIcon aria-hidden />
-        </EmptyMedia>
-        <EmptyTitle>{title}</EmptyTitle>
-        <EmptyDescription>{problemText(error, wording)}</EmptyDescription>
-      </EmptyHeader>
-      <EmptyContent>
-        <Button variant="outline" onClick={onRetry}>
-          {wording.retry}
-        </Button>
-      </EmptyContent>
+      <div className="flex flex-col items-center gap-2">
+        <Icon of={AlertTriangle} />
+        <EmptyTitle className="font-medium">{wording.failed(title, problemText(error, wording))}</EmptyTitle>
+      </div>
+      <Button variant="secondary" onClick={onRetry}>
+        {wording.retry}
+      </Button>
     </Empty>
   );
 }
@@ -66,7 +48,7 @@ export function LoadingRows({ rows = 5 }: { readonly rows?: number }) {
     <div role="status" className="flex flex-col">
       <span className="sr-only">{wording.loading}</span>
       {Array.from({ length: rows }, (_, index) => (
-        <div key={index} className="flex h-11 items-center gap-4 border-b last:border-b-0">
+        <div key={index} className="flex h-13 items-center gap-6">
           <Skeleton className="h-4 w-28" />
           <Skeleton className="h-4 w-16" />
           <Skeleton className="ml-auto h-4 w-20" />

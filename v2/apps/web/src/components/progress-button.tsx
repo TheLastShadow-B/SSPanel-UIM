@@ -1,7 +1,10 @@
-import { CheckIcon, TriangleAlertIcon } from 'lucide-react';
 import { useEffect, useRef, useState, type ComponentProps, type ReactNode } from 'react';
+import AlertTriangle from 'reicon-react/icons/AlertTriangle';
+import Check from 'reicon-react/icons/Check';
 import { Button } from '../ui/button.tsx';
+import { FieldError } from '../ui/field.tsx';
 import { Spinner } from '../ui/spinner.tsx';
+import { Icon } from './icon.tsx';
 import { problemText } from './problem-text.ts';
 import { useComponentWording } from './wording.ts';
 
@@ -18,8 +21,8 @@ export interface ProgressLabels {
 const icons: Record<Progress, ReactNode> = {
   idle: null,
   working: <Spinner />,
-  done: <CheckIcon aria-hidden />,
-  failed: <TriangleAlertIcon aria-hidden />,
+  done: <Icon of={Check} />,
+  failed: <Icon of={AlertTriangle} />,
 };
 
 /**
@@ -98,13 +101,9 @@ export function ActionButton({
   const wording = useComponentWording();
   const { progress, error, run } = useAction(action);
   return (
-    <div className="inline-flex flex-col items-start gap-1.5">
+    <div className="inline-flex flex-col items-start gap-2">
       <ProgressButton {...props} progress={progress} onClick={run} />
-      {progress === 'failed' && (
-        <p role="alert" className="text-sm text-destructive">
-          {problemText(error, wording)}
-        </p>
-      )}
+      {progress === 'failed' && <FieldError>{problemText(error, wording)}</FieldError>}
     </div>
   );
 }

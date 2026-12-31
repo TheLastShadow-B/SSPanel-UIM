@@ -15,8 +15,8 @@ startApp({
   Shell: SampleShell,
   api: fakeApi,
   pages: [
-    ...customerApp.pages,
+    ...customerApp.pages.filter(({ path }) => path !== '/'),
+    { path: '/', load: () => import('./home.tsx') },
     { path: '/sample', load: () => import('./components.tsx') },
-    { path: '/sample/home', load: () => import('./home.tsx') },
   ],
 });

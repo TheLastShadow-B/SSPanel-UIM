@@ -4,110 +4,131 @@
 @import './ui/variants.css';
 
 /*
- * The colours of both apps. Colour other than grey means a state and nothing else: normal, slow, down.
+ * Every value that Design.md decides stands in this file, and nowhere else: colours, sizes of type, corners, the one
+ * shadow. tools/design-spec.ts holds the same values for the check web-design. Tailwind's own values are switched off,
+ * so a class such as text-xs or bg-red-500 does not exist.
+ *
+ * Neutral greys, and one accent for the main action, the chosen item, links, the focus and the key figure.
  * Light or dark follows the device.
  */
 :root {
   color-scheme: light dark;
 
   --background: #ffffff;
-  --foreground: #111827;
-  --card: #ffffff;
-  --card-foreground: #111827;
-  --popover: #ffffff;
-  --popover-foreground: #111827;
-  --primary: #111827;
+  --foreground: #181818;
+  --muted-foreground: #6a6a6a;
+  --primary: #2c5fa8;
   --primary-foreground: #ffffff;
-  --secondary: #f1f3f5;
-  --secondary-foreground: #111827;
-  --muted: #f1f3f5;
-  --muted-foreground: #5b6472;
-  --accent: #f1f3f5;
-  --accent-foreground: #111827;
-  --destructive: #a61b27;
-  --border: #e4e7eb;
-  --input: #cdd2d9;
-  --ring: #4b5563;
-  --sidebar: #f7f8fa;
-  --normal: #0e8a5f;
-  --slow: #b45309;
-  --down: #b4232f;
-  --unknown: #6b7280;
-  --radius: 0.5rem;
+  --muted: #f5f5f5;
+  --muted-strong: #ebebeb;
+  --sidebar: #f7f7f7;
+  --popover: #ffffff;
+  --outline: #8c8c8c;
+  --scrim: rgb(0 0 0 / 0.24);
+  --float: 0 8px 40px rgb(0 0 0 / 0.12);
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --background: #111418;
-    --foreground: #f3f4f6;
-    --card: #111418;
-    --card-foreground: #f3f4f6;
-    --popover: #1a1e24;
-    --popover-foreground: #f3f4f6;
-    --primary: #f3f4f6;
-    --primary-foreground: #111827;
-    --secondary: #232830;
-    --secondary-foreground: #f3f4f6;
-    --muted: #232830;
-    --muted-foreground: #a0a8b4;
-    --accent: #2a303a;
-    --accent-foreground: #f3f4f6;
-    --destructive: #ffb3b0;
-    --border: #2a303a;
-    --input: #434b58;
-    --ring: #9ca3af;
-    --sidebar: #0c0e12;
-    --normal: #3dbe8b;
-    --slow: #f0a04b;
-    --down: #f58a88;
-    --unknown: #9ca3af;
+    --background: #121212;
+    --foreground: #f2f2f2;
+    --muted-foreground: #a3a3a3;
+    --primary: #8db1e6;
+    --primary-foreground: #181818;
+    --muted: #2b2b2b;
+    --muted-strong: #383838;
+    --sidebar: #191919;
+    --popover: #212121;
+    --outline: #7a7a7a;
+    --scrim: rgb(0 0 0 / 0.56);
+    --float: 0 8px 40px rgb(0 0 0 / 0.56);
   }
 }
 
 @theme inline {
+  --color-*: initial;
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --color-card: var(--card);
-  --color-card-foreground: var(--card-foreground);
-  --color-popover: var(--popover);
-  --color-popover-foreground: var(--popover-foreground);
+  --color-muted-foreground: var(--muted-foreground);
   --color-primary: var(--primary);
   --color-primary-foreground: var(--primary-foreground);
-  --color-secondary: var(--secondary);
-  --color-secondary-foreground: var(--secondary-foreground);
   --color-muted: var(--muted);
-  --color-muted-foreground: var(--muted-foreground);
-  --color-accent: var(--accent);
-  --color-accent-foreground: var(--accent-foreground);
-  --color-destructive: var(--destructive);
-  --color-border: var(--border);
-  --color-input: var(--input);
-  --color-ring: var(--ring);
+  --color-muted-strong: var(--muted-strong);
   --color-sidebar: var(--sidebar);
-  --color-normal: var(--normal);
-  --color-slow: var(--slow);
-  --color-down: var(--down);
-  --color-unknown: var(--unknown);
-  --radius-sm: calc(var(--radius) * 0.5);
-  --radius-md: calc(var(--radius) * 0.75);
-  --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) * 1.5);
+  --color-popover: var(--popover);
+  --color-outline: var(--outline);
+  --color-scrim: var(--scrim);
+
+  --shadow-*: initial;
+  --shadow-float: var(--float);
 }
 
 @theme {
-  /* the device's own letters, so nothing is downloaded */
+  /* Geist has no Chinese letters; those come from the device */
   --font-sans:
-    system-ui, -apple-system, 'PingFang SC', 'Microsoft YaHei UI', 'Noto Sans SC', 'WenQuanYi Zen Hei', sans-serif;
+    'Geist', system-ui, -apple-system, 'PingFang SC', 'Microsoft YaHei UI', 'Noto Sans SC', 'WenQuanYi Zen Hei',
+    sans-serif;
+
+  /* 14 and 16 for text, 18 for headings and the key figure */
+  --text-*: initial;
+  --text-sm: 0.875rem;
+  --text-sm--line-height: 1.25rem;
+  --text-base: 1rem;
+  --text-base--line-height: 1.5rem;
+  --text-lg: 1.125rem;
+  --text-lg--line-height: 1.75rem;
+
+  --font-weight-*: initial;
+  --font-weight-normal: 400;
+  --font-weight-medium: 500;
+  --font-weight-semibold: 600;
+  --font-weight-bold: 700;
+
+  /* small for small things, large for large ones */
+  --radius-*: initial;
+  --radius-sm: 0.5rem;
+  --radius-md: 0.75rem;
+  --radius-lg: 1rem;
+  --radius-xl: 1.5rem;
+  --radius-2xl: 2rem;
 }
 
-@layer base {
-  * {
-    @apply border-border outline-ring/50;
-  }
+/* The Latin letters, from @fontsource-variable/geist. The build preloads the file; see vite.config.ts. */
+@font-face {
+  font-family: 'Geist';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  src: url('@fontsource-variable/geist/files/geist-latin-wght-normal.woff2') format('woff2');
+  unicode-range:
+    U+20-7E, U+A0-AC, U+AE-FF, U+131, U+152-153, U+2BC, U+2C6, U+2DA, U+2DC, U+300-304, U+308-309, U+323, U+1EA0-1EA1,
+    U+1EA4-1EAD, U+1EB8-1EB9, U+1EBE-1EC7, U+1ECC-1ECD, U+1ED0-1ED9, U+2013-2014, U+2018-201A, U+201C-201E, U+2022,
+    U+2026, U+2032-2033, U+2039-203A, U+2044, U+20AC, U+2122, U+2191, U+2193, U+2212;
+}
 
+/* a device without a pointer that can rest on something */
+@custom-variant touch (@media (hover: none));
+
+@layer base {
   body {
     position: relative;
-    @apply bg-background text-foreground;
+    @apply bg-background text-base text-foreground;
+  }
+
+  /* one mark for "the keyboard is here", the same everywhere */
+  :focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
+  }
+
+  ::placeholder {
+    color: var(--muted-foreground);
+    opacity: 1;
+  }
+
+  /* Sonner names letters of its own */
+  [data-sonner-toaster][data-sonner-toaster] {
+    font-family: inherit;
   }
 
   /* pop-ups are placed next to this element, and must always lie above it */
@@ -124,13 +145,14 @@
       [data-slot='dropdown-menu-checkbox-item'],
       [data-slot='dropdown-menu-item'],
       [data-slot='dropdown-menu-radio-item'],
+      [data-slot='dropdown-menu-sub-trigger'],
       [data-slot='dropdown-menu-trigger'],
       [data-slot='input'],
       [data-slot='select-item'],
       [data-slot='select-trigger'],
       [data-slot='sheet-close'],
       [data-slot='sheet-trigger'],
-      [data-slot='tabs-list']
+      [data-slot='tabs-trigger']
     ) {
       min-height: 2.75rem;
       min-width: 2.75rem;
@@ -144,6 +166,24 @@
       animation-duration: 1ms !important;
       animation-iteration-count: 1 !important;
       transition-duration: 1ms !important;
+    }
+  }
+}
+
+@layer components {
+  /*
+   * Controls by intent. What has the class "reveal" is seen only while somebody is at work in the "reveal-area" around
+   * it: the pointer is over it, the keyboard is in it, or the area says so itself with data-busy. It is always there
+   * for the keyboard and for screen readers, and always seen on a device whose pointer cannot rest on anything.
+   */
+  @media (hover: hover) {
+    .reveal {
+      opacity: 0;
+      transition: opacity 150ms;
+    }
+
+    .reveal-area:is(:hover, :has(:focus-visible), :has([aria-expanded='true']), [data-busy]) .reveal {
+      opacity: 1;
     }
   }
 }

@@ -126,8 +126,14 @@ async function look(browser: Browser, address: string, step: Step, target: strin
     await step.act?.(page);
     await settle(page);
     problems.push(...(await violations(page, step)));
-    if (step.picture)
-      await page.screenshot({ path: resolve(screens, `${name}.png`), fullPage: step.act === undefined });
+    if (step.picture) {
+      // the window is made as high as the page: menus that stay in place would else stand in the middle of the picture
+      if (step.act === undefined && step.picture !== 'window') {
+        const whole = await page.evaluate<number>('document.documentElement.scrollHeight');
+        await page.setViewportSize({ width, height: Math.max(height, whole) });
+      }
+      await page.screenshot({ path: resolve(screens, `${name}.png`) });
+    }
   } catch (error) {
     problems.push(`it could not be done: ${String(error).split('\n').slice(0, 3).join(' ')}`);
     await page.screenshot({ path: resolve(screens, `failed-${name}.png`) }).catch(() => null);

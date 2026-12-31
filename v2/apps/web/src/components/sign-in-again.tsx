@@ -30,7 +30,6 @@ export function SignInAgain({
         if (!next) request.answer(false);
       }}
       title={wording.signIn.title}
-      description={wording.signIn.help}
     >
       <SignInForm
         account={account}
@@ -57,7 +56,7 @@ function SignInForm({
   const reason = refused ? wording.signIn.refused : problemText(error, wording);
   return (
     <form
-      className="flex flex-col gap-4"
+      className="flex flex-col gap-6"
       onSubmit={(event) => {
         event.preventDefault();
         // a window can open over a form of the page; that one must not be sent by this

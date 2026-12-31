@@ -1,16 +1,13 @@
 import { Link } from '@tanstack/react-router';
-import { cn } from 'cn';
-import type { LucideIcon } from 'lucide-react';
+import { Icon, type Glyph } from '../components/icon.tsx';
 
 export interface MenuItem {
   readonly to: string;
   readonly label: string;
-  readonly icon: LucideIcon;
+  readonly icon: Glyph;
   /** How many things wait there. */
   readonly waiting?: number;
 }
-
-const focus = 'outline-none focus-visible:ring-3 focus-visible:ring-ring/50';
 
 /** The menu at the left of a wide screen, and in the operator's drawer on a phone. */
 export function SideMenu({
@@ -24,20 +21,16 @@ export function SideMenu({
 }) {
   return (
     <nav aria-label={label}>
-      <ul className="flex flex-col gap-0.5">
-        {items.map(({ to, label: text, icon: Icon, waiting = 0 }) => (
+      <ul className="flex flex-col gap-1">
+        {items.map(({ to, label: text, icon, waiting = 0 }) => (
           <li key={to}>
             <Link
               to={to}
               activeOptions={{ exact: to === '/' }}
               onClick={onChoose}
-              className={cn(
-                'flex h-9 items-center gap-2.5 rounded-md px-2.5 text-sm text-muted-foreground hover:bg-accent hover:text-foreground pointer-coarse:h-11',
-                'data-[status=active]:bg-accent data-[status=active]:font-medium data-[status=active]:text-foreground',
-                focus,
-              )}
+              className="flex h-10 items-center gap-3 rounded-md px-3 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground data-[status=active]:bg-muted-strong data-[status=active]:text-primary pointer-coarse:h-12"
             >
-              <Icon aria-hidden className="size-4 shrink-0" />
+              <Icon of={icon} />
               {text}
               {waiting > 0 && <span className="ml-auto tabular-nums">{waiting}</span>}
             </Link>
@@ -48,27 +41,22 @@ export function SideMenu({
   );
 }
 
-/** The menu at the bottom of a phone, within reach of the thumb. */
+/** The menu of a phone. It floats above the lower edge, within reach of the thumb. */
 export function BottomMenu({ items, label }: { readonly items: readonly MenuItem[]; readonly label: string }) {
   return (
     <nav
       aria-label={label}
-      className="fixed inset-x-0 bottom-0 z-30 border-t bg-background pb-[env(safe-area-inset-bottom)] lg:hidden"
+      className="fixed inset-x-4 bottom-[max(1rem,env(safe-area-inset-bottom))] z-30 rounded-xl bg-popover shadow-float lg:hidden"
     >
       <ul className="grid auto-cols-fr grid-flow-col">
-        {items.map(({ to, label: text, icon: Icon }) => (
+        {items.map(({ to, label: text, icon }) => (
           <li key={to}>
             <Link
               to={to}
               activeOptions={{ exact: to === '/' }}
-              className={cn(
-                'flex h-14 flex-col items-center justify-center gap-1 text-xs text-muted-foreground',
-                'data-[status=active]:font-medium data-[status=active]:text-foreground',
-                focus,
-                'focus-visible:ring-inset',
-              )}
+              className="flex h-16 flex-col items-center justify-center rounded-xl text-sm font-medium text-muted-foreground focus-visible:-outline-offset-4 data-[status=active]:text-primary"
             >
-              <Icon aria-hidden className="size-5" />
+              <Icon of={icon} />
               {text}
             </Link>
           </li>

@@ -1,6 +1,7 @@
 import { createFormHook, createFormHookContexts, useSelector } from '@tanstack/react-form';
 import { useRef, useState, type ComponentProps } from 'react';
 import { ApiProblem } from '../api/problem.ts';
+import { FieldError } from '../ui/field.tsx';
 import { CheckboxField, SelectField, TextareaField, TextField, type FieldProps, type Option } from './fields.tsx';
 import { problemText } from './problem-text.ts';
 import { ProgressButton, type Progress, type ProgressLabels } from './progress-button.tsx';
@@ -88,11 +89,7 @@ function FormProblem() {
     state.errors.find((error): error is string => typeof error === 'string' && error !== ''),
   );
   if (text === undefined) return null;
-  return (
-    <p role="alert" className="text-sm text-destructive">
-      {text}
-    </p>
-  );
+  return <FieldError>{text}</FieldError>;
 }
 
 /**

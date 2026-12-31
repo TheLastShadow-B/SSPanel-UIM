@@ -7,6 +7,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '../ui/alert-dialog.tsx';
+import { FieldError } from '../ui/field.tsx';
 import { problemText } from './problem-text.ts';
 import { ProgressButton, useAction, type ProgressLabels } from './progress-button.tsx';
 import { useComponentWording } from './wording.ts';
@@ -68,19 +69,15 @@ function Question({
   const { progress, error, run } = useAction(action);
   return (
     <>
-      <AlertDialogHeader className="place-items-start text-left">
+      <AlertDialogHeader>
         <AlertDialogTitle>{question}</AlertDialogTitle>
         <AlertDialogDescription>{effect}</AlertDialogDescription>
-        {progress === 'failed' && (
-          <p role="alert" className="text-sm text-destructive">
-            {problemText(error, wording)}
-          </p>
-        )}
+        {progress === 'failed' && <FieldError>{problemText(error, wording)}</FieldError>}
       </AlertDialogHeader>
       <AlertDialogFooter>
         <AlertDialogCancel disabled={progress === 'working'}>{wording.cancel}</AlertDialogCancel>
         <ProgressButton
-          variant={destructive ? 'destructive' : 'default'}
+          variant={destructive ? 'strong' : 'default'}
           progress={progress}
           labels={labels}
           onClick={run}

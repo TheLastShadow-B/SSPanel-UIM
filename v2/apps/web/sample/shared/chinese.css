@@ -1,0 +1,9 @@
+/*
+ * Chinese letters for the pictures only; the panel itself never sends any. The test machine has one Chinese font, in one
+ * weight, so headings would look as light there as the text below them. On a customer's device they do not.
+ */
+@import '@fontsource-variable/noto-sans-sc/wght.css';
+
+:root {
+  --font-sans: 'Geist', 'Noto Sans SC Variable', sans-serif;
+}
