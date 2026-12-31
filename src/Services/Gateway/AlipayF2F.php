@@ -13,7 +13,6 @@ use Alipay\OpenAPISDK\Util\AlipayLogger;
 use Alipay\OpenAPISDK\Util\Model\AlipayConfig;
 use App\Models\Config;
 use App\Models\Invoice;
-use App\Models\Paylist;
 use App\Services\Auth;
 use App\Services\View;
 use Exception;
@@ -85,18 +84,13 @@ final class AlipayF2F extends Base
         }
 
         $user = Auth::getUser();
-        $pl = (new Paylist())->where('invoice_id', $invoice_id)->first();
+        $pl = self::openPaylist($invoice_id, (int) $user->id, self::_readableName());
 
         if ($pl === null) {
-            $pl = new Paylist();
-            $pl->userid = $user->id;
-            $pl->total = $price;
-            $pl->invoice_id = $invoice_id;
-            $pl->tradeno = self::generateGuid();
+            return self::notPayable($response);
         }
 
-        $pl->gateway = self::_readableName();
-        $pl->save();
+        $price = $pl->total;
 
         $f2f_pay_notify_url = Config::obtain('f2f_pay_notify_url');
 

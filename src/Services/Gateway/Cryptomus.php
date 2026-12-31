@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Services\Gateway;
 
 use App\Models\Config;
-use App\Models\Paylist;
 use App\Services\Auth;
 use App\Services\Gateway\Cryptomus\Payment as CryptomusPayment;
 use App\Services\View;
@@ -61,11 +60,20 @@ final class Cryptomus extends Base
      */
     public function purchase(ServerRequest $request, Response $response, array $args): ResponseInterface
     {
-        $price = $this->antiXss->xss_clean($request->getParam('price'));
         $invoiceId = $this->antiXss->xss_clean($request->getParam('invoice_id'));
 
         $type = $this->antiXss->xss_clean($request->getParam('type'));
         $redir = $this->antiXss->xss_clean($request->getParam('redir'));
+
+        $user = Auth::getUser();
+        // 金额只取自账单,不接受客户端提交的 price
+        $pl = self::openPaylist($invoiceId, (int) $user->id, self::_readableName());
+
+        if ($pl === null) {
+            return self::notPayable($response);
+        }
+
+        $price = $pl->total;
 
         if ($price <= 0) {
             return $response->withJson([
@@ -74,18 +82,7 @@ final class Cryptomus extends Base
             ]);
         }
 
-        $user = Auth::getUser();
-        $pl = new Paylist();
-
-        $tradeNumber = self::generateGuid();
-
-        $pl->userid = $user->id;
-        $pl->total = $price;
-        $pl->invoice_id = $invoiceId;
-        $pl->tradeno = $tradeNumber;
-        $pl->gateway = self::_readableName();
-
-        $pl->save();
+        $tradeNumber = $pl->tradeno;
 
         $paymentData = [
             'amount' => $price,
@@ -133,7 +130,7 @@ final class Cryptomus extends Base
             return $response->withJson(['state' => 'fail', 'msg' => 'Sign is not valid']);
         }
 
-        $success = isset($data['is_final']) && $data['is_final'] && ($data['status'] === 'paid' || $data['status'] === 'paid_over' || $data['status'] === 'wrong_amount');
+        $success = isset($data['is_final']) && $data['is_final'] && ($data['status'] === 'paid' || $data['status'] === 'paid_over');
         if ($success) {
 //            $orderId = preg_replace('/^sspanel(?:_upd)?_/', '', $data['order_id'] ?? '');
             $this->postPayment($additionalData['tradeno']);

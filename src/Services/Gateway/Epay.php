@@ -12,7 +12,6 @@ namespace App\Services\Gateway;
 
 use App\Models\Config;
 use App\Models\Invoice;
-use App\Models\Paylist;
 use App\Services\Auth;
 use App\Services\Gateway\Epay\EpayNotify;
 use App\Services\Gateway\Epay\EpaySubmit;
@@ -83,16 +82,6 @@ final class Epay extends Base
         }
 
         $user = Auth::getUser();
-        $pl = (new Paylist())->where('invoice_id', $invoice_id)->first();
-
-        if ($pl === null) {
-            $pl = new Paylist();
-            $pl->userid = $user->id;
-            $pl->total = $price;
-            $pl->invoice_id = $invoice_id;
-            $pl->tradeno = self::generateGuid();
-        }
-
         $type_text = match ($type) {
             'qqpay' => 'QQ',
             'wxpay' => 'WeChat',
@@ -100,9 +89,14 @@ final class Epay extends Base
             default => 'Alipay',
         };
 
-        $pl->gateway = self::_readableName() . ' ' . $type_text;
+        $pl = self::openPaylist($invoice_id, (int) $user->id, self::_readableName() . ' ' . $type_text);
 
-        $pl->save();
+        if ($pl === null) {
+            return self::notPayable($response);
+        }
+
+        $price = $pl->total;
+
         //请求参数
         $data = [
             'pid' => trim($this->epay['partner']),

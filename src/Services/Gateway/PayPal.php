@@ -6,7 +6,6 @@ namespace App\Services\Gateway;
 
 use App\Models\Config;
 use App\Models\Invoice;
-use App\Models\Paylist;
 use App\Services\Auth;
 use App\Services\Exchange;
 use App\Services\View;
@@ -86,18 +85,13 @@ final class PayPal extends Base
         }
 
         $user = Auth::getUser();
-        $pl = (new Paylist())->where('invoice_id', $invoice_id)->first();
+        $pl = self::openPaylist($invoice_id, (int) $user->id, self::_readableName());
 
         if ($pl === null) {
-            $pl = new Paylist();
-            $pl->userid = $user->id;
-            $pl->total = $price;
-            $pl->invoice_id = $invoice_id;
-            $pl->tradeno = self::generateGuid();
+            return self::notPayable($response);
         }
 
-        $pl->gateway = self::_readableName();
-        $pl->save();
+        $price = $pl->total;
 
         try {
             $exchange_amount = (new Exchange())->exchange(
