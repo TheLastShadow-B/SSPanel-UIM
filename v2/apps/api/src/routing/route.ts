@@ -45,6 +45,8 @@ export interface Call<P = unknown, Q = unknown, B = unknown, W = Principal | und
   readonly query: Q;
   readonly body: B;
   readonly principal: W;
+  /** The address of whoever sent the request; see `PANEL_TRUSTED_PROXIES`. Never log it. */
+  readonly address: string;
   readonly services: Services;
   /** Writes with the request's id. Never log a header, a query string or a body. */
   readonly log: Log;

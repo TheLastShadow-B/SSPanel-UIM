@@ -1,0 +1,111 @@
+import { get } from 'node:http';
+import { expect, test } from 'vitest';
+import { defineRoute } from '../routing/route.ts';
+import { createHttpServer, listen, stop } from '../server.ts';
+import { testApp, testConfig } from '../testing/harness.ts';
+import { z } from 'zod';
+import { addressFinder, isRange } from './address.ts';
+
+test('without a trusted server the other end of the connection counts, whatever the header says', () => {
+  const addressOf = addressFinder([]);
+  expect(addressOf('192.0.2.7', '198.51.100.1')).toBe('192.0.2.7');
+  expect(addressOf('::ffff:192.0.2.7', null)).toBe('192.0.2.7');
+  expect(addressFinder(['192.0.2.1'])('192.0.2.7', '198.51.100.1')).toBe('192.0.2.7');
+});
+
+test('behind trusted servers the last address that none of them has counts', () => {
+  const addressOf = addressFinder(['127.0.0.1', '192.0.2.0/24', '2001:db8:1::/48']);
+  expect(addressOf('127.0.0.1', '198.51.100.1')).toBe('198.51.100.1');
+  expect(addressOf('::ffff:127.0.0.1', '198.51.100.1')).toBe('198.51.100.1');
+  // the first one was written by the sender
+  expect(addressOf('127.0.0.1', '203.0.113.9, 198.51.100.1')).toBe('198.51.100.1');
+  expect(addressOf('127.0.0.1', '203.0.113.9, 198.51.100.1,192.0.2.44 , 2001:db8:1::5')).toBe('198.51.100.1');
+  expect(addressOf('127.0.0.1', '192.0.2.44')).toBe('192.0.2.44');
+  expect(addressOf('127.0.0.1', null)).toBe('127.0.0.1');
+});
+
+test('an address is returned as it was written, and what is none ends the search', () => {
+  const addressOf = addressFinder(['127.0.0.1']);
+  const long = '2001:0db8:0000:0000:0000:0000:0000:0010';
+  expect(addressOf('127.0.0.1', long)).toBe(long);
+  for (const text of ['', 'unknown', '198.51.100.1, unknown', '198.51.100.1:1234', '198.51.100.1,']) {
+    expect(addressOf('127.0.0.1', text)).toBe('127.0.0.1');
+  }
+});
+
+test('a range is an address with or without a length, and never everything', () => {
+  for (const text of ['192.0.2.1', '192.0.2.0/24', '10.0.0.0/8', '2001:db8::/32', '::1']) {
+    expect(isRange(text), text).toBe(true);
+  }
+  for (const text of [
+    '',
+    'example.com',
+    '192.0.2.0/33',
+    '192.0.2.0/',
+    '192.0.2.0/24/1',
+    '0.0.0.0/0',
+    '::/0',
+    '192.0.2.0/x',
+  ]) {
+    expect(isRange(text), text).toBe(false);
+  }
+});
+
+test('handlers of both kinds are told the address', async () => {
+  const route = defineRoute(
+    {
+      method: 'get',
+      path: '/api/v1/address',
+      access: 'public',
+      summary: 'The address',
+      answers: { 200: { description: 'It', schema: z.object({ address: z.string() }) } },
+    },
+    ({ address }) => ({ status: 200, body: { address } }),
+  );
+  const nothing = { status: 404, headers: [], body: '' };
+  const { app, services } = testApp({
+    config: testConfig({ PANEL_TRUSTED_PROXIES: '127.0.0.1' }),
+    features: [
+      {
+        name: 'address',
+        routes: [route],
+        raw: [
+          {
+            prefix: '/sub',
+            guardedBy: 'nothing: this is a test',
+            bodyLimit: 0,
+            routes: [
+              {
+                method: 'get',
+                path: '/address',
+                handle: ({ address }) => ({ status: 200, headers: [], body: address }),
+              },
+            ],
+            otherwise: () => nothing,
+            failure: () => nothing,
+          },
+        ],
+      },
+    ],
+  });
+  const server = createHttpServer(app, services);
+  const port = await listen(server, { host: '127.0.0.1', port: 0 });
+  const ask = (path: string): Promise<string> =>
+    new Promise((resolve, reject) => {
+      get({ port, host: '127.0.0.1', path, headers: { 'x-forwarded-for': '198.51.100.1' } }, (answer) => {
+        let body = '';
+        answer.setEncoding('utf8').on('data', (part: string) => (body += part));
+        answer.on('end', () => {
+          resolve(body);
+        });
+      }).on('error', reject);
+    });
+  try {
+    expect(await ask('/api/v1/address')).toBe('{"address":"198.51.100.1"}');
+    expect(await ask('/sub/address')).toBe('198.51.100.1');
+    // called without a server, as most tests do
+    expect(await (await app.request('/sub/address')).text()).toBe('127.0.0.1');
+  } finally {
+    await stop(server);
+  }
+});

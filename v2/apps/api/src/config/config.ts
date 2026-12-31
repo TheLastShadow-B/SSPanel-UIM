@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { parseEnv } from 'node:util';
 import { z } from 'zod';
+import { isRange } from '../access/address.ts';
 
 /** A setting is wrong or missing. The message names each key and what is expected, never what was given. */
 export class ConfigError extends Error {
@@ -55,6 +56,9 @@ const hosts = text()
     (list) => list.every((one) => hostName.test(one)),
     'must be host names or addresses with commas between them',
   );
+const ranges = text()
+  .transform((value) => value.split(',').map((one) => one.trim()))
+  .refine((list) => list.every(isRange), 'must be addresses or ranges such as 192.0.2.0/24, with commas between them');
 const path = text().startsWith('/', 'must be a path that starts with /');
 
 /**
@@ -66,6 +70,7 @@ const settings = z.object({
   PANEL_LOG_LEVEL: oneOf('fatal', 'error', 'warn', 'info', 'debug', 'trace').default('info'),
   PANEL_HTTP_HOST: host.default('127.0.0.1'),
   PANEL_HTTP_PORT: whole(0, 65535).default(3000),
+  PANEL_TRUSTED_PROXIES: ranges.optional(),
   PANEL_WEB_DIR: path.optional(),
 
   PANEL_KEY: secretKey,
@@ -108,7 +113,12 @@ export const configKeys: readonly string[] = Object.keys(settings.shape);
 export interface Config {
   readonly environment: 'production' | 'development' | 'test';
   readonly logLevel: string;
-  readonly http: { readonly host: string; readonly port: number };
+  readonly http: {
+    readonly host: string;
+    readonly port: number;
+    /** Addresses and ranges of the web servers in front of this one. */
+    readonly trustedProxies: readonly string[];
+  };
   /** The folder with the built web apps. Without it only the API is answered. */
   readonly webFolder: string | undefined;
   /** The secret that signatures and tokens are made with. */
@@ -176,7 +186,11 @@ export function parseConfig(values: Values): Config {
   return {
     environment: value.PANEL_ENV,
     logLevel: value.PANEL_LOG_LEVEL,
-    http: { host: value.PANEL_HTTP_HOST, port: value.PANEL_HTTP_PORT },
+    http: {
+      host: value.PANEL_HTTP_HOST,
+      port: value.PANEL_HTTP_PORT,
+      trustedProxies: value.PANEL_TRUSTED_PROXIES ?? [],
+    },
     webFolder: value.PANEL_WEB_DIR,
     key: value.PANEL_KEY,
     baseUrl: value.PANEL_BASE_URL,

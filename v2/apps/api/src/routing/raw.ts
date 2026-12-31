@@ -13,6 +13,8 @@ export interface RawCall {
   readonly params: Readonly<Record<string, string>>;
   /** Address, method and headers as they came. Read the body with `body()`, which knows the limit. */
   readonly request: Request;
+  /** The address of whoever sent it, as it was written; see `PANEL_TRUSTED_PROXIES`. Never log it. */
+  readonly address: string;
   /** The bytes of the body. Throws a ProblemError `body_too_large` above the mount's limit. */
   readonly body: () => Promise<Uint8Array>;
   readonly services: Services;

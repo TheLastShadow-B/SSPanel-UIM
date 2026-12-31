@@ -29,7 +29,7 @@ export const nodes: Feature = { name: 'nodes', routes: [list] };
 
 ## What happens to every request
 
-1. It gets a request id, made here. It is in the log, in `X-Request-Id`, and in `request_id` of a failure.
+1. It gets a request id, made here. It is in the log, in `X-Request-Id`, and in `request_id` of a failure. The address of the sender is worked out (`src/access/address.ts`); handlers find it in `address`, and must not read the header themselves.
 2. A request that changes something and carries a cookie must come from the panel's own pages: `Sec-Fetch-Site` says so, or, when it is missing or `same-site`, `Origin` is `PANEL_BASE_URL`. This holds for every address except `/mod_mu`, `/sub`, `/payment/notify` and `/callback`. A request with `Authorization: Bearer …` is judged by the key alone, and its cookies are not looked at.
 3. The caller is identified (`Authenticate` in `src/access/principal.ts`): 401. A login that changes something also needs its token in `X-CSRF-Token`: 403. Then the module and level: 403 `insufficient_scope`, which names both.
 4. The body must be JSON (415), not too large (413; 1 MiB unless the route says otherwise) and readable (400). Then the input is checked (422).

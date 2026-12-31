@@ -1,0 +1,47 @@
+import { BlockList, isIP } from 'node:net';
+
+const familyOf = (address: string): 'ipv4' | 'ipv6' => (isIP(address) === 6 ? 'ipv6' : 'ipv4');
+
+/** An IPv4 address that arrived on a socket for both kinds is written ::ffff:192.0.2.1 there. */
+const plain = (address: string): string => /^::ffff:(\d+\.\d+\.\d+\.\d+)$/i.exec(address)?.[1] ?? address;
+
+/** An address, or a range such as 192.0.2.0/24. Undefined when it is neither. A range that holds everything is not one. */
+function parseRange(text: string): { readonly address: string; readonly bits: number } | undefined {
+  const [address = '', bits, ...more] = text.split('/');
+  const most = isIP(address) === 6 ? 128 : 32;
+  if (isIP(address) === 0 || more.length > 0) return undefined;
+  if (bits === undefined) return { address, bits: most };
+  return /^\d{1,3}$/.test(bits) && Number(bits) >= 1 && Number(bits) <= most
+    ? { address, bits: Number(bits) }
+    : undefined;
+}
+
+export const isRange = (text: string): boolean => parseRange(text) !== undefined;
+
+/** Finds the address of whoever sent a request, from the other end of the connection and from X-Forwarded-For. */
+export type AddressOf = (peer: string, forwardedFor: string | null) => string;
+
+/**
+ * Anybody can write anything into X-Forwarded-For, so it is believed only as far as servers of our own wrote it: from
+ * the right, where each one added whom it was talking to, up to the first address that is not in the list. That text
+ * is returned as it was sent. Something that is no address ends the search.
+ */
+export function addressFinder(trusted: readonly string[]): AddressOf {
+  const own = new BlockList();
+  for (const range of trusted) {
+    const parsed = parseRange(range);
+    if (!parsed) throw new Error('not an address or a range of addresses');
+    own.addSubnet(parsed.address, parsed.bits, familyOf(parsed.address));
+  }
+  const isOwn = (address: string): boolean => own.check(plain(address), familyOf(plain(address)));
+
+  return (peer, forwardedFor) => {
+    let found = plain(peer);
+    for (const entry of (forwardedFor ?? '').split(',').reverse()) {
+      const next = entry.trim();
+      if (!isOwn(found) || isIP(next) === 0) break;
+      found = next;
+    }
+    return found;
+  };
+}

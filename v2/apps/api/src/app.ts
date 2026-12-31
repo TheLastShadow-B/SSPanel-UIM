@@ -2,6 +2,7 @@ import type { HttpBindings } from '@hono/node-server';
 import { RESPONSE_ALREADY_SENT } from '@hono/node-server/utils/response';
 import { Hono, type Context } from 'hono';
 import { matchedRoutes } from 'hono/route';
+import { addressFinder } from './access/address.ts';
 import { changesState, isForPrograms, refuseForgedRequest } from './access/forgery.ts';
 import { admit } from './access/gate.ts';
 import { ProblemError, problemResponse } from './errors/problem.ts';
@@ -22,6 +23,8 @@ interface Env {
   Bindings: Partial<HttpBindings>;
   Variables: {
     requestId: string;
+    /** Whoever sent the request. */
+    address: string;
     log: Log;
     /** The address as the route wrote it, never as it was asked for: that can hold a token. */
     route: string | null;
@@ -87,7 +90,15 @@ function mountRoute(app: App, route: Route, services: Services, onAnswer: AppOpt
     const input = checkInput(route, context, route.body ? parseJsonBody(bytes) : undefined);
 
     const perform = async (): Promise<StoredAnswer> => {
-      const answer = await route.handle({ ...input, principal, services, log, requestId, request: raw });
+      const answer = await route.handle({
+        ...input,
+        principal,
+        address: context.var.address,
+        services,
+        log,
+        requestId,
+        request: raw,
+      });
       const { status, text, wrong } = checkAnswer(answer);
       onAnswer?.(route, status, wrong);
       if (wrong.length > 0) {
@@ -118,6 +129,9 @@ function mountRoute(app: App, route: Route, services: Services, onAnswer: AppOpt
 /** Node's own answer object. There is none when a test calls the application without a server. */
 const outgoingOf = (env: Partial<HttpBindings> | undefined): HttpBindings['outgoing'] | undefined => env?.outgoing;
 
+/** The other end of the connection. A test that calls the application without a server is on the same machine. */
+const peerOf = (env: Partial<HttpBindings> | undefined): string => env?.incoming?.socket.remoteAddress ?? '127.0.0.1';
+
 /** Sends a raw answer past everything that would complete or correct it. */
 function sendRaw(context: Context<Env>, { status, headers, body }: RawReply): Response {
   context.set('rawStatus', status);
@@ -139,6 +153,7 @@ function mountRaw(app: App, mount: RawMount, services: Services): void {
       const call: RawCall = {
         params: context.req.param(),
         request: context.req.raw,
+        address: context.var.address,
         body: async () => {
           const bytes = context.var.body ?? (await readBody(context.req.raw, mount.bodyLimit));
           context.set('body', bytes);
@@ -188,12 +203,14 @@ export function createApp(services: Services, { features, web, onAnswer }: AppOp
   }
   const { clock, config } = services;
   const app: App = new Hono<Env>();
+  const addressOf = addressFinder(config.http.trustedProxies);
 
   app.use(async (context, next) => {
     const start = clock.now().getTime();
     const requestId = newRequestId(clock);
     const log = services.log.child({ requestId });
     context.set('requestId', requestId);
+    context.set('address', addressOf(peerOf(context.env), context.req.raw.headers.get('x-forwarded-for')));
     context.set('log', log);
     context.set('route', null);
     await next();
