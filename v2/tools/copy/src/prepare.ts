@@ -15,7 +15,7 @@ import {
   readMigrations,
   type Dataset,
 } from '@panel/db/tools';
-import { copyDataset, withMailbox } from './dataset.ts';
+import { copyDataset, copyMoment, withMailbox } from './dataset.ts';
 import { databaseOf, need } from './environment.ts';
 
 const v2 = resolve(import.meta.dirname, '../../..');
@@ -37,7 +37,10 @@ function readDataset(file: string): Dataset {
   return parseDataset(content);
 }
 
-/** Makes the copy's database anew: the old panel's tables, the migrations, the data. */
+/**
+ * Makes the copy's database anew: the old panel's tables, the data, and then the migrations, as they will meet a database
+ * that is in use. The other way round, the data would wipe out what a migration adds to `config`.
+ */
 async function prepareDatabase(dataset: Dataset): Promise<string> {
   const options = databaseOf(need('PANEL_COPY_DATABASE'));
   const name = `\`${options.name}\``;
@@ -58,8 +61,8 @@ async function prepareDatabase(dataset: Dataset): Promise<string> {
     },
     { scripts: true },
   );
-  const applied = await migrate(options, { files: readMigrations() });
   const { rows } = await loadDataset(options, dataset);
+  const applied = await migrate(options, { files: readMigrations() });
   return `${rows} rows, ${applied.length} migrations`;
 }
 
@@ -88,9 +91,11 @@ export async function prepare(args: readonly string[]): Promise<number> {
   try {
     const { values } = parseArgs({ args: [...args], options: { clock: { type: 'string' }, data: { type: 'string' } } });
     const clock = values.clock === undefined ? undefined : readTime(values.clock, need('PANEL_TIME_ZONE'));
+    // the copy's own data belongs to a moment; when other data does is for the person who made it to say
+    const start = clock ?? (values.data === undefined ? copyMoment() : new Date());
     const given = values.data === undefined ? copyDataset() : readDataset(values.data);
     const dataset = withMailbox(given, need('PANEL_COPY_MAIL_HOST'), 1025);
-    setClock(resolve(need('PANEL_COPY_DIR'), 'clock/now'), clock ?? new Date(), { running: clock === undefined });
+    setClock(resolve(need('PANEL_COPY_DIR'), 'clock/now'), start, { running: clock === undefined });
     await Promise.all([
       timed('customer', buildWeb('customer')),
       timed('admin', buildWeb('admin')),

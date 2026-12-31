@@ -1,0 +1,1398 @@
+recordings 1
+group sub-request
+commit 9175298e1d1af187233d2b620628f6d8a3b5778f
+seed 1
+size sub
+dataset db46977f130975608925a79cea196a1ac62db4c72f9782a32a8e1855b161cfcb
+version php = 8.4.29
+version yaml extension = 2.3.0
+version libyaml = 0.2.5
+version redis extension = 6.4.0
+version pcov = 1.0.12
+version time zone data = 2026.6
+version nginx = 1.22.1
+version debian = 12.15
+version composer.lock = bda83b79e19e62991b31ecf202cd8504
+version mariadb = 11.8.10-MariaDB-ubu2404
+version redis = 7.4.12
+version libfaketime = 0.9.14
+
+=== entry-groups/customer-21040
+about no entry group, the next number
+shows sub-entry-customer
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+config Clash_Config = {"mode":"rule"}
+config Clash_Group_Indexes = [0]
+config Clash_Group_Config = {"proxy-groups":[{"name":"Example","type":"select","proxies":["DIRECT"]}],"rules":["MATCH,Example"]}
+config entry_shared_domain = "entry.example.com"
+config entry_group_domains = {"1":"one.example.com","2":"two.example.com","255":"last.example.com"}
+start dataset
+client 127.0.0.1
+request GET /sub/canary-sub-token-21040/clash
+header Host: panel.example.com
+answer 200
+header Content-Disposition: attachment; filename="SSPanel-UIM"; filename*=UTF-8''SSPanel-UIM
+header Content-Type: application/yaml
+header Profile-Update-Interval: 6
+header Profile-Web-Page-Url: https://panel.example.com
+header Subscription-Userinfo: upload=2147483648; download=8589934592; total=107374182400; expire=1782835199
+| ---
+| mode: rule
+| proxies:
+| - name: Moves
+|   type: trojan
+|   server: two.example.com
+|   sni: www.example.com
+|   port: 443
+|   password: ca9a4700-0000-4000-8000-000000021040
+|   network: tcp
+|   udp: true
+|   skip-cert-verify: false
+|   ws-opts: ~
+|   grpc-opts: ~
+| - name: Stays
+|   type: trojan
+|   server: entry.example.com
+|   sni: ""
+|   port: 443
+|   password: ca9a4700-0000-4000-8000-000000021040
+|   network: tcp
+|   udp: true
+|   skip-cert-verify: false
+|   ws-opts: ~
+|   grpc-opts: ~
+| - name: Of its own
+|   type: trojan
+|   server: node.example.com
+|   sni: www.example.com
+|   port: 443
+|   password: ca9a4700-0000-4000-8000-000000021040
+|   network: tcp
+|   udp: true
+|   skip-cert-verify: false
+|   ws-opts: ~
+|   grpc-opts: ~
+| proxy-groups:
+| - name: Example
+|   type: select
+|   proxies:
+|   - DIRECT
+|   - Moves
+|   - Stays
+|   - Of its own
+| rules:
+| - MATCH,Example
+| ...
+changes nothing
+
+=== entry-groups/customer-21041
+about no entry group, the number after it
+shows sub-entry-customer
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+config Clash_Config = {"mode":"rule"}
+config Clash_Group_Indexes = [0]
+config Clash_Group_Config = {"proxy-groups":[{"name":"Example","type":"select","proxies":["DIRECT"]}],"rules":["MATCH,Example"]}
+config entry_shared_domain = "entry.example.com"
+config entry_group_domains = {"1":"one.example.com","2":"two.example.com","255":"last.example.com"}
+start dataset
+client 127.0.0.1
+request GET /sub/canary-sub-token-21041/clash
+header Host: panel.example.com
+answer 200
+header Content-Disposition: attachment; filename="SSPanel-UIM"; filename*=UTF-8''SSPanel-UIM
+header Content-Type: application/yaml
+header Profile-Update-Interval: 6
+header Profile-Web-Page-Url: https://panel.example.com
+header Subscription-Userinfo: upload=2147483648; download=8589934592; total=107374182400; expire=1782835199
+| ---
+| mode: rule
+| proxies:
+| - name: Moves
+|   type: trojan
+|   server: last.example.com
+|   sni: www.example.com
+|   port: 443
+|   password: ca9a4700-0000-4000-8000-000000021041
+|   network: tcp
+|   udp: true
+|   skip-cert-verify: false
+|   ws-opts: ~
+|   grpc-opts: ~
+| - name: Stays
+|   type: trojan
+|   server: entry.example.com
+|   sni: ""
+|   port: 443
+|   password: ca9a4700-0000-4000-8000-000000021041
+|   network: tcp
+|   udp: true
+|   skip-cert-verify: false
+|   ws-opts: ~
+|   grpc-opts: ~
+| - name: Of its own
+|   type: trojan
+|   server: node.example.com
+|   sni: www.example.com
+|   port: 443
+|   password: ca9a4700-0000-4000-8000-000000021041
+|   network: tcp
+|   udp: true
+|   skip-cert-verify: false
+|   ws-opts: ~
+|   grpc-opts: ~
+| proxy-groups:
+| - name: Example
+|   type: select
+|   proxies:
+|   - DIRECT
+|   - Moves
+|   - Stays
+|   - Of its own
+| rules:
+| - MATCH,Example
+| ...
+changes nothing
+
+=== entry-groups/customer-21042
+about entry group 1
+shows sub-entry-customer
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+config Clash_Config = {"mode":"rule"}
+config Clash_Group_Indexes = [0]
+config Clash_Group_Config = {"proxy-groups":[{"name":"Example","type":"select","proxies":["DIRECT"]}],"rules":["MATCH,Example"]}
+config entry_shared_domain = "entry.example.com"
+config entry_group_domains = {"1":"one.example.com","2":"two.example.com","255":"last.example.com"}
+start dataset
+client 127.0.0.1
+request GET /sub/canary-sub-token-21042/clash
+header Host: panel.example.com
+answer 200
+header Content-Disposition: attachment; filename="SSPanel-UIM"; filename*=UTF-8''SSPanel-UIM
+header Content-Type: application/yaml
+header Profile-Update-Interval: 6
+header Profile-Web-Page-Url: https://panel.example.com
+header Subscription-Userinfo: upload=2147483648; download=8589934592; total=107374182400; expire=1782835199
+| ---
+| mode: rule
+| proxies:
+| - name: Moves
+|   type: trojan
+|   server: one.example.com
+|   sni: www.example.com
+|   port: 443
+|   password: ca9a4700-0000-4000-8000-000000021042
+|   network: tcp
+|   udp: true
+|   skip-cert-verify: false
+|   ws-opts: ~
+|   grpc-opts: ~
+| - name: Stays
+|   type: trojan
+|   server: entry.example.com
+|   sni: ""
+|   port: 443
+|   password: ca9a4700-0000-4000-8000-000000021042
+|   network: tcp
+|   udp: true
+|   skip-cert-verify: false
+|   ws-opts: ~
+|   grpc-opts: ~
+| - name: Of its own
+|   type: trojan
+|   server: node.example.com
+|   sni: www.example.com
+|   port: 443
+|   password: ca9a4700-0000-4000-8000-000000021042
+|   network: tcp
+|   udp: true
+|   skip-cert-verify: false
+|   ws-opts: ~
+|   grpc-opts: ~
+| proxy-groups:
+| - name: Example
+|   type: select
+|   proxies:
+|   - DIRECT
+|   - Moves
+|   - Stays
+|   - Of its own
+| rules:
+| - MATCH,Example
+| ...
+changes nothing
+
+=== entry-groups/customer-21043
+about entry group 2
+shows sub-entry-customer
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+config Clash_Config = {"mode":"rule"}
+config Clash_Group_Indexes = [0]
+config Clash_Group_Config = {"proxy-groups":[{"name":"Example","type":"select","proxies":["DIRECT"]}],"rules":["MATCH,Example"]}
+config entry_shared_domain = "entry.example.com"
+config entry_group_domains = {"1":"one.example.com","2":"two.example.com","255":"last.example.com"}
+start dataset
+client 127.0.0.1
+request GET /sub/canary-sub-token-21043/clash
+header Host: panel.example.com
+answer 200
+header Content-Disposition: attachment; filename="SSPanel-UIM"; filename*=UTF-8''SSPanel-UIM
+header Content-Type: application/yaml
+header Profile-Update-Interval: 6
+header Profile-Web-Page-Url: https://panel.example.com
+header Subscription-Userinfo: upload=2147483648; download=8589934592; total=107374182400; expire=1782835199
+| ---
+| mode: rule
+| proxies:
+| - name: Moves
+|   type: trojan
+|   server: two.example.com
+|   sni: www.example.com
+|   port: 443
+|   password: ca9a4700-0000-4000-8000-000000021043
+|   network: tcp
+|   udp: true
+|   skip-cert-verify: false
+|   ws-opts: ~
+|   grpc-opts: ~
+| - name: Stays
+|   type: trojan
+|   server: entry.example.com
+|   sni: ""
+|   port: 443
+|   password: ca9a4700-0000-4000-8000-000000021043
+|   network: tcp
+|   udp: true
+|   skip-cert-verify: false
+|   ws-opts: ~
+|   grpc-opts: ~
+| - name: Of its own
+|   type: trojan
+|   server: node.example.com
+|   sni: www.example.com
+|   port: 443
+|   password: ca9a4700-0000-4000-8000-000000021043
+|   network: tcp
+|   udp: true
+|   skip-cert-verify: false
+|   ws-opts: ~
+|   grpc-opts: ~
+| proxy-groups:
+| - name: Example
+|   type: select
+|   proxies:
+|   - DIRECT
+|   - Moves
+|   - Stays
+|   - Of its own
+| rules:
+| - MATCH,Example
+| ...
+changes nothing
+
+=== entry-groups/customer-21044
+about entry group 3
+shows sub-entry-customer
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+config Clash_Config = {"mode":"rule"}
+config Clash_Group_Indexes = [0]
+config Clash_Group_Config = {"proxy-groups":[{"name":"Example","type":"select","proxies":["DIRECT"]}],"rules":["MATCH,Example"]}
+config entry_shared_domain = "entry.example.com"
+config entry_group_domains = {"1":"one.example.com","2":"two.example.com","255":"last.example.com"}
+start dataset
+client 127.0.0.1
+request GET /sub/canary-sub-token-21044/clash
+header Host: panel.example.com
+answer 200
+header Content-Disposition: attachment; filename="SSPanel-UIM"; filename*=UTF-8''SSPanel-UIM
+header Content-Type: application/yaml
+header Profile-Update-Interval: 6
+header Profile-Web-Page-Url: https://panel.example.com
+header Subscription-Userinfo: upload=2147483648; download=8589934592; total=107374182400; expire=1782835199
+| ---
+| mode: rule
+| proxies:
+| - name: Moves
+|   type: trojan
+|   server: last.example.com
+|   sni: www.example.com
+|   port: 443
+|   password: ca9a4700-0000-4000-8000-000000021044
+|   network: tcp
+|   udp: true
+|   skip-cert-verify: false
+|   ws-opts: ~
+|   grpc-opts: ~
+| - name: Stays
+|   type: trojan
+|   server: entry.example.com
+|   sni: ""
+|   port: 443
+|   password: ca9a4700-0000-4000-8000-000000021044
+|   network: tcp
+|   udp: true
+|   skip-cert-verify: false
+|   ws-opts: ~
+|   grpc-opts: ~
+| - name: Of its own
+|   type: trojan
+|   server: node.example.com
+|   sni: www.example.com
+|   port: 443
+|   password: ca9a4700-0000-4000-8000-000000021044
+|   network: tcp
+|   udp: true
+|   skip-cert-verify: false
+|   ws-opts: ~
+|   grpc-opts: ~
+| proxy-groups:
+| - name: Example
+|   type: select
+|   proxies:
+|   - DIRECT
+|   - Moves
+|   - Stays
+|   - Of its own
+| rules:
+| - MATCH,Example
+| ...
+changes nothing
+
+=== entry-groups/customer-21045
+about entry group 255
+shows sub-entry-customer
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+config Clash_Config = {"mode":"rule"}
+config Clash_Group_Indexes = [0]
+config Clash_Group_Config = {"proxy-groups":[{"name":"Example","type":"select","proxies":["DIRECT"]}],"rules":["MATCH,Example"]}
+config entry_shared_domain = "entry.example.com"
+config entry_group_domains = {"1":"one.example.com","2":"two.example.com","255":"last.example.com"}
+start dataset
+client 127.0.0.1
+request GET /sub/canary-sub-token-21045/clash
+header Host: panel.example.com
+answer 200
+header Content-Disposition: attachment; filename="SSPanel-UIM"; filename*=UTF-8''SSPanel-UIM
+header Content-Type: application/yaml
+header Profile-Update-Interval: 6
+header Profile-Web-Page-Url: https://panel.example.com
+header Subscription-Userinfo: upload=2147483648; download=8589934592; total=107374182400; expire=1782835199
+| ---
+| mode: rule
+| proxies:
+| - name: Moves
+|   type: trojan
+|   server: last.example.com
+|   sni: www.example.com
+|   port: 443
+|   password: ca9a4700-0000-4000-8000-000000021045
+|   network: tcp
+|   udp: true
+|   skip-cert-verify: false
+|   ws-opts: ~
+|   grpc-opts: ~
+| - name: Stays
+|   type: trojan
+|   server: entry.example.com
+|   sni: ""
+|   port: 443
+|   password: ca9a4700-0000-4000-8000-000000021045
+|   network: tcp
+|   udp: true
+|   skip-cert-verify: false
+|   ws-opts: ~
+|   grpc-opts: ~
+| - name: Of its own
+|   type: trojan
+|   server: node.example.com
+|   sni: www.example.com
+|   port: 443
+|   password: ca9a4700-0000-4000-8000-000000021045
+|   network: tcp
+|   udp: true
+|   skip-cert-verify: false
+|   ws-opts: ~
+|   grpc-opts: ~
+| proxy-groups:
+| - name: Example
+|   type: select
+|   proxies:
+|   - DIRECT
+|   - Moves
+|   - Stays
+|   - Of its own
+| rules:
+| - MATCH,Example
+| ...
+changes nothing
+
+=== entry-groups/off
+about no shared address and no groups, as the panel comes
+shows sub-entry-settings
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+config Clash_Config = {"mode":"rule"}
+config Clash_Group_Indexes = [0]
+config Clash_Group_Config = {"proxy-groups":[{"name":"Example","type":"select","proxies":["DIRECT"]}],"rules":["MATCH,Example"]}
+config entry_shared_domain = ""
+config entry_group_domains = []
+start dataset
+client 127.0.0.1
+request GET /sub/canary-sub-token-20831/clash
+header Host: panel.example.com
+answer 200
+header Content-Disposition: attachment; filename="SSPanel-UIM"; filename*=UTF-8''SSPanel-UIM
+header Content-Type: application/yaml
+header Profile-Update-Interval: 6
+header Profile-Web-Page-Url: https://panel.example.com
+header Subscription-Userinfo: upload=2147483648; download=8589934592; total=107374182400; expire=1782835199
+| ---
+| mode: rule
+| proxies:
+| - name: Moves
+|   type: trojan
+|   server: entry.example.com
+|   sni: www.example.com
+|   port: 443
+|   password: ca9a4700-0000-4000-8000-000000020831
+|   network: tcp
+|   udp: true
+|   skip-cert-verify: false
+|   ws-opts: ~
+|   grpc-opts: ~
+| - name: Stays
+|   type: trojan
+|   server: entry.example.com
+|   sni: ""
+|   port: 443
+|   password: ca9a4700-0000-4000-8000-000000020831
+|   network: tcp
+|   udp: true
+|   skip-cert-verify: false
+|   ws-opts: ~
+|   grpc-opts: ~
+| - name: Of its own
+|   type: trojan
+|   server: node.example.com
+|   sni: www.example.com
+|   port: 443
+|   password: ca9a4700-0000-4000-8000-000000020831
+|   network: tcp
+|   udp: true
+|   skip-cert-verify: false
+|   ws-opts: ~
+|   grpc-opts: ~
+| proxy-groups:
+| - name: Example
+|   type: select
+|   proxies:
+|   - DIRECT
+|   - Moves
+|   - Stays
+|   - Of its own
+| rules:
+| - MATCH,Example
+| ...
+changes nothing
+
+=== entry-groups/no-shared-address
+about groups without a shared address
+shows sub-entry-settings
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+config Clash_Config = {"mode":"rule"}
+config Clash_Group_Indexes = [0]
+config Clash_Group_Config = {"proxy-groups":[{"name":"Example","type":"select","proxies":["DIRECT"]}],"rules":["MATCH,Example"]}
+config entry_shared_domain = ""
+config entry_group_domains = {"1":"one.example.com","2":"two.example.com","255":"last.example.com"}
+start dataset
+client 127.0.0.1
+request GET /sub/canary-sub-token-20831/clash
+header Host: panel.example.com
+answer 200
+header Content-Disposition: attachment; filename="SSPanel-UIM"; filename*=UTF-8''SSPanel-UIM
+header Content-Type: application/yaml
+header Profile-Update-Interval: 6
+header Profile-Web-Page-Url: https://panel.example.com
+header Subscription-Userinfo: upload=2147483648; download=8589934592; total=107374182400; expire=1782835199
+| ---
+| mode: rule
+| proxies:
+| - name: Moves
+|   type: trojan
+|   server: entry.example.com
+|   sni: www.example.com
+|   port: 443
+|   password: ca9a4700-0000-4000-8000-000000020831
+|   network: tcp
+|   udp: true
+|   skip-cert-verify: false
+|   ws-opts: ~
+|   grpc-opts: ~
+| - name: Stays
+|   type: trojan
+|   server: entry.example.com
+|   sni: ""
+|   port: 443
+|   password: ca9a4700-0000-4000-8000-000000020831
+|   network: tcp
+|   udp: true
+|   skip-cert-verify: false
+|   ws-opts: ~
+|   grpc-opts: ~
+| - name: Of its own
+|   type: trojan
+|   server: node.example.com
+|   sni: www.example.com
+|   port: 443
+|   password: ca9a4700-0000-4000-8000-000000020831
+|   network: tcp
+|   udp: true
+|   skip-cert-verify: false
+|   ws-opts: ~
+|   grpc-opts: ~
+| proxy-groups:
+| - name: Example
+|   type: select
+|   proxies:
+|   - DIRECT
+|   - Moves
+|   - Stays
+|   - Of its own
+| rules:
+| - MATCH,Example
+| ...
+changes nothing
+
+=== entry-groups/shared-address-space
+about the shared address is a space
+shows sub-entry-settings
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+config Clash_Config = {"mode":"rule"}
+config Clash_Group_Indexes = [0]
+config Clash_Group_Config = {"proxy-groups":[{"name":"Example","type":"select","proxies":["DIRECT"]}],"rules":["MATCH,Example"]}
+config entry_shared_domain = " "
+config entry_group_domains = {"1":"one.example.com","2":"two.example.com","255":"last.example.com"}
+start dataset
+client 127.0.0.1
+request GET /sub/canary-sub-token-20831/clash
+header Host: panel.example.com
+answer 200
+header Content-Disposition: attachment; filename="SSPanel-UIM"; filename*=UTF-8''SSPanel-UIM
+header Content-Type: application/yaml
+header Profile-Update-Interval: 6
+header Profile-Web-Page-Url: https://panel.example.com
+header Subscription-Userinfo: upload=2147483648; download=8589934592; total=107374182400; expire=1782835199
+| ---
+| mode: rule
+| proxies:
+| - name: Moves
+|   type: trojan
+|   server: entry.example.com
+|   sni: www.example.com
+|   port: 443
+|   password: ca9a4700-0000-4000-8000-000000020831
+|   network: tcp
+|   udp: true
+|   skip-cert-verify: false
+|   ws-opts: ~
+|   grpc-opts: ~
+| - name: Stays
+|   type: trojan
+|   server: entry.example.com
+|   sni: ""
+|   port: 443
+|   password: ca9a4700-0000-4000-8000-000000020831
+|   network: tcp
+|   udp: true
+|   skip-cert-verify: false
+|   ws-opts: ~
+|   grpc-opts: ~
+| - name: Of its own
+|   type: trojan
+|   server: node.example.com
+|   sni: www.example.com
+|   port: 443
+|   password: ca9a4700-0000-4000-8000-000000020831
+|   network: tcp
+|   udp: true
+|   skip-cert-verify: false
+|   ws-opts: ~
+|   grpc-opts: ~
+| proxy-groups:
+| - name: Example
+|   type: select
+|   proxies:
+|   - DIRECT
+|   - Moves
+|   - Stays
+|   - Of its own
+| rules:
+| - MATCH,Example
+| ...
+changes nothing
+
+=== entry-groups/shared-address-number
+about the shared address is a number
+shows sub-entry-settings
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+config Clash_Config = {"mode":"rule"}
+config Clash_Group_Indexes = [0]
+config Clash_Group_Config = {"proxy-groups":[{"name":"Example","type":"select","proxies":["DIRECT"]}],"rules":["MATCH,Example"]}
+config entry_shared_domain = 5
+config entry_group_domains = {"1":"one.example.com","2":"two.example.com","255":"last.example.com"}
+start dataset
+client 127.0.0.1
+request GET /sub/canary-sub-token-20831/clash
+header Host: panel.example.com
+answer 200
+header Content-Disposition: attachment; filename="SSPanel-UIM"; filename*=UTF-8''SSPanel-UIM
+header Content-Type: application/yaml
+header Profile-Update-Interval: 6
+header Profile-Web-Page-Url: https://panel.example.com
+header Subscription-Userinfo: upload=2147483648; download=8589934592; total=107374182400; expire=1782835199
+| ---
+| mode: rule
+| proxies:
+| - name: Moves
+|   type: trojan
+|   server: entry.example.com
+|   sni: www.example.com
+|   port: 443
+|   password: ca9a4700-0000-4000-8000-000000020831
+|   network: tcp
+|   udp: true
+|   skip-cert-verify: false
+|   ws-opts: ~
+|   grpc-opts: ~
+| - name: Stays
+|   type: trojan
+|   server: entry.example.com
+|   sni: ""
+|   port: 443
+|   password: ca9a4700-0000-4000-8000-000000020831
+|   network: tcp
+|   udp: true
+|   skip-cert-verify: false
+|   ws-opts: ~
+|   grpc-opts: ~
+| - name: Of its own
+|   type: trojan
+|   server: node.example.com
+|   sni: www.example.com
+|   port: 443
+|   password: ca9a4700-0000-4000-8000-000000020831
+|   network: tcp
+|   udp: true
+|   skip-cert-verify: false
+|   ws-opts: ~
+|   grpc-opts: ~
+| proxy-groups:
+| - name: Example
+|   type: select
+|   proxies:
+|   - DIRECT
+|   - Moves
+|   - Stays
+|   - Of its own
+| rules:
+| - MATCH,Example
+| ...
+changes nothing
+
+=== entry-groups/shared-address-spaces
+about spaces around the shared address
+shows sub-entry-settings
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+config Clash_Config = {"mode":"rule"}
+config Clash_Group_Indexes = [0]
+config Clash_Group_Config = {"proxy-groups":[{"name":"Example","type":"select","proxies":["DIRECT"]}],"rules":["MATCH,Example"]}
+config entry_shared_domain = " entry.example.com "
+config entry_group_domains = {"1":"one.example.com","2":"two.example.com","255":"last.example.com"}
+start dataset
+client 127.0.0.1
+request GET /sub/canary-sub-token-20831/clash
+header Host: panel.example.com
+answer 200
+header Content-Disposition: attachment; filename="SSPanel-UIM"; filename*=UTF-8''SSPanel-UIM
+header Content-Type: application/yaml
+header Profile-Update-Interval: 6
+header Profile-Web-Page-Url: https://panel.example.com
+header Subscription-Userinfo: upload=2147483648; download=8589934592; total=107374182400; expire=1782835199
+| ---
+| mode: rule
+| proxies:
+| - name: Moves
+|   type: trojan
+|   server: last.example.com
+|   sni: www.example.com
+|   port: 443
+|   password: ca9a4700-0000-4000-8000-000000020831
+|   network: tcp
+|   udp: true
+|   skip-cert-verify: false
+|   ws-opts: ~
+|   grpc-opts: ~
+| - name: Stays
+|   type: trojan
+|   server: entry.example.com
+|   sni: ""
+|   port: 443
+|   password: ca9a4700-0000-4000-8000-000000020831
+|   network: tcp
+|   udp: true
+|   skip-cert-verify: false
+|   ws-opts: ~
+|   grpc-opts: ~
+| - name: Of its own
+|   type: trojan
+|   server: node.example.com
+|   sni: www.example.com
+|   port: 443
+|   password: ca9a4700-0000-4000-8000-000000020831
+|   network: tcp
+|   udp: true
+|   skip-cert-verify: false
+|   ws-opts: ~
+|   grpc-opts: ~
+| proxy-groups:
+| - name: Example
+|   type: select
+|   proxies:
+|   - DIRECT
+|   - Moves
+|   - Stays
+|   - Of its own
+| rules:
+| - MATCH,Example
+| ...
+changes nothing
+
+=== entry-groups/no-groups
+about a shared address without groups
+shows sub-entry-settings
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+config Clash_Config = {"mode":"rule"}
+config Clash_Group_Indexes = [0]
+config Clash_Group_Config = {"proxy-groups":[{"name":"Example","type":"select","proxies":["DIRECT"]}],"rules":["MATCH,Example"]}
+config entry_shared_domain = "entry.example.com"
+config entry_group_domains = []
+start dataset
+client 127.0.0.1
+request GET /sub/canary-sub-token-20831/clash
+header Host: panel.example.com
+answer 200
+header Content-Disposition: attachment; filename="SSPanel-UIM"; filename*=UTF-8''SSPanel-UIM
+header Content-Type: application/yaml
+header Profile-Update-Interval: 6
+header Profile-Web-Page-Url: https://panel.example.com
+header Subscription-Userinfo: upload=2147483648; download=8589934592; total=107374182400; expire=1782835199
+| ---
+| mode: rule
+| proxies:
+| - name: Moves
+|   type: trojan
+|   server: entry.example.com
+|   sni: www.example.com
+|   port: 443
+|   password: ca9a4700-0000-4000-8000-000000020831
+|   network: tcp
+|   udp: true
+|   skip-cert-verify: false
+|   ws-opts: ~
+|   grpc-opts: ~
+| - name: Stays
+|   type: trojan
+|   server: entry.example.com
+|   sni: ""
+|   port: 443
+|   password: ca9a4700-0000-4000-8000-000000020831
+|   network: tcp
+|   udp: true
+|   skip-cert-verify: false
+|   ws-opts: ~
+|   grpc-opts: ~
+| - name: Of its own
+|   type: trojan
+|   server: node.example.com
+|   sni: www.example.com
+|   port: 443
+|   password: ca9a4700-0000-4000-8000-000000020831
+|   network: tcp
+|   udp: true
+|   skip-cert-verify: false
+|   ws-opts: ~
+|   grpc-opts: ~
+| proxy-groups:
+| - name: Example
+|   type: select
+|   proxies:
+|   - DIRECT
+|   - Moves
+|   - Stays
+|   - Of its own
+| rules:
+| - MATCH,Example
+| ...
+changes nothing
+
+=== entry-groups/groups-text
+about a text where the groups belong
+shows sub-entry-settings
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+config Clash_Config = {"mode":"rule"}
+config Clash_Group_Indexes = [0]
+config Clash_Group_Config = {"proxy-groups":[{"name":"Example","type":"select","proxies":["DIRECT"]}],"rules":["MATCH,Example"]}
+config entry_shared_domain = "entry.example.com"
+config entry_group_domains = "one.example.com"
+start dataset
+client 127.0.0.1
+request GET /sub/canary-sub-token-20831/clash
+header Host: panel.example.com
+answer 200
+header Content-Disposition: attachment; filename="SSPanel-UIM"; filename*=UTF-8''SSPanel-UIM
+header Content-Type: application/yaml
+header Profile-Update-Interval: 6
+header Profile-Web-Page-Url: https://panel.example.com
+header Subscription-Userinfo: upload=2147483648; download=8589934592; total=107374182400; expire=1782835199
+| ---
+| mode: rule
+| proxies:
+| - name: Moves
+|   type: trojan
+|   server: entry.example.com
+|   sni: www.example.com
+|   port: 443
+|   password: ca9a4700-0000-4000-8000-000000020831
+|   network: tcp
+|   udp: true
+|   skip-cert-verify: false
+|   ws-opts: ~
+|   grpc-opts: ~
+| - name: Stays
+|   type: trojan
+|   server: entry.example.com
+|   sni: ""
+|   port: 443
+|   password: ca9a4700-0000-4000-8000-000000020831
+|   network: tcp
+|   udp: true
+|   skip-cert-verify: false
+|   ws-opts: ~
+|   grpc-opts: ~
+| - name: Of its own
+|   type: trojan
+|   server: node.example.com
+|   sni: www.example.com
+|   port: 443
+|   password: ca9a4700-0000-4000-8000-000000020831
+|   network: tcp
+|   udp: true
+|   skip-cert-verify: false
+|   ws-opts: ~
+|   grpc-opts: ~
+| proxy-groups:
+| - name: Example
+|   type: select
+|   proxies:
+|   - DIRECT
+|   - Moves
+|   - Stays
+|   - Of its own
+| rules:
+| - MATCH,Example
+| ...
+changes nothing
+
+=== entry-groups/groups-list
+about the groups as a list: they count from 1
+shows sub-entry-settings
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+config Clash_Config = {"mode":"rule"}
+config Clash_Group_Indexes = [0]
+config Clash_Group_Config = {"proxy-groups":[{"name":"Example","type":"select","proxies":["DIRECT"]}],"rules":["MATCH,Example"]}
+config entry_shared_domain = "entry.example.com"
+config entry_group_domains = ["one.example.com","two.example.com"]
+start dataset
+client 127.0.0.1
+request GET /sub/canary-sub-token-20831/clash
+header Host: panel.example.com
+answer 200
+header Content-Disposition: attachment; filename="SSPanel-UIM"; filename*=UTF-8''SSPanel-UIM
+header Content-Type: application/yaml
+header Profile-Update-Interval: 6
+header Profile-Web-Page-Url: https://panel.example.com
+header Subscription-Userinfo: upload=2147483648; download=8589934592; total=107374182400; expire=1782835199
+| ---
+| mode: rule
+| proxies:
+| - name: Moves
+|   type: trojan
+|   server: two.example.com
+|   sni: www.example.com
+|   port: 443
+|   password: ca9a4700-0000-4000-8000-000000020831
+|   network: tcp
+|   udp: true
+|   skip-cert-verify: false
+|   ws-opts: ~
+|   grpc-opts: ~
+| - name: Stays
+|   type: trojan
+|   server: entry.example.com
+|   sni: ""
+|   port: 443
+|   password: ca9a4700-0000-4000-8000-000000020831
+|   network: tcp
+|   udp: true
+|   skip-cert-verify: false
+|   ws-opts: ~
+|   grpc-opts: ~
+| - name: Of its own
+|   type: trojan
+|   server: node.example.com
+|   sni: www.example.com
+|   port: 443
+|   password: ca9a4700-0000-4000-8000-000000020831
+|   network: tcp
+|   udp: true
+|   skip-cert-verify: false
+|   ws-opts: ~
+|   grpc-opts: ~
+| proxy-groups:
+| - name: Example
+|   type: select
+|   proxies:
+|   - DIRECT
+|   - Moves
+|   - Stays
+|   - Of its own
+| rules:
+| - MATCH,Example
+| ...
+changes nothing
+
+=== entry-groups/groups-list-of-one
+about one group
+shows sub-entry-settings
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+config Clash_Config = {"mode":"rule"}
+config Clash_Group_Indexes = [0]
+config Clash_Group_Config = {"proxy-groups":[{"name":"Example","type":"select","proxies":["DIRECT"]}],"rules":["MATCH,Example"]}
+config entry_shared_domain = "entry.example.com"
+config entry_group_domains = ["one.example.com"]
+start dataset
+client 127.0.0.1
+request GET /sub/canary-sub-token-20831/clash
+header Host: panel.example.com
+answer 200
+header Content-Disposition: attachment; filename="SSPanel-UIM"; filename*=UTF-8''SSPanel-UIM
+header Content-Type: application/yaml
+header Profile-Update-Interval: 6
+header Profile-Web-Page-Url: https://panel.example.com
+header Subscription-Userinfo: upload=2147483648; download=8589934592; total=107374182400; expire=1782835199
+| ---
+| mode: rule
+| proxies:
+| - name: Moves
+|   type: trojan
+|   server: one.example.com
+|   sni: www.example.com
+|   port: 443
+|   password: ca9a4700-0000-4000-8000-000000020831
+|   network: tcp
+|   udp: true
+|   skip-cert-verify: false
+|   ws-opts: ~
+|   grpc-opts: ~
+| - name: Stays
+|   type: trojan
+|   server: entry.example.com
+|   sni: ""
+|   port: 443
+|   password: ca9a4700-0000-4000-8000-000000020831
+|   network: tcp
+|   udp: true
+|   skip-cert-verify: false
+|   ws-opts: ~
+|   grpc-opts: ~
+| - name: Of its own
+|   type: trojan
+|   server: node.example.com
+|   sni: www.example.com
+|   port: 443
+|   password: ca9a4700-0000-4000-8000-000000020831
+|   network: tcp
+|   udp: true
+|   skip-cert-verify: false
+|   ws-opts: ~
+|   grpc-opts: ~
+| proxy-groups:
+| - name: Example
+|   type: select
+|   proxies:
+|   - DIRECT
+|   - Moves
+|   - Stays
+|   - Of its own
+| rules:
+| - MATCH,Example
+| ...
+changes nothing
+
+=== entry-groups/groups-list-with-gaps
+about a list with an empty and a wrong entry
+shows sub-entry-settings
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+config Clash_Config = {"mode":"rule"}
+config Clash_Group_Indexes = [0]
+config Clash_Group_Config = {"proxy-groups":[{"name":"Example","type":"select","proxies":["DIRECT"]}],"rules":["MATCH,Example"]}
+config entry_shared_domain = "entry.example.com"
+config entry_group_domains = ["","two.example.com",5," ",null]
+start dataset
+client 127.0.0.1
+request GET /sub/canary-sub-token-20831/clash
+header Host: panel.example.com
+answer 200
+header Content-Disposition: attachment; filename="SSPanel-UIM"; filename*=UTF-8''SSPanel-UIM
+header Content-Type: application/yaml
+header Profile-Update-Interval: 6
+header Profile-Web-Page-Url: https://panel.example.com
+header Subscription-Userinfo: upload=2147483648; download=8589934592; total=107374182400; expire=1782835199
+| ---
+| mode: rule
+| proxies:
+| - name: Moves
+|   type: trojan
+|   server: two.example.com
+|   sni: www.example.com
+|   port: 443
+|   password: ca9a4700-0000-4000-8000-000000020831
+|   network: tcp
+|   udp: true
+|   skip-cert-verify: false
+|   ws-opts: ~
+|   grpc-opts: ~
+| - name: Stays
+|   type: trojan
+|   server: entry.example.com
+|   sni: ""
+|   port: 443
+|   password: ca9a4700-0000-4000-8000-000000020831
+|   network: tcp
+|   udp: true
+|   skip-cert-verify: false
+|   ws-opts: ~
+|   grpc-opts: ~
+| - name: Of its own
+|   type: trojan
+|   server: node.example.com
+|   sni: www.example.com
+|   port: 443
+|   password: ca9a4700-0000-4000-8000-000000020831
+|   network: tcp
+|   udp: true
+|   skip-cert-verify: false
+|   ws-opts: ~
+|   grpc-opts: ~
+| proxy-groups:
+| - name: Example
+|   type: select
+|   proxies:
+|   - DIRECT
+|   - Moves
+|   - Stays
+|   - Of its own
+| rules:
+| - MATCH,Example
+| ...
+changes nothing
+
+=== entry-groups/groups-numbers
+about groups with numbers that no customer can have
+shows sub-entry-settings
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+config Clash_Config = {"mode":"rule"}
+config Clash_Group_Indexes = [0]
+config Clash_Group_Config = {"proxy-groups":[{"name":"Example","type":"select","proxies":["DIRECT"]}],"rules":["MATCH,Example"]}
+config entry_shared_domain = "entry.example.com"
+config entry_group_domains = {"0":"zero.example.com","7":"seven.example.com","256":"above.example.com","-1":"below.example.com"}
+start dataset
+client 127.0.0.1
+request GET /sub/canary-sub-token-20831/clash
+header Host: panel.example.com
+answer 200
+header Content-Disposition: attachment; filename="SSPanel-UIM"; filename*=UTF-8''SSPanel-UIM
+header Content-Type: application/yaml
+header Profile-Update-Interval: 6
+header Profile-Web-Page-Url: https://panel.example.com
+header Subscription-Userinfo: upload=2147483648; download=8589934592; total=107374182400; expire=1782835199
+| ---
+| mode: rule
+| proxies:
+| - name: Moves
+|   type: trojan
+|   server: seven.example.com
+|   sni: www.example.com
+|   port: 443
+|   password: ca9a4700-0000-4000-8000-000000020831
+|   network: tcp
+|   udp: true
+|   skip-cert-verify: false
+|   ws-opts: ~
+|   grpc-opts: ~
+| - name: Stays
+|   type: trojan
+|   server: entry.example.com
+|   sni: ""
+|   port: 443
+|   password: ca9a4700-0000-4000-8000-000000020831
+|   network: tcp
+|   udp: true
+|   skip-cert-verify: false
+|   ws-opts: ~
+|   grpc-opts: ~
+| - name: Of its own
+|   type: trojan
+|   server: node.example.com
+|   sni: www.example.com
+|   port: 443
+|   password: ca9a4700-0000-4000-8000-000000020831
+|   network: tcp
+|   udp: true
+|   skip-cert-verify: false
+|   ws-opts: ~
+|   grpc-opts: ~
+| proxy-groups:
+| - name: Example
+|   type: select
+|   proxies:
+|   - DIRECT
+|   - Moves
+|   - Stays
+|   - Of its own
+| rules:
+| - MATCH,Example
+| ...
+changes nothing
+
+=== entry-groups/groups-names
+about groups with names
+shows sub-entry-settings
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+config Clash_Config = {"mode":"rule"}
+config Clash_Group_Indexes = [0]
+config Clash_Group_Config = {"proxy-groups":[{"name":"Example","type":"select","proxies":["DIRECT"]}],"rules":["MATCH,Example"]}
+config entry_shared_domain = "entry.example.com"
+config entry_group_domains = {"2":"two.example.com","one":"one.example.com"}
+start dataset
+client 127.0.0.1
+request GET /sub/canary-sub-token-20831/clash
+header Host: panel.example.com
+answer 200
+header Content-Disposition: attachment; filename="SSPanel-UIM"; filename*=UTF-8''SSPanel-UIM
+header Content-Type: application/yaml
+header Profile-Update-Interval: 6
+header Profile-Web-Page-Url: https://panel.example.com
+header Subscription-Userinfo: upload=2147483648; download=8589934592; total=107374182400; expire=1782835199
+| ---
+| mode: rule
+| proxies:
+| - name: Moves
+|   type: trojan
+|   server: two.example.com
+|   sni: www.example.com
+|   port: 443
+|   password: ca9a4700-0000-4000-8000-000000020831
+|   network: tcp
+|   udp: true
+|   skip-cert-verify: false
+|   ws-opts: ~
+|   grpc-opts: ~
+| - name: Stays
+|   type: trojan
+|   server: entry.example.com
+|   sni: ""
+|   port: 443
+|   password: ca9a4700-0000-4000-8000-000000020831
+|   network: tcp
+|   udp: true
+|   skip-cert-verify: false
+|   ws-opts: ~
+|   grpc-opts: ~
+| - name: Of its own
+|   type: trojan
+|   server: node.example.com
+|   sni: www.example.com
+|   port: 443
+|   password: ca9a4700-0000-4000-8000-000000020831
+|   network: tcp
+|   udp: true
+|   skip-cert-verify: false
+|   ws-opts: ~
+|   grpc-opts: ~
+| proxy-groups:
+| - name: Example
+|   type: select
+|   proxies:
+|   - DIRECT
+|   - Moves
+|   - Stays
+|   - Of its own
+| rules:
+| - MATCH,Example
+| ...
+changes nothing
+
+=== entry-groups/groups-none-good
+about groups that are all wrong
+shows sub-entry-settings
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+config Clash_Config = {"mode":"rule"}
+config Clash_Group_Indexes = [0]
+config Clash_Group_Config = {"proxy-groups":[{"name":"Example","type":"select","proxies":["DIRECT"]}],"rules":["MATCH,Example"]}
+config entry_shared_domain = "entry.example.com"
+config entry_group_domains = {"1":"","2":5}
+start dataset
+client 127.0.0.1
+request GET /sub/canary-sub-token-20831/clash
+header Host: panel.example.com
+answer 200
+header Content-Disposition: attachment; filename="SSPanel-UIM"; filename*=UTF-8''SSPanel-UIM
+header Content-Type: application/yaml
+header Profile-Update-Interval: 6
+header Profile-Web-Page-Url: https://panel.example.com
+header Subscription-Userinfo: upload=2147483648; download=8589934592; total=107374182400; expire=1782835199
+| ---
+| mode: rule
+| proxies:
+| - name: Moves
+|   type: trojan
+|   server: entry.example.com
+|   sni: www.example.com
+|   port: 443
+|   password: ca9a4700-0000-4000-8000-000000020831
+|   network: tcp
+|   udp: true
+|   skip-cert-verify: false
+|   ws-opts: ~
+|   grpc-opts: ~
+| - name: Stays
+|   type: trojan
+|   server: entry.example.com
+|   sni: ""
+|   port: 443
+|   password: ca9a4700-0000-4000-8000-000000020831
+|   network: tcp
+|   udp: true
+|   skip-cert-verify: false
+|   ws-opts: ~
+|   grpc-opts: ~
+| - name: Of its own
+|   type: trojan
+|   server: node.example.com
+|   sni: www.example.com
+|   port: 443
+|   password: ca9a4700-0000-4000-8000-000000020831
+|   network: tcp
+|   udp: true
+|   skip-cert-verify: false
+|   ws-opts: ~
+|   grpc-opts: ~
+| proxy-groups:
+| - name: Example
+|   type: select
+|   proxies:
+|   - DIRECT
+|   - Moves
+|   - Stays
+|   - Of its own
+| rules:
+| - MATCH,Example
+| ...
+changes nothing
+
+=== entry-groups/groups-spaces
+about spaces around the address of a group
+shows sub-entry-settings
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+config Clash_Config = {"mode":"rule"}
+config Clash_Group_Indexes = [0]
+config Clash_Group_Config = {"proxy-groups":[{"name":"Example","type":"select","proxies":["DIRECT"]}],"rules":["MATCH,Example"]}
+config entry_shared_domain = "entry.example.com"
+config entry_group_domains = {"1":" one.example.com "}
+start dataset
+client 127.0.0.1
+request GET /sub/canary-sub-token-20831/clash
+header Host: panel.example.com
+answer 200
+header Content-Disposition: attachment; filename="SSPanel-UIM"; filename*=UTF-8''SSPanel-UIM
+header Content-Type: application/yaml
+header Profile-Update-Interval: 6
+header Profile-Web-Page-Url: https://panel.example.com
+header Subscription-Userinfo: upload=2147483648; download=8589934592; total=107374182400; expire=1782835199
+| ---
+| mode: rule
+| proxies:
+| - name: Moves
+|   type: trojan
+|   server: one.example.com
+|   sni: www.example.com
+|   port: 443
+|   password: ca9a4700-0000-4000-8000-000000020831
+|   network: tcp
+|   udp: true
+|   skip-cert-verify: false
+|   ws-opts: ~
+|   grpc-opts: ~
+| - name: Stays
+|   type: trojan
+|   server: entry.example.com
+|   sni: ""
+|   port: 443
+|   password: ca9a4700-0000-4000-8000-000000020831
+|   network: tcp
+|   udp: true
+|   skip-cert-verify: false
+|   ws-opts: ~
+|   grpc-opts: ~
+| - name: Of its own
+|   type: trojan
+|   server: node.example.com
+|   sni: www.example.com
+|   port: 443
+|   password: ca9a4700-0000-4000-8000-000000020831
+|   network: tcp
+|   udp: true
+|   skip-cert-verify: false
+|   ws-opts: ~
+|   grpc-opts: ~
+| proxy-groups:
+| - name: Example
+|   type: select
+|   proxies:
+|   - DIRECT
+|   - Moves
+|   - Stays
+|   - Of its own
+| rules:
+| - MATCH,Example
+| ...
+changes nothing

@@ -17,11 +17,16 @@ const read = (file: string): string => {
 /** Everything that decides what is installed. A package.json counts, so that one without its lock file is noticed. */
 function wanted(): string {
   const hash = createHash('sha256');
+  // where the packages are says the list `packages` of the workspace file
+  const folders = [...read(resolve(v2, 'pnpm-workspace.yaml')).matchAll(/^ {2}- (\S+)$/gm)].map(([, folder]) => folder);
   const files = globSync(
-    ['pnpm-lock.yaml', 'pnpm-workspace.yaml', 'package.json', '{apps,packages,tools}/*/package.json'],
-    {
-      cwd: v2,
-    },
+    [
+      'pnpm-lock.yaml',
+      'pnpm-workspace.yaml',
+      'package.json',
+      ...folders.map((folder) => `${folder ?? ''}/package.json`),
+    ],
+    { cwd: v2 },
   );
   for (const file of files.sort()) hash.update(`${file}\0${read(resolve(v2, file))}\0`);
   return hash.digest('hex');

@@ -319,7 +319,7 @@ export const steps: Readonly<Record<'customer-sample' | 'admin-sample', readonly
       path: 'nodes/many',
       act: async (page) => {
         const rows = page.locator('[data-row]');
-        await rows.first().waitFor();
+        const top = (await rows.first().getAttribute('data-row')) ?? '';
         const { most, slowest } = await page.evaluate<{ most: number; slowest: number }>(`(async () => {
           const frame = () => new Promise(requestAnimationFrame);
           const filled = () => document.elementFromPoint(innerWidth / 2, innerHeight / 2)?.closest('[data-row]');
@@ -338,11 +338,24 @@ export const steps: Readonly<Record<'customer-sample' | 'admin-sample', readonly
         expect(most <= 80, `${most} rows are on the page at once`);
         // about 35 ms when nothing else runs; the other checks run at the same time
         expect(slowest < 1000, `the rows were there only ${Math.round(slowest)} ms after a jump`);
-        await page.evaluate('window.scrollTo(0, 0)');
-        await page.locator('[data-control="open"]').first().focus();
+        // a key pressed while the list still moves: the rows on the page are the old ones and go away right after
+        await page.evaluate('window.scrollTo(0, document.body.scrollHeight)');
+        const last = page.locator('[data-row="sg-2000"]');
+        await last.locator('[data-control="open"]').focus();
+        await page.evaluate(`new Promise((done) => {
+          addEventListener('scroll', () => {
+            const key = new KeyboardEvent('keydown', { key: 'End', bubbles: true, cancelable: true });
+            document.activeElement.dispatchEvent(key);
+            setTimeout(done, 500);
+          }, { once: true });
+          window.scrollTo(0, 0);
+        })`);
+        await last.locator(':focus').waitFor();
+        await page.keyboard.press('Home');
+        await page.locator(`[data-row="${top}"] :focus`).waitFor();
         await page.keyboard.press('ArrowDown');
         await page.keyboard.press('End');
-        await page.locator('[data-row="sg-2000"] :focus').waitFor();
+        await last.locator(':focus').waitFor();
         await page.keyboard.press('x');
         await page.getByText('已选 1 项').waitFor();
         await page.getByRole('searchbox').fill('us 1999');

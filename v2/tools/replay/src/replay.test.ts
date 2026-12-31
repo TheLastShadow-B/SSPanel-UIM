@@ -1,0 +1,78 @@
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { afterAll, describe, expect, test } from 'vitest';
+import { choose, readRecordings } from './choose.ts';
+import { newPanel } from './new-panel.ts';
+import { replay, type Outcome } from './replay.ts';
+import { faults } from './test-server/faults.ts';
+import { testServer } from './test-server/index.ts';
+
+const all = readRecordings();
+const different = (outcomes: readonly Outcome[]): readonly Outcome[] =>
+  outcomes.filter(({ differences }) => differences.length > 0);
+const firstLines = (outcomes: readonly Outcome[]): readonly (string | undefined)[] =>
+  outcomes.map(({ differences }) => differences[0]?.lines[0]);
+
+test.concurrent('the test server answers a sample of everything in the same way', async () => {
+  // whatever is special about its state, and one of twelve of the others; `panel check recordings all --test-server` has all
+  const sample = all.filter(({ steps }, index) => {
+    const [first] = steps;
+    if (index % 12 === 0 || steps.length > 1 || !first) return true;
+    const { config, settings, zone, client, times } = first.recording;
+    const plain = Object.keys(config).length + Object.keys(settings).length === 0 && zone === 'Asia/Shanghai';
+    return !plain ? index % 3 === 0 : times > 1 || !['127.0.0.1', ''].includes(client);
+  });
+  const outcomes = await replay(sample, testServer());
+  expect(different(outcomes)).toEqual([]);
+  expect(outcomes.length).toBeGreaterThan(80);
+});
+
+describe('each fault of the test server is noticed, once and in the right place', () => {
+  test.concurrent.each(Object.entries(faults))('%s', async (name, { breaks, noticed = breaks, says }) => {
+    // some that are in order run on the same server
+    const chosen = choose(all, [breaks, noticed, 'mod_mu-read/ping', 'mod_mu-write/detect-log/request-node-id-space']);
+    const outcomes = await replay(chosen, testServer(name), { workers: 1 });
+    expect(outcomes.length).toBeGreaterThan(2);
+    expect(different(outcomes).map((outcome) => [outcome.name, outcome.differences[0]?.lines[0]])).toEqual([
+      [noticed, says],
+    ]);
+  });
+});
+
+test.concurrent('a state that the new panel does not know is said, not passed over', async () => {
+  const names = ['mod_mu-read/access/ping-no-key', 'jobs/tool/reset-today-bandwidth'];
+  const { places, ...panel } = newPanel();
+  const nowhere = new Map([...places, ['checkNodeIp', { missing: 'nobody built it' }] as const]);
+  const chosen = choose(all, [...names, 'mod_mu-read/access/address-local']);
+  const outcomes = await replay(chosen, { ...panel, places: nowhere }, { workers: 1 });
+  const setup = different(outcomes).filter(({ differences }) => differences[0]?.part === 'setup');
+  expect(setup.map(({ differences }) => differences[0]?.lines)).toEqual([
+    ['the new panel has nothing yet that runs jobs'],
+    ['checkNodeIp = true cannot be set: nobody built it'],
+  ]);
+});
+
+const folder = mkdtempSync(join(tmpdir(), 'panel-replay-test-'));
+afterAll(() => {
+  rmSync(folder, { recursive: true, force: true });
+});
+
+test.concurrent('a server that does not start, and one that dies, end in a difference and not in a wait', async () => {
+  const program = (name: string, text: string): string => {
+    writeFileSync(join(folder, name), text);
+    return join(folder, name);
+  };
+  const chosen = choose(all, ['mod_mu-read/ping', 'mod_mu-read/detect-rules']);
+  const broken = await replay(chosen, { ...testServer(), server: program('broken.mjs', 'throw new Error("no way");') });
+  for (const said of firstLines(broken)) expect(said).toMatch(/^the server did not start; it said: .*no way/);
+  const dying = program(
+    'dying.mjs',
+    `import { createServer } from 'node:net';
+     const server = createServer(() => process.exit(1)).listen(0, '127.0.0.1', () => {
+       console.log(JSON.stringify({ msg: 'listening', port: server.address().port }));
+     });`,
+  );
+  const died = await replay(chosen, { ...testServer(), server: dying }, { workers: 1 });
+  for (const said of firstLines(died)) expect(said).toMatch(/^status: the old panel 200, from the new one no answer: /);
+});

@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { scan } from './scan.ts';
+import { addresses, scan } from './scan.ts';
 
 // Put together here, because the check reads this file too.
 const address = (...parts: number[]): string => parts.join('.');
@@ -45,4 +45,18 @@ test('finds the alias as a word of its own, and does not repeat it', () => {
   expect(found).toEqual([{ line: 2, kind: 'the SSH alias of a real machine' }]);
   expect(kinds('a.b', ['a.b'])).toHaveLength(1);
   expect(kinds('axb', ['a.b'])).toEqual([]);
+});
+
+test('an accepted address is accepted exactly as it stands, and nothing near it', () => {
+  const accepted = new Set(addresses(`dns: ${address(8, 8, 8, 8)}, range: ${address(9, 9, 9, 0)}/24`));
+  const found = (text: string): number => scan(text, [], accepted).length;
+  expect(found(`- ${address(8, 8, 8, 8)}`)).toBe(0);
+  expect(found(`- ${address(8, 8, 8, 8)}:53`)).toBe(0);
+  expect(found(`- ${address(8, 8, 8, 80)}`)).toBe(1);
+  expect(found(`- ${address(8, 8, 8, 9)}`)).toBe(1);
+  expect(found(`- ${address(8, 8, 8, 8)}/24`)).toBe(1);
+  expect(found(`- ${address(9, 9, 9, 0)}/24`)).toBe(0);
+  expect(found(`- ${address(9, 9, 9, 0)}`)).toBe(1);
+  expect(found(`- ${address(9, 9, 9, 1)}`)).toBe(1);
+  expect(found(['-----BEGIN PRIVATE', ' KEY-----'].join(''))).toBe(1);
 });

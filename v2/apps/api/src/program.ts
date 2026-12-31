@@ -1,3 +1,4 @@
+import { setTimeout } from 'node:timers/promises';
 import type { Clock } from '@panel/core';
 import { openDatabase, type Database } from '@panel/db';
 import { createApp } from './app.ts';
@@ -62,7 +63,9 @@ export async function run(clock: Clock): Promise<void> {
   const server = createHttpServer(createApp(services, { features, ...(web && { web }) }), services);
 
   // the server starts without Redis and without the database too, and says so in its health answer
-  redis.connect().catch(() => undefined);
+  const connected = redis.connect().catch(() => undefined);
+  // but the first requests should not be told that Redis is away only because the connection takes a moment
+  await Promise.race([connected, setTimeout(1000, undefined, { ref: false })]);
   try {
     const port = await listen(server, config.http);
     log.info({ host: config.http.host, port }, 'listening');

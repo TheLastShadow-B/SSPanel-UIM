@@ -2,15 +2,18 @@
 # A person reviews this list. `panel check recordings` refuses a line that stands neither here nor among those that
 # ran, and one that stands here although it ran.
 src/Controllers/WebAPI/NodeController.php:141 the version is a constant of the panel, and it has the usual form
-src/Models/Config.php:35 these routes ask for one setting, traffic_log, and every panel has it
-src/Models/Config.php:40-41 the setting these routes ask for is a switch, not a number or a list
+src/Models/Config.php:35 these routes ask for traffic_log, subscribe_log and notify_new_subscribe, and every panel has them
+src/Models/Config.php:40-41 the settings these routes ask for are switches, not a number or a list
+src/Models/SubscribeLog.php:74 a mail is only queued, which throws none of these; for a messenger the call ends before it, see log/notify-messenger
 src/Services/DynamicRate.php:16-26 the rates of a whole day, for a page of the customers; no request of a node comes here
-src/Services/RateLimit.php:25-26 the limits of /sub, which has recordings of its own later
 src/Services/RateLimit.php:29-37 the limits of other parts of the panel
-src/Services/RateLimit.php:38 the name of a limit is never unknown: NodeToken.php names both that it uses
+src/Services/RateLimit.php:38 the name of a limit is never unknown: NodeToken.php and SubController.php name all that they use
 src/Services/RateLimit.php:42 follows from line 38
-src/Services/RateLimit.php:56-68 the limits of /sub, which has recordings of its own later
 src/Services/RateLimit.php:92-167 the limits of other parts of the panel
+src/Services/Subscribe.php:27-30 a customer without a link gets one here; a request comes with the token of a link that is there
+src/Services/Subscribe/EntryGroup.php:93-116 what the form of an administrator stores; no request of an app comes here
+src/Services/Subscribe/EntryGroup.php:123 the same form asks this
+src/Services/Subscribe/Json.php:13-31 out of reach: SubController.php refuses the format json (access/format-json), and nothing else asks for it
 src/Utils/ResponseHelper.php:25-28 nothing in the old panel calls this function
 src/Utils/ResponseHelper.php:59 these routes never give a status, so it is always 200
 src/Utils/ResponseHelper.php:70-77 nothing in the old panel calls this function

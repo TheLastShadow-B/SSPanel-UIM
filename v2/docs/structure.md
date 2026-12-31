@@ -14,8 +14,8 @@
 | `apps/api` | the HTTP server: the API, `/mod_mu`, `/sub`, incoming messages from other services | started: the foundation, the health answer and the sign-in; see `api.md` and `sign-in.md` |
 | `apps/worker` | scheduled jobs and queues | not created yet |
 | `apps/web` | the customers' app and the operator's app | started: the frame, the components and sample pages |
-| `recordings/` | recorded answers of the old panel, which the new one is compared with | started: `/mod_mu`; see `recordings.md` |
-| `tools/` | what runs beside the panel: the test machine's scripts, the reference panel and its recorder (`reference`), the generator of made-up data (`dataset`), the comparison with PHP (`legacy`), the local copy (`copy`) and the stand-in node (`node`), see `local-copy.md`. A tool written in TypeScript is a package like the others; only `legacy` is not, because it reaches into the tests of `packages/legacy` | started |
+| `recordings/` | recorded answers of the old panel, which the new one is compared with | `/mod_mu`, `/sub` and one job; see `recordings.md` |
+| `tools/` | what runs beside the panel: the test machine's scripts, the reference panel and its recorder (`reference`), the generator of made-up data (`dataset`), the replay of the recordings against the new panel (`replay`), the comparison with PHP (`legacy`), the local copy (`copy`) and the stand-in node (`node`), see `local-copy.md`. A tool written in TypeScript is a package like the others; only `legacy` is not, because it reaches into the tests of `packages/legacy` | started |
 | `docs/` | this file, `api.md`, `configuration.md`, `database.md`, `differences.md`, `legacy.md`, `local-copy.md`, `recordings.md`, `sign-in.md`, `web.md`, and the ledger | started |
 
 A package is created by the task that has something to put in it, never ahead of time.
@@ -47,7 +47,7 @@ v2/bin/panel run --pull v2/pnpm-lock.yaml -- bash -c 'cd v2 && pnpm install --lo
 
 ## Checks
 
-`panel check` runs every check it finds. A check is one folder, `packages/cli/src/checks/<name>/`, whose `check.ts` has the check as its default export; there is no list to edit. It has a name, a goal in one sentence, the names of the checks that must pass before it, and a function that returns how much passed, how much there was, and what is different. `packages/cli/src/runner/check.ts` describes it exactly, and `checks/old-tree` is a short example.
+`panel check` runs every check it finds. A check is one folder, `packages/cli/src/checks/<name>/`, whose `check.ts` has the check as its default export; there is no list to edit. It has a name, a goal in one sentence, the names of the checks that must pass before it, and a function that returns how much passed, how much there was, and what is different. A difference is one line, or a `Problem` of several lines that is printed whole or not at all. `packages/cli/src/runner/check.ts` describes it exactly, and `checks/old-tree` is a short example.
 
 - Checks run at the same time unless one needs another.
 - A check that could not do its work returns `{ notRun: '<reason>' }`. That, an exception, and a check that found nothing to look at are shown as NOT RUN, and the whole result is then not a pass.
@@ -64,6 +64,7 @@ What the present ones make sure of is printed by `panel check --list`. Some thin
 - **openapi** compares `packages/contract/openapi.json` with what the routes say. When it fails, the new one is in `v2/.out/openapi.json`.
 - **api** runs the tests of the features and counts the answers they got: every status that a route describes, at least once.
 - **database** makes databases of its own on the server for tests. When the table types differ, the new ones are in `v2/.out/database/tables.ts`.
+- **recordings** without arguments checks the recorded files and replays the groups of `tools/replay/src/must-pass.ts` against the new panel. With the name of a group, or the beginning of a name, it replays those, on the list or not. `recordings.md` describes the replay.
 - **legacy** compares with what PHP printed once. The comparison with PHP itself is `v2/bin/panel host v2/tools/legacy/compare.sh`; run it after every change to `packages/legacy`.
 - **sign-in** tries the passwords of `checks/sign-in/hashes.txt`, which PHP made, and then runs the tests of the sign-in, each of which is one case. `cases.txt` names those that must be there, so a case that is lost is noticed; add a line for a new one.
 

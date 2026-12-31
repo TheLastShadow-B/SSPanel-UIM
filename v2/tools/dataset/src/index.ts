@@ -5,3 +5,6 @@ export { holds, type Held } from './holds.ts';
 export { localDate, localTime, moment, zones, type Zone } from './moment.ts';
 export { ownAddresses } from './online.ts';
 export { Random } from './random.ts';
+export { peopleOf, themesOf } from './subscriptions/index.ts';
+export { fromSeedCount, fromSeedFirst, linkOfNobody, tokenOf } from './subscriptions/people.ts';
+export { customerOf, type Format, type Theme } from './subscriptions/theme.ts';

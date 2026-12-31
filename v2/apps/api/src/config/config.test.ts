@@ -171,7 +171,10 @@ test('the documentation says of every key of the old panel where it went', () =>
     if (/^`PANEL_\w+`$/.test(place ?? ''))
       expect([key, configKeys]).toEqual([key, expect.arrayContaining([plain(place)])]);
     else {
-      expect([key, place]).toEqual([key, expect.stringMatching(/^(database setting|later task|no longer needed)$/)]);
+      expect([key, place]).toEqual([
+        key,
+        expect.stringMatching(/^(database setting( `\w+`)?|later task|no longer needed)$/),
+      ]);
       expect([key, note]).toEqual([key, expect.stringMatching(/\w/)]);
     }
   }

@@ -8,6 +8,7 @@
     "@panel/dataset": "workspace:*",
     "@panel/db": "workspace:*",
     "@panel/recorder": "workspace:*",
+    "@panel/replay": "workspace:*",
     "prettier": "catalog:",
     "typescript": "catalog:"
   }

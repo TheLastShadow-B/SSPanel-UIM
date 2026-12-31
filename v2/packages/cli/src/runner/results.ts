@@ -3,7 +3,7 @@ import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { object, parseJson, string } from '../lib/json.ts';
 import { out } from '../lib/paths.ts';
-import { problems, score } from './print.ts';
+import { linesOf, problems, score } from './print.ts';
 import type { Outcome } from './run.ts';
 
 const resultFile = (name: string): string => resolve(out, 'results', `${name}.json`);
@@ -23,10 +23,11 @@ export function keep(outcome: Outcome, wholeCheck: boolean): void {
   const { check, state } = outcome;
   const detail = outcome.state === 'not run' ? '' : (outcome.report.detail ?? '');
   const text = [
-    `${check.name}: ${check.goal}`,
+    `${check.name}: ${(outcome.state === 'not run' ? undefined : outcome.report.heading) ?? check.goal}`,
     `${state} ${score(outcome)}, commit ${commit()}`,
     '',
-    ...problems(outcome),
+    ...(outcome.state === 'not run' ? [] : (outcome.report.counts ?? [])),
+    ...problems(outcome).flatMap((problem) => linesOf(problem, true)),
   ];
   writeFileSync(detailFile(check.name), `${[...text, '', detail].join('\n').trimEnd()}\n`);
   if (!wholeCheck) return;

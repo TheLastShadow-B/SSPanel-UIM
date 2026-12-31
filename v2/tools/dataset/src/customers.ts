@@ -10,7 +10,7 @@ const day = 86_400;
 const largest = '9223372036854775807';
 
 /** An ordinary customer: level 1, group 1, paid for months ahead, a tenth of the traffic used. */
-const ordinary = (id: number): Row<'user'> => ({
+export const ordinaryCustomer = (id: number): Row<'user'> => ({
   id: String(id),
   user_name: `Customer ${id}`,
   email: `customer-${id}@example.com`,
@@ -203,7 +203,7 @@ function seeded(id: number, random: Random): Row<'user'> {
   const u = random.bytes() % (enable / 4n);
   const d = full ? enable - u + BigInt(random.whole(0, 1_000_000)) : random.bytes() % (enable / 2n);
   return {
-    ...ordinary(id),
+    ...ordinaryCustomer(id),
     user_name: random.percent(20) ? random.pick(['小明', 'Zoë', '0012', 'false', '2025-12-31']) : `Customer ${id}`,
     u: String(u),
     d: String(d),
@@ -228,7 +228,7 @@ function seeded(id: number, random: Random): Row<'user'> {
 
 export function customers(random: Random, count: number): readonly Row<'user'>[] {
   const byHand = [...written, ...byAddressKind].map(([id, note, values]) => ({
-    ...ordinary(id),
+    ...ordinaryCustomer(id),
     // the odd names belong to somebody, one after the other
     ...(id <= oddNames.length && id > 1 && { user_name: oddNames[id - 2] ?? '' }),
     ...values,

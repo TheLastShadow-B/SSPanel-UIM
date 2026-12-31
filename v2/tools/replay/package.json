@@ -1,0 +1,15 @@
+{
+  "name": "@panel/replay",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "exports": "./src/index.ts",
+  "dependencies": {
+    "@panel/api": "workspace:*",
+    "@panel/core": "workspace:*",
+    "@panel/dataset": "workspace:*",
+    "@panel/db": "workspace:*",
+    "@panel/recorder": "workspace:*",
+    "ioredis": "catalog:"
+  }
+}

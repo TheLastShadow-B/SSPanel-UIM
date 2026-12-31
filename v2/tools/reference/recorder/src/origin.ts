@@ -1,8 +1,4 @@
 import { readFileSync } from 'node:fs';
-import type { Size } from '@panel/dataset';
-
-/** The size of the dataset that recordings are made from. */
-export const size: Size = 'small';
 
 /** The seed of the recordings in v2/recordings. */
 export function committedSeed(): number {
