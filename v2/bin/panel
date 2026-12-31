@@ -87,7 +87,19 @@ sync_up() {
     if [ -e "$f" ] || [ -L "$f" ]; then printf '%s\n' "$f"; fi
   done) >"$list"
   # shellcheck disable=SC2086
-  ssh $ssh_opts "$host" "cd / && $as_panel mkdir -p $base/slots/$slot/src $base/slots/$slot/out" </dev/null
+  ssh $ssh_opts "$host" "cd / && $as_panel bash -s -- $slot" <<'SEED'
+set -eu
+cd /srv/panel/slots
+[ ! -e "$1/files" ] || exit 0
+mkdir -p "$1/src"
+# a new slot starts as a copy of the files another slot was sent, so that only differences travel
+newest=$(ls -t ./*/files 2>/dev/null | head -1)
+[ -n "$newest" ] || exit 0
+other=$(dirname "$newest")
+cp "$newest" "$1/files.seed"
+rsync -lptW --ignore-missing-args --files-from="$1/files.seed" "$other/src/" "$1/src/"
+mv "$1/files.seed" "$1/files"
+SEED
   rsync -lptz --files-from="$list" -e "ssh $ssh_opts" --rsync-path="$as_panel rsync" "$root/" "$host:$base/slots/$slot/src/" </dev/null
   # files that an earlier run sent and that no longer exist here
   # shellcheck disable=SC2086
