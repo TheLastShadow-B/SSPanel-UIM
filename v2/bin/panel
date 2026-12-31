@@ -28,7 +28,7 @@ Usage: panel <command>
   run [options] -- <command>     run a command in a container in this worktree's slot
       --pull <path>              bring this file or folder back into the worktree afterwards (repeatable)
       --timeout <seconds>        stop the run after this long (default 1200)
-      --memory <size>            memory limit of the run (default 4g)
+      --memory <size>            memory limit of the run (default 6g)
   host <script> [args]           run a script of this worktree on the test machine itself, outside a container
   up [--clock <time>] [--data <file>]
                                  start a local copy of the whole new panel with made-up data, a mailbox and its own clock
