@@ -50,9 +50,11 @@ export function writeCoverage({ commit, seed, lines, ran }: Coverage): string {
   );
   const covered = `covered ${all.filter(Boolean).length} of ${all.length} lines`;
   const out = ['coverage 1', `commit ${commit}`, `seed ${seed}`, covered];
+  // by name, because a file is read from its beginning, and its first group need not be the first of all
+  const groups = [...ran].sort(([a], [b]) => (a < b ? -1 : 1));
   for (const [file, can] of lines) {
     out.push('', `=== ${file}`, `lines ${can.size === 0 ? 'none' : sorted(can).join(',')}`);
-    for (const [group, files] of ran) {
+    for (const [group, files] of groups) {
       const seen = files.get(file);
       if (seen && seen.size > 0) out.push(`ran ${group} ${writeRanges(seen, can)}`);
     }

@@ -4,7 +4,7 @@ export { changedTables, differences, type State } from './database.ts';
 export { FormatError, readFile, writeFile } from './format.ts';
 export { groups } from './groups/index.ts';
 export { default as headersLeftOut } from './headers-left-out.json' with { type: 'json' };
-export { committedSeed, readVersions, size } from './origin.ts';
+export { committedSeed, readVersions } from './origin.ts';
 export type { Change, Origin, Recording, RecordingFile } from './recording.ts';
 export type { Answer, Header, Request } from './recording.ts';
 export { plannedOf } from './record.ts';

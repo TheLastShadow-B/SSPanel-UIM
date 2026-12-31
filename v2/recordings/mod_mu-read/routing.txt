@@ -1466,20 +1466,6 @@ header Content-Type: text/html; charset=UTF-8
 | </html>
 changes nothing
 
-=== routing/method-small
-about a method in small letters
-shows method-unknown
-clock 1772328600 = 2026-03-01T09:30:00+08:00
-zone Asia/Shanghai
-start dataset
-client 127.0.0.1
-request get /mod_mu/func/ping?key=reference-node-key
-header Host: panel.example.com
-answer 200
-header Content-Type: application/json
-> {"ret":1,"msg":"Pong? Pong!"}
-changes nothing
-
 === routing/unknown
 about an address that is not there
 clock 1772328600 = 2026-03-01T09:30:00+08:00

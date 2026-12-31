@@ -8,5 +8,6 @@ import { users } from './users.ts';
 
 export const modMuRead: Group = {
   name: 'mod_mu-read',
+  size: 'small',
   files: [access, nodeInfo, users, etag, detectRules, probeConfig, ping, routing],
 };

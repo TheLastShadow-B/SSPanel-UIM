@@ -3,8 +3,9 @@
 set -euo pipefail
 
 here=$(cd "$(dirname "$0")" && pwd)
-state=$(dirname "$PANEL_SRC")/reference/ref/clock # the one folder that all containers of the panel read
-web=panel-$PANEL_SLOT-ref-web
+panel=${REFERENCE_SET:-ref} # the name of the panel to record on; see reference.sh
+state=$(dirname "$PANEL_SRC")/reference/$panel/clock # the one folder that all containers of the panel read
+web=panel-$PANEL_SLOT-$panel-web
 measured=$(dirname "$PANEL_SRC")/reference/coverage
 out=${RECORDINGS_OUT:-v2/.out/recordings} # ignored by git, and not touched when the worktree is sent again
 moment=2026-03-01T09:30:00+08:00

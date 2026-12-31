@@ -33,6 +33,7 @@ export function differences(
   const changes: Change[] = [];
   for (const table of [...after.keys()].sort()) {
     const [old, now] = [before.get(table) ?? new Map<string, Row>(), after.get(table) ?? new Map<string, Row>()];
+    if (old === now) continue;
     for (const id of [...new Set([...old.keys(), ...now.keys()])].sort(byKey)) {
       const [was, is] = [old.get(id), now.get(id)];
       const key = Object.fromEntries((keys.get(table) ?? []).map((column) => [column, (is ?? was)?.[column] ?? '']));
@@ -61,6 +62,8 @@ export class PanelDatabase {
   readonly #options: DatabaseOptions;
   readonly #dataset: Dataset;
   readonly keys: ReadonlyMap<string, readonly string[]>;
+  /** What was read last, with the checksum that the table had then. */
+  readonly #read = new Map<string, { readonly checksum: string; readonly rows: ReadonlyMap<string, Row> }>();
 
   private constructor(
     session: Session,
@@ -101,11 +104,26 @@ export class PanelDatabase {
     }
   }
 
+  /** Reads a table again only if MariaDB computes another checksum for its rows than the last time. */
   async state(): Promise<State> {
     const all = new Map<string, ReadonlyMap<string, Row>>();
+    const tables = [...this.keys.keys()];
+    const sums = new Map<string, string>();
+    for (const row of await this.#session.rows(`CHECKSUM TABLE ${tables.map(quote).join(', ')}`)) {
+      sums.set(String(row['Table']).replace(/^.*\./, ''), String(row['Checksum']));
+    }
     for (const [table, keys] of this.keys) {
-      const rows = (await this.#session.rows(`SELECT * FROM ${quote(table)}`)).map(asText);
-      all.set(table, new Map(rows.map((row) => [JSON.stringify(keys.map((column) => row[column])), row])));
+      const checksum = sums.get(table);
+      if (checksum === undefined || checksum === 'null') throw new Error(`the table ${table} has no checksum`);
+      const known = this.#read.get(table);
+      if (known?.checksum === checksum) {
+        all.set(table, known.rows);
+        continue;
+      }
+      const found = (await this.#session.rows(`SELECT * FROM ${quote(table)}`)).map(asText);
+      const rows = new Map(found.map((row) => [JSON.stringify(keys.map((column) => row[column])), row]));
+      this.#read.set(table, { checksum, rows });
+      all.set(table, rows);
     }
     const next = await this.#session.rows(
       'SELECT table_name AS name, auto_increment AS next FROM information_schema.tables WHERE table_schema = DATABASE()',

@@ -27,6 +27,18 @@ test('what is written is read again', () => {
   expect(writeCoverage(readCoverage(text))).toBe(text);
 });
 
+test('the first file may belong to a group that comes later', () => {
+  const lines = new Map([
+    ['src/A.php', known],
+    ['src/C.php', known],
+  ]);
+  const ran = new Map([
+    ['reads', new Map([['src/C.php', new Set([3])]])],
+    ['writes', new Map([...lines])],
+  ]);
+  expect(readCoverage(writeCoverage({ ...coverage, lines, ran })).ran.size).toBe(2);
+});
+
 test('a line that did not run needs a reason, and a line that ran must not have one', () => {
   const [bare] = judge(coverage, '# nothing\n');
   expect(bare).toMatchObject({ total: 5, covered: 4, excused: 0, missing: new Set([9]), stale: new Set() });
