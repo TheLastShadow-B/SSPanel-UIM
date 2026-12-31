@@ -61,25 +61,28 @@ const apps = await Promise.all(
   (['customer', 'admin'] as const).map(async (target) => ({ target, site: await serve(target, folder) })),
 );
 try {
-  const looks = await pool([
-    ...apps.map(
-      ({ target, site }) =>
-        () =>
-          firstPage(browser, site.address, target),
-    ),
-    ...scenes.map((scene) => () => {
-      const { name, step, device } = scene;
-      const judge = async (page: Page): Promise<string[]> => {
-        const found = await violations(page, step);
-        if (step.picture) {
-          if (step.act === undefined && step.picture !== 'window') await showWholePage(page, device);
-          await page.screenshot({ path: resolve(screens, `${name}.png`) });
-        }
-        return found;
-      };
-      return look(browser, scene, judge, { failed: resolve(screens, `failed-${name}.png`) });
-    }),
-  ]);
+  const looks = await pool(
+    [
+      ...apps.map(
+        ({ target, site }) =>
+          () =>
+            firstPage(browser, site.address, target),
+      ),
+      ...scenes.map((scene) => () => {
+        const { name, step, device } = scene;
+        const judge = async (page: Page): Promise<string[]> => {
+          const found = await violations(page, step);
+          if (step.picture) {
+            if (step.act === undefined && step.picture !== 'window') await showWholePage(page, device);
+            await page.screenshot({ path: resolve(screens, `${name}.png`) });
+          }
+          return found;
+        };
+        return look(browser, scene, judge, { failed: resolve(screens, `failed-${name}.png`) });
+      }),
+    ],
+    8,
+  );
   looks.sort((a, b) => a.name.localeCompare(b.name));
   writeFileSync(reportFile, JSON.stringify(looks, null, 1));
 } finally {

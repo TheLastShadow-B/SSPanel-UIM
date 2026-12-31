@@ -102,14 +102,17 @@ export async function look(
   return { name, problems };
 }
 
-/** Does the jobs, as many at a time as the machine can bear. */
-export async function pool<Result>(jobs: readonly (() => Promise<Result>)[]): Promise<Result[]> {
+/**
+ * Does the jobs, a few at a time: more pages at once than the machine has cores for would only be late, and each takes
+ * about 100 MB of the memory that all checks of a run share.
+ */
+export async function pool<Result>(jobs: readonly (() => Promise<Result>)[], most: number): Promise<Result[]> {
   const results: Result[] = [];
   const left = [...jobs];
   const work = async (): Promise<void> => {
     for (let job = left.shift(); job; job = left.shift()) results.push(await job());
   };
-  await Promise.all(Array.from({ length: Math.min(12, availableParallelism() * 2) }, work));
+  await Promise.all(Array.from({ length: Math.min(most, availableParallelism() * 2) }, work));
   return results;
 }
 

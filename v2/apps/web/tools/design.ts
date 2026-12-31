@@ -68,6 +68,7 @@ try {
         };
         return look(browser, scene, judge, { calm: true });
       }),
+    5,
   );
   looks.sort((a, b) => a.name.localeCompare(b.name));
   writeFileSync(reportFile, JSON.stringify({ looks, notes: shares.sort() }, null, 1));
