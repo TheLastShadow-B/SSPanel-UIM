@@ -2,6 +2,7 @@ import { subscriptions } from './required-subscriptions.ts';
 
 /**
  * What the recordings of /mod_mu must show. Each needs at least one recording that names it; the check counts them.
+ * labels.ts has a rule for each name that a recording can prove by itself, so that none of them is there wrongly.
  * What the dataset must hold is a list of its own: holds.ts in tools/dataset.
  */
 const nodeKinds = {
@@ -28,12 +29,16 @@ export const required = {
 
   'key-right': 'the right key',
   'key-wrong': 'a wrong key',
+  'key-with-markup': 'the right key after requests with markup behind it, which counted for it',
   'key-missing': 'no key',
   'key-list': 'the key as a list',
   'host-wrong': 'another Host',
   'webapi-off': 'the setting webAPI is off',
   'node-ip-checked': 'checkNodeIp is on',
   'node-ip-free': 'checkNodeIp is off',
+  'node-ip-hidden': 'the address of a hidden node',
+  'forwarded-headers': 'headers that name another address than the one that asks',
+  'key-and-address-wrong': 'a wrong key from an unknown address',
   limit: 'the limit of requests in a minute',
 
   'node-missing': 'a node that is not there',
@@ -44,6 +49,8 @@ export const required = {
   'node-id-1abc': 'the node_id 1abc',
 
   ...nodeKinds,
+  'kind-unknown': 'a node of a kind that nobody knows',
+  'type-unknown': 'a node of a type that nobody knows',
   'reality-with-options': 'REALITY with its options',
   'reality-without-options': 'REALITY without its options',
   'custom-config-empty': 'node settings that are empty',
@@ -99,6 +106,7 @@ export const required = {
   'body-same-customer-twice': 'the same customer twice',
   'body-empty-list': 'an empty list',
   'body-500-entries': '500 entries',
+  'report-longer': 'a report of a node that is only taken because there are many targets',
 
   'rate-with-decimals': 'a rate with decimals',
   'dynamic-rate-curve': 'a rate that moves in a curve',

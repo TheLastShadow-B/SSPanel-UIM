@@ -2,7 +2,7 @@
 # A person reviews this list. `panel check recordings` refuses a line that stands neither here nor among those that
 # ran, and one that stands here although it ran.
 src/Controllers/WebAPI/NodeController.php:141 the version is a constant of the panel, and it has the usual form
-src/Models/Config.php:35 these routes ask for traffic_log, subscribe_log and notify_new_subscribe, and every panel has them
+src/Models/Config.php:35 these routes ask for traffic_log, subscribe_log and notify_new_subscribe, and the data has all three
 src/Models/Config.php:40-41 the settings these routes ask for are switches, not a number or a list
 src/Models/SubscribeLog.php:74 a mail is only queued, which throws none of these; for a messenger the call ends before it, see log/notify-messenger
 src/Services/DynamicRate.php:16-26 the rates of a whole day, for a page of the customers; no request of a node comes here

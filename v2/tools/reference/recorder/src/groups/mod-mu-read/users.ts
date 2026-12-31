@@ -44,6 +44,8 @@ const nodes: readonly (readonly [id: number, about: string, shows?: readonly str
   [61, 'which addresses count as a device', ['address-kinds', 'online-ipv4', 'online-ipv6']],
   [62, 'a level that nobody has', ['group-and-level-others', 'customer-administrator']],
   [63, 'large numbers'],
+  [68, 'a type that nobody knows', ['type-unknown']],
+  [69, 'a kind that nobody knows', ['kind-unknown']],
 ];
 
 export const users: CaseFile = {
@@ -66,7 +68,7 @@ export const users: CaseFile = {
       .map((node) => ({
         name: `node-${node['id'] ?? ''}`,
         about: 'a node made from the seed',
-        shows: ['route-users'],
+        shows: ['route-users', ...(node['type'] === '0' ? ['node-hidden'] : [])],
         request: list(`node_id=${node['id'] ?? ''}`),
       })),
     ...oddNodeIds.map(([name, query, about, show]) => ({
@@ -121,8 +123,14 @@ export const users: CaseFile = {
     },
     {
       name: 'asked-twice',
-      about: 'a node that asks twice in one second changes nothing the second time',
+      about: 'a node asks twice in one second, and both answers are the same',
       times: 2,
+      request: list('node_id=7'),
+    },
+    {
+      name: 'asked-again',
+      about: 'and once more in that second: the time of the node is there already, so nothing changes',
+      follows: true,
       request: list('node_id=7'),
     },
   ],

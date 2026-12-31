@@ -79,6 +79,9 @@ record() {
       bash "$here/reference.sh" up --clock $moment >/dev/null
     [ -z "$coverage" ] || docker exec "$web" php /recorder/lines.php >"$measured/lines.json"
   fi
+  # what config.php says when no recording changes it
+  rm -f "$state/config.json"
+  docker exec "$web" php -r 'require "/app/config/.config.php"; echo json_encode($_ENV, JSON_THROW_ON_ERROR);' >"$state/usual.json"
   rm -f "$state/job" "$state/job-done"
   mkfifo "$state/job" "$state/job-done"
   serve_jobs & jobs=$!

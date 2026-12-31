@@ -1,6 +1,6 @@
 import { customerOf, peopleOf, type Format } from '@panel/dataset';
-import { subscribe, type Case, type CaseFile, type Json } from '../../case.ts';
-import { smallProfile, themeNamed } from '../../subscriptions.ts';
+import { subscribe, type Case, type CaseFile } from '../../case.ts';
+import { given, smallProfile, themeNamed } from '../../subscriptions.ts';
 
 const formats: readonly Format[] = ['clash', 'stash', 'surge'];
 // the seed changes the last of them alone, and those are in headers.ts
@@ -40,13 +40,17 @@ const credentials: CaseFile = {
 
 const few = themeNamed('entry-few');
 const domains = { '1': 'one.example.com', '2': 'two.example.com', '255': 'last.example.com' };
-const settings: readonly (readonly [name: string, about: string, config: Readonly<Record<string, Json>>])[] = [
-  ['off', 'no shared address and no groups, as the panel comes', { entry_shared_domain: '', entry_group_domains: [] }],
-  ['no-shared-address', 'groups without a shared address', { entry_shared_domain: '' }],
+const settings: readonly (readonly [name: string, about: string, config: Parameters<typeof given>[0]])[] = [
+  [
+    'off',
+    'no shared address and no groups, as the panel comes',
+    { entry_shared_domain: undefined, entry_group_domains: undefined },
+  ],
+  ['no-shared-address', 'groups without a shared address', { entry_shared_domain: undefined }],
   ['shared-address-space', 'the shared address is a space', { entry_shared_domain: ' ' }],
   ['shared-address-number', 'the shared address is a number', { entry_shared_domain: 5 }],
   ['shared-address-spaces', 'spaces around the shared address', { entry_shared_domain: ' entry.example.com ' }],
-  ['no-groups', 'a shared address without groups', { entry_group_domains: [] }],
+  ['no-groups', 'a shared address without groups', { entry_group_domains: undefined }],
   ['groups-text', 'a text where the groups belong', { entry_group_domains: 'one.example.com' }],
   [
     'groups-list',
@@ -91,12 +95,12 @@ const entry: CaseFile = {
       name,
       about,
       shows: ['sub-entry-settings'],
-      config: {
+      config: given({
         ...smallProfile('clash'),
         entry_shared_domain: 'entry.example.com',
         entry_group_domains: domains,
         ...config,
-      },
+      }),
       request: subscribe(customerOf(few), 'clash'),
     })),
   ],

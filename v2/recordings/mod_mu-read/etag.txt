@@ -3,7 +3,7 @@ group mod_mu-read
 commit 9175298e1d1af187233d2b620628f6d8a3b5778f
 seed 1
 size small
-dataset f888e4470aaaef4f7151e748a29a2f505187cb39d878f693d20df292f776b7fc
+dataset 10812cd6a18c80359621ad1ee2d33ed6e5322a6f56519b6f83c487915ee178ab
 version php = 8.4.29
 version yaml extension = 2.3.0
 version libyaml = 0.2.5
@@ -82,7 +82,7 @@ request GET /mod_mu/users?key=reference-node-key&node_id=7
 header Host: panel.example.com
 answer 200
 header Content-Type: application/json
-header ETag: W/"06510c2761b3a42c"
+header ETag: W/"c5292476fa6aa0da"
 > {
 > "ret":1,
 > "data":[
@@ -132,6 +132,7 @@ header ETag: W/"06510c2761b3a42c"
 > {"id":316,"node_speedlimit":0,"uuid":"ca9a4700-0000-4000-8000-000000000316"},
 > {"id":317,"node_speedlimit":0,"uuid":"ca9a4700-0000-4000-8000-000000000317"},
 > {"id":318,"node_speedlimit":871,"uuid":"ca9a4700-0000-4000-8000-000000000318"},
+> {"id":319,"node_speedlimit":931,"uuid":"ca9a4700-0000-4000-8000-000000000319"},
 > {"id":323,"node_speedlimit":0,"uuid":"ca9a4700-0000-4000-8000-000000000323"},
 > {"id":324,"node_speedlimit":0,"uuid":"ca9a4700-0000-4000-8000-000000000324"}
 > ]
@@ -149,7 +150,7 @@ start dataset
 client 127.0.0.1
 request GET /mod_mu/users?key=reference-node-key&node_id=7
 header Host: panel.example.com
-header If-None-Match: W/"06510c2761b3a42c"
+header If-None-Match: W/"c5292476fa6aa0da"
 answer 304
 changed node id=7
 - node_heartbeat = 0
@@ -592,10 +593,10 @@ start dataset
 client 127.0.0.1
 request GET /mod_mu/users?key=reference-node-key&node_id=7
 header Host: panel.example.com
-header If-None-Match: W/"06510c2761b3a42c"
+header If-None-Match: W/"c5292476fa6aa0da"
 answer 200
 header Content-Type: application/json
-header ETag: W/"41f370ebe5244255"
+header ETag: W/"87693a32b03e1414"
 > {
 > "ret":1,
 > "data":[
@@ -645,6 +646,7 @@ header ETag: W/"41f370ebe5244255"
 > {"id":316,"node_speedlimit":0,"uuid":"ca9a4700-0000-4000-8000-000000000316"},
 > {"id":317,"node_speedlimit":0,"uuid":"ca9a4700-0000-4000-8000-000000000317"},
 > {"id":318,"node_speedlimit":871,"uuid":"ca9a4700-0000-4000-8000-000000000318"},
+> {"id":319,"node_speedlimit":931,"uuid":"ca9a4700-0000-4000-8000-000000000319"},
 > {"id":323,"node_speedlimit":0,"uuid":"ca9a4700-0000-4000-8000-000000000323"},
 > {"id":324,"node_speedlimit":0,"uuid":"ca9a4700-0000-4000-8000-000000000324"}
 > ]
@@ -662,7 +664,7 @@ start dataset
 client 127.0.0.1
 request HEAD /mod_mu/users?key=reference-node-key&node_id=7
 header Host: panel.example.com
-header If-None-Match: W/"06510c2761b3a42c"
+header If-None-Match: W/"c5292476fa6aa0da"
 answer 304
 changed node id=7
 - node_heartbeat = 0

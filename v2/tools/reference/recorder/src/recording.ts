@@ -30,6 +30,13 @@ export interface Change {
   readonly after?: Readonly<Record<string, string | null>>;
 }
 
+/** How many requests are counted in this minute for an address, or for what stood in the place of the key. */
+export interface Count {
+  readonly of: 'address' | 'key';
+  readonly value: string;
+  readonly count: number;
+}
+
 /** What was asked of the old panel: a request over HTTP, or a job on the command line. */
 export type Doing =
   { readonly request: Request; readonly answer: Answer } | { readonly job: string; readonly exitCode: number };
@@ -50,10 +57,14 @@ export type Recording = Doing & {
   readonly settings: Readonly<Record<string, string>>;
   /** The recording that was made just before, whose database and rate limits this one starts from. Otherwise: the dataset. */
   readonly after?: string;
+  /** Seconds of real time that pass before the request. Everything else is done at once. */
+  readonly waits?: number;
   /** The address that the request comes from. */
   readonly client: string;
   /** How often the same request was sent. Every answer was this one. */
   readonly times: number;
+  /** What the limits of /mod_mu have counted afterwards. Only there where the answer alone does not say it. */
+  readonly counts?: readonly Count[];
   readonly changes: readonly Change[];
 };
 

@@ -3,7 +3,7 @@ group mod_mu-write
 commit 9175298e1d1af187233d2b620628f6d8a3b5778f
 seed 1
 size small
-dataset f888e4470aaaef4f7151e748a29a2f505187cb39d878f693d20df292f776b7fc
+dataset 10812cd6a18c80359621ad1ee2d33ed6e5322a6f56519b6f83c487915ee178ab
 version php = 8.4.29
 version yaml extension = 2.3.0
 version libyaml = 0.2.5
@@ -128,7 +128,6 @@ about checkNodeIp is on, and no node has this address
 shows node-ip-checked
 clock 1772328600 = 2026-03-01T09:30:00+08:00
 zone Asia/Shanghai
-config checkNodeIp = true
 start dataset
 client 192.0.2.99
 request POST /mod_mu/users/traffic?key=reference-node-key&node_id=7
@@ -5690,7 +5689,7 @@ changed user id=2
 + last_use_time = 1772328600
 
 === traffic/rate-201
-about a node made from the seed
+about a node made from the seed, with customers made from the seed
 clock 1772328600 = 2026-03-01T09:30:00+08:00
 zone Asia/Shanghai
 start dataset
@@ -5698,13 +5697,21 @@ client 127.0.0.1
 request POST /mod_mu/users/traffic?key=reference-node-key&node_id=201
 header Host: panel.example.com
 header Content-Type: application/json
-> {"data":[{"user_id":2,"u":123457,"d":7654321}]}
+> {
+> "data":[
+> {"user_id":2,"u":123457,"d":7654321},
+> {"user_id":301,"u":7654321,"d":123457},
+> {"user_id":302,"u":7654321,"d":123457}
+> ]
+> }
 answer 200
 header Content-Type: application/json
 > {"ret":1,"msg":"ok"}
 changed node id=201
 - node_bandwidth = 141737949726
-+ node_bandwidth = 141745727504
++ node_bandwidth = 141761283060
+- online_user = 0
++ online_user = 2
 changed user id=2
 - u = 2147483648
 + u = 2147851550
@@ -5716,9 +5723,32 @@ changed user id=2
 + transfer_total = 75169705458
 - last_use_time = 1772325000
 + last_use_time = 1772328600
+changed user id=301
+- u = 1577651178
++ u = 1600461055
+- d = 1364088987
++ d = 1364456889
+- transfer_today = 101439316
++ transfer_today = 124617094
+- transfer_total = 14708700825
++ transfer_total = 14716478603
+- last_use_time = 1772325000
++ last_use_time = 1772328600
+changed user id=302
+- u = 9098827070
++ u = 9121636947
+- d = 13556912553
++ d = 13557280455
+- transfer_today = 906229584
++ transfer_today = 929407362
+- transfer_total = 271868875476
++ transfer_total = 271876653254
+- last_use_time = 1772325000
++ last_use_time = 1772328600
 
 === traffic/rate-202
-about a node made from the seed
+about a node made from the seed, with customers made from the seed
+shows node-hidden
 clock 1772328600 = 2026-03-01T09:30:00+08:00
 zone Asia/Shanghai
 start dataset
@@ -5726,27 +5756,20 @@ client 127.0.0.1
 request POST /mod_mu/users/traffic?key=reference-node-key&node_id=202
 header Host: panel.example.com
 header Content-Type: application/json
-> {"data":[{"user_id":2,"u":123457,"d":7654321}]}
+> {
+> "data":[
+> {"user_id":2,"u":123457,"d":7654321},
+> {"user_id":303,"u":7654321,"d":123457},
+> {"user_id":304,"u":7654321,"d":123457}
+> ]
+> }
 answer 200
 header Content-Type: application/json
-> {"ret":1,"msg":"ok"}
-changed node id=202
-- node_bandwidth = 10919797880
-+ node_bandwidth = 10927575658
-changed user id=2
-- u = 2147483648
-+ u = 2147573772
-- d = 8589934592
-+ d = 8595522246
-- transfer_today = 1073741824
-+ transfer_today = 1079419602
-- transfer_total = 75161927680
-+ transfer_total = 75169705458
-- last_use_time = 1772325000
-+ last_use_time = 1772328600
+> {"ret":0,"msg":"Node is not enabled."}
+changes nothing
 
 === traffic/rate-203
-about a node made from the seed
+about a node made from the seed, with customers made from the seed
 clock 1772328600 = 2026-03-01T09:30:00+08:00
 zone Asia/Shanghai
 start dataset
@@ -5754,13 +5777,21 @@ client 127.0.0.1
 request POST /mod_mu/users/traffic?key=reference-node-key&node_id=203
 header Host: panel.example.com
 header Content-Type: application/json
-> {"data":[{"user_id":2,"u":123457,"d":7654321}]}
+> {
+> "data":[
+> {"user_id":2,"u":123457,"d":7654321},
+> {"user_id":305,"u":7654321,"d":123457},
+> {"user_id":306,"u":7654321,"d":123457}
+> ]
+> }
 answer 200
 header Content-Type: application/json
 > {"ret":1,"msg":"ok"}
 changed node id=203
 - node_bandwidth = 27911170848
-+ node_bandwidth = 27918948626
++ node_bandwidth = 27934504182
+- online_user = 0
++ online_user = 2
 changed user id=2
 - u = 2147483648
 + u = 2147544142
@@ -5772,9 +5803,31 @@ changed user id=2
 + transfer_total = 75169705458
 - last_use_time = 1772325000
 + last_use_time = 1772328600
+changed user id=305
+- u = 51248240316
++ u = 51251990933
+- d = 35931496372
++ d = 35931556866
+- transfer_today = 21794934172
++ transfer_today = 21798745283
+- transfer_total = 87179736688
++ transfer_total = 87187514466
+- last_use_time = 1772325000
++ last_use_time = 1772328600
+changed user id=306
+- u = 3270555280
++ u = 3274305897
+- d = 6337029302
++ d = 6337089796
+- transfer_today = 1067509398
++ transfer_today = 1071320509
+- transfer_total = 67253092074
++ transfer_total = 67260869852
+- last_use_time = 1772325000
++ last_use_time = 1772328600
 
 === traffic/rate-204
-about a node made from the seed
+about a node made from the seed, with customers made from the seed
 clock 1772328600 = 2026-03-01T09:30:00+08:00
 zone Asia/Shanghai
 start dataset
@@ -5782,13 +5835,21 @@ client 127.0.0.1
 request POST /mod_mu/users/traffic?key=reference-node-key&node_id=204
 header Host: panel.example.com
 header Content-Type: application/json
-> {"data":[{"user_id":2,"u":123457,"d":7654321}]}
+> {
+> "data":[
+> {"user_id":2,"u":123457,"d":7654321},
+> {"user_id":307,"u":7654321,"d":123457},
+> {"user_id":308,"u":7654321,"d":123457}
+> ]
+> }
 answer 200
 header Content-Type: application/json
 > {"ret":1,"msg":"ok"}
 changed node id=204
 - node_bandwidth = 89995192344
-+ node_bandwidth = 90002970122
++ node_bandwidth = 90018525678
+- online_user = 0
++ online_user = 2
 changed user id=2
 - u = 2147483648
 + u = 2147620685
@@ -5800,9 +5861,31 @@ changed user id=2
 + transfer_total = 75169705458
 - last_use_time = 1772325000
 + last_use_time = 1772328600
+changed user id=307
+- u = 39965097248
++ u = 39973593544
+- d = 5709124017
++ d = 5709261054
+- transfer_today = 7612370210
++ transfer_today = 7621003544
+- transfer_total = 502416433915
++ transfer_total = 502424211693
+- last_use_time = 1772325000
++ last_use_time = 1772328600
+changed user id=308
+- u = 144289336407
++ u = 144297832703
+- d = 70722110660
++ d = 70722247697
+- transfer_today = 17917620588
++ transfer_today = 17926253922
+- transfer_total = 645034341201
++ transfer_total = 645042118979
+- last_use_time = 1772325000
++ last_use_time = 1772328600
 
 === traffic/rate-205
-about a node made from the seed
+about a node made from the seed, with customers made from the seed
 clock 1772328600 = 2026-03-01T09:30:00+08:00
 zone Asia/Shanghai
 start dataset
@@ -5810,13 +5893,21 @@ client 127.0.0.1
 request POST /mod_mu/users/traffic?key=reference-node-key&node_id=205
 header Host: panel.example.com
 header Content-Type: application/json
-> {"data":[{"user_id":2,"u":123457,"d":7654321}]}
+> {
+> "data":[
+> {"user_id":2,"u":123457,"d":7654321},
+> {"user_id":309,"u":7654321,"d":123457},
+> {"user_id":310,"u":7654321,"d":123457}
+> ]
+> }
 answer 200
 header Content-Type: application/json
 > {"ret":1,"msg":"ok"}
 changed node id=205
 - node_bandwidth = 27010984326
-+ node_bandwidth = 27018762104
++ node_bandwidth = 27034317660
+- online_user = 0
++ online_user = 2
 changed user id=2
 - u = 2147483648
 + u = 2147497228
@@ -5828,9 +5919,31 @@ changed user id=2
 + transfer_total = 75169705458
 - last_use_time = 1772325000
 + last_use_time = 1772328600
+changed user id=309
+- u = 2462710844
++ u = 2463552819
+- d = 2450038165
++ d = 2450051745
+- transfer_today = 2456374504
++ transfer_today = 2457230060
+- transfer_total = 24563745045
++ transfer_total = 24571522823
+- last_use_time = 1772325000
++ last_use_time = 1772328600
+changed user id=310
+- u = 116971164912
++ u = 116972006887
+- d = 19031442480
++ d = 19031456060
+- transfer_today = 6800130369
++ transfer_today = 6800985925
+- transfer_total = 136002607392
++ transfer_total = 136010385170
+- last_use_time = 1772325000
++ last_use_time = 1772328600
 
 === traffic/rate-206
-about a node made from the seed
+about a node made from the seed, with customers made from the seed
 clock 1772328600 = 2026-03-01T09:30:00+08:00
 zone Asia/Shanghai
 start dataset
@@ -5838,13 +5951,21 @@ client 127.0.0.1
 request POST /mod_mu/users/traffic?key=reference-node-key&node_id=206
 header Host: panel.example.com
 header Content-Type: application/json
-> {"data":[{"user_id":2,"u":123457,"d":7654321}]}
+> {
+> "data":[
+> {"user_id":2,"u":123457,"d":7654321},
+> {"user_id":311,"u":7654321,"d":123457},
+> {"user_id":312,"u":7654321,"d":123457}
+> ]
+> }
 answer 200
 header Content-Type: application/json
 > {"ret":1,"msg":"ok"}
 changed node id=206
 - node_bandwidth = 15986493020
-+ node_bandwidth = 15994270798
++ node_bandwidth = 16009826354
+- online_user = 0
++ online_user = 2
 changed user id=2
 - u = 2147483648
 + u = 2147841673
@@ -5856,9 +5977,32 @@ changed user id=2
 + transfer_total = 75169705458
 - last_use_time = 1772325000
 + last_use_time = 1772328600
+changed user id=311
+- u = 6412273080
++ u = 6434470611
+- d = 36004542332
++ d = 36004900357
+- transfer_today = 1631415977
++ transfer_today = 1653971533
+- transfer_total = 169667261648
++ transfer_total = 169675039426
+- last_use_time = 1772325000
++ last_use_time = 1772328600
+changed user id=312
+- u = 35498278312
++ u = 35520475843
+- d = 179250652158
++ d = 179251010183
+- transfer_today = 14316595364
++ transfer_today = 14339150920
+- transfer_total = 644246791410
++ transfer_total = 644254569188
+- last_use_time = 1772325000
++ last_use_time = 1772328600
 
 === traffic/rate-207
-about a node made from the seed
+about a node made from the seed, with customers made from the seed
+shows node-hidden
 clock 1772328600 = 2026-03-01T09:30:00+08:00
 zone Asia/Shanghai
 start dataset
@@ -5866,27 +6010,20 @@ client 127.0.0.1
 request POST /mod_mu/users/traffic?key=reference-node-key&node_id=207
 header Host: panel.example.com
 header Content-Type: application/json
-> {"data":[{"user_id":2,"u":123457,"d":7654321}]}
+> {
+> "data":[
+> {"user_id":2,"u":123457,"d":7654321},
+> {"user_id":313,"u":7654321,"d":123457},
+> {"user_id":314,"u":7654321,"d":123457}
+> ]
+> }
 answer 200
 header Content-Type: application/json
-> {"ret":1,"msg":"ok"}
-changed node id=207
-- node_bandwidth = 121681629472
-+ node_bandwidth = 121689407250
-changed user id=2
-- u = 2147483648
-+ u = 2147966365
-- d = 8589934592
-+ d = 8619862987
-- transfer_today = 1073741824
-+ transfer_today = 1104152936
-- transfer_total = 75161927680
-+ transfer_total = 75169705458
-- last_use_time = 1772325000
-+ last_use_time = 1772328600
+> {"ret":0,"msg":"Node is not enabled."}
+changes nothing
 
 === traffic/rate-208
-about a node made from the seed
+about a node made from the seed, with customers made from the seed
 clock 1772328600 = 2026-03-01T09:30:00+08:00
 zone Asia/Shanghai
 start dataset
@@ -5894,13 +6031,21 @@ client 127.0.0.1
 request POST /mod_mu/users/traffic?key=reference-node-key&node_id=208
 header Host: panel.example.com
 header Content-Type: application/json
-> {"data":[{"user_id":2,"u":123457,"d":7654321}]}
+> {
+> "data":[
+> {"user_id":2,"u":123457,"d":7654321},
+> {"user_id":315,"u":7654321,"d":123457},
+> {"user_id":316,"u":7654321,"d":123457}
+> ]
+> }
 answer 200
 header Content-Type: application/json
 > {"ret":1,"msg":"ok"}
 changed node id=208
 - node_bandwidth = 23975016428
-+ node_bandwidth = 23982794206
++ node_bandwidth = 23998349762
+- online_user = 0
++ online_user = 2
 changed user id=2
 - u = 2147483648
 + u = 2147878710
@@ -5912,9 +6057,31 @@ changed user id=2
 + transfer_total = 75169705458
 - last_use_time = 1772325000
 + last_use_time = 1772328600
+changed user id=315
+- u = 0
++ u = 24493827
+- d = 536871141637
++ d = 536871536699
+- transfer_today = 21474845665
++ transfer_today = 21499734555
+- transfer_total = 3758097991459
++ transfer_total = 3758105769237
+- last_use_time = 1772325000
++ last_use_time = 1772328600
+changed user id=316
+- u = 575782732
++ u = 600276559
+- d = 3556249240
++ d = 3556644302
+- transfer_today = 158924306
++ transfer_today = 183813196
+- transfer_total = 8264063944
++ transfer_total = 8271841722
+- last_use_time = 1772325000
++ last_use_time = 1772328600
 
 === traffic/rate-209
-about a node made from the seed
+about a node made from the seed, with customers made from the seed
 clock 1772328600 = 2026-03-01T09:30:00+08:00
 zone Asia/Shanghai
 start dataset
@@ -5922,13 +6089,21 @@ client 127.0.0.1
 request POST /mod_mu/users/traffic?key=reference-node-key&node_id=209
 header Host: panel.example.com
 header Content-Type: application/json
-> {"data":[{"user_id":2,"u":123457,"d":7654321}]}
+> {
+> "data":[
+> {"user_id":2,"u":123457,"d":7654321},
+> {"user_id":317,"u":7654321,"d":123457},
+> {"user_id":318,"u":7654321,"d":123457}
+> ]
+> }
 answer 200
 header Content-Type: application/json
 > {"ret":1,"msg":"ok"}
 changed node id=209
 - node_bandwidth = 129299414496
-+ node_bandwidth = 129307192274
++ node_bandwidth = 129322747830
+- online_user = 0
++ online_user = 2
 changed user id=2
 - u = 2147483648
 + u = 2147521920
@@ -5940,9 +6115,31 @@ changed user id=2
 + transfer_total = 75169705458
 - last_use_time = 1772325000
 + last_use_time = 1772328600
+changed user id=317
+- u = 30661223158
++ u = 30663595998
+- d = 59149506713
++ d = 59149544985
+- transfer_today = 8981072987
++ transfer_today = 8983484098
+- transfer_total = 898107298710
++ transfer_total = 898115076488
+- last_use_time = 1772325000
++ last_use_time = 1772328600
+changed user id=318
+- u = 18611430153
++ u = 18613802993
+- d = 3523923578
++ d = 3523961850
+- transfer_today = 1165018617
++ transfer_today = 1167429728
+- transfer_total = 243488891041
++ transfer_total = 243496668819
+- last_use_time = 1772325000
++ last_use_time = 1772328600
 
 === traffic/rate-210
-about a node made from the seed
+about a node made from the seed, with customers made from the seed
 clock 1772328600 = 2026-03-01T09:30:00+08:00
 zone Asia/Shanghai
 start dataset
@@ -5950,13 +6147,21 @@ client 127.0.0.1
 request POST /mod_mu/users/traffic?key=reference-node-key&node_id=210
 header Host: panel.example.com
 header Content-Type: application/json
-> {"data":[{"user_id":2,"u":123457,"d":7654321}]}
+> {
+> "data":[
+> {"user_id":2,"u":123457,"d":7654321},
+> {"user_id":319,"u":7654321,"d":123457},
+> {"user_id":320,"u":7654321,"d":123457}
+> ]
+> }
 answer 200
 header Content-Type: application/json
 > {"ret":1,"msg":"ok"}
 changed node id=210
 - node_bandwidth = 49830801560
-+ node_bandwidth = 49838579338
++ node_bandwidth = 49854134894
+- online_user = 0
++ online_user = 2
 changed user id=2
 - u = 2147483648
 + u = 2147570068
@@ -5968,9 +6173,31 @@ changed user id=2
 + transfer_total = 75169705458
 - last_use_time = 1772325000
 + last_use_time = 1772328600
+changed user id=319
+- u = 11497901400
++ u = 11503259425
+- d = 93682385280
++ d = 93682471700
+- transfer_today = 7012019112
++ transfer_today = 7017463557
+- transfer_total = 420721146720
++ transfer_total = 420728924498
+- last_use_time = 1772325000
++ last_use_time = 1772328600
+changed user id=320
+- u = 11261527023
++ u = 11266885048
+- d = 24867041364
++ d = 24867127784
+- transfer_today = 5161224055
++ transfer_today = 5166668500
+- transfer_total = 433542820644
++ transfer_total = 433550598422
+- last_use_time = 1772325000
++ last_use_time = 1772328600
 
 === traffic/rate-211
-about a node made from the seed
+about a node made from the seed, with customers made from the seed
 clock 1772328600 = 2026-03-01T09:30:00+08:00
 zone Asia/Shanghai
 start dataset
@@ -5978,13 +6205,21 @@ client 127.0.0.1
 request POST /mod_mu/users/traffic?key=reference-node-key&node_id=211
 header Host: panel.example.com
 header Content-Type: application/json
-> {"data":[{"user_id":2,"u":123457,"d":7654321}]}
+> {
+> "data":[
+> {"user_id":2,"u":123457,"d":7654321},
+> {"user_id":321,"u":7654321,"d":123457},
+> {"user_id":322,"u":7654321,"d":123457}
+> ]
+> }
 answer 200
 header Content-Type: application/json
 > {"ret":1,"msg":"ok"}
 changed node id=211
 - node_bandwidth = 55074495168
-+ node_bandwidth = 55082272946
++ node_bandwidth = 55097828502
+- online_user = 0
++ online_user = 2
 changed user id=2
 - u = 2147483648
 + u = 2147916982
@@ -5996,9 +6231,31 @@ changed user id=2
 + transfer_total = 75169705458
 - last_use_time = 1772325000
 + last_use_time = 1772328600
+changed user id=321
+- u = 5312066705
++ u = 5338933372
+- d = 53452655472
++ d = 53453088806
+- transfer_today = 2026369730
++ transfer_today = 2053669731
+- transfer_total = 705176666124
++ transfer_total = 705184443902
+- last_use_time = 1772325000
++ last_use_time = 1772328600
+changed user id=322
+- u = 1692491327
++ u = 1719357994
+- d = 77774002244
++ d = 77774435578
+- transfer_today = 6112807197
++ transfer_today = 6140107198
+- transfer_total = 476798961426
++ transfer_total = 476806739204
+- last_use_time = 1772325000
++ last_use_time = 1772328600
 
 === traffic/rate-212
-about a node made from the seed
+about a node made from the seed, with customers made from the seed
 clock 1772328600 = 2026-03-01T09:30:00+08:00
 zone Asia/Shanghai
 start dataset
@@ -6006,13 +6263,21 @@ client 127.0.0.1
 request POST /mod_mu/users/traffic?key=reference-node-key&node_id=212
 header Host: panel.example.com
 header Content-Type: application/json
-> {"data":[{"user_id":2,"u":123457,"d":7654321}]}
+> {
+> "data":[
+> {"user_id":2,"u":123457,"d":7654321},
+> {"user_id":323,"u":7654321,"d":123457},
+> {"user_id":324,"u":7654321,"d":123457}
+> ]
+> }
 answer 200
 header Content-Type: application/json
 > {"ret":1,"msg":"ok"}
 changed node id=212
 - node_bandwidth = 129636269844
-+ node_bandwidth = 129644047622
++ node_bandwidth = 129659603178
+- online_user = 0
++ online_user = 2
 changed user id=2
 - u = 2147483648
 + u = 2147639204
@@ -6022,6 +6287,28 @@ changed user id=2
 + transfer_today = 1083541824
 - transfer_total = 75161927680
 + transfer_total = 75169705458
+- last_use_time = 1772325000
++ last_use_time = 1772328600
+changed user id=323
+- u = 11471843062
++ u = 11481487506
+- d = 21006464740
++ d = 21006620296
+- transfer_today = 1804350433
++ transfer_today = 1814150433
+- transfer_total = 227348154614
++ transfer_total = 227355932392
+- last_use_time = 1772325000
++ last_use_time = 1772328600
+changed user id=324
+- u = 83372519280
++ u = 83382163724
+- d = 13517263524
++ d = 13517419080
+- transfer_today = 96889782804
++ transfer_today = 96899582804
+- transfer_total = 193779565608
++ transfer_total = 193787343386
 - last_use_time = 1772325000
 + last_use_time = 1772328600
 

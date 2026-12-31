@@ -1,6 +1,6 @@
 import { customerOf } from '@panel/dataset';
 import { subscribe, type Case, type CaseFile, type Group } from '../../case.ts';
-import { smallProfile, themeCase, themeCases, themeNamed } from '../../subscriptions.ts';
+import { given, smallProfile, themeCase, themeCases, themeNamed } from '../../subscriptions.ts';
 
 /** With the profile that the panel comes with, which most cases leave out. */
 const wholeProfile = (format: 'clash' | 'stash'): readonly Case[] =>
@@ -21,7 +21,7 @@ const group = (name: string): { name: string; type: string; proxies: string[] } 
 const profiles = (format: 'clash' | 'stash'): readonly Case[] => {
   const prefix = format === 'clash' ? 'Clash' : 'Stash';
   const cases = [
-    ['groups-none', 'the names of the nodes go into no group', { [`${prefix}_Group_Indexes`]: [] }],
+    ['groups-none', 'the names of the nodes go into no group', { [`${prefix}_Group_Indexes`]: undefined }],
     [
       'groups-two',
       'the names of the nodes go into the first and the third group',
@@ -48,7 +48,7 @@ const profiles = (format: 'clash' | 'stash'): readonly Case[] => {
     name: `profile-${name}`,
     about,
     shows: [`${format}-profile-${name}`],
-    config: { ...smallProfile(format), ...config },
+    config: given({ ...smallProfile(format), ...config }),
     request: subscribe(few, format),
   }));
 };

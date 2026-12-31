@@ -34,6 +34,7 @@ const probes: readonly (readonly [id: number, about: string, shows?: readonly st
   [9, 'a node that is no longer there', ['node-missing']],
   [11, 'a node that was never set up for it'],
   [51, 'a hidden node', ['node-hidden']],
+  [68, 'a type that nobody knows', ['type-unknown']],
   [999, 'a node that is not there', ['node-missing']],
 ];
 

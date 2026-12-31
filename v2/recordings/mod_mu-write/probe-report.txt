@@ -3,7 +3,7 @@ group mod_mu-write
 commit 9175298e1d1af187233d2b620628f6d8a3b5778f
 seed 1
 size small
-dataset f888e4470aaaef4f7151e748a29a2f505187cb39d878f693d20df292f776b7fc
+dataset 10812cd6a18c80359621ad1ee2d33ed6e5322a6f56519b6f83c487915ee178ab
 version php = 8.4.29
 version yaml extension = 2.3.0
 version libyaml = 0.2.5
@@ -357,7 +357,6 @@ about checkNodeIp is on, and no node has this address
 shows node-ip-checked
 clock 1772328600 = 2026-03-01T09:30:00+08:00
 zone Asia/Shanghai
-config checkNodeIp = true
 start dataset
 client 192.0.2.99
 request POST /mod_mu/nodes/1/tcp-probe?key=reference-node-key
@@ -973,6 +972,22 @@ header Content-Type: application/json
 answer 422
 header Content-Type: application/json
 > {"ret":0,"msg":"\u8282\u70b9\u672a\u5f00\u542f\u56de\u56fd\u68c0\u6d4b"}
+changes nothing
+
+=== probe-report/node-68
+about a type that nobody knows
+shows type-unknown
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request POST /mod_mu/nodes/68/tcp-probe?key=reference-node-key
+header Host: panel.example.com
+header Content-Type: application/json
+> {}
+answer 404
+header Content-Type: application/json
+> {"ret":0,"msg":"\u8282\u70b9\u4e0d\u53ef\u7528"}
 changes nothing
 
 === probe-report/node-51
@@ -4051,6 +4066,45 @@ header Content-Type: application/json
 > }
 changes nothing
 
+=== probe-report/wrong-time-point
+about the time is a whole number with a decimal point
+shows body-fractions
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request POST /mod_mu/nodes/3/tcp-probe?key=reference-node-key
+header Host: panel.example.com
+header Content-Type: application/json
+> {
+> "config_hash":"7de95280ffed8c3107a085742eb0821b2e788d1405c67dd94c2a63250a752561",
+> "measured_at":1772328600.0,
+> "results":[
+> {
+> "target_id":5,
+> "samples":[
+> {"latency_ms":20,"error":null},
+> {"latency_ms":20.25,"error":null},
+> {"latency_ms":20.5,"error":null},
+> {"latency_ms":20.75,"error":null},
+> {"latency_ms":21,"error":null},
+> {"latency_ms":21.25,"error":null},
+> {"latency_ms":21.5,"error":null},
+> {"latency_ms":21.75,"error":null},
+> {"latency_ms":22,"error":null},
+> {"latency_ms":22.25,"error":null}
+> ]
+> }
+> ]
+> }
+answer 422
+header Content-Type: application/json
+> {
+> "ret":0,
+> "msg":"\u68c0\u6d4b\u65f6\u95f4\u65e0\u6548\uff0c\u8bf7\u540c\u6b65\u8282\u70b9\u65f6\u949f"
+> }
+changes nothing
+
 === probe-report/wrong-time-missing
 about no time
 clock 1772328600 = 2026-03-01T09:30:00+08:00
@@ -4472,6 +4526,42 @@ header Content-Type: application/json
 > "results":[
 > {
 > "target_id":"5",
+> "samples":[
+> {"latency_ms":20,"error":null},
+> {"latency_ms":20.25,"error":null},
+> {"latency_ms":20.5,"error":null},
+> {"latency_ms":20.75,"error":null},
+> {"latency_ms":21,"error":null},
+> {"latency_ms":21.25,"error":null},
+> {"latency_ms":21.5,"error":null},
+> {"latency_ms":21.75,"error":null},
+> {"latency_ms":22,"error":null},
+> {"latency_ms":22.25,"error":null}
+> ]
+> }
+> ]
+> }
+answer 422
+header Content-Type: application/json
+> {"ret":0,"msg":"\u76ee\u6807\u4e0d\u5b58\u5728\u6216\u91cd\u590d"}
+changes nothing
+
+=== probe-report/wrong-target-point
+about the number of a target has a decimal point
+shows body-fractions
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request POST /mod_mu/nodes/3/tcp-probe?key=reference-node-key
+header Host: panel.example.com
+header Content-Type: application/json
+> {
+> "config_hash":"7de95280ffed8c3107a085742eb0821b2e788d1405c67dd94c2a63250a752561",
+> "measured_at":1772328600,
+> "results":[
+> {
+> "target_id":5.0,
 > "samples":[
 > {"latency_ms":20,"error":null},
 > {"latency_ms":20.25,"error":null},

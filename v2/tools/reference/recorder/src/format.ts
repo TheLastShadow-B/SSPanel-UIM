@@ -1,6 +1,6 @@
 import { zones, type Zone } from '@panel/dataset';
 import { escape, isBodyLine, readBody, readValue, unescape, writeBody, writeValue } from './lines.ts';
-import type { Answer, Change, Doing, Header, Origin, Recording, RecordingFile, Request } from './recording.ts';
+import type { Answer, Change, Count, Doing, Header, Origin, Recording, RecordingFile, Request } from './recording.ts';
 
 // The text form of recordings. v2/docs/recordings.md describes it. Two rules hold for every file:
 // reading a file and writing it gives the same bytes, and nothing in it depends on when or where it was made.
@@ -21,7 +21,8 @@ const headerLine = ({ name, value }: Header): string => {
   return /^[\x20-\x7e]*$/.test(value) ? `header ${name}: ${value}` : `header% ${name}: ${escaped}`;
 };
 
-const requestLines = ({ method, target, headers, body }: Request): string[] => [
+/** A request on the lines that it has in a recording. */
+export const writeRequest = ({ method, target, headers, body }: Request): readonly string[] => [
   `request ${method} ${target}`,
   ...headers.map(headerLine),
   ...writeBody(body),
@@ -45,8 +46,13 @@ function changeLines({ table, key, before, after }: Change): string[] {
   return lines;
 }
 
+const countLines = (counts: readonly Count[]): string[] =>
+  counts.length === 0
+    ? ['counted nothing']
+    : counts.map(({ of, value, count }) => `counted ${of} ${escape(Buffer.from(value))} = ${count}`);
+
 function recordingLines(recording: Recording): string[] {
-  const { name, about, shows, clock, zone, config, settings, after, client, times, changes } = recording;
+  const { name, about, shows, clock, zone, config, settings, after, waits, client, times, counts, changes } = recording;
   return [
     `=== ${name}`,
     `about ${about}`,
@@ -56,17 +62,22 @@ function recordingLines(recording: Recording): string[] {
     ...Object.entries(config).map(([key, value]) => `config ${key} ${writeValue(value)}`),
     ...Object.entries(settings).map(([key, value]) => `setting ${key} ${writeValue(value)}`),
     after === undefined ? 'start dataset' : `start after ${after}`,
+    ...(waits === undefined ? [] : [`waits ${waits}`]),
     ...('request' in recording
       ? [
           `client ${client}`,
           ...(times === 1 ? [] : [`times ${times}`]),
-          ...requestLines(recording.request),
+          ...writeRequest(recording.request),
           ...answerLines(recording.answer),
         ]
       : [`job ${recording.job}`, `exit ${recording.exitCode}`]),
+    ...(counts === undefined ? [] : countLines(counts)),
     ...(changes.length === 0 ? ['changes nothing'] : changes.flatMap(changeLines)),
   ];
 }
+
+/** One recording as it stands in its file, without a line break at the end. */
+export const writeRecording = (recording: Recording): string => recordingLines(recording).join('\n');
 
 export function writeFile({ origin, recordings }: RecordingFile): string {
   const lines = [
@@ -78,7 +89,7 @@ export function writeFile({ origin, recordings }: RecordingFile): string {
     `dataset ${origin.dataset}`,
     ...Object.entries(origin.versions).map(([name, value]) => `version ${name} = ${value}`),
   ];
-  return `${[lines, ...recordings.map(recordingLines)].map((block) => block.join('\n')).join('\n\n')}\n`;
+  return `${[lines.join('\n'), ...recordings.map(writeRecording)].join('\n\n')}\n`;
 }
 
 // --- reading -----------------------------------------------------------------
@@ -173,6 +184,16 @@ function readDoing(lines: Lines): Doing & Pick<Recording, 'client' | 'times'> {
   return { client, times, request, answer };
 }
 
+function readCounts(lines: Lines): readonly Count[] | undefined {
+  const found = lines.while((line) => line.startsWith('counted '));
+  if (found.length === 0) return undefined;
+  if (found[0] === 'counted nothing') return [];
+  return found.map((line) => {
+    const [, of, value = '', count] = /^counted (address|key) (.*) = (\d+)$/.exec(line) ?? lines.fail('no count');
+    return { of: of === 'key' ? 'key' : 'address', value: unescape(value).toString(), count: Number(count) };
+  });
+}
+
 function readChanges(lines: Lines): Change[] {
   const changes: Change[] = [];
   if (lines.take('changes') !== undefined) return changes;
@@ -213,6 +234,9 @@ function readRecording(lines: Lines): Recording {
   const settings = lines.pairs('setting', (text) => notNull(readValue(text)));
   const start = lines.need('start');
   if (start !== 'dataset' && !start.startsWith('after ')) return lines.fail('it does not say what it starts from');
+  const waits = lines.peek()?.startsWith('waits ') ? lines.needNumber('waits') : undefined;
+  const doing = readDoing(lines);
+  const counts = readCounts(lines);
   return {
     name,
     about,
@@ -222,7 +246,9 @@ function readRecording(lines: Lines): Recording {
     config,
     settings,
     ...(start !== 'dataset' && { after: start.slice('after '.length) }),
-    ...readDoing(lines),
+    ...(waits !== undefined && { waits }),
+    ...doing,
+    ...(counts !== undefined && { counts }),
     changes: readChanges(lines),
   };
 }

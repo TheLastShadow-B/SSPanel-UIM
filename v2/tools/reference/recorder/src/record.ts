@@ -27,7 +27,7 @@ export async function checkClock(panel: Panel, database: PanelDatabase): Promise
 /** What a recording says about how it is made; the rest is what the old panel did. */
 export type Planned = Pick<
   Recording,
-  'name' | 'about' | 'clock' | 'zone' | 'config' | 'settings' | 'after' | 'client' | 'times' | 'shows'
+  'name' | 'about' | 'clock' | 'zone' | 'config' | 'settings' | 'after' | 'waits' | 'client' | 'times' | 'shows'
 >;
 
 const plan = (file: string, one: Case, last?: string): Planned => {
@@ -39,6 +39,7 @@ const plan = (file: string, one: Case, last?: string): Planned => {
     zone = 'Asia/Shanghai',
     config = {},
     settings = {},
+    waits,
     times = 1,
   } = one;
   return {
@@ -50,6 +51,7 @@ const plan = (file: string, one: Case, last?: string): Planned => {
     config: Object.fromEntries(Object.entries(config).map(([key, value]) => [key, JSON.stringify(value)])),
     settings,
     ...(one.follows && last !== undefined && { after: `${file}/${last}` }),
+    ...(waits !== undefined && { waits }),
     client: one.job === undefined ? (one.client ?? '127.0.0.1') : '',
     times,
   };
@@ -62,14 +64,22 @@ const whole = (file: string, one: Case, last?: Case): Case => {
   return { ...inherited(last), ...one };
 };
 
+/** With what the case asks: the words of a job, or a request, which may be made from an earlier answer of the file. */
+export type PlannedRecording = Planned & Pick<Case, 'job' | 'request' | 'counts'>;
+
 /** The recordings that a file of cases stands for, as far as that is known without making them. */
-export function plannedOf({ name: file, cases }: CaseFile, dataset: Dataset): readonly Planned[] {
+export function plannedOf({ name: file, cases }: CaseFile, dataset: Dataset): readonly PlannedRecording[] {
   let last: Case | undefined;
   return cases(dataset).map((given) => {
     const one = whole(file, given, last);
     const planned = plan(file, one, last?.name);
     last = one;
-    return planned;
+    return {
+      ...planned,
+      ...(one.job !== undefined && { job: one.job }),
+      ...(one.request !== undefined && { request: one.request }),
+      ...(one.counts && { counts: one.counts }),
+    };
   });
 }
 
@@ -149,6 +159,10 @@ export class Recorder {
     for (const show of shows) {
       if (!Object.hasOwn(required, show)) throw new Error(`"${show}" is not in required.ts`);
     }
+    for (const [name, value] of Object.entries(head.config)) {
+      if (this.#panel.isUsual(name, value))
+        throw new Error(`${name} has this value anyway, so the case must not set it`);
+    }
     if (!one.follows) await this.#startOver();
     const fresh = Object.entries(settings).filter(([item, value]) => this.#settings[item] !== value);
     for (const [item, value] of fresh) await this.#database.setSetting(item, value);
@@ -170,6 +184,10 @@ export class Recorder {
     };
     const request = typeof one.request === 'function' ? one.request(answerOf) : one.request;
     if (!request) throw new Error('it has neither a request nor a job');
+    if (head.waits !== undefined) {
+      if (!one.follows) throw new Error('it waits, and nothing is counted yet');
+      await wait(head.waits * 1000);
+    }
     const start = performance.now();
     let answer: Answer | undefined;
     for (let i = 0; i < times; i++) {
@@ -182,7 +200,8 @@ export class Recorder {
     if (!answer) throw new Error('it was not sent');
     answers.set(one.name, answer);
     const error = answer.status === 500 ? ['error-500'] : [];
-    return { ...head, shows: [...shows, ...error], request, answer, changes: await this.#look() };
+    const counts = one.counts && { counts: await this.#panel.counts() };
+    return { ...head, shows: [...shows, ...error], request, answer, ...counts, changes: await this.#look() };
   }
 
   #checkStill(clock: number, date = clock): void {

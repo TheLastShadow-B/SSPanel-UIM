@@ -33,6 +33,14 @@ export const lessStrict: readonly LessStrict[] = [
     reason:
       'The HTTP server refuses a method that nobody knows before the panel sees the request, and no node sends one. It has to be refused, and nothing may change.',
   },
+  {
+    shows: 'key-with-markup',
+    answered: 401,
+    status: [200, 200],
+    rows: true,
+    reason:
+      'The new panel counts a key as it was sent, and the old one without the markup in it. No node sends a key with markup in it.',
+  },
 ];
 
 /** The entry that is about this recording. Without one it is compared in full. */

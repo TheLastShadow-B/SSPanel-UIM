@@ -24,7 +24,9 @@ test('only an answer of the kind that the reason speaks of is compared less stri
   for (const { name, recording } of all.flatMap(({ steps }) => steps)) {
     const entry = lessStrictFor(recording);
     if (!('answer' in recording)) expect([name, entry]).toEqual([name, undefined]);
-    else if (entry) expect([name, [405, 500]]).toEqual([name, expect.arrayContaining([recording.answer.status])]);
-    else expect([name, recording.answer.status]).not.toEqual([name, 500]);
+    else if (entry) {
+      const accepted = [...(entry.shows === 'key-with-markup' ? [401] : []), 405, 500];
+      expect([name, accepted]).toEqual([name, expect.arrayContaining([recording.answer.status])]);
+    } else expect([name, recording.answer.status]).not.toEqual([name, 500]);
   }
 });

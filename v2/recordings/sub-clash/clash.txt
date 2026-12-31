@@ -25687,7 +25687,6 @@ shows clash-profile-groups-none
 clock 1772328600 = 2026-03-01T09:30:00+08:00
 zone Asia/Shanghai
 config Clash_Config = {"mode":"rule"}
-config Clash_Group_Indexes = []
 config Clash_Group_Config = {"proxy-groups":[{"name":"Example","type":"select","proxies":["DIRECT"]}],"rules":["MATCH,Example"]}
 start dataset
 client 127.0.0.1

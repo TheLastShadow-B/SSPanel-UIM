@@ -47,13 +47,27 @@ test.concurrent('a state that the new panel does not know is said, not passed ov
   const names = ['mod_mu-read/access/ping-no-key', 'jobs/tool/reset-today-bandwidth'];
   const { places, ...panel } = newPanel();
   const nowhere = new Map([...places, ['checkNodeIp', { missing: 'nobody built it' }] as const]);
-  const chosen = choose(all, [...names, 'mod_mu-read/access/address-local']);
+  const chosen = choose(all, [...names, 'mod_mu-read/access/address-free']);
   const outcomes = await replay(chosen, { ...panel, places: nowhere }, { workers: 1 });
   const setup = different(outcomes).filter(({ differences }) => differences[0]?.part === 'setup');
   expect(setup.map(({ differences }) => differences[0]?.lines)).toEqual([
     ['the new panel has nothing yet that runs jobs'],
-    ['checkNodeIp = true cannot be set: nobody built it'],
+    ['checkNodeIp = false cannot be set: nobody built it'],
   ]);
+});
+
+test.concurrent('the new panel gets the time that a recording waits', async () => {
+  // the test server gets none: with it, the first test here would take more than its minute
+  const quick = choose(all, ['mod_mu-read/limit-window']).map(({ data, steps }) => ({
+    data,
+    steps: steps.map((step) =>
+      step.recording.waits === undefined ? step : { ...step, recording: { ...step.recording, waits: 0.7 } },
+    ),
+  }));
+  const start = performance.now();
+  expect(different(await replay(quick, { ...testServer(), isNewPanel: true }))).toEqual([]);
+  // three times 0.7 seconds
+  expect(performance.now() - start).toBeGreaterThan(2100);
 });
 
 const folder = mkdtempSync(join(tmpdir(), 'panel-replay-test-'));
@@ -61,11 +75,36 @@ afterAll(() => {
   rmSync(folder, { recursive: true, force: true });
 });
 
+/** A server that only a test needs. */
+const program = (name: string, text: string): string => {
+  writeFileSync(join(folder, name), text);
+  return join(folder, name);
+};
+
+test.concurrent('where less-strict.ts has an entry, the new panel may give the status in it and no other', async () => {
+  const chosen = choose(all, ['mod_mu-read/limits/key-cleaned-2']);
+  const requests = chosen.flatMap(({ steps }) => steps).reduce((sum, { recording }) => sum + recording.times, 0);
+  // the same recordings three times, and each time the server has another answer for all of them
+  const server = program(
+    'three-answers.mjs',
+    `import { createServer } from 'node:http';
+     let asked = 0;
+     const status = () => [200, 401, 500][Math.floor(asked++ / ${requests})];
+     const server = createServer((_, response) => response.writeHead(status()).end()).listen(0, '127.0.0.1', () => {
+       console.log(JSON.stringify({ msg: 'listening', port: server.address().port }));
+     });`,
+  );
+  const three = [1, 2, 3].flatMap(() => chosen.map((chain) => ({ ...chain })));
+  const outcomes = await replay(three, { ...testServer(), isNewPanel: true, server }, { workers: 1 });
+  expect(firstLines(outcomes)).toEqual([
+    undefined,
+    // what the old panel answered
+    'status: the old panel 401, the new one 401; 200 would do',
+    'status: the old panel 401, the new one 500; 200 would do',
+  ]);
+});
+
 test.concurrent('a server that does not start, and one that dies, end in a difference and not in a wait', async () => {
-  const program = (name: string, text: string): string => {
-    writeFileSync(join(folder, name), text);
-    return join(folder, name);
-  };
   const chosen = choose(all, ['mod_mu-read/ping', 'mod_mu-read/detect-rules']);
   const broken = await replay(chosen, { ...testServer(), server: program('broken.mjs', 'throw new Error("no way");') });
   for (const said of firstLines(broken)) expect(said).toMatch(/^the server did not start; it said: .*no way/);

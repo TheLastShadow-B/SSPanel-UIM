@@ -3,7 +3,7 @@ group mod_mu-read
 commit 9175298e1d1af187233d2b620628f6d8a3b5778f
 seed 1
 size small
-dataset f888e4470aaaef4f7151e748a29a2f505187cb39d878f693d20df292f776b7fc
+dataset 10812cd6a18c80359621ad1ee2d33ed6e5322a6f56519b6f83c487915ee178ab
 version php = 8.4.29
 version yaml extension = 2.3.0
 version libyaml = 0.2.5
@@ -269,6 +269,21 @@ zone Asia/Shanghai
 start dataset
 client 127.0.0.1
 request GET /mod_mu/nodes/51/tcp-probe?key=reference-node-key
+header Host: panel.example.com
+answer 200
+header Cache-Control: no-store
+header Content-Type: application/json
+> {"ret":1,"data":{"enabled":false}}
+changes nothing
+
+=== probe-config/node-68
+about node 68: a type that nobody knows
+shows route-probe-config type-unknown
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request GET /mod_mu/nodes/68/tcp-probe?key=reference-node-key
 header Host: panel.example.com
 answer 200
 header Cache-Control: no-store
