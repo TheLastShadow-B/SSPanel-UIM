@@ -530,18 +530,21 @@ const short = (value: Json): string => {
   return written.length > 60 ? `${written.slice(0, 57)}...` : written;
 };
 
+/** With a slash: with a dot, some of them look like the name of a server, which the check of the recordings looks for. */
+const readable = (path: string): string => path.replaceAll('.', '/');
+
 export const optionThemes: readonly Theme[] = Object.values(byKind).flatMap((options) =>
   options.map(({ kind, path, name, formats, base, values, more = [] }, index) => ({
     number: (numberOfKind[kind] ?? 0) + index,
     name: `${kind}-${name.toLowerCase()}`,
-    about: `${kind}: what can stand in ${path}`,
+    about: `${kind}: what can stand in ${readable(path)}`,
     formats,
     shows: ways.map((way) => `${kind}-${name}-${way}`),
     nodes: [
       ...ways.flatMap((way) =>
         values[way].map((value): ThemeNode =>
           node(
-            `${path} ${value === undefined ? 'is not there' : `is ${short(value)}`}`,
+            `${readable(path)} ${value === undefined ? 'is not there' : `is ${short(value)}`}`,
             kind,
             place(base, path.split('.'), value),
           ),

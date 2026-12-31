@@ -1,0 +1,511 @@
+recordings 1
+group sub-request
+commit 9175298e1d1af187233d2b620628f6d8a3b5778f
+seed 1
+size sub
+dataset a16ec9f7fa77f3e43c4fb0aabd3100ee620246b6cfbd0bc5a5d999b04c16c6f4
+version php = 8.4.29
+version yaml extension = 2.3.0
+version libyaml = 0.2.5
+version redis extension = 6.4.0
+version pcov = 1.0.12
+version time zone data = 2026.6
+version nginx = 1.22.1
+version debian = 12.15
+version composer.lock = bda83b79e19e62991b31ecf202cd8504
+version mariadb = 11.8.10-MariaDB-ubu2404
+version redis = 7.4.12
+version libfaketime = 0.9.14
+
+=== levels/customer-21010
+about level 0
+shows sub-level-and-group
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+config Clash_Config = {"mode":"rule"}
+config Clash_Group_Indexes = [0]
+config Clash_Group_Config = {"proxy-groups":[{"name":"Example","type":"select","proxies":["DIRECT"]}],"rules":["MATCH,Example"]}
+start dataset
+client 127.0.0.1
+request GET /sub/canary-sub-token-21010/clash
+header Host: panel.example.com
+answer 200
+header Content-Disposition: attachment; filename="SSPanel-UIM"; filename*=UTF-8''SSPanel-UIM
+header Content-Type: application/yaml
+header Profile-Update-Interval: 6
+header Profile-Web-Page-Url: https://panel.example.com
+header Subscription-Userinfo: upload=2147483648; download=8589934592; total=107374182400; expire=1782835199
+| ---
+| mode: rule
+| proxies:
+| - name: level 0
+|   type: trojan
+|   server: node-84004.example.com
+|   sni: www.example.com
+|   port: 443
+|   password: ca9a4700-0000-4000-8000-000000021010
+|   network: tcp
+|   udp: true
+|   skip-cert-verify: false
+|   ws-opts: ~
+|   grpc-opts: ~
+| proxy-groups:
+| - name: Example
+|   type: select
+|   proxies:
+|   - DIRECT
+|   - level 0
+| rules:
+| - MATCH,Example
+| ...
+changes nothing
+
+=== levels/customer-21011
+about level 1
+shows sub-level-and-group
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+config Clash_Config = {"mode":"rule"}
+config Clash_Group_Indexes = [0]
+config Clash_Group_Config = {"proxy-groups":[{"name":"Example","type":"select","proxies":["DIRECT"]}],"rules":["MATCH,Example"]}
+start dataset
+client 127.0.0.1
+request GET /sub/canary-sub-token-21011/clash
+header Host: panel.example.com
+answer 200
+header Content-Disposition: attachment; filename="SSPanel-UIM"; filename*=UTF-8''SSPanel-UIM
+header Content-Type: application/yaml
+header Profile-Update-Interval: 6
+header Profile-Web-Page-Url: https://panel.example.com
+header Subscription-Userinfo: upload=2147483648; download=8589934592; total=107374182400; expire=1782835199
+| ---
+| mode: rule
+| proxies:
+| - name: level 0
+|   type: trojan
+|   server: node-84004.example.com
+|   sni: www.example.com
+|   port: 443
+|   password: ca9a4700-0000-4000-8000-000000021011
+|   network: tcp
+|   udp: true
+|   skip-cert-verify: false
+|   ws-opts: ~
+|   grpc-opts: ~
+| - name: level 1, A
+|   type: trojan
+|   server: node-84003.example.com
+|   sni: www.example.com
+|   port: 443
+|   password: ca9a4700-0000-4000-8000-000000021011
+|   network: tcp
+|   udp: true
+|   skip-cert-verify: false
+|   ws-opts: ~
+|   grpc-opts: ~
+| - name: level 1, B
+|   type: trojan
+|   server: node-84002.example.com
+|   sni: www.example.com
+|   port: 443
+|   password: ca9a4700-0000-4000-8000-000000021011
+|   network: tcp
+|   udp: true
+|   skip-cert-verify: false
+|   ws-opts: ~
+|   grpc-opts: ~
+| proxy-groups:
+| - name: Example
+|   type: select
+|   proxies:
+|   - DIRECT
+|   - level 0
+|   - level 1, A
+|   - level 1, B
+| rules:
+| - MATCH,Example
+| ...
+changes nothing
+
+=== levels/customer-21012
+about level 1000, so nodes of group 0 too
+shows sub-level-and-group
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+config Clash_Config = {"mode":"rule"}
+config Clash_Group_Indexes = [0]
+config Clash_Group_Config = {"proxy-groups":[{"name":"Example","type":"select","proxies":["DIRECT"]}],"rules":["MATCH,Example"]}
+start dataset
+client 127.0.0.1
+request GET /sub/canary-sub-token-21012/clash
+header Host: panel.example.com
+answer 200
+header Content-Disposition: attachment; filename="SSPanel-UIM"; filename*=UTF-8''SSPanel-UIM
+header Content-Type: application/yaml
+header Profile-Update-Interval: 6
+header Profile-Web-Page-Url: https://panel.example.com
+header Subscription-Userinfo: upload=2147483648; download=8589934592; total=107374182400; expire=1782835199
+| ---
+| mode: rule
+| proxies:
+| - name: level 0
+|   type: trojan
+|   server: node-84004.example.com
+|   sni: www.example.com
+|   port: 443
+|   password: ca9a4700-0000-4000-8000-000000021012
+|   network: tcp
+|   udp: true
+|   skip-cert-verify: false
+|   ws-opts: ~
+|   grpc-opts: ~
+| - name: level 1, A
+|   type: trojan
+|   server: node-84003.example.com
+|   sni: www.example.com
+|   port: 443
+|   password: ca9a4700-0000-4000-8000-000000021012
+|   network: tcp
+|   udp: true
+|   skip-cert-verify: false
+|   ws-opts: ~
+|   grpc-opts: ~
+| - name: level 1, B
+|   type: trojan
+|   server: node-84002.example.com
+|   sni: www.example.com
+|   port: 443
+|   password: ca9a4700-0000-4000-8000-000000021012
+|   network: tcp
+|   udp: true
+|   skip-cert-verify: false
+|   ws-opts: ~
+|   grpc-opts: ~
+| - name: level 2
+|   type: trojan
+|   server: node-84001.example.com
+|   sni: www.example.com
+|   port: 443
+|   password: ca9a4700-0000-4000-8000-000000021012
+|   network: tcp
+|   udp: true
+|   skip-cert-verify: false
+|   ws-opts: ~
+|   grpc-opts: ~
+| - name: one byte of bandwidth left
+|   type: trojan
+|   server: node-84010.example.com
+|   sni: www.example.com
+|   port: 443
+|   password: ca9a4700-0000-4000-8000-000000021012
+|   network: tcp
+|   udp: true
+|   skip-cert-verify: false
+|   ws-opts: ~
+|   grpc-opts: ~
+| - name: bandwidth without a limit
+|   type: trojan
+|   server: node-84011.example.com
+|   sni: www.example.com
+|   port: 443
+|   password: ca9a4700-0000-4000-8000-000000021012
+|   network: tcp
+|   udp: true
+|   skip-cert-verify: false
+|   ws-opts: ~
+|   grpc-opts: ~
+| - name: offline and blocked
+|   type: trojan
+|   server: node-84012.example.com
+|   sni: www.example.com
+|   port: 443
+|   password: ca9a4700-0000-4000-8000-000000021012
+|   network: tcp
+|   udp: true
+|   skip-cert-verify: false
+|   ws-opts: ~
+|   grpc-opts: ~
+| - name: level 100
+|   type: trojan
+|   server: node-84005.example.com
+|   sni: www.example.com
+|   port: 443
+|   password: ca9a4700-0000-4000-8000-000000021012
+|   network: tcp
+|   udp: true
+|   skip-cert-verify: false
+|   ws-opts: ~
+|   grpc-opts: ~
+| - name: level 101
+|   type: trojan
+|   server: node-84006.example.com
+|   sni: www.example.com
+|   port: 443
+|   password: ca9a4700-0000-4000-8000-000000021012
+|   network: tcp
+|   udp: true
+|   skip-cert-verify: false
+|   ws-opts: ~
+|   grpc-opts: ~
+| - name: group 0, level 1000
+|   type: trojan
+|   server: node-84013.example.com
+|   sni: www.example.com
+|   port: 443
+|   password: ca9a4700-0000-4000-8000-000000021012
+|   network: tcp
+|   udp: true
+|   skip-cert-verify: false
+|   ws-opts: ~
+|   grpc-opts: ~
+| proxy-groups:
+| - name: Example
+|   type: select
+|   proxies:
+|   - DIRECT
+|   - level 0
+|   - level 1, A
+|   - level 1, B
+|   - level 2
+|   - one byte of bandwidth left
+|   - bandwidth without a limit
+|   - offline and blocked
+|   - level 100
+|   - level 101
+|   - group 0, level 1000
+| rules:
+| - MATCH,Example
+| ...
+changes nothing
+
+=== levels/customer-21013
+about group 0
+shows sub-level-and-group
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+config Clash_Config = {"mode":"rule"}
+config Clash_Group_Indexes = [0]
+config Clash_Group_Config = {"proxy-groups":[{"name":"Example","type":"select","proxies":["DIRECT"]}],"rules":["MATCH,Example"]}
+start dataset
+client 127.0.0.1
+request GET /sub/canary-sub-token-21013/clash
+header Host: panel.example.com
+answer 200
+header Content-Disposition: attachment; filename="SSPanel-UIM"; filename*=UTF-8''SSPanel-UIM
+header Content-Type: application/yaml
+header Profile-Update-Interval: 6
+header Profile-Web-Page-Url: https://panel.example.com
+header Subscription-Userinfo: upload=2147483648; download=8589934592; total=107374182400; expire=1782835199
+| ---
+| mode: rule
+| proxies:
+| - name: group 0, level 1000
+|   type: trojan
+|   server: node-84013.example.com
+|   sni: www.example.com
+|   port: 443
+|   password: ca9a4700-0000-4000-8000-000000021013
+|   network: tcp
+|   udp: true
+|   skip-cert-verify: false
+|   ws-opts: ~
+|   grpc-opts: ~
+| - name: group 0, level 1001
+|   type: trojan
+|   server: node-84014.example.com
+|   sni: www.example.com
+|   port: 443
+|   password: ca9a4700-0000-4000-8000-000000021013
+|   network: tcp
+|   udp: true
+|   skip-cert-verify: false
+|   ws-opts: ~
+|   grpc-opts: ~
+| proxy-groups:
+| - name: Example
+|   type: select
+|   proxies:
+|   - DIRECT
+|   - group 0, level 1000
+|   - group 0, level 1001
+| rules:
+| - MATCH,Example
+| ...
+changes nothing
+
+=== levels/customer-21014
+about largest level and group
+shows sub-level-and-group
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+config Clash_Config = {"mode":"rule"}
+config Clash_Group_Indexes = [0]
+config Clash_Group_Config = {"proxy-groups":[{"name":"Example","type":"select","proxies":["DIRECT"]}],"rules":["MATCH,Example"]}
+start dataset
+client 127.0.0.1
+request GET /sub/canary-sub-token-21014/clash
+header Host: panel.example.com
+answer 200
+header Content-Disposition: attachment; filename="SSPanel-UIM"; filename*=UTF-8''SSPanel-UIM
+header Content-Type: application/yaml
+header Profile-Update-Interval: 6
+header Profile-Web-Page-Url: https://panel.example.com
+header Subscription-Userinfo: upload=2147483648; download=8589934592; total=107374182400; expire=1782835199
+| ---
+| mode: rule
+| proxies:
+| - name: group 65535, level 0
+|   type: trojan
+|   server: node-84015.example.com
+|   sni: www.example.com
+|   port: 443
+|   password: ca9a4700-0000-4000-8000-000000021014
+|   network: tcp
+|   udp: true
+|   skip-cert-verify: false
+|   ws-opts: ~
+|   grpc-opts: ~
+| - name: group 0, level 1000
+|   type: trojan
+|   server: node-84013.example.com
+|   sni: www.example.com
+|   port: 443
+|   password: ca9a4700-0000-4000-8000-000000021014
+|   network: tcp
+|   udp: true
+|   skip-cert-verify: false
+|   ws-opts: ~
+|   grpc-opts: ~
+| - name: group 0, level 1001
+|   type: trojan
+|   server: node-84014.example.com
+|   sni: www.example.com
+|   port: 443
+|   password: ca9a4700-0000-4000-8000-000000021014
+|   network: tcp
+|   udp: true
+|   skip-cert-verify: false
+|   ws-opts: ~
+|   grpc-opts: ~
+| proxy-groups:
+| - name: Example
+|   type: select
+|   proxies:
+|   - DIRECT
+|   - group 65535, level 0
+|   - group 0, level 1000
+|   - group 0, level 1001
+| rules:
+| - MATCH,Example
+| ...
+changes nothing
+
+=== levels/customer-21015
+about administrator of level 0
+shows sub-administrator
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+config Clash_Config = {"mode":"rule"}
+config Clash_Group_Indexes = [0]
+config Clash_Group_Config = {"proxy-groups":[{"name":"Example","type":"select","proxies":["DIRECT"]}],"rules":["MATCH,Example"]}
+start dataset
+client 127.0.0.1
+request GET /sub/canary-sub-token-21015/clash
+header Host: panel.example.com
+answer 200
+header Content-Disposition: attachment; filename="SSPanel-UIM"; filename*=UTF-8''SSPanel-UIM
+header Content-Type: application/yaml
+header Profile-Update-Interval: 6
+header Profile-Web-Page-Url: https://panel.example.com
+header Subscription-Userinfo: upload=2147483648; download=8589934592; total=107374182400; expire=1782835199
+| ---
+| mode: rule
+| proxies:
+| - name: group 65535, level 0
+|   type: trojan
+|   server: node-84015.example.com
+|   sni: www.example.com
+|   port: 443
+|   password: ca9a4700-0000-4000-8000-000000021015
+|   network: tcp
+|   udp: true
+|   skip-cert-verify: false
+|   ws-opts: ~
+|   grpc-opts: ~
+| - name: level 0
+|   type: trojan
+|   server: node-84004.example.com
+|   sni: www.example.com
+|   port: 443
+|   password: ca9a4700-0000-4000-8000-000000021015
+|   network: tcp
+|   udp: true
+|   skip-cert-verify: false
+|   ws-opts: ~
+|   grpc-opts: ~
+| proxy-groups:
+| - name: Example
+|   type: select
+|   proxies:
+|   - DIRECT
+|   - group 65535, level 0
+|   - level 0
+| rules:
+| - MATCH,Example
+| ...
+changes nothing
+
+=== levels/customer-21016
+about administrator of level 0 with a group
+shows sub-administrator
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+config Clash_Config = {"mode":"rule"}
+config Clash_Group_Indexes = [0]
+config Clash_Group_Config = {"proxy-groups":[{"name":"Example","type":"select","proxies":["DIRECT"]}],"rules":["MATCH,Example"]}
+start dataset
+client 127.0.0.1
+request GET /sub/canary-sub-token-21016/clash
+header Host: panel.example.com
+answer 200
+header Content-Disposition: attachment; filename="SSPanel-UIM"; filename*=UTF-8''SSPanel-UIM
+header Content-Type: application/yaml
+header Profile-Update-Interval: 6
+header Profile-Web-Page-Url: https://panel.example.com
+header Subscription-Userinfo: upload=2147483648; download=8589934592; total=107374182400; expire=1782835199
+| ---
+| mode: rule
+| proxies:
+| - name: group 65535, level 0
+|   type: trojan
+|   server: node-84015.example.com
+|   sni: www.example.com
+|   port: 443
+|   password: ca9a4700-0000-4000-8000-000000021016
+|   network: tcp
+|   udp: true
+|   skip-cert-verify: false
+|   ws-opts: ~
+|   grpc-opts: ~
+| - name: level 0
+|   type: trojan
+|   server: node-84004.example.com
+|   sni: www.example.com
+|   port: 443
+|   password: ca9a4700-0000-4000-8000-000000021016
+|   network: tcp
+|   udp: true
+|   skip-cert-verify: false
+|   ws-opts: ~
+|   grpc-opts: ~
+| proxy-groups:
+| - name: Example
+|   type: select
+|   proxies:
+|   - DIRECT
+|   - group 65535, level 0
+|   - level 0
+| rules:
+| - MATCH,Example
+| ...
+changes nothing

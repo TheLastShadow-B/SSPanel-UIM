@@ -12,4 +12,4 @@ const tool: CaseFile = {
   ],
 };
 
-export const jobs: Group = { name: 'jobs', files: [tool] };
+export const jobs: Group = { name: 'jobs', size: 'small', files: [tool] };

@@ -1,0 +1,1900 @@
+recordings 1
+group sub-request
+commit 9175298e1d1af187233d2b620628f6d8a3b5778f
+seed 1
+size sub
+dataset a16ec9f7fa77f3e43c4fb0aabd3100ee620246b6cfbd0bc5a5d999b04c16c6f4
+version php = 8.4.29
+version yaml extension = 2.3.0
+version libyaml = 0.2.5
+version redis extension = 6.4.0
+version pcov = 1.0.12
+version time zone data = 2026.6
+version nginx = 1.22.1
+version debian = 12.15
+version composer.lock = bda83b79e19e62991b31ecf202cd8504
+version mariadb = 11.8.10-MariaDB-ubu2404
+version redis = 7.4.12
+version libfaketime = 0.9.14
+
+=== log/agent-usual
+about the program that asks, as programs name themselves
+shows sub-log-on
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+config Clash_Config = {"mode":"rule"}
+config Clash_Group_Indexes = [0]
+config Clash_Group_Config = {"proxy-groups":[{"name":"Example","type":"select","proxies":["DIRECT"]}],"rules":["MATCH,Example"]}
+setting subscribe_log = 1
+start dataset
+client 127.0.0.1
+request GET /sub/canary-sub-token-20803/clash
+header Host: panel.example.com
+header User-Agent: clash-verge/v2.4.2
+answer 200
+header Content-Disposition: attachment; filename="SSPanel-UIM"; filename*=UTF-8''SSPanel-UIM
+header Content-Type: application/yaml
+header Profile-Update-Interval: 6
+header Profile-Web-Page-Url: https://panel.example.com
+header Subscription-Userinfo: upload=2147483648; download=8589934592; total=107374182400; expire=1782835199
+| ---
+| mode: rule
+| proxies: []
+| proxy-groups:
+| - name: Example
+|   type: select
+|   proxies:
+|   - DIRECT
+| rules:
+| - MATCH,Example
+| ...
+added subscribe_log id=1
++ id = 1
++ user_id = 20803
++ type = clash
++ request_ip = 127.0.0.1
++ request_time = 1772328600
++ request_user_agent = clash-verge/v2.4.2
+
+=== log/agent-missing
+about no User-Agent
+shows sub-log-agent-empty
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+config Clash_Config = {"mode":"rule"}
+config Clash_Group_Indexes = [0]
+config Clash_Group_Config = {"proxy-groups":[{"name":"Example","type":"select","proxies":["DIRECT"]}],"rules":["MATCH,Example"]}
+setting subscribe_log = 1
+start dataset
+client 127.0.0.1
+request GET /sub/canary-sub-token-20803/clash
+header Host: panel.example.com
+answer 200
+header Content-Disposition: attachment; filename="SSPanel-UIM"; filename*=UTF-8''SSPanel-UIM
+header Content-Type: application/yaml
+header Profile-Update-Interval: 6
+header Profile-Web-Page-Url: https://panel.example.com
+header Subscription-Userinfo: upload=2147483648; download=8589934592; total=107374182400; expire=1782835199
+| ---
+| mode: rule
+| proxies: []
+| proxy-groups:
+| - name: Example
+|   type: select
+|   proxies:
+|   - DIRECT
+| rules:
+| - MATCH,Example
+| ...
+added subscribe_log id=1
++ id = 1
++ user_id = 20803
++ type = clash
++ request_ip = 127.0.0.1
++ request_time = 1772328600
++ request_user_agent is empty
+
+=== log/agent-empty
+about an empty User-Agent
+shows sub-log-agent-empty
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+config Clash_Config = {"mode":"rule"}
+config Clash_Group_Indexes = [0]
+config Clash_Group_Config = {"proxy-groups":[{"name":"Example","type":"select","proxies":["DIRECT"]}],"rules":["MATCH,Example"]}
+setting subscribe_log = 1
+start dataset
+client 127.0.0.1
+request GET /sub/canary-sub-token-20803/clash
+header Host: panel.example.com
+header User-Agent: 
+answer 200
+header Content-Disposition: attachment; filename="SSPanel-UIM"; filename*=UTF-8''SSPanel-UIM
+header Content-Type: application/yaml
+header Profile-Update-Interval: 6
+header Profile-Web-Page-Url: https://panel.example.com
+header Subscription-Userinfo: upload=2147483648; download=8589934592; total=107374182400; expire=1782835199
+| ---
+| mode: rule
+| proxies: []
+| proxy-groups:
+| - name: Example
+|   type: select
+|   proxies:
+|   - DIRECT
+| rules:
+| - MATCH,Example
+| ...
+added subscribe_log id=1
++ id = 1
++ user_id = 20803
++ type = clash
++ request_ip = 127.0.0.1
++ request_time = 1772328600
++ request_user_agent is empty
+
+=== log/agent-chinese
+about a User-Agent in Chinese
+shows sub-log-agent
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+config Clash_Config = {"mode":"rule"}
+config Clash_Group_Indexes = [0]
+config Clash_Group_Config = {"proxy-groups":[{"name":"Example","type":"select","proxies":["DIRECT"]}],"rules":["MATCH,Example"]}
+setting subscribe_log = 1
+start dataset
+client 127.0.0.1
+request GET /sub/canary-sub-token-20803/clash
+header Host: panel.example.com
+header% User-Agent: 示例客户端/1.0 🐰
+answer 200
+header Content-Disposition: attachment; filename="SSPanel-UIM"; filename*=UTF-8''SSPanel-UIM
+header Content-Type: application/yaml
+header Profile-Update-Interval: 6
+header Profile-Web-Page-Url: https://panel.example.com
+header Subscription-Userinfo: upload=2147483648; download=8589934592; total=107374182400; expire=1782835199
+| ---
+| mode: rule
+| proxies: []
+| proxy-groups:
+| - name: Example
+|   type: select
+|   proxies:
+|   - DIRECT
+| rules:
+| - MATCH,Example
+| ...
+added subscribe_log id=1
++ id = 1
++ user_id = 20803
++ type = clash
++ request_ip = 127.0.0.1
++ request_time = 1772328600
++ request_user_agent = 示例客户端/1.0 🐰
+
+=== log/agent-quotes
+about a User-Agent with quotes and signs
+shows sub-log-agent
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+config Clash_Config = {"mode":"rule"}
+config Clash_Group_Indexes = [0]
+config Clash_Group_Config = {"proxy-groups":[{"name":"Example","type":"select","proxies":["DIRECT"]}],"rules":["MATCH,Example"]}
+setting subscribe_log = 1
+start dataset
+client 127.0.0.1
+request GET /sub/canary-sub-token-20803/clash
+header Host: panel.example.com
+header User-Agent: App "one" 'two' \ & ; % < 3 > 2 #{}
+answer 200
+header Content-Disposition: attachment; filename="SSPanel-UIM"; filename*=UTF-8''SSPanel-UIM
+header Content-Type: application/yaml
+header Profile-Update-Interval: 6
+header Profile-Web-Page-Url: https://panel.example.com
+header Subscription-Userinfo: upload=2147483648; download=8589934592; total=107374182400; expire=1782835199
+| ---
+| mode: rule
+| proxies: []
+| proxy-groups:
+| - name: Example
+|   type: select
+|   proxies:
+|   - DIRECT
+| rules:
+| - MATCH,Example
+| ...
+added subscribe_log id=1
++ id = 1
++ user_id = 20803
++ type = clash
++ request_ip = 127.0.0.1
++ request_time = 1772328600
++ request_user_agent = App "one" 'two' \ & ; % &lt; 3 &gt; 2 #{}
+
+=== log/agent-no-utf-8
+about a User-Agent with bytes that are no UTF-8
+shows sub-log-agent error-500
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+config Clash_Config = {"mode":"rule"}
+config Clash_Group_Indexes = [0]
+config Clash_Group_Config = {"proxy-groups":[{"name":"Example","type":"select","proxies":["DIRECT"]}],"rules":["MATCH,Example"]}
+setting subscribe_log = 1
+start dataset
+client 127.0.0.1
+request GET /sub/canary-sub-token-20803/clash
+header Host: panel.example.com
+header% User-Agent: App %FF%FE/1.0
+answer 500
+header Content-Type: text/html; charset=UTF-8
+| <!doctype html>
+| <html lang="zh">
+|
+| <head>
+|     <meta charset="utf-8"/>
+|     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
+|     <meta name="referrer" content="never">
+|     <title>500 - SSPanel-UIM</title>
+|     <link rel="icon" href="/favicon.ico">
+|     <link href="/theme/cafe/app.css?v=1798678080" rel="stylesheet"/>
+| </head>
+|
+| <body class="bg-canvas min-h-screen">
+| <div class="flex min-h-screen items-center justify-center px-4">
+|     <div class="w-full max-w-md text-center">
+|         <div class="text-danger text-7xl font-semibold tracking-tight">500</div>
+|         <h1 class="mt-4 text-xl font-semibold tracking-tight">服务器内部错误</h1>
+|         <p class="text-faint mt-2 text-sm leading-relaxed">
+|             Take me home, country roads, to the place, I belong... Oh wait the server is down.
+|         </p>
+|         <a href="/" class="btn-primary btn-sm mt-6">返回主页</a>
+|     </div>
+| </div>
+| </body>
+|
+| </html>
+changes nothing
+
+=== log/agent-fills-the-column
+about a User-Agent as long as the column
+shows sub-log-agent-long
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+config Clash_Config = {"mode":"rule"}
+config Clash_Group_Indexes = [0]
+config Clash_Group_Config = {"proxy-groups":[{"name":"Example","type":"select","proxies":["DIRECT"]}],"rules":["MATCH,Example"]}
+setting subscribe_log = 1
+start dataset
+client 127.0.0.1
+request GET /sub/canary-sub-token-20803/clash
+header Host: panel.example.com
+header User-Agent: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+answer 200
+header Content-Disposition: attachment; filename="SSPanel-UIM"; filename*=UTF-8''SSPanel-UIM
+header Content-Type: application/yaml
+header Profile-Update-Interval: 6
+header Profile-Web-Page-Url: https://panel.example.com
+header Subscription-Userinfo: upload=2147483648; download=8589934592; total=107374182400; expire=1782835199
+| ---
+| mode: rule
+| proxies: []
+| proxy-groups:
+| - name: Example
+|   type: select
+|   proxies:
+|   - DIRECT
+| rules:
+| - MATCH,Example
+| ...
+added subscribe_log id=1
++ id = 1
++ user_id = 20803
++ type = clash
++ request_ip = 127.0.0.1
++ request_time = 1772328600
++ request_user_agent = aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+
+=== log/agent-too-long
+about a User-Agent one letter longer than the column
+shows sub-log-agent-long error-500
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+config Clash_Config = {"mode":"rule"}
+config Clash_Group_Indexes = [0]
+config Clash_Group_Config = {"proxy-groups":[{"name":"Example","type":"select","proxies":["DIRECT"]}],"rules":["MATCH,Example"]}
+setting subscribe_log = 1
+start dataset
+client 127.0.0.1
+request GET /sub/canary-sub-token-20803/clash
+header Host: panel.example.com
+header User-Agent: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+answer 500
+header Content-Type: text/html; charset=UTF-8
+| <!doctype html>
+| <html lang="zh">
+|
+| <head>
+|     <meta charset="utf-8"/>
+|     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
+|     <meta name="referrer" content="never">
+|     <title>500 - SSPanel-UIM</title>
+|     <link rel="icon" href="/favicon.ico">
+|     <link href="/theme/cafe/app.css?v=1798678080" rel="stylesheet"/>
+| </head>
+|
+| <body class="bg-canvas min-h-screen">
+| <div class="flex min-h-screen items-center justify-center px-4">
+|     <div class="w-full max-w-md text-center">
+|         <div class="text-danger text-7xl font-semibold tracking-tight">500</div>
+|         <h1 class="mt-4 text-xl font-semibold tracking-tight">服务器内部错误</h1>
+|         <p class="text-faint mt-2 text-sm leading-relaxed">
+|             Take me home, country roads, to the place, I belong... Oh wait the server is down.
+|         </p>
+|         <a href="/" class="btn-primary btn-sm mt-6">返回主页</a>
+|     </div>
+| </div>
+| </body>
+|
+| </html>
+changes nothing
+
+=== log/agent-much-too-long
+about a User-Agent of 4,000 letters
+shows sub-log-agent-long error-500
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+config Clash_Config = {"mode":"rule"}
+config Clash_Group_Indexes = [0]
+config Clash_Group_Config = {"proxy-groups":[{"name":"Example","type":"select","proxies":["DIRECT"]}],"rules":["MATCH,Example"]}
+setting subscribe_log = 1
+start dataset
+client 127.0.0.1
+request GET /sub/canary-sub-token-20803/clash
+header Host: panel.example.com
+header User-Agent: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+answer 500
+header Content-Type: text/html; charset=UTF-8
+| <!doctype html>
+| <html lang="zh">
+|
+| <head>
+|     <meta charset="utf-8"/>
+|     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
+|     <meta name="referrer" content="never">
+|     <title>500 - SSPanel-UIM</title>
+|     <link rel="icon" href="/favicon.ico">
+|     <link href="/theme/cafe/app.css?v=1798678080" rel="stylesheet"/>
+| </head>
+|
+| <body class="bg-canvas min-h-screen">
+| <div class="flex min-h-screen items-center justify-center px-4">
+|     <div class="w-full max-w-md text-center">
+|         <div class="text-danger text-7xl font-semibold tracking-tight">500</div>
+|         <h1 class="mt-4 text-xl font-semibold tracking-tight">服务器内部错误</h1>
+|         <p class="text-faint mt-2 text-sm leading-relaxed">
+|             Take me home, country roads, to the place, I belong... Oh wait the server is down.
+|         </p>
+|         <a href="/" class="btn-primary btn-sm mt-6">返回主页</a>
+|     </div>
+| </div>
+| </body>
+|
+| </html>
+changes nothing
+
+=== log/agent-chinese-long
+about a User-Agent of 1,024 letters in Chinese
+shows sub-log-agent-long
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+config Clash_Config = {"mode":"rule"}
+config Clash_Group_Indexes = [0]
+config Clash_Group_Config = {"proxy-groups":[{"name":"Example","type":"select","proxies":["DIRECT"]}],"rules":["MATCH,Example"]}
+setting subscribe_log = 1
+start dataset
+client 127.0.0.1
+request GET /sub/canary-sub-token-20803/clash
+header Host: panel.example.com
+header% User-Agent: 长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长
+answer 200
+header Content-Disposition: attachment; filename="SSPanel-UIM"; filename*=UTF-8''SSPanel-UIM
+header Content-Type: application/yaml
+header Profile-Update-Interval: 6
+header Profile-Web-Page-Url: https://panel.example.com
+header Subscription-Userinfo: upload=2147483648; download=8589934592; total=107374182400; expire=1782835199
+| ---
+| mode: rule
+| proxies: []
+| proxy-groups:
+| - name: Example
+|   type: select
+|   proxies:
+|   - DIRECT
+| rules:
+| - MATCH,Example
+| ...
+added subscribe_log id=1
++ id = 1
++ user_id = 20803
++ type = clash
++ request_ip = 127.0.0.1
++ request_time = 1772328600
++ request_user_agent = 长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长
+
+=== log/agent-script
+about a User-Agent with a script
+shows sub-log-agent-cleaned
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+config Clash_Config = {"mode":"rule"}
+config Clash_Group_Indexes = [0]
+config Clash_Group_Config = {"proxy-groups":[{"name":"Example","type":"select","proxies":["DIRECT"]}],"rules":["MATCH,Example"]}
+setting subscribe_log = 1
+start dataset
+client 127.0.0.1
+request GET /sub/canary-sub-token-20803/clash
+header Host: panel.example.com
+header User-Agent: App/1.0 <script>alert(1)</script>
+answer 200
+header Content-Disposition: attachment; filename="SSPanel-UIM"; filename*=UTF-8''SSPanel-UIM
+header Content-Type: application/yaml
+header Profile-Update-Interval: 6
+header Profile-Web-Page-Url: https://panel.example.com
+header Subscription-Userinfo: upload=2147483648; download=8589934592; total=107374182400; expire=1782835199
+| ---
+| mode: rule
+| proxies: []
+| proxy-groups:
+| - name: Example
+|   type: select
+|   proxies:
+|   - DIRECT
+| rules:
+| - MATCH,Example
+| ...
+added subscribe_log id=1
++ id = 1
++ user_id = 20803
++ type = clash
++ request_ip = 127.0.0.1
++ request_time = 1772328600
++ request_user_agent % App/1.0%20
+
+=== log/agent-tag
+about a User-Agent with a picture
+shows sub-log-agent-cleaned
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+config Clash_Config = {"mode":"rule"}
+config Clash_Group_Indexes = [0]
+config Clash_Group_Config = {"proxy-groups":[{"name":"Example","type":"select","proxies":["DIRECT"]}],"rules":["MATCH,Example"]}
+setting subscribe_log = 1
+start dataset
+client 127.0.0.1
+request GET /sub/canary-sub-token-20803/clash
+header Host: panel.example.com
+header User-Agent: App/1.0 <img src=x onerror=alert(1)>
+answer 200
+header Content-Disposition: attachment; filename="SSPanel-UIM"; filename*=UTF-8''SSPanel-UIM
+header Content-Type: application/yaml
+header Profile-Update-Interval: 6
+header Profile-Web-Page-Url: https://panel.example.com
+header Subscription-Userinfo: upload=2147483648; download=8589934592; total=107374182400; expire=1782835199
+| ---
+| mode: rule
+| proxies: []
+| proxy-groups:
+| - name: Example
+|   type: select
+|   proxies:
+|   - DIRECT
+| rules:
+| - MATCH,Example
+| ...
+added subscribe_log id=1
++ id = 1
++ user_id = 20803
++ type = clash
++ request_ip = 127.0.0.1
++ request_time = 1772328600
++ request_user_agent = App/1.0 <img >
+
+=== log/agent-link
+about a User-Agent with a link
+shows sub-log-agent-cleaned
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+config Clash_Config = {"mode":"rule"}
+config Clash_Group_Indexes = [0]
+config Clash_Group_Config = {"proxy-groups":[{"name":"Example","type":"select","proxies":["DIRECT"]}],"rules":["MATCH,Example"]}
+setting subscribe_log = 1
+start dataset
+client 127.0.0.1
+request GET /sub/canary-sub-token-20803/clash
+header Host: panel.example.com
+header User-Agent: <a href="javascript:alert(1)" onclick="x()">App</a>
+answer 200
+header Content-Disposition: attachment; filename="SSPanel-UIM"; filename*=UTF-8''SSPanel-UIM
+header Content-Type: application/yaml
+header Profile-Update-Interval: 6
+header Profile-Web-Page-Url: https://panel.example.com
+header Subscription-Userinfo: upload=2147483648; download=8589934592; total=107374182400; expire=1782835199
+| ---
+| mode: rule
+| proxies: []
+| proxy-groups:
+| - name: Example
+|   type: select
+|   proxies:
+|   - DIRECT
+| rules:
+| - MATCH,Example
+| ...
+added subscribe_log id=1
++ id = 1
++ user_id = 20803
++ type = clash
++ request_ip = 127.0.0.1
++ request_time = 1772328600
++ request_user_agent = <a href="(1)">App</a>
+
+=== log/agent-encoded
+about a User-Agent with an encoded tag
+shows sub-log-agent-cleaned
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+config Clash_Config = {"mode":"rule"}
+config Clash_Group_Indexes = [0]
+config Clash_Group_Config = {"proxy-groups":[{"name":"Example","type":"select","proxies":["DIRECT"]}],"rules":["MATCH,Example"]}
+setting subscribe_log = 1
+start dataset
+client 127.0.0.1
+request GET /sub/canary-sub-token-20803/clash
+header Host: panel.example.com
+header User-Agent: App %3Cscript%3E &lt;script&gt; &#60;script&#62;
+answer 200
+header Content-Disposition: attachment; filename="SSPanel-UIM"; filename*=UTF-8''SSPanel-UIM
+header Content-Type: application/yaml
+header Profile-Update-Interval: 6
+header Profile-Web-Page-Url: https://panel.example.com
+header Subscription-Userinfo: upload=2147483648; download=8589934592; total=107374182400; expire=1782835199
+| ---
+| mode: rule
+| proxies: []
+| proxy-groups:
+| - name: Example
+|   type: select
+|   proxies:
+|   - DIRECT
+| rules:
+| - MATCH,Example
+| ...
+added subscribe_log id=1
++ id = 1
++ user_id = 20803
++ type = clash
++ request_ip = 127.0.0.1
++ request_time = 1772328600
++ request_user_agent % App%20%20
+
+=== log/format-stash
+about the row of a request for stash
+shows sub-log-on
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+config Stash_Config = {"mode":"rule"}
+config Stash_Group_Indexes = [0]
+config Stash_Group_Config = {"proxy-groups":[{"name":"Example","type":"select","proxies":["DIRECT"]}],"rules":["MATCH,Example"]}
+setting subscribe_log = 1
+start dataset
+client 127.0.0.1
+request GET /sub/canary-sub-token-20803/stash
+header Host: panel.example.com
+header User-Agent: App/1.0
+answer 200
+header Content-Disposition: attachment; filename="SSPanel-UIM"; filename*=UTF-8''SSPanel-UIM
+header Content-Type: application/yaml
+header Profile-Update-Interval: 6
+header Profile-Web-Page-Url: https://panel.example.com
+header Subscription-Userinfo: upload=2147483648; download=8589934592; total=107374182400; expire=1782835199
+| ---
+| mode: rule
+| proxies: []
+| proxy-groups:
+| - name: Example
+|   type: select
+|   proxies:
+|   - DIRECT
+| rules:
+| - MATCH,Example
+| ...
+added subscribe_log id=1
++ id = 1
++ user_id = 20803
++ type = stash
++ request_ip = 127.0.0.1
++ request_time = 1772328600
++ request_user_agent = App/1.0
+
+=== log/format-cmfa
+about the row of a request for cmfa
+shows sub-log-on
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+setting subscribe_log = 1
+start dataset
+client 127.0.0.1
+request GET /sub/canary-sub-token-20803/cmfa
+header Host: panel.example.com
+header User-Agent: App/1.0
+answer 200
+header Content-Disposition: attachment; filename="SSPanel-UIM"; filename*=UTF-8''SSPanel-UIM
+header Content-Type: application/yaml
+header Profile-Update-Interval: 6
+header Profile-Web-Page-Url: https://panel.example.com
+header Subscription-Userinfo: upload=2147483648; download=8589934592; total=107374182400; expire=1782835199
+| ---
+| mixed-port: 7890
+| allow-lan: false
+| bind-address: '*'
+| mode: rule
+| unified-delay: true
+| tcp-concurrent: true
+| ipv6: true
+| log-level: warning
+| profile:
+|   store-selected: true
+|   store-fake-ip: true
+| geox-url:
+|   geoip: https://fastly.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@release/geoip.dat
+|   geosite: https://fastly.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@release/geosite.dat
+|   mmdb: https://fastly.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@release/country.mmdb
+| tun:
+|   enable: false
+|   stack: mixed
+|   auto-route: true
+|   auto-detect-interface: true
+|   endpoint-independent-nat: false
+|   dns-hijack:
+|   - any:53
+|   - tcp://any:53
+| dns:
+|   enable: true
+|   ipv6: true
+|   prefer-h3: false
+|   respect-rules: true
+|   enhanced-mode: fake-ip
+|   fake-ip-range: 198.18.0.1/16
+|   fake-ip-filter:
+|   - +.lan
+|   - +.local
+|   - localhost.ptlogin2.qq.com
+|   - +.msftconnecttest.com
+|   - +.msftncsi.com
+|   - time.*.com
+|   - ntp.*.com
+|   - +.pool.ntp.org
+|   - +.ntp.org.cn
+|   - +.time.edu.cn
+|   - time1.cloud.tencent.com
+|   nameserver:
+|   - tls://8.8.4.4#Global
+|   - tls://1.1.1.1#Global
+|   default-nameserver:
+|   - 223.5.5.5
+|   - 120.53.53.1
+|   proxy-server-nameserver:
+|   - https://doh.pub/dns-query
+|   - 223.5.5.5
+|   direct-nameserver:
+|   - https://223.5.5.5/dns-query#DIRECT
+|   - https://doh.pub/dns-query#DIRECT
+|   direct-nameserver-follow-policy: true
+|   nameserver-policy:
+|     geosite:cn:
+|     - https://223.5.5.5/dns-query#DIRECT
+|     - https://doh.pub/dns-query#DIRECT
+|     +.lan: system
+|     +.local: system
+| sniffer:
+|   enable: true
+|   parse-pure-ip: true
+|   override-destination: false
+|   sniff:
+|     HTTP:
+|       ports:
+|       - 80
+|       override-destination: true
+|     TLS:
+|       ports:
+|       - 443
+|       - 8443
+|     QUIC:
+|       ports:
+|       - 443
+|       - 8443
+|   skip-domain:
+|   - Mijia Cloud
+| proxy-groups:
+| - name: Default Proxy
+|   type: select
+|   proxies:
+|   - Global
+|   - DIRECT
+|   - REJECT
+| - name: Global
+|   type: select
+|   proxies:
+|   - HK
+|   - US
+|   - JP
+|   - TW
+| - name: JP
+|   type: select
+|   include-all: true
+|   filter: JP
+|   empty-fallback: REJECT
+| - name: HK
+|   type: select
+|   include-all: true
+|   filter: HK
+|   empty-fallback: REJECT
+| - name: US
+|   type: select
+|   include-all: true
+|   filter: US
+|   empty-fallback: REJECT
+| - name: TW
+|   type: select
+|   include-all: true
+|   filter: TW
+|   empty-fallback: REJECT
+| - name: AI Services
+|   type: select
+|   proxies:
+|   - JP
+|   - US
+| - name: Microsoft & Apple
+|   type: select
+|   proxies:
+|   - Default Proxy
+|   - HK
+|   - JP
+|   - US
+|   - TW
+|   - DIRECT
+| - name: Stream
+|   type: select
+|   proxies:
+|   - Default Proxy
+|   - HK
+|   - JP
+|   - US
+|   - TW
+| - name: Steam Download
+|   type: select
+|   proxies:
+|   - DIRECT
+|   - Default Proxy
+|   - HK
+|   - JP
+|   - US
+|   - TW
+| - name: Securities
+|   type: select
+|   proxies:
+|   - Default Proxy
+|   - HK
+|   - US
+|   - JP
+|   - TW
+|   - DIRECT
+| - name: Final Match
+|   type: select
+|   proxies:
+|   - Default Proxy
+|   - HK
+|   - JP
+|   - US
+|   - TW
+|   - DIRECT
+| rule-providers:
+|   ad-reject:
+|     type: http
+|     behavior: domain
+|     format: yaml
+|     url: https://fastly.jsdelivr.net/gh/Loyalsoldier/clash-rules@release/reject.txt
+|     path: ./ruleset/loyalsoldier/reject.yaml
+|     interval: 86400
+| rules:
+| - DOMAIN-SUFFIX,lan,DIRECT
+| - DOMAIN-SUFFIX,local,DIRECT
+| - DOMAIN-SUFFIX,arpa,DIRECT
+| - GEOIP,private,DIRECT,no-resolve
+| - RULE-SET,ad-reject,REJECT
+| - DOMAIN,ai-gateway.vercel.sh,AI Services
+| - DOMAIN,api.github.com,AI Services
+| - DOMAIN,apple-relay.apple.com,AI Services
+| - DOMAIN,apple-relay.cloudflare.com,AI Services
+| - DOMAIN,apple-relay.fastly-edge.com,AI Services
+| - DOMAIN,cp4.cloudflare.com,AI Services
+| - DOMAIN,gateway.ai.cloudflare.com,AI Services
+| - DOMAIN,gateway.icloud.com,AI Services
+| - DOMAIN,gspe1-ssl.ls.apple.com,AI Services
+| - DOMAIN,guzzoni.apple.com,AI Services
+| - DOMAIN-KEYWORD,openai,AI Services
+| - DOMAIN-SUFFIX,ai.com,AI Services
+| - DOMAIN-SUFFIX,anthropic.com,AI Services
+| - DOMAIN-SUFFIX,cerebras.ai,AI Services
+| - DOMAIN-SUFFIX,chat.com,AI Services
+| - DOMAIN-SUFFIX,chatgpt.com,AI Services
+| - DOMAIN-SUFFIX,claude.ai,AI Services
+| - DOMAIN-SUFFIX,claude.com,AI Services
+| - DOMAIN-SUFFIX,clipdrop.co,AI Services
+| - DOMAIN-SUFFIX,dify.ai,AI Services
+| - DOMAIN-SUFFIX,grok.com,AI Services
+| - DOMAIN-SUFFIX,groq.com,AI Services
+| - DOMAIN-SUFFIX,jasper.ai,AI Services
+| - DOMAIN-SUFFIX,meta.ai,AI Services
+| - DOMAIN-SUFFIX,oaistatic.com,AI Services
+| - DOMAIN-SUFFIX,oaiusercontent.com,AI Services
+| - DOMAIN-SUFFIX,openart.ai,AI Services
+| - DOMAIN-SUFFIX,perplexity.ai,AI Services
+| - DOMAIN-SUFFIX,poe.com,AI Services
+| - DOMAIN-SUFFIX,smoot.apple.com,AI Services
+| - DOMAIN-SUFFIX,sora.com,AI Services
+| - DOMAIN-SUFFIX,x.ai,AI Services
+| - DOMAIN-SUFFIX,wifiman.com,Default Proxy
+| - GEOSITE,google,Default Proxy
+| - GEOSITE,github,Default Proxy
+| - GEOSITE,apple@cn,DIRECT
+| - GEOSITE,microsoft@cn,DIRECT
+| - GEOSITE,apple,Microsoft & Apple
+| - GEOSITE,microsoft,Microsoft & Apple
+| - GEOSITE,steam@cn,Steam Download
+| - GEOSITE,category-game-platforms-download@cn,DIRECT
+| - DOMAIN-SUFFIX,steamcontent.com,Steam Download
+| - DOMAIN-SUFFIX,steamserver.net,Steam Download
+| - DOMAIN,steampipe.akamaized.net,Steam Download
+| - DOMAIN,steam.apac.qtlglb.com,Steam Download
+| - GEOSITE,category-game-platforms-download,Steam Download
+| - GEOSITE,category-entertainment,Stream
+| - GEOSITE,futu,Securities
+| - GEOSITE,itiger,Securities
+| - GEOSITE,ibkr,Securities
+| - GEOSITE,cn,DIRECT
+| - GEOIP,CN,DIRECT,no-resolve
+| - MATCH,Final Match
+| proxies: []
+| ...
+added subscribe_log id=1
++ id = 1
++ user_id = 20803
++ type = cmfa
++ request_ip = 127.0.0.1
++ request_time = 1772328600
++ request_user_agent = App/1.0
+
+=== log/format-calsh-hako
+about the row of a request for calsh-hako
+shows sub-log-on
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+setting subscribe_log = 1
+start dataset
+client 127.0.0.1
+request GET /sub/canary-sub-token-20803/calsh-hako
+header Host: panel.example.com
+header User-Agent: App/1.0
+answer 200
+header Content-Disposition: attachment; filename="SSPanel-UIM"; filename*=UTF-8''SSPanel-UIM
+header Content-Type: application/yaml
+header Profile-Update-Interval: 6
+header Profile-Web-Page-Url: https://panel.example.com
+header Subscription-Userinfo: upload=2147483648; download=8589934592; total=107374182400; expire=1782835199
+| ---
+| mode: rule
+| unified-delay: true
+| tcp-concurrent: true
+| ipv6: true
+| log-level: warning
+| profile:
+|   store-selected: true
+|   store-fake-ip: true
+| dns:
+|   enable: true
+|   ipv6: true
+|   prefer-h3: false
+|   respect-rules: true
+|   enhanced-mode: fake-ip
+|   fake-ip-range: 198.18.0.1/16
+|   fake-ip-filter:
+|   - +.lan
+|   - +.local
+|   - localhost.ptlogin2.qq.com
+|   - +.msftconnecttest.com
+|   - +.msftncsi.com
+|   - time.*.com
+|   - ntp.*.com
+|   - +.pool.ntp.org
+|   - +.ntp.org.cn
+|   - +.time.edu.cn
+|   - time1.cloud.tencent.com
+|   nameserver:
+|   - tls://8.8.4.4#Global
+|   - tls://1.1.1.1#Global
+|   default-nameserver:
+|   - 223.5.5.5
+|   - 120.53.53.1
+|   proxy-server-nameserver:
+|   - https://doh.pub/dns-query
+|   - 223.5.5.5
+|   direct-nameserver:
+|   - https://223.5.5.5/dns-query#DIRECT
+|   - https://doh.pub/dns-query#DIRECT
+|   direct-nameserver-follow-policy: true
+|   nameserver-policy:
+|     rule-set:site-cn:
+|     - https://223.5.5.5/dns-query#DIRECT
+|     - https://doh.pub/dns-query#DIRECT
+|     +.lan: system
+|     +.local: system
+|   cache-algorithm: lru
+|   cache-max-size: 1024
+| sniffer:
+|   enable: false
+| proxy-groups:
+| - name: Default Proxy
+|   type: select
+|   proxies:
+|   - Global
+|   - DIRECT
+|   - REJECT
+| - name: Global
+|   type: select
+|   proxies:
+|   - HK
+|   - US
+|   - JP
+|   - TW
+| - name: JP
+|   type: select
+|   proxies:
+|   - REJECT
+| - name: HK
+|   type: select
+|   proxies:
+|   - REJECT
+| - name: US
+|   type: select
+|   proxies:
+|   - REJECT
+| - name: TW
+|   type: select
+|   proxies:
+|   - REJECT
+| - name: AI Services
+|   type: select
+|   proxies:
+|   - JP
+|   - US
+| - name: Microsoft & Apple
+|   type: select
+|   proxies:
+|   - Default Proxy
+|   - HK
+|   - JP
+|   - US
+|   - TW
+|   - DIRECT
+| - name: Stream
+|   type: select
+|   proxies:
+|   - Default Proxy
+|   - HK
+|   - JP
+|   - US
+|   - TW
+| - name: Steam Download
+|   type: select
+|   proxies:
+|   - DIRECT
+|   - Default Proxy
+|   - HK
+|   - JP
+|   - US
+|   - TW
+| - name: Securities
+|   type: select
+|   proxies:
+|   - Default Proxy
+|   - HK
+|   - US
+|   - JP
+|   - TW
+|   - DIRECT
+| - name: Final Match
+|   type: select
+|   proxies:
+|   - Default Proxy
+|   - HK
+|   - JP
+|   - US
+|   - TW
+|   - DIRECT
+| rule-providers:
+|   ad-reject:
+|     type: http
+|     behavior: domain
+|     format: mrs
+|     url: https://fastly.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geosite/category-ads-all.mrs
+|     path: ./ruleset/ad-reject.mrs
+|     interval: 86400
+|   ip-private:
+|     type: http
+|     behavior: ipcidr
+|     format: mrs
+|     url: https://fastly.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geoip/private.mrs
+|     path: ./ruleset/ip-private.mrs
+|     interval: 86400
+|   site-google:
+|     type: http
+|     behavior: domain
+|     format: mrs
+|     url: https://fastly.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geosite/google.mrs
+|     path: ./ruleset/site-google.mrs
+|     interval: 86400
+|   site-apple-cn:
+|     type: http
+|     behavior: domain
+|     format: mrs
+|     url: https://fastly.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geosite/apple@cn.mrs
+|     path: ./ruleset/site-apple-cn.mrs
+|     interval: 86400
+|   site-microsoft-cn:
+|     type: http
+|     behavior: domain
+|     format: mrs
+|     url: https://fastly.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geosite/microsoft@cn.mrs
+|     path: ./ruleset/site-microsoft-cn.mrs
+|     interval: 86400
+|   site-apple:
+|     type: http
+|     behavior: domain
+|     format: mrs
+|     url: https://fastly.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geosite/apple.mrs
+|     path: ./ruleset/site-apple.mrs
+|     interval: 86400
+|   site-microsoft:
+|     type: http
+|     behavior: domain
+|     format: mrs
+|     url: https://fastly.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geosite/microsoft.mrs
+|     path: ./ruleset/site-microsoft.mrs
+|     interval: 86400
+|   site-steam-cn:
+|     type: http
+|     behavior: domain
+|     format: mrs
+|     url: https://fastly.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geosite/steam@cn.mrs
+|     path: ./ruleset/site-steam-cn.mrs
+|     interval: 86400
+|   site-category-game-platforms-download-cn:
+|     type: http
+|     behavior: domain
+|     format: mrs
+|     url: https://fastly.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geosite/category-game-platforms-download@cn.mrs
+|     path: ./ruleset/site-category-game-platforms-download-cn.mrs
+|     interval: 86400
+|   site-category-game-platforms-download:
+|     type: http
+|     behavior: domain
+|     format: mrs
+|     url: https://fastly.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geosite/category-game-platforms-download.mrs
+|     path: ./ruleset/site-category-game-platforms-download.mrs
+|     interval: 86400
+|   site-category-entertainment:
+|     type: http
+|     behavior: domain
+|     format: mrs
+|     url: https://fastly.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geosite/category-entertainment.mrs
+|     path: ./ruleset/site-category-entertainment.mrs
+|     interval: 86400
+|   site-futu:
+|     type: http
+|     behavior: domain
+|     format: mrs
+|     url: https://fastly.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geosite/futu.mrs
+|     path: ./ruleset/site-futu.mrs
+|     interval: 86400
+|   site-itiger:
+|     type: http
+|     behavior: domain
+|     format: mrs
+|     url: https://fastly.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geosite/itiger.mrs
+|     path: ./ruleset/site-itiger.mrs
+|     interval: 86400
+|   site-ibkr:
+|     type: http
+|     behavior: domain
+|     format: mrs
+|     url: https://fastly.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geosite/ibkr.mrs
+|     path: ./ruleset/site-ibkr.mrs
+|     interval: 86400
+|   site-cn:
+|     type: http
+|     behavior: domain
+|     format: mrs
+|     url: https://fastly.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geosite/cn.mrs
+|     path: ./ruleset/site-cn.mrs
+|     interval: 86400
+|   ip-cn:
+|     type: http
+|     behavior: ipcidr
+|     format: mrs
+|     url: https://fastly.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geoip/cn.mrs
+|     path: ./ruleset/ip-cn.mrs
+|     interval: 86400
+| rules:
+| - DOMAIN-SUFFIX,local,DIRECT
+| - DOMAIN-SUFFIX,arpa,DIRECT
+| - RULE-SET,ip-private,DIRECT,no-resolve
+| - RULE-SET,ad-reject,REJECT
+| - DOMAIN,ai-gateway.vercel.sh,AI Services
+| - DOMAIN,api.github.com,AI Services
+| - DOMAIN,apple-relay.apple.com,AI Services
+| - DOMAIN,apple-relay.cloudflare.com,AI Services
+| - DOMAIN,apple-relay.fastly-edge.com,AI Services
+| - DOMAIN,cp4.cloudflare.com,AI Services
+| - DOMAIN,gateway.ai.cloudflare.com,AI Services
+| - DOMAIN,gateway.icloud.com,AI Services
+| - DOMAIN,gspe1-ssl.ls.apple.com,AI Services
+| - DOMAIN,guzzoni.apple.com,AI Services
+| - DOMAIN-KEYWORD,openai,AI Services
+| - DOMAIN-SUFFIX,ai.com,AI Services
+| - DOMAIN-SUFFIX,anthropic.com,AI Services
+| - DOMAIN-SUFFIX,cerebras.ai,AI Services
+| - DOMAIN-SUFFIX,chat.com,AI Services
+| - DOMAIN-SUFFIX,chatgpt.com,AI Services
+| - DOMAIN-SUFFIX,claude.ai,AI Services
+| - DOMAIN-SUFFIX,claude.com,AI Services
+| - DOMAIN-SUFFIX,clipdrop.co,AI Services
+| - DOMAIN-SUFFIX,dify.ai,AI Services
+| - DOMAIN-SUFFIX,grok.com,AI Services
+| - DOMAIN-SUFFIX,groq.com,AI Services
+| - DOMAIN-SUFFIX,jasper.ai,AI Services
+| - DOMAIN-SUFFIX,meta.ai,AI Services
+| - DOMAIN-SUFFIX,oaistatic.com,AI Services
+| - DOMAIN-SUFFIX,oaiusercontent.com,AI Services
+| - DOMAIN-SUFFIX,openart.ai,AI Services
+| - DOMAIN-SUFFIX,perplexity.ai,AI Services
+| - DOMAIN-SUFFIX,poe.com,AI Services
+| - DOMAIN-SUFFIX,smoot.apple.com,AI Services
+| - DOMAIN-SUFFIX,sora.com,AI Services
+| - DOMAIN-SUFFIX,x.ai,AI Services
+| - DOMAIN-SUFFIX,wifiman.com,Default Proxy
+| - RULE-SET,site-google,Default Proxy
+| - RULE-SET,site-apple-cn,DIRECT
+| - RULE-SET,site-microsoft-cn,DIRECT
+| - RULE-SET,site-apple,Microsoft & Apple
+| - RULE-SET,site-microsoft,Microsoft & Apple
+| - RULE-SET,site-steam-cn,Steam Download
+| - RULE-SET,site-category-game-platforms-download-cn,DIRECT
+| - DOMAIN-SUFFIX,steamcontent.com,Steam Download
+| - DOMAIN-SUFFIX,steamserver.net,Steam Download
+| - DOMAIN,steampipe.akamaized.net,Steam Download
+| - DOMAIN,steam.apac.qtlglb.com,Steam Download
+| - RULE-SET,site-category-game-platforms-download,Steam Download
+| - RULE-SET,site-category-entertainment,Stream
+| - RULE-SET,site-futu,Securities
+| - RULE-SET,site-itiger,Securities
+| - RULE-SET,site-ibkr,Securities
+| - RULE-SET,site-cn,DIRECT
+| - RULE-SET,ip-cn,DIRECT,no-resolve
+| - MATCH,Final Match
+| tun:
+|   stack: mixed
+| proxies: []
+| ...
+added subscribe_log id=1
++ id = 1
++ user_id = 20803
++ type = calsh-hako
++ request_ip = 127.0.0.1
++ request_time = 1772328600
++ request_user_agent = App/1.0
+
+=== log/format-surge
+about the row of a request for surge
+shows sub-log-on
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+setting subscribe_log = 1
+start dataset
+client 127.0.0.1
+request GET /sub/canary-sub-token-20803/surge
+header Host: panel.example.com
+header User-Agent: App/1.0
+answer 200
+header Content-Disposition: attachment; filename="SSPanel-UIM"; filename*=UTF-8''SSPanel-UIM
+header Content-Type: text/plain;charset=UTF-8
+header Profile-Update-Interval: 6
+header Profile-Web-Page-Url: https://panel.example.com
+header Subscription-Userinfo: upload=2147483648; download=8589934592; total=107374182400; expire=1782835199
+| #!MANAGED-CONFIG https://panel.example.com/sub/canary-sub-token-20803/surge interval=43200 strict=true
+|
+| [General]
+| dns-server = system, 223.5.5.5, 119.29.29.29
+| encrypted-dns-server = https://doh.pub/dns-query
+| hijack-dns = 8.8.8.8:53, 8.8.4.4:53
+| always-real-ip = *.lan, *.local, *.msftncsi.com, *.msftconnecttest.com, *.srv.nintendo.net, *.stun.playstation.net, *.xboxlive.com, *.battle.net, *.battlenet.com, *.battlenet.com.cn, *.blzstatic.cn, stun.cloudflare.com, stun.miwifi.com, turn.cloudflare.com, xbox.*.microsoft.com
+| skip-proxy = 127.0.0.1, 192.168.0.0/16, 10.0.0.0/8, 172.16.0.0/12, 100.64.0.0/10, 169.254.0.0/16, 224.0.0.0/4, localhost, *.local
+| exclude-simple-hostnames = true
+| internet-test-url = http://www.apple.com/library/test/success.html
+| proxy-test-url = http://cp.cloudflare.com/generate_204
+| proxy-test-udp = apple.com@172.64.36.1
+| test-timeout = 5
+| udp-priority = true
+| ipv6 = true
+| ipv6-vif = auto
+| auto-suspend = false
+| compatibility-mode = 5
+| hybrid = true
+| allow-wifi-access = false
+| loglevel = notify
+|
+| [Proxy]
+|
+|
+| [Proxy Group]
+| Default Routing = select, Global, DIRECT, REJECT
+| Global = select, DIRECT
+| HK = select, DIRECT
+| JP = select, DIRECT
+| US = select, DIRECT
+| TW = select, DIRECT
+| Apple & MS = select, Default Routing, Global, DIRECT
+| AI Services = select, DIRECT
+|
+| [Rule]
+| DOMAIN-SET,https://nmslcf2.pages.dev/Rules/Clash/surge_apple_cdn_set,Apple & MS,extended-matching
+| RULE-SET,https://nmslcf2.pages.dev/Rules/Clash/surge_apple_services,Apple & MS,extended-matching
+| RULE-SET,https://nmslcf2.pages.dev/Rules/Clash/surge_microsoft_services,Apple & MS,extended-matching
+| # AI Services RULE-SET URL pending — routes AI traffic via AI Services group when added
+| GEOIP,CN,DIRECT,no-resolve
+| FINAL,Default Routing,dns-failed
+added subscribe_log id=1
++ id = 1
++ user_id = 20803
++ type = surge
++ request_ip = 127.0.0.1
++ request_time = 1772328600
++ request_user_agent = App/1.0
+
+=== log/ipv6
+about the row of a request over IPv6, an hour later and in UTC
+shows sub-log-on
+clock 1772332200 = 2026-03-01T02:30:00+00:00
+zone UTC
+config Clash_Config = {"mode":"rule"}
+config Clash_Group_Indexes = [0]
+config Clash_Group_Config = {"proxy-groups":[{"name":"Example","type":"select","proxies":["DIRECT"]}],"rules":["MATCH,Example"]}
+setting subscribe_log = 1
+start dataset
+client 2001:db8::10
+request GET /sub/canary-sub-token-20803/clash
+header Host: panel.example.com
+header User-Agent: App/1.0
+answer 200
+header Content-Disposition: attachment; filename="SSPanel-UIM"; filename*=UTF-8''SSPanel-UIM
+header Content-Type: application/yaml
+header Profile-Update-Interval: 6
+header Profile-Web-Page-Url: https://panel.example.com
+header Subscription-Userinfo: upload=2147483648; download=8589934592; total=107374182400; expire=1782863999
+| ---
+| mode: rule
+| proxies: []
+| proxy-groups:
+| - name: Example
+|   type: select
+|   proxies:
+|   - DIRECT
+| rules:
+| - MATCH,Example
+| ...
+added subscribe_log id=1
++ id = 1
++ user_id = 20803
++ type = clash
++ request_ip = 2001:db8::10
++ request_time = 1772332200
++ request_user_agent = App/1.0
+
+=== log/head
+about HEAD adds a row too
+shows sub-log-on
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+config Clash_Config = {"mode":"rule"}
+config Clash_Group_Indexes = [0]
+config Clash_Group_Config = {"proxy-groups":[{"name":"Example","type":"select","proxies":["DIRECT"]}],"rules":["MATCH,Example"]}
+setting subscribe_log = 1
+start dataset
+client 127.0.0.1
+request HEAD /sub/canary-sub-token-20803/clash
+header Host: panel.example.com
+answer 200
+header Content-Disposition: attachment; filename="SSPanel-UIM"; filename*=UTF-8''SSPanel-UIM
+header Content-Type: application/yaml
+header Profile-Update-Interval: 6
+header Profile-Web-Page-Url: https://panel.example.com
+header Subscription-Userinfo: upload=2147483648; download=8589934592; total=107374182400; expire=1782835199
+added subscribe_log id=1
++ id = 1
++ user_id = 20803
++ type = clash
++ request_ip = 127.0.0.1
++ request_time = 1772328600
++ request_user_agent is empty
+
+=== log/off
+about no row when the setting is off
+shows sub-log-off
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+config Clash_Config = {"mode":"rule"}
+config Clash_Group_Indexes = [0]
+config Clash_Group_Config = {"proxy-groups":[{"name":"Example","type":"select","proxies":["DIRECT"]}],"rules":["MATCH,Example"]}
+start dataset
+client 127.0.0.1
+request GET /sub/canary-sub-token-20803/clash
+header Host: panel.example.com
+header User-Agent: App/1.0
+answer 200
+header Content-Disposition: attachment; filename="SSPanel-UIM"; filename*=UTF-8''SSPanel-UIM
+header Content-Type: application/yaml
+header Profile-Update-Interval: 6
+header Profile-Web-Page-Url: https://panel.example.com
+header Subscription-Userinfo: upload=2147483648; download=8589934592; total=107374182400; expire=1782835199
+| ---
+| mode: rule
+| proxies: []
+| proxy-groups:
+| - name: Example
+|   type: select
+|   proxies:
+|   - DIRECT
+| rules:
+| - MATCH,Example
+| ...
+changes nothing
+
+=== log/refused-token
+about an unknown token leaves no row
+shows sub-log-refused
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+config Clash_Config = {"mode":"rule"}
+config Clash_Group_Indexes = [0]
+config Clash_Group_Config = {"proxy-groups":[{"name":"Example","type":"select","proxies":["DIRECT"]}],"rules":["MATCH,Example"]}
+setting subscribe_log = 1
+start dataset
+client 127.0.0.1
+request GET /sub/canary-sub-token-0/clash
+header Host: panel.example.com
+answer 200
+header Content-Type: application/json
+> {"ret":0,"msg":"\u8ba2\u9605\u94fe\u63a5\u65e0\u6548"}
+changes nothing
+
+=== log/refused-banned
+about a banned customer leaves no row
+shows sub-log-refused
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+config Clash_Config = {"mode":"rule"}
+config Clash_Group_Indexes = [0]
+config Clash_Group_Config = {"proxy-groups":[{"name":"Example","type":"select","proxies":["DIRECT"]}],"rules":["MATCH,Example"]}
+setting subscribe_log = 1
+start dataset
+client 127.0.0.1
+request GET /sub/canary-sub-token-21001/clash
+header Host: panel.example.com
+answer 200
+header Content-Type: application/json
+> {"ret":0,"msg":"\u8ba2\u9605\u94fe\u63a5\u65e0\u6548"}
+changes nothing
+
+=== log/refused-format
+about an unknown format leaves no row
+shows sub-log-refused
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+config Clash_Config = {"mode":"rule"}
+config Clash_Group_Indexes = [0]
+config Clash_Group_Config = {"proxy-groups":[{"name":"Example","type":"select","proxies":["DIRECT"]}],"rules":["MATCH,Example"]}
+setting subscribe_log = 1
+start dataset
+client 127.0.0.1
+request GET /sub/canary-sub-token-20803/json
+header Host: panel.example.com
+answer 200
+header Content-Type: application/json
+> {"ret":0,"msg":"\u8ba2\u9605\u94fe\u63a5\u65e0\u6548"}
+changes nothing
+
+=== log/notify-first
+about the first request of an address: a mail and a row
+shows sub-notify
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+config Clash_Config = {"mode":"rule"}
+config Clash_Group_Indexes = [0]
+config Clash_Group_Config = {"proxy-groups":[{"name":"Example","type":"select","proxies":["DIRECT"]}],"rules":["MATCH,Example"]}
+setting subscribe_log = 1
+setting notify_new_subscribe = 1
+start dataset
+client 192.0.2.10
+request GET /sub/canary-sub-token-21100/clash
+header Host: panel.example.com
+header User-Agent: App/1.0
+answer 200
+header Content-Disposition: attachment; filename="SSPanel-UIM"; filename*=UTF-8''SSPanel-UIM
+header Content-Type: application/yaml
+header Profile-Update-Interval: 6
+header Profile-Web-Page-Url: https://panel.example.com
+header Subscription-Userinfo: upload=2147483648; download=8589934592; total=107374182400; expire=1782835199
+| ---
+| mode: rule
+| proxies:
+| - name: The only one
+|   type: trojan
+|   server: node-80201.example.com
+|   sni: www.example.com
+|   port: 443
+|   password: ca9a4700-0000-4000-8000-000000021100
+|   network: tcp
+|   udp: true
+|   skip-cert-verify: false
+|   ws-opts: ~
+|   grpc-opts: ~
+| proxy-groups:
+| - name: Example
+|   type: select
+|   proxies:
+|   - DIRECT
+|   - The only one
+| rules:
+| - MATCH,Example
+| ...
+added email_queue id=1
++ id = 1
++ to_email = customer-21100@example.com
++ subject = SSPanel-UIM-新订阅通知
++ template = warn.tpl
++ array = {"user":{"id":21100,"user_name":"Customer 21100","email":"customer-21100@example.com","pass":"canary-pass-21100","passwd":"canary-passwd-21100","uuid":"ca9a4700-0000-4000-8000-000000021100","u":2147483648,"d":8589934592,"transfer_today":1073741824,"transfer_total":75161927680,"transfer_enable":107374182400,"port":31100,"last_detect_ban_time":"1989-06-04 00:05:00","all_detect_number":0,"last_use_time":1772325000,"last_check_in_time":0,"last_login_time":1772155800,"reg_date":"2025-06-15 12:00:00","money":10,"ref_by":0,"method":"aes-128-gcm","reg_ip":"192.0.2.200","node_speedlimit":0,"node_iplimit":0,"is_admin":0,"im_type":1,"im_value":"123","contact_method":1,"daily_mail_enable":0,"class":100,"class_expire":"2026-06-30 23:59:59","theme":"cafe","remark":"wants mail","node_group":802,"is_banned":0,"banned_reason":"","is_shadow_banned":0,"expire_notified":0,"traffic_notified":0,"auto_reset_day":0,"auto_reset_bandwidth":"0.00","api_token":"canary-api-token-21100","is_dark_mode":0,"is_inactive":0,"locale":"zh-CN","stripe_customer_id":null,"entry_group":0},"title":"SSPanel-UIM-\u65b0\u8ba2\u9605\u901a\u77e5","text":"\u4f60\u7684\u8d26\u53f7\u4e8e 2026-03-01 09:30:00 \u901a\u8fc7 192.0.2.10 \u5730\u5740\u8ba2\u9605\u4e86\u65b0\u7684\u8282\u70b9"}
++ time = 1772328600
+added subscribe_log id=1
++ id = 1
++ user_id = 21100
++ type = clash
++ request_ip = 192.0.2.10
++ request_time = 1772328600
++ request_user_agent = App/1.0
+
+=== log/notify-second
+about the second request of the same address: a row alone
+shows sub-notify
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+config Clash_Config = {"mode":"rule"}
+config Clash_Group_Indexes = [0]
+config Clash_Group_Config = {"proxy-groups":[{"name":"Example","type":"select","proxies":["DIRECT"]}],"rules":["MATCH,Example"]}
+setting subscribe_log = 1
+setting notify_new_subscribe = 1
+start after log/notify-first
+client 192.0.2.10
+request GET /sub/canary-sub-token-21100/clash
+header Host: panel.example.com
+header User-Agent: App/1.0
+answer 200
+header Content-Disposition: attachment; filename="SSPanel-UIM"; filename*=UTF-8''SSPanel-UIM
+header Content-Type: application/yaml
+header Profile-Update-Interval: 6
+header Profile-Web-Page-Url: https://panel.example.com
+header Subscription-Userinfo: upload=2147483648; download=8589934592; total=107374182400; expire=1782835199
+| ---
+| mode: rule
+| proxies:
+| - name: The only one
+|   type: trojan
+|   server: node-80201.example.com
+|   sni: www.example.com
+|   port: 443
+|   password: ca9a4700-0000-4000-8000-000000021100
+|   network: tcp
+|   udp: true
+|   skip-cert-verify: false
+|   ws-opts: ~
+|   grpc-opts: ~
+| proxy-groups:
+| - name: Example
+|   type: select
+|   proxies:
+|   - DIRECT
+|   - The only one
+| rules:
+| - MATCH,Example
+| ...
+added subscribe_log id=2
++ id = 2
++ user_id = 21100
++ type = clash
++ request_ip = 192.0.2.10
++ request_time = 1772328600
++ request_user_agent = App/1.0
+
+=== log/notify-part
+about an address that is the beginning of one that was there
+shows sub-notify
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+config Clash_Config = {"mode":"rule"}
+config Clash_Group_Indexes = [0]
+config Clash_Group_Config = {"proxy-groups":[{"name":"Example","type":"select","proxies":["DIRECT"]}],"rules":["MATCH,Example"]}
+setting subscribe_log = 1
+setting notify_new_subscribe = 1
+start after log/notify-second
+client 192.0.2.1
+request GET /sub/canary-sub-token-21100/clash
+header Host: panel.example.com
+header User-Agent: App/1.0
+answer 200
+header Content-Disposition: attachment; filename="SSPanel-UIM"; filename*=UTF-8''SSPanel-UIM
+header Content-Type: application/yaml
+header Profile-Update-Interval: 6
+header Profile-Web-Page-Url: https://panel.example.com
+header Subscription-Userinfo: upload=2147483648; download=8589934592; total=107374182400; expire=1782835199
+| ---
+| mode: rule
+| proxies:
+| - name: The only one
+|   type: trojan
+|   server: node-80201.example.com
+|   sni: www.example.com
+|   port: 443
+|   password: ca9a4700-0000-4000-8000-000000021100
+|   network: tcp
+|   udp: true
+|   skip-cert-verify: false
+|   ws-opts: ~
+|   grpc-opts: ~
+| proxy-groups:
+| - name: Example
+|   type: select
+|   proxies:
+|   - DIRECT
+|   - The only one
+| rules:
+| - MATCH,Example
+| ...
+added subscribe_log id=3
++ id = 3
++ user_id = 21100
++ type = clash
++ request_ip = 192.0.2.1
++ request_time = 1772328600
++ request_user_agent = App/1.0
+
+=== log/notify-other
+about another address
+shows sub-notify
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+config Clash_Config = {"mode":"rule"}
+config Clash_Group_Indexes = [0]
+config Clash_Group_Config = {"proxy-groups":[{"name":"Example","type":"select","proxies":["DIRECT"]}],"rules":["MATCH,Example"]}
+setting subscribe_log = 1
+setting notify_new_subscribe = 1
+start after log/notify-part
+client 192.0.2.20
+request GET /sub/canary-sub-token-21100/clash
+header Host: panel.example.com
+header User-Agent: App/1.0
+answer 200
+header Content-Disposition: attachment; filename="SSPanel-UIM"; filename*=UTF-8''SSPanel-UIM
+header Content-Type: application/yaml
+header Profile-Update-Interval: 6
+header Profile-Web-Page-Url: https://panel.example.com
+header Subscription-Userinfo: upload=2147483648; download=8589934592; total=107374182400; expire=1782835199
+| ---
+| mode: rule
+| proxies:
+| - name: The only one
+|   type: trojan
+|   server: node-80201.example.com
+|   sni: www.example.com
+|   port: 443
+|   password: ca9a4700-0000-4000-8000-000000021100
+|   network: tcp
+|   udp: true
+|   skip-cert-verify: false
+|   ws-opts: ~
+|   grpc-opts: ~
+| proxy-groups:
+| - name: Example
+|   type: select
+|   proxies:
+|   - DIRECT
+|   - The only one
+| rules:
+| - MATCH,Example
+| ...
+added email_queue id=2
++ id = 2
++ to_email = customer-21100@example.com
++ subject = SSPanel-UIM-新订阅通知
++ template = warn.tpl
++ array = {"user":{"id":21100,"user_name":"Customer 21100","email":"customer-21100@example.com","pass":"canary-pass-21100","passwd":"canary-passwd-21100","uuid":"ca9a4700-0000-4000-8000-000000021100","u":2147483648,"d":8589934592,"transfer_today":1073741824,"transfer_total":75161927680,"transfer_enable":107374182400,"port":31100,"last_detect_ban_time":"1989-06-04 00:05:00","all_detect_number":0,"last_use_time":1772325000,"last_check_in_time":0,"last_login_time":1772155800,"reg_date":"2025-06-15 12:00:00","money":10,"ref_by":0,"method":"aes-128-gcm","reg_ip":"192.0.2.200","node_speedlimit":0,"node_iplimit":0,"is_admin":0,"im_type":1,"im_value":"123","contact_method":1,"daily_mail_enable":0,"class":100,"class_expire":"2026-06-30 23:59:59","theme":"cafe","remark":"wants mail","node_group":802,"is_banned":0,"banned_reason":"","is_shadow_banned":0,"expire_notified":0,"traffic_notified":0,"auto_reset_day":0,"auto_reset_bandwidth":"0.00","api_token":"canary-api-token-21100","is_dark_mode":0,"is_inactive":0,"locale":"zh-CN","stripe_customer_id":null,"entry_group":0},"title":"SSPanel-UIM-\u65b0\u8ba2\u9605\u901a\u77e5","text":"\u4f60\u7684\u8d26\u53f7\u4e8e 2026-03-01 09:30:00 \u901a\u8fc7 192.0.2.20 \u5730\u5740\u8ba2\u9605\u4e86\u65b0\u7684\u8282\u70b9"}
++ time = 1772328600
+added subscribe_log id=4
++ id = 4
++ user_id = 21100
++ type = clash
++ request_ip = 192.0.2.20
++ request_time = 1772328600
++ request_user_agent = App/1.0
+
+=== log/notify-other-customer
+about an address that another customer had
+shows sub-notify
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+config Clash_Config = {"mode":"rule"}
+config Clash_Group_Indexes = [0]
+config Clash_Group_Config = {"proxy-groups":[{"name":"Example","type":"select","proxies":["DIRECT"]}],"rules":["MATCH,Example"]}
+setting subscribe_log = 1
+setting notify_new_subscribe = 1
+start after log/notify-other
+client 192.0.2.20
+request GET /sub/canary-sub-token-21101/clash
+header Host: panel.example.com
+header User-Agent: App/1.0
+answer 200
+header Content-Disposition: attachment; filename="SSPanel-UIM"; filename*=UTF-8''SSPanel-UIM
+header Content-Type: application/yaml
+header Profile-Update-Interval: 6
+header Profile-Web-Page-Url: https://panel.example.com
+header Subscription-Userinfo: upload=2147483648; download=8589934592; total=107374182400; expire=1782835199
+| ---
+| mode: rule
+| proxies:
+| - name: The only one
+|   type: trojan
+|   server: node-80201.example.com
+|   sni: www.example.com
+|   port: 443
+|   password: ca9a4700-0000-4000-8000-000000021101
+|   network: tcp
+|   udp: true
+|   skip-cert-verify: false
+|   ws-opts: ~
+|   grpc-opts: ~
+| proxy-groups:
+| - name: Example
+|   type: select
+|   proxies:
+|   - DIRECT
+|   - The only one
+| rules:
+| - MATCH,Example
+| ...
+added email_queue id=3
++ id = 3
++ to_email = customer-21101@example.com
++ subject = SSPanel-UIM-新订阅通知
++ template = warn.tpl
++ array = {"user":{"id":21101,"user_name":"Customer 21101","email":"customer-21101@example.com","pass":"canary-pass-21101","passwd":"canary-passwd-21101","uuid":"ca9a4700-0000-4000-8000-000000021101","u":2147483648,"d":8589934592,"transfer_today":1073741824,"transfer_total":75161927680,"transfer_enable":107374182400,"port":31101,"last_detect_ban_time":"1989-06-04 00:05:00","all_detect_number":0,"last_use_time":1772325000,"last_check_in_time":0,"last_login_time":1772155800,"reg_date":"2025-06-15 12:00:00","money":10,"ref_by":0,"method":"aes-128-gcm","reg_ip":"192.0.2.200","node_speedlimit":0,"node_iplimit":0,"is_admin":0,"im_type":0,"im_value":"","contact_method":2,"daily_mail_enable":0,"class":100,"class_expire":"2026-06-30 23:59:59","theme":"cafe","remark":"wants messages and has no messenger","node_group":802,"is_banned":0,"banned_reason":"","is_shadow_banned":0,"expire_notified":0,"traffic_notified":0,"auto_reset_day":0,"auto_reset_bandwidth":"0.00","api_token":"canary-api-token-21101","is_dark_mode":0,"is_inactive":0,"locale":"zh-CN","stripe_customer_id":null,"entry_group":0},"title":"SSPanel-UIM-\u65b0\u8ba2\u9605\u901a\u77e5","text":"\u4f60\u7684\u8d26\u53f7\u4e8e 2026-03-01 09:30:00 \u901a\u8fc7 192.0.2.20 \u5730\u5740\u8ba2\u9605\u4e86\u65b0\u7684\u8282\u70b9"}
++ time = 1772328600
+added subscribe_log id=5
++ id = 5
++ user_id = 21101
++ type = clash
++ request_ip = 192.0.2.20
++ request_time = 1772328600
++ request_user_agent = App/1.0
+
+=== log/notify-name
+about a panel with quotes and Chinese in its name
+shows sub-notify
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+config Clash_Config = {"mode":"rule"}
+config Clash_Group_Indexes = [0]
+config Clash_Group_Config = {"proxy-groups":[{"name":"Example","type":"select","proxies":["DIRECT"]}],"rules":["MATCH,Example"]}
+config appName = "示例 \"面板\""
+setting subscribe_log = 1
+setting notify_new_subscribe = 1
+start dataset
+client 192.0.2.10
+request GET /sub/canary-sub-token-21100/clash
+header Host: panel.example.com
+header User-Agent: App/1.0
+answer 200
+header% Content-Disposition: attachment; filename="示例 "面板""; filename*=UTF-8''%25E7%25A4%25BA%25E4%25BE%258B%2520%2522%25E9%259D%25A2%25E6%259D%25BF%2522
+header Content-Type: application/yaml
+header Profile-Update-Interval: 6
+header Profile-Web-Page-Url: https://panel.example.com
+header Subscription-Userinfo: upload=2147483648; download=8589934592; total=107374182400; expire=1782835199
+| ---
+| mode: rule
+| proxies:
+| - name: The only one
+|   type: trojan
+|   server: node-80201.example.com
+|   sni: www.example.com
+|   port: 443
+|   password: ca9a4700-0000-4000-8000-000000021100
+|   network: tcp
+|   udp: true
+|   skip-cert-verify: false
+|   ws-opts: ~
+|   grpc-opts: ~
+| proxy-groups:
+| - name: Example
+|   type: select
+|   proxies:
+|   - DIRECT
+|   - The only one
+| rules:
+| - MATCH,Example
+| ...
+added email_queue id=1
++ id = 1
++ to_email = customer-21100@example.com
++ subject = 示例 "面板"-新订阅通知
++ template = warn.tpl
++ array = {"user":{"id":21100,"user_name":"Customer 21100","email":"customer-21100@example.com","pass":"canary-pass-21100","passwd":"canary-passwd-21100","uuid":"ca9a4700-0000-4000-8000-000000021100","u":2147483648,"d":8589934592,"transfer_today":1073741824,"transfer_total":75161927680,"transfer_enable":107374182400,"port":31100,"last_detect_ban_time":"1989-06-04 00:05:00","all_detect_number":0,"last_use_time":1772325000,"last_check_in_time":0,"last_login_time":1772155800,"reg_date":"2025-06-15 12:00:00","money":10,"ref_by":0,"method":"aes-128-gcm","reg_ip":"192.0.2.200","node_speedlimit":0,"node_iplimit":0,"is_admin":0,"im_type":1,"im_value":"123","contact_method":1,"daily_mail_enable":0,"class":100,"class_expire":"2026-06-30 23:59:59","theme":"cafe","remark":"wants mail","node_group":802,"is_banned":0,"banned_reason":"","is_shadow_banned":0,"expire_notified":0,"traffic_notified":0,"auto_reset_day":0,"auto_reset_bandwidth":"0.00","api_token":"canary-api-token-21100","is_dark_mode":0,"is_inactive":0,"locale":"zh-CN","stripe_customer_id":null,"entry_group":0},"title":"\u793a\u4f8b \"\u9762\u677f\"-\u65b0\u8ba2\u9605\u901a\u77e5","text":"\u4f60\u7684\u8d26\u53f7\u4e8e 2026-03-01 09:30:00 \u901a\u8fc7 192.0.2.10 \u5730\u5740\u8ba2\u9605\u4e86\u65b0\u7684\u8282\u70b9"}
++ time = 1772328600
+added subscribe_log id=1
++ id = 1
++ user_id = 21100
++ type = clash
++ request_ip = 192.0.2.10
++ request_time = 1772328600
++ request_user_agent = App/1.0
+
+=== log/notify-messenger
+about a customer who wants messages and has a messenger
+shows sub-notify error-500
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+config Clash_Config = {"mode":"rule"}
+config Clash_Group_Indexes = [0]
+config Clash_Group_Config = {"proxy-groups":[{"name":"Example","type":"select","proxies":["DIRECT"]}],"rules":["MATCH,Example"]}
+setting subscribe_log = 1
+setting notify_new_subscribe = 1
+start dataset
+client 192.0.2.10
+request GET /sub/canary-sub-token-21102/clash
+header Host: panel.example.com
+header User-Agent: App/1.0
+answer 500
+header Content-Type: text/html; charset=UTF-8
+| <!doctype html>
+| <html lang="zh">
+|
+| <head>
+|     <meta charset="utf-8"/>
+|     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
+|     <meta name="referrer" content="never">
+|     <title>500 - SSPanel-UIM</title>
+|     <link rel="icon" href="/favicon.ico">
+|     <link href="/theme/cafe/app.css?v=1798678080" rel="stylesheet"/>
+| </head>
+|
+| <body class="bg-canvas min-h-screen">
+| <div class="flex min-h-screen items-center justify-center px-4">
+|     <div class="w-full max-w-md text-center">
+|         <div class="text-danger text-7xl font-semibold tracking-tight">500</div>
+|         <h1 class="mt-4 text-xl font-semibold tracking-tight">服务器内部错误</h1>
+|         <p class="text-faint mt-2 text-sm leading-relaxed">
+|             Take me home, country roads, to the place, I belong... Oh wait the server is down.
+|         </p>
+|         <a href="/" class="btn-primary btn-sm mt-6">返回主页</a>
+|     </div>
+| </div>
+| </body>
+|
+| </html>
+changes nothing
+
+=== log/notify-messenger-again
+about the same once more
+shows sub-notify error-500
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+config Clash_Config = {"mode":"rule"}
+config Clash_Group_Indexes = [0]
+config Clash_Group_Config = {"proxy-groups":[{"name":"Example","type":"select","proxies":["DIRECT"]}],"rules":["MATCH,Example"]}
+setting subscribe_log = 1
+setting notify_new_subscribe = 1
+start after log/notify-messenger
+client 192.0.2.10
+request GET /sub/canary-sub-token-21102/clash
+header Host: panel.example.com
+header User-Agent: App/1.0
+answer 500
+header Content-Type: text/html; charset=UTF-8
+| <!doctype html>
+| <html lang="zh">
+|
+| <head>
+|     <meta charset="utf-8"/>
+|     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
+|     <meta name="referrer" content="never">
+|     <title>500 - SSPanel-UIM</title>
+|     <link rel="icon" href="/favicon.ico">
+|     <link href="/theme/cafe/app.css?v=1798678080" rel="stylesheet"/>
+| </head>
+|
+| <body class="bg-canvas min-h-screen">
+| <div class="flex min-h-screen items-center justify-center px-4">
+|     <div class="w-full max-w-md text-center">
+|         <div class="text-danger text-7xl font-semibold tracking-tight">500</div>
+|         <h1 class="mt-4 text-xl font-semibold tracking-tight">服务器内部错误</h1>
+|         <p class="text-faint mt-2 text-sm leading-relaxed">
+|             Take me home, country roads, to the place, I belong... Oh wait the server is down.
+|         </p>
+|         <a href="/" class="btn-primary btn-sm mt-6">返回主页</a>
+|     </div>
+| </div>
+| </body>
+|
+| </html>
+changes nothing
+
+=== log/notify-without-log
+about nobody is told when the log is off
+shows sub-notify
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+config Clash_Config = {"mode":"rule"}
+config Clash_Group_Indexes = [0]
+config Clash_Group_Config = {"proxy-groups":[{"name":"Example","type":"select","proxies":["DIRECT"]}],"rules":["MATCH,Example"]}
+setting notify_new_subscribe = 1
+start dataset
+client 192.0.2.10
+request GET /sub/canary-sub-token-21100/clash
+header Host: panel.example.com
+header User-Agent: App/1.0
+answer 200
+header Content-Disposition: attachment; filename="SSPanel-UIM"; filename*=UTF-8''SSPanel-UIM
+header Content-Type: application/yaml
+header Profile-Update-Interval: 6
+header Profile-Web-Page-Url: https://panel.example.com
+header Subscription-Userinfo: upload=2147483648; download=8589934592; total=107374182400; expire=1782835199
+| ---
+| mode: rule
+| proxies:
+| - name: The only one
+|   type: trojan
+|   server: node-80201.example.com
+|   sni: www.example.com
+|   port: 443
+|   password: ca9a4700-0000-4000-8000-000000021100
+|   network: tcp
+|   udp: true
+|   skip-cert-verify: false
+|   ws-opts: ~
+|   grpc-opts: ~
+| proxy-groups:
+| - name: Example
+|   type: select
+|   proxies:
+|   - DIRECT
+|   - The only one
+| rules:
+| - MATCH,Example
+| ...
+changes nothing

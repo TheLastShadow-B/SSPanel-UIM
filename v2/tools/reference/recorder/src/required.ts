@@ -1,3 +1,5 @@
+import { subscriptions } from './required-subscriptions.ts';
+
 /**
  * What the recordings of /mod_mu must show. Each needs at least one recording that names it; the check counts them.
  * What the dataset must hold is a list of its own: holds.ts in tools/dataset.
@@ -109,4 +111,5 @@ export const required = {
   'zone-shanghai': 'the time zone Asia/Shanghai',
   'zone-utc': 'the time zone UTC',
   'error-500': 'the old code ends in an error 500',
+  ...subscriptions,
 } satisfies Readonly<Record<string, string>>;

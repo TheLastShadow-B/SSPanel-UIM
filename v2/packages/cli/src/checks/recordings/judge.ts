@@ -7,7 +7,6 @@ import {
   readFile,
   readVersions,
   required,
-  size,
   writeRanges,
   type Recording,
   type RecordingFile,
@@ -40,14 +39,16 @@ export function judge(files: Files, seed = committedSeed()): Verdict {
     differences.push(...wrong.map((text) => `${what}: ${text}`));
   };
 
-  const dataset = makeDataset(seed, size);
-  const origin = { ...readVersions(), seed, size, dataset: checksum(dataset) };
+  const made = { ...readVersions(), seed };
   const old = written(readOldTexts());
   const left = new Set(files.keys());
   const shown = new Map(Object.keys(required).map((name) => [name, 0]));
   let recordings = 0;
 
   for (const group of groups) {
+    const { size } = group;
+    const dataset = makeDataset(seed, size);
+    const origin = { ...made, size, dataset: checksum(dataset) };
     for (const file of group.files) {
       const path = `${group.name}/${file.name}.txt`;
       left.delete(path);
@@ -100,7 +101,7 @@ export function judge(files: Files, seed = committedSeed()): Verdict {
     const known = Object.hasOwn(required, name);
     expect(`the case "${name}"`, !known ? ['required.ts does not have it'] : count === 0 ? ['no recording shows it'] : []);
   }
-  expect('coverage.txt', coverageFaults(files, origin));
+  expect('coverage.txt', coverageFaults(files, made));
   for (const known of ['coverage.txt', 'not-covered.txt']) left.delete(known);
   for (const path of left) expect(path, ['nothing makes this file']);
   return { passed, total, differences, recordings, shown };

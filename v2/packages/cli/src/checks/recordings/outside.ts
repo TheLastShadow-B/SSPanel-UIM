@@ -14,7 +14,7 @@ for (const [first, length] of [
 }
 
 /** Names of the documentation, and names of files, which look like names of machines. */
-const madeUp = /(^|\.)example(\.(com|net|org))?$|\.(css|ico|lock|torrent|txt)$/i;
+const madeUp = /(^|\.)example(\.(com|net|org))?$|\.(css|ico|lock|torrent|tpl|txt)$/i;
 
 const names = /(?<![\w@%\\.-])(?:[a-z0-9_](?:[a-z0-9_-]*[a-z0-9_])?\.)+[a-z]{2,}(?![\w-])/gi;
 const sixes = /(?<![\w:.])[0-9a-f]{0,4}(?::[0-9a-f]{0,4}){2,7}(?![\w:])/gi;

@@ -12,6 +12,7 @@ redis_image=redis:7.4.12-bookworm@sha256:19f8c410eb398a34e767a57c9fd37cb9fb6e8c7
 here=$(cd "$(dirname "$0")" && pwd)
 port=$((PANEL_PORT_BASE + 10))
 state=$(dirname "$PANEL_SRC")/reference # this slot's clock and settings files
+panel=${REFERENCE_SET:-ref} # record.sh may have a panel of its own beside the one that you started
 out=$PANEL_SRC/v2/.out/reference # detailed results; `panel run --pull v2/.out/reference -- true` brings them back
 
 die() { echo "reference: $*" >&2; exit 1; }
@@ -119,16 +120,16 @@ wait_for() { # wait_for <what> <command>: up to half a minute
 
 # --- the panel -------------------------------------------------------------
 
-sql() { in_set ref db mariadb --skip-ssl -h127.0.0.1 -usspanel -preference sspanel -N -B -e "$1"; }
-xcat() { docker exec -u www-data "panel-$PANEL_SLOT-ref-web" php xcat "$@"; }
+sql() { in_set "$panel" db mariadb --skip-ssl -h127.0.0.1 -usspanel -preference sspanel -N -B -e "$1"; }
+xcat() { docker exec -u www-data "panel-$PANEL_SLOT-$panel-web" php xcat "$@"; }
 now() {
-  echo "web $(in_set ref web curl -sS -m 10 http://127.0.0.1:81/now.php)"
-  echo "cli $(docker exec -u www-data "panel-$PANEL_SLOT-ref-web" php /opt/reference/now.php)"
+  echo "web $(in_set "$panel" web curl -sS -m 10 http://127.0.0.1:81/now.php)"
+  echo "cli $(docker exec -u www-data "panel-$PANEL_SLOT-$panel-web" php /opt/reference/now.php)"
   echo "database $(sql 'SELECT NOW()')"
 }
 
 up() {
-  local time='' mode=frozen log=$state/ref/setup.log newest mounts
+  local time='' mode=frozen log=$state/$panel/setup.log newest mounts address=()
   case ${1:-} in
     '') ;;
     --clock) time=${2:?a time is missing} ;;
@@ -136,25 +137,26 @@ up() {
     *) die "unknown option for up: $1" ;;
   esac
   build
-  remove ref
+  remove "$panel"
   # MariaDB measures its timers while it starts and waits for the clock to move, so it is frozen after that
-  set_clock "$state/ref/clock" "$time" running
+  set_clock "$state/$panel/clock" "$time" running
   read -ra mounts <<<"${REFERENCE_MOUNTS:-}" # from record.sh
-  cp "$here/config.php" "$state/ref/config.php"
-  chmod a+r "$state/ref/config.php"
-  start ref web 512m --network "$PANEL_NETWORK" -p "127.0.0.1:$port:80" \
-    -v "$state/ref/config.php:/app/config/.config.php:ro" "${mounts[@]}" "$(image panel)"
-  start_redis ref web
-  start_database ref sspanel --network "container:panel-$PANEL_SLOT-ref-web"
+  cp "$here/config.php" "$state/$panel/config.php"
+  chmod a+r "$state/$panel/config.php"
+  [ "$panel" != ref ] || address=(-p "127.0.0.1:$port:80")
+  start "$panel" web 512m --network "$PANEL_NETWORK" "${address[@]}" \
+    -v "$state/$panel/config.php:/app/config/.config.php:ro" "${mounts[@]}" "$(image panel)"
+  start_redis "$panel" web
+  start_database "$panel" sspanel --network "container:panel-$PANEL_SLOT-$panel-web"
   wait_for "the database" sql 'SELECT 1'
-  set_clock "$state/ref/clock" "$time" "$mode"
+  set_clock "$state/$panel/clock" "$time" "$mode"
   { xcat Migration new && xcat Migration latest && xcat Tool importSetting; } >"$log" 2>&1 || die "the database could not be built: $(tail -5 "$log")"
   # xcat ends with 0 even when it did nothing, so look at the result
-  newest=$(in_set ref web ls db/migrations | sort | tail -1 | cut -d- -f1)
+  newest=$(in_set "$panel" web ls db/migrations | sort | tail -1 | cut -d- -f1)
   [ "$(sql "SELECT value FROM config WHERE item = 'db_version'")" = "$newest" ] || die "the database is not at version $newest: $(tail -5 "$log")"
-  wait_for "the web server" in_set ref web curl -fsS -m 5 http://127.0.0.1:81/now.php
+  wait_for "the web server" in_set "$panel" web curl -fsS -m 5 http://127.0.0.1:81/now.php
   # a running clock starts when the panel is ready, not when the work on it began
-  [ $mode = frozen ] || set_clock "$state/ref/clock" "$time" running
+  [ $mode = frozen ] || set_clock "$state/$panel/clock" "$time" running
   echo "the reference panel is up on http://127.0.0.1:$port (Host: panel.example.com)"
   now
 }
@@ -163,8 +165,8 @@ clock() {
   local mode=frozen
   [ -n "${1:-}" ] || die "a time is missing"
   case ${2:-} in '') ;; --running) mode=running ;; *) die "unknown option for clock: $2" ;; esac
-  [ -d "$state/ref/clock" ] || die "the reference panel is not up"
-  set_clock "$state/ref/clock" "$1" $mode
+  [ -d "$state/$panel/clock" ] || die "the reference panel is not up"
+  set_clock "$state/$panel/clock" "$1" $mode
   now
 }
 
@@ -233,7 +235,7 @@ php() {
 
 case ${1:-} in
   up|clock|now|suite|xcat|versions|php) cmd=$1; shift; "$cmd" "$@" ;;
-  down) remove ref; echo "the reference panel is gone" ;;
+  down) remove "$panel"; echo "the reference panel is gone" ;;
   record|coverage) exec bash "$here/record.sh" "$@" ;;
   ''|help|-h|--help) usage ;;
   *) usage >&2; die "unknown command: $1" ;;
