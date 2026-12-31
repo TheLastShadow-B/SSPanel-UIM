@@ -44,10 +44,12 @@ changed user id=2
 - **`clock`** is the moment on every clock of the panel. It stands still.
 - **`config <name>`** and **`setting <name>`** are there when a setting of `config/.config.php` (as JSON) or of the table `config` is not the usual one.
 - **`start`** is `dataset`, with nothing counted for the rate limits yet, or `after <name>`: the database and the limits are as the recording before left them.
+- **`waits 30`** means that 30 seconds of real time pass before the request. The clock of the recording goes on by as much.
 - **`client`** is the address that the request comes from. **`times 120`** means that the same request was sent so often, and every answer was this one.
 - **A request** goes to the panel over a plain socket, exactly as it stands here: no library mends the method, the address or a header on the way. What the web server refuses before the panel sees it is not recorded.
 - **`header`** lines of an answer are sorted by name. `src/headers-left-out.json` lists those that are left out, each with its reason. `Content-Length` of a request is left out too: it follows from the body.
 - **A body** has a line for each piece: `> text`, `| text` with a line break after it, `% text` with bytes written as `%0D`. Put together, the pieces are the exact bytes. Long JSON is cut after commas and brackets, so that a difference is one line.
+- **`counted`** lines say what the limits of `/mod_mu` have counted afterwards, for each address and each key. Recordings about those limits have them, because many refusals look the same. They are there for the reader: the replay does not compare them, and how the new panel keeps its counts is its own affair.
 - **Changes** are `added`, `changed` or `removed`, with the table and its key, then `-` before and `+` after. A value is `= text`, `% text` with `%XX`, `is empty` or `is null`: the text that MariaDB prints. `changes nothing` stands alone.
 - **A job** has `job <words after php xcat>` and `exit <code>` instead of the request and the answer. Mail that it queues is an added row of `email_queue`.
 
@@ -113,6 +115,29 @@ After a change to the replay, run the first command.
 
 - What the panel does after it has answered is not part of that recording. A row written later shows up at the next recording, or at the end, when the whole database is compared with the data it started from.
 - A panel that remembers settings or rows in its memory: the replay changes them in the database while the server runs. An answer from its memory is then a difference.
+## The limits of `/mod_mu`
+
+Two limits hold for a minute: `rate_limit_webapi_ip` is how many requests an address may send, and `rate_limit_webapi` how many may bear the same key. These are the rules, each with the recordings that show it. `counted` lines in them say what was counted for whom.
+
+| Rule | Recordings |
+| --- | --- |
+| What a limit refuses is answered like a wrong key: 401, `Invalid request.` | `mod_mu-read/limits/address-2`, `mod_mu-read/limits/key-2` |
+| The address is looked at first. A request that it may not send counts for nobody: not for the address again, and not for the key | `mod_mu-read/limits/address-2`, `mod_mu-read/limits/address-3` |
+| Each address has a count of its own, and all of them share the count of the key | `mod_mu-read/limits/address-4`, `mod_mu-read/access/limit-other-address` |
+| Then the key is looked at. A request that is over the limit of the key has counted for its address already, and does not count for the key | `mod_mu-read/limits/key-2`, `mod_mu-read/limits/key-3` |
+| A wrong key is counted like the right one, for the address and under what was sent as the key. So the right key loses nothing by it | `mod_mu-read/limits/wrong-key-1`, `mod_mu-read/limits/wrong-key-3`, `mod_mu-read/limits/wrong-key-4` |
+| Markup is taken out of the key before it is counted, and not before it is compared | `mod_mu-read/limits/key-cleaned-1`, `mod_mu-read/limits/key-cleaned-2` |
+| All routes share the counts, GET, HEAD and POST | `mod_mu-read/limits/counted-1`, `mod_mu-read/limits/counted-2`, `mod_mu-read/limits/counted-3` |
+| Both limits come before every other question. So these count too: a request to another Host, one from an address that no node has, and one while `webAPI` is off | `mod_mu-read/limits/other-host-1`, `mod_mu-read/limits/unknown-address-1`, `mod_mu-read/limits/switched-off-1` |
+| These do not count: a request without a key, one to a path that is not there (404), one with a method that the path does not have (405), and everything outside `/mod_mu`; `/sub` has limits of its own | `mod_mu-read/limits/not-counted-1`, `mod_mu-read/limits/not-counted-2`, `mod_mu-read/limits/not-counted-3`, `mod_mu-read/limits/not-counted-4` |
+| The minute of a count begins with its first request and ends 60 seconds later. Then everything in it is forgotten at once, however new it is | `mod_mu-read/limit-window/minute-1`, `mod_mu-read/limit-window/minute-5` |
+| Nothing makes that minute longer: no request that counts, and none that is refused | `mod_mu-read/limit-window/minute-2`, `mod_mu-read/limit-window/minute-4`, `mod_mu-read/limit-window/minute-5` |
+| Each count has a minute of its own | `mod_mu-read/limit-window/minute-3`, `mod_mu-read/limit-window/minute-7` |
+| With `enable_rate_limit` off nothing is counted | `mod_mu-read/access/limit-off` |
+| A limit of 0 does not switch it off: every request with a key fails | `mod_mu-read/limits/zero-1` |
+
+`mod_mu-read/limit-window` waits for 61 seconds in all, while it is recorded. The replay does not read `waits` yet and sends one request right after the other, so a new panel that counts by the real time is different there until it does.
+
 ## The recordings of `/sub`
 
 The data has a **theme** for each thing to look at: an option of a node, a kind of name, a way through a decision. A theme is a group of nodes and one customer who sees them and nothing else, so its answer is short, and the name of each node says what is special about it. The theme with the number 214 has the nodes 21401, 21402 and so on, and the customer 20214. `subscriptions/options.ts` has the options that the old code reads, each there, missing, empty and of the wrong type; `themes.ts`, `names.ts` and `entry.ts` have the rest; `people.ts` has customers who look at a theme in another way.
@@ -146,7 +171,7 @@ It also fails for a case without a recording, a recording without a case, a line
 
 What it cannot know is whether the old panel really answers so. Whoever changes a recording and its checksum together, or takes over a recording made on a wrong panel, is found only by the other check.
 
-**`v2/bin/panel host v2/tools/reference/check-recordings.sh`** asks the old panel. It records everything twice from nothing, on two panels at the same time, and compares every byte of the two with each other and with `v2/recordings`. It takes a minute and a half, and it is not part of `panel check`. With a seed behind it, it does the same for other data, which it can only compare with itself. Run it after a change to a case, the recorder, the generator or the reference panel.
+**`v2/bin/panel host v2/tools/reference/check-recordings.sh`** asks the old panel. It records everything twice from nothing, on two panels at the same time, and compares every byte of the two with each other and with `v2/recordings`. It takes two minutes, one of which is the wait in `limit-window`, and it is not part of `panel check`. With a seed behind it, it does the same for other data, which it can only compare with itself. Run it after a change to a case, the recorder, the generator or the reference panel.
 
 ## Reading a difference
 

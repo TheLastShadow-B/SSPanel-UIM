@@ -44,6 +44,7 @@ const said = {
   config: 'other settings of config.php',
   settings: 'other settings',
   after: 'another start',
+  waits: 'another time to wait',
   client: 'another client',
   times: 'another number of times',
 } as const;
@@ -74,6 +75,7 @@ function strayed(
   const found = Object.entries(said).flatMap(([key, text]) =>
     same(Reflect.get(plan, key), Reflect.get(one, key)) ? [] : [`its case has ${text}`],
   );
+  if ((plan.counts ?? false) !== (one.counts !== undefined)) found.push('its case says otherwise whether to read what is counted');
   if (!same([...plan.shows, ...(isError(one) ? ['error-500'] : [])], one.shows)) found.push('its case shows other things');
   try {
     const [wanted, there] = [askedBy(plan, file, recorded), askedIn(one)];

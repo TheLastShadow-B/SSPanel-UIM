@@ -1,0 +1,153 @@
+recordings 1
+group mod_mu-read
+commit 9175298e1d1af187233d2b620628f6d8a3b5778f
+seed 1
+size small
+dataset f888e4470aaaef4f7151e748a29a2f505187cb39d878f693d20df292f776b7fc
+version php = 8.4.29
+version yaml extension = 2.3.0
+version libyaml = 0.2.5
+version redis extension = 6.4.0
+version pcov = 1.0.12
+version time zone data = 2026.6
+version nginx = 1.22.1
+version debian = 12.15
+version composer.lock = bda83b79e19e62991b31ecf202cd8504
+version mariadb = 11.8.10-MariaDB-ubu2404
+version redis = 7.4.12
+version libfaketime = 0.9.14
+
+=== limit-window/minute-1
+about the minute begins with the first request that is counted
+shows limit
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+config rate_limit_webapi_ip = 2
+config rate_limit_webapi = 100
+start dataset
+client 192.0.2.10
+request GET /mod_mu/func/ping?key=reference-node-key
+header Host: panel.example.com
+answer 200
+header Content-Type: application/json
+> {"ret":1,"msg":"Pong? Pong!"}
+counted address 192.0.2.10 = 1
+counted key reference-node-key = 1
+changes nothing
+
+=== limit-window/minute-2
+about 30 seconds later: the second, which does not make the minute longer
+shows limit
+clock 1772328630 = 2026-03-01T09:30:30+08:00
+zone Asia/Shanghai
+config rate_limit_webapi_ip = 2
+config rate_limit_webapi = 100
+start after limit-window/minute-1
+waits 30
+client 192.0.2.10
+request GET /mod_mu/func/ping?key=reference-node-key
+header Host: panel.example.com
+answer 200
+header Content-Type: application/json
+> {"ret":1,"msg":"Pong? Pong!"}
+counted address 192.0.2.10 = 2
+counted key reference-node-key = 2
+changes nothing
+
+=== limit-window/minute-3
+about another address, whose minute begins only now
+shows limit
+clock 1772328630 = 2026-03-01T09:30:30+08:00
+zone Asia/Shanghai
+config rate_limit_webapi_ip = 2
+config rate_limit_webapi = 100
+start after limit-window/minute-2
+client 2001:db8::10
+request GET /mod_mu/func/ping?key=reference-node-key
+header Host: panel.example.com
+answer 200
+header Content-Type: application/json
+> {"ret":1,"msg":"Pong? Pong!"}
+counted address 192.0.2.10 = 2
+counted address 2001:db8::10 = 1
+counted key reference-node-key = 3
+changes nothing
+
+=== limit-window/minute-4
+about after 45 seconds: over the limit, which does not make the minute longer either
+shows limit
+clock 1772328645 = 2026-03-01T09:30:45+08:00
+zone Asia/Shanghai
+config rate_limit_webapi_ip = 2
+config rate_limit_webapi = 100
+start after limit-window/minute-3
+waits 15
+client 192.0.2.10
+request GET /mod_mu/func/ping?key=reference-node-key
+header Host: panel.example.com
+answer 401
+header Content-Type: application/json
+> {"ret":0,"msg":"Invalid request."}
+counted address 192.0.2.10 = 2
+counted address 2001:db8::10 = 1
+counted key reference-node-key = 3
+changes nothing
+
+=== limit-window/minute-5
+about after 61 seconds: both are forgotten at once, also the one of 31 seconds ago, and two are allowed again
+shows limit
+clock 1772328661 = 2026-03-01T09:31:01+08:00
+zone Asia/Shanghai
+config rate_limit_webapi_ip = 2
+config rate_limit_webapi = 100
+start after limit-window/minute-4
+waits 16
+client 192.0.2.10
+times 2
+request GET /mod_mu/func/ping?key=reference-node-key
+header Host: panel.example.com
+answer 200
+header Content-Type: application/json
+> {"ret":1,"msg":"Pong? Pong!"}
+counted address 192.0.2.10 = 2
+counted address 2001:db8::10 = 1
+counted key reference-node-key = 2
+changes nothing
+
+=== limit-window/minute-6
+about one more is over the limit
+shows limit
+clock 1772328661 = 2026-03-01T09:31:01+08:00
+zone Asia/Shanghai
+config rate_limit_webapi_ip = 2
+config rate_limit_webapi = 100
+start after limit-window/minute-5
+client 192.0.2.10
+request GET /mod_mu/func/ping?key=reference-node-key
+header Host: panel.example.com
+answer 401
+header Content-Type: application/json
+> {"ret":0,"msg":"Invalid request."}
+counted address 192.0.2.10 = 2
+counted address 2001:db8::10 = 1
+counted key reference-node-key = 2
+changes nothing
+
+=== limit-window/minute-7
+about the other address still has its request of 31 seconds ago
+shows limit
+clock 1772328661 = 2026-03-01T09:31:01+08:00
+zone Asia/Shanghai
+config rate_limit_webapi_ip = 2
+config rate_limit_webapi = 100
+start after limit-window/minute-6
+client 2001:db8::10
+request GET /mod_mu/func/ping?key=reference-node-key
+header Host: panel.example.com
+answer 200
+header Content-Type: application/json
+> {"ret":1,"msg":"Pong? Pong!"}
+counted address 192.0.2.10 = 2
+counted address 2001:db8::10 = 2
+counted key reference-node-key = 3
+changes nothing

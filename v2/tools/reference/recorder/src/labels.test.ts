@@ -65,7 +65,7 @@ test('every rule belongs to a name, and the names without one are known', () => 
   expect(ruleNames.filter((name) => !Object.hasOwn(required, name))).toEqual([]);
   // What these show is a list of customers, a profile or a story as a whole, and a person has to read it.
   const byAPerson = `
-    limit customer-ordinary customer-banned customer-expired customer-expires-now customer-out-of-traffic
+    customer-ordinary customer-banned customer-expired customer-expires-now customer-out-of-traffic
     customer-exactly-at-traffic customer-over-ip-limit customer-at-ip-limit customer-administrator
     customer-speed-limit online-90-seconds online-ipv4 online-ipv6 address-kinds sub-host-right sub-address
     sub-address-in-profile sub-token-other-marks sub-token-spelling sub-token-cleaned sub-token-odd sub-path

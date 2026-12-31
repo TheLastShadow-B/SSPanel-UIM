@@ -4,10 +4,13 @@ import { join } from 'node:path';
 import { Redis } from 'ioredis';
 import type { Json } from './case.ts';
 import leftOut from './headers-left-out.json' with { type: 'json' };
-import type { Answer, Request } from './recording.ts';
+import type { Answer, Count, Request } from './recording.ts';
 import { Wire } from './wire.ts';
 
 const isLeftOut = new Set(leftOut.headers.map(({ name }) => name.toLowerCase()));
+
+/** How the counters of /mod_mu begin in Redis. Behind it come what is counted and the seconds that a counter lives. */
+const counters = { address: 'sspanel_webapi_ip:', key: 'sspanel_webapi_key:' } as const;
 
 /** The answer, and what the web server's clock said when it was sent. */
 export interface Sent {
@@ -50,6 +53,19 @@ export class Panel {
   /** Forgets how many requests were counted: Redis keeps the real time, whatever the panel's clock says. */
   async forgetRequests(): Promise<void> {
     await this.#redis.flushall();
+  }
+
+  /** What the limits of /mod_mu have counted since then, addresses first. */
+  async counts(): Promise<readonly Count[]> {
+    const counts: Count[] = [];
+    for (const what of ['address', 'key'] as const) {
+      for (const name of (await this.#redis.keys(`${counters[what]}*`)).sort()) {
+        const [, value] = /^(.*):60$/s.exec(name.slice(counters[what].length)) ?? [];
+        if (value === undefined) throw new Error(`a counter that does not live for a minute: ${name}`);
+        counts.push({ of: what, value, count: Number(await this.#redis.get(name)) });
+      }
+    }
+    return counts;
   }
 
   /** Sends what the recording says, and two headers more: the length of a body, and who asks. */

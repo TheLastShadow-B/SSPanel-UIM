@@ -107,6 +107,7 @@ const rules: Readonly<Record<string, Rule>> = {
   'webapi-off': both(status(401), config('webAPI', 'false')),
   'node-ip-checked': (one) => one.config['checkNodeIp'] !== 'false',
   'node-ip-free': both(status(200), config('checkNodeIp', 'false')),
+  limit: ({ counts }) => counts !== undefined,
 
   'node-missing': (one, facts) => !node(() => true)(one, facts),
   'node-hidden': node((row) => row['type'] === '0'),
