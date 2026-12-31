@@ -120,8 +120,8 @@ Every key of `config/.config.example.php`, in its order. A test compares this ta
 | `theme` | no longer needed | There is one interface, and it is part of the program |
 | `locale` | database setting | The language of new accounts and of messages to the operator's groups |
 | `jump_delay` | no longer needed | The new pages do not wait before they change to another page |
-| `keep_connect` | database setting | Whether an account without traffic is slowed down instead of cut off |
-| `iplimit_ignore_ips` | database setting | Addresses that do not count as a customer's device |
+| `keep_connect` | database setting `keep_connect` | Whether an account without traffic is slowed down instead of cut off |
+| `iplimit_ignore_ips` | database setting `iplimit_ignore_ips` | Addresses that do not count as a customer's device |
 | `entry_shared_domain` | database setting | Entry groups in subscriptions |
 | `entry_group_domains` | database setting | Entry groups in subscriptions |
 | `jsdelivr_url` | no longer needed | The new pages bring their own files and load none from another server |

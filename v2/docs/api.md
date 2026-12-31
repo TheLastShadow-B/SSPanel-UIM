@@ -48,7 +48,10 @@ export const nodes: Feature = { name: 'nodes', routes: [list] };
 - **Who may ask** is decided by `refusal` in `guard.ts` before a handler runs: the key, the limits, the switch for the interface, the `Host` and the address of a node. The order is part of the interface, because it decides what is counted.
 - **Limits** are for each address and each key, so many in a minute. `withinLimits` in `src/access/limits.ts` counts them in Redis and takes the names, so other features can use it. The minute is one of real time, `services.realTime`, and not of the panel's clock, because the clock of the local copy can stand still. Without Redis a request that would be counted fails.
 - **What is not there** gets the old panel's page for 404 or 405 without a look at the key, and is not counted. A failure gets its page for 500. The pages are in `pages.ts`.
-- **A handler** gets the call of a raw address and `query`, the part behind the `?` as PHP reads it. A parameter such as `{id}` is a number of one digit or more, as text. `answer.ts` has the answers: `json`, `done` and `refused`.
+- **A handler** gets the call of a raw address and `query`, the part behind the `?` as PHP reads it. A parameter such as `{id}` is a number of one digit or more, as text. `answer.ts` has the answers: `json`, `done`, `refused`, and `dataWithEtag` for data that a node asks for again and again.
+- **The node** that a request is about comes from `forNode` in `node.ts`, which also answers when there is none or when it is hidden. The id is compared as the text that was sent.
+- **Rows** are checked with a schema before they go to a node, as everything from outside is.
+- **Asking for the customers** is also the sign that a node is alive: it sets `node_heartbeat`, also when the answer is 304 or that the node has used up its bandwidth.
 - **HEAD** is answered by the route for GET, without the body.
 
 ## The web apps
