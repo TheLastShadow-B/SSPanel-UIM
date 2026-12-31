@@ -1,0 +1,19 @@
+{
+  "name": "@panel/api",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "start": "node src/main.ts"
+  },
+  "dependencies": {
+    "@hono/node-server": "catalog:",
+    "@hono/zod-openapi": "catalog:",
+    "@panel/contract": "workspace:*",
+    "@panel/core": "workspace:*",
+    "hono": "catalog:",
+    "ioredis": "catalog:",
+    "pino": "catalog:",
+    "zod": "catalog:"
+  }
+}

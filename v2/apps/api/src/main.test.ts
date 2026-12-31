@@ -1,0 +1,80 @@
+import { spawn, type ChildProcess } from 'node:child_process';
+import { once } from 'node:events';
+import { Agent } from 'node:http';
+import { resolve } from 'node:path';
+import { afterEach, expect, test } from 'vitest';
+import { fetchFrom } from './testing/harness.ts';
+
+const values = {
+  PANEL_ENV: 'test',
+  PANEL_KEY: 'the-key-of-the-installation',
+  PANEL_BASE_URL: 'https://panel.example.com',
+  PANEL_NODE_KEY: 'n',
+  PANEL_DB_HOST: '127.0.0.1',
+  PANEL_DB_NAME: 'panel',
+  PANEL_DB_USER: 'panel',
+  PANEL_HTTP_PORT: '0',
+};
+const running = new Set<ChildProcess>();
+afterEach(() => {
+  for (const child of running) child.kill('SIGKILL');
+  running.clear();
+});
+
+/** Starts the server as its own program, with these values and nothing else of this environment. */
+function start(environment: Record<string, string>) {
+  const child = spawn(process.execPath, [resolve(import.meta.dirname, 'main.ts')], {
+    env: { PATH: process.env['PATH'], ...environment },
+  });
+  running.add(child);
+  let output = '';
+  for (const stream of [child.stdout, child.stderr]) {
+    stream.setEncoding('utf8').on('data', (text: string) => {
+      output += text;
+    });
+  }
+  const until = async (pattern: RegExp): Promise<RegExpExecArray> => {
+    for (;;) {
+      const found = pattern.exec(output);
+      if (found) return found;
+      if (child.exitCode !== null) throw new Error(`it ended before ${String(pattern)}: ${output}`);
+      await new Promise((resolve) => setTimeout(resolve, 20));
+    }
+  };
+  return { child, until, ended: once(child, 'exit'), output: () => output };
+}
+
+test('it listens on 127.0.0.1, answers, and stops cleanly on SIGTERM', async () => {
+  const redis = Object.fromEntries(Object.entries(process.env).filter(([key]) => key.startsWith('PANEL_REDIS_')));
+  const server = start({ ...values, ...redis });
+  const [, port] = await server.until(/"host":"127\.0\.0\.1","port":(\d+),"msg":"listening"/);
+
+  // a connection that is kept alive must not hold the server back
+  const agent = new Agent({ keepAlive: true });
+  const response = await fetchFrom(Number(port), '/api/v1/health?key=x', agent);
+  expect(response.statusCode).toBe(200);
+  response.resume();
+  await once(response, 'end');
+
+  server.child.kill('SIGTERM');
+  expect(await server.ended).toEqual([0, null]);
+  expect(server.output()).toContain('"msg":"stopped"');
+  expect(server.output()).toContain('"route":"/api/v1/health","status":200');
+  agent.destroy();
+});
+
+test('a wrong configuration stops the start and names the key, not the value', async () => {
+  const server = start({ ...values, PANEL_BASE_URL: 'a-wrong-value', PANEL_DB_NAME: '' });
+  expect(await server.ended).toEqual([1, null]);
+  expect(server.output()).toContain('PANEL_BASE_URL: must be an address');
+  expect(server.output()).toContain('PANEL_DB_NAME: must not be empty');
+  expect(server.output()).not.toMatch(/a-wrong-value|the-key-of-the-installation|\n\s+at /);
+});
+
+test('a port that is taken stops the start', async () => {
+  const first = start(values);
+  const [, port = ''] = await first.until(/"port":(\d+),"msg":"listening"/);
+  const second = start({ ...values, PANEL_HTTP_PORT: port });
+  expect(await second.ended).toEqual([1, null]);
+  expect(second.output()).toContain('"msg":"cannot listen"');
+});
