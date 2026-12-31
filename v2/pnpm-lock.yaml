@@ -474,9 +474,15 @@ importers:
 
   packages/cli:
     dependencies:
+      '@panel/dataset':
+        specifier: workspace:*
+        version: link:../../tools/dataset
       '@panel/db':
         specifier: workspace:*
         version: link:../db
+      '@panel/recorder':
+        specifier: workspace:*
+        version: link:../../tools/reference/recorder
       prettier:
         specifier: 'catalog:'
         version: 3.10.3

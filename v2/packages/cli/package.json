@@ -4,7 +4,9 @@
   "license": "MIT",
   "type": "module",
   "dependencies": {
+    "@panel/dataset": "workspace:*",
     "@panel/db": "workspace:*",
+    "@panel/recorder": "workspace:*",
     "prettier": "catalog:",
     "typescript": "catalog:"
   }

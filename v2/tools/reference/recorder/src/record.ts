@@ -24,6 +24,55 @@ export async function checkClock(panel: Panel, database: PanelDatabase): Promise
   }
 }
 
+/** What a recording says about how it is made; the rest is what the old panel did. */
+export type Planned = Pick<
+  Recording,
+  'name' | 'about' | 'clock' | 'zone' | 'config' | 'settings' | 'after' | 'client' | 'times' | 'shows'
+>;
+
+const plan = (file: string, one: Case, last?: string): Planned => {
+  const {
+    name,
+    about,
+    shows = [],
+    clock = moment,
+    zone = 'Asia/Shanghai',
+    config = {},
+    settings = {},
+    times = 1,
+  } = one;
+  return {
+    name: `${file}/${name}`,
+    about,
+    shows,
+    clock,
+    zone,
+    config: Object.fromEntries(Object.entries(config).map(([key, value]) => [key, JSON.stringify(value)])),
+    settings,
+    ...(one.follows && last !== undefined && { after: `${file}/${last}` }),
+    client: one.job === undefined ? (one.client ?? '127.0.0.1') : '',
+    times,
+  };
+};
+
+/** What follows another starts from all that the other left, its settings included. */
+const whole = (file: string, one: Case, last?: Case): Case => {
+  if (!one.follows) return one;
+  if (!last) throw new Error(`${file}/${one.name} follows nothing`);
+  return { ...inherited(last), ...one };
+};
+
+/** The recordings that a file of cases stands for, as far as that is known without making them. */
+export function plannedOf({ name: file, cases }: CaseFile, dataset: Dataset): readonly Planned[] {
+  let last: Case | undefined;
+  return cases(dataset).map((given) => {
+    const one = whole(file, given, last);
+    const planned = plan(file, one, last?.name);
+    last = one;
+    return planned;
+  });
+}
+
 /** Makes recordings one after the other, on one reference panel. */
 export class Recorder {
   readonly #panel: Panel;
@@ -33,6 +82,8 @@ export class Recorder {
   readonly #first: State;
   #now: State;
   #touched = new Set<string>();
+  /** Settings of the table `config` that are not as the dataset has them at this moment. */
+  #settings: Readonly<Record<string, string>> = {};
 
   private constructor(panel: Panel, database: PanelDatabase, dataset: Dataset, first: State) {
     this.#panel = panel;
@@ -60,6 +111,7 @@ export class Recorder {
   async #startOver(): Promise<void> {
     await this.#database.restore(this.#touched);
     this.#touched = new Set();
+    this.#settings = {};
     this.#now = this.#first;
     await this.#panel.forgetRequests();
   }
@@ -77,51 +129,39 @@ export class Recorder {
     const recordings: Recording[] = [];
     const answers = new Map<string, Answer>();
     let last: Case | undefined;
-    for (const one of cases(this.#dataset)) {
-      // what follows another starts from all that the other left, its settings included
-      const whole: Case = one.follows && last ? { ...inherited(last), ...one } : one;
-      if (one.follows && !last) throw new Error(`${file}/${one.name} follows nothing`);
+    for (const given of cases(this.#dataset)) {
+      const one = whole(file, given, last);
       if (answers.has(one.name)) throw new Error(`${file}/${one.name} is there twice`);
       try {
-        recordings.push(await this.#record(file, whole, answers, last?.name));
+        recordings.push(await this.#record(plan(file, one, last?.name), one, answers));
       } catch (error) {
         throw new Error(`${file}/${one.name}: ${error instanceof Error ? error.message : String(error)}`, {
           cause: error,
         });
       }
-      last = whole;
+      last = one;
     }
     return recordings;
   }
 
-  async #record(file: string, one: Case, answers: Map<string, Answer>, last?: string): Promise<Recording> {
-    const { clock = moment, zone = 'Asia/Shanghai', config = {}, settings = {}, client = '127.0.0.1', times = 1 } = one;
-    for (const show of one.shows ?? []) {
+  async #record(head: Planned, one: Case, answers: Map<string, Answer>): Promise<Recording> {
+    const { clock, zone, settings, client, times, shows } = head;
+    for (const show of shows) {
       if (!Object.hasOwn(required, show)) throw new Error(`"${show}" is not in required.ts`);
     }
     if (!one.follows) await this.#startOver();
-    for (const [item, value] of Object.entries(settings)) await this.#database.setSetting(item, value);
-    if (Object.keys(settings).length > 0) await this.#look();
+    const fresh = Object.entries(settings).filter(([item, value]) => this.#settings[item] !== value);
+    for (const [item, value] of fresh) await this.#database.setSetting(item, value);
+    if (fresh.length > 0) await this.#look();
+    this.#settings = { ...this.#settings, ...settings };
     await this.#database.setZone(zones[zone]);
-    this.#panel.setConfig({ ...config, timeZone: zone });
+    this.#panel.setConfig({ ...one.config, timeZone: zone });
     this.#panel.setClock(clock);
 
-    const head = {
-      name: `${file}/${one.name}`,
-      about: one.about,
-      shows: one.shows ?? [],
-      clock,
-      zone,
-      config: Object.fromEntries(Object.entries(config).map(([key, value]) => [key, JSON.stringify(value)])),
-      settings,
-      ...(one.follows && last !== undefined && { after: `${file}/${last}` }),
-      client,
-      times,
-    };
     if (one.job !== undefined) {
       const exitCode = await this.#panel.runJob(one.job);
       this.#checkStill(clock);
-      return { ...head, client: '', job: one.job, exitCode, changes: await this.#look() };
+      return { ...head, job: one.job, exitCode, changes: await this.#look() };
     }
     const answerOf = (name: string): Answer => {
       const answer = answers.get(name);
@@ -141,8 +181,8 @@ export class Recorder {
     if (performance.now() - start > longest) throw new Error('it took too long for the rate limits of one minute');
     if (!answer) throw new Error('it was not sent');
     answers.set(one.name, answer);
-    const shows = answer.status === 500 ? [...head.shows, 'error-500'] : head.shows;
-    return { ...head, shows, request, answer, changes: await this.#look() };
+    const error = answer.status === 500 ? ['error-500'] : [];
+    return { ...head, shows: [...shows, ...error], request, answer, changes: await this.#look() };
   }
 
   #checkStill(clock: number, date = clock): void {
