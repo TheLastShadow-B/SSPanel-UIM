@@ -2,6 +2,8 @@ import {
   checksumOf,
   checksumsFile,
   committedSeed,
+  factsOf,
+  falseShows,
   groups as allGroups,
   judgeCoverage,
   plannedOf,
@@ -124,6 +126,7 @@ export function judge(files: Files, { seed = committedSeed(), groups = allGroups
   for (const group of groups) {
     const { size } = group;
     const dataset = makeDataset(seed, size);
+    const facts = factsOf(dataset);
     const origin = { ...made, size, dataset: checksum(dataset) };
     for (const file of group.files) {
       const path = `${group.name}/${file.name}.txt`;
@@ -172,6 +175,7 @@ export function judge(files: Files, { seed = committedSeed(), groups = allGroups
               ? []
               : [`it is not what the recorder wrote; ${checksumsFile} has another checksum for it`]),
           ...(plan === undefined ? ['no case makes this recording'] : strayed(one, plan, file.name, recorded)),
+          ...falseShows(one, facts).map((show) => `it says that it shows "${show}", and it does not`),
           ...(seen.has(one.name) ? ['it is there twice'] : []),
         ]);
         seen.add(one.name);

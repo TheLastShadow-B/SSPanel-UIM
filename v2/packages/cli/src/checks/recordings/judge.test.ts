@@ -51,6 +51,7 @@ test('a request that was changed by hand', () => {
   expect(changed(ping, (text) => text.replace('request GET /mod_mu/func/ping?', 'request GET /mod_mu/func/pong?'))).toEqual([
     `mod_mu-read/ping/ping: ${notWritten}`,
     'mod_mu-read/ping/ping: its case asks something else: "request GET /mod_mu/func/ping?key=reference-node-key", and here is "request GET /mod_mu/func/pong?key=reference-node-key"',
+    'mod_mu-read/ping/ping: it says that it shows "route-ping", and it does not',
   ]);
 });
 

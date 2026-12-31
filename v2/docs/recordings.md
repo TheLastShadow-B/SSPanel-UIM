@@ -137,6 +137,7 @@ Two checks look after the files.
 
 - each recording, from its first line to its last, with its checksum in `checksums.txt`. So every byte counts: request, answer, headers and changed rows. A recording that is not listed fails, and so does one that is listed and not there;
 - what the case says with what the recording says: the request with its headers and its body, or the words of the job, the clock, the zone, the settings, the client, the start, `about` and `shows`. A request that is made from an earlier answer is made again from the recorded one;
+- each name in `shows` with the recording that bears it, where the recording can tell: by what was asked, what came back, which rows changed, and the row of the data that the request is about. `src/labels.ts` has a rule for each such name; `labels.test.ts` lists the names that only a person can judge;
 - the first lines of each file with the commit, the seed, the data that the generator makes now, and `versions.json`;
 - `coverage.txt` with the checksum in it, and with `not-covered.txt`;
 - every address and name in a recording with the list of what is made up. Those that stand in the old panel's own fixed texts for the customers' apps are accepted, here and in the check `private`, exactly as they stand there and only below `v2/recordings`; `checks/private/old-texts.ts` names the five files.
@@ -155,7 +156,7 @@ Never change a recording by hand: `checksums.txt` no longer fits then. When one 
 
 1. Add an entry to a file in `src/groups/<group>/`: a name that will stay, `about`, `shows`, and `request`. Use `ask` for a GET and `report` for a POST. A request can use an earlier answer of the same file, as `etag.ts` does. `follows: true` starts from what the case before it left.
 2. Data that is missing goes into `tools/dataset`, under a number that was never used. For `/sub`, that is a theme, and it is recorded without a case of its own. New data changes the checksum, so every group of the same `size` is recorded again.
-3. A new kind of case that must not get lost gets a line in `src/required.ts`.
+3. A new kind of case that must not get lost gets a line in `src/required.ts`, and a rule in `src/labels.ts` if a recording of it can be told from others.
 4. Record, read what came out, and take it over.
 
 A new group is a folder with a `group.ts` and one line in `src/groups/index.ts`. More of the old code to cover is one line in `coverage/scope.txt`: a folder, or a file with the functions that are used.

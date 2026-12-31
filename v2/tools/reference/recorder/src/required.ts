@@ -2,6 +2,7 @@ import { subscriptions } from './required-subscriptions.ts';
 
 /**
  * What the recordings of /mod_mu must show. Each needs at least one recording that names it; the check counts them.
+ * labels.ts has a rule for each name that a recording can prove by itself, so that none of them is there wrongly.
  * What the dataset must hold is a list of its own: holds.ts in tools/dataset.
  */
 const nodeKinds = {

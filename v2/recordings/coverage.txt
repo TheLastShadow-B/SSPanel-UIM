@@ -2,7 +2,7 @@ coverage 1
 commit 9175298e1d1af187233d2b620628f6d8a3b5778f
 seed 1
 covered 1437 of 1534 lines
-checksum 6f5656ecdf502fb1
+checksum 20f92f73b38a2026
 
 === src/Controllers/SubController.php
 lines 31,32,33,35,36,37,39,42,44,45,46,48,51,53,54,57,58,60,61,62,65,66,67,68,70,71,72,74,75,78,82,83,84,85,86,87,90
@@ -146,7 +146,7 @@ ran mod_mu-write 15-66
 === src/Utils/Tools.php
 lines 222,230,231,234,236,237,238,241,253,255,256,259,373,374,377,382,383,386,403,404,407,408,411,413,414,415,419,420,423
 ran mod_mu-read 222-241,373,377,403-423
-ran mod_mu-write 373-407,411-413,419-423
+ran mod_mu-write 373-413,419-423
 ran sub-clash 222-259
 ran sub-request 222-230,234-241
 ran sub-surge 222-259

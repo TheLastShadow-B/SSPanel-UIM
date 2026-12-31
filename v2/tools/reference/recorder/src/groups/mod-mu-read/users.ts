@@ -121,8 +121,14 @@ export const users: CaseFile = {
     },
     {
       name: 'asked-twice',
-      about: 'a node that asks twice in one second changes nothing the second time',
+      about: 'a node asks twice in one second, and both answers are the same',
       times: 2,
+      request: list('node_id=7'),
+    },
+    {
+      name: 'asked-again',
+      about: 'and once more in that second: the time of the node is there already, so nothing changes',
+      follows: true,
       request: list('node_id=7'),
     },
   ],
