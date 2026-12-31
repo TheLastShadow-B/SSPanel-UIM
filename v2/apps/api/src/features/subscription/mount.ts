@@ -8,6 +8,7 @@ import type { Format } from './format.ts';
 import { logSettings, logSubscription } from './log.ts';
 import { nodesOf } from './nodes.ts';
 import { profileOf } from './profile.ts';
+import { turns } from './turns.ts';
 
 const settingNames = [...accessSettings, ...entrySettings, ...logSettings] as const;
 
@@ -62,6 +63,8 @@ function headersOf(
 
 /** The addresses that customers put into their apps: /sub/<token>/<format>. */
 export function subscriptionMount(formats: readonly Format[]): RawMount {
+  // one reads its nodes from the database while the other one is written
+  const takeTurn = turns(2);
   const answer: RawHandler = async (call) => {
     const { request, services, db } = call;
     const asked = askedFor(request);
@@ -74,15 +77,16 @@ export function subscriptionMount(formats: readonly Format[]): RawMount {
     const customer = format && (await customerFor(call, asked.token, settings));
     if (!format || !customer) return refused;
 
-    const subscription = {
-      customer,
-      nodes: withEntries(await nodesOf(db, customer), customer, settings),
-      link: `${services.config.subUrl}/sub/${customer.token}`,
-    };
-    const body =
-      format.profile === undefined
+    const body = await takeTurn(async () => {
+      const subscription = {
+        customer,
+        nodes: withEntries(await nodesOf(db, customer), customer, settings),
+        link: `${services.config.subUrl}/sub/${customer.token}`,
+      };
+      return format.profile === undefined
         ? format.write(subscription)
         : format.write(subscription, await profileOf(db, format.profile));
+    });
     await logSubscription(call, customer, format.name, settings);
     return { status: 200, headers: headersOf(call, customer, format, name), body };
   };
