@@ -59,7 +59,7 @@ What the present ones make sure of is printed by `panel check --list`. Some thin
 
 - **lint**: comments that switch a rule off have no effect. An exception is made in `eslint.config.ts`, with its reason.
 - **clock** looks at `packages/core`, `apps/api` and `apps/worker`. Only `core/src/clock/system-clock.ts` may read the system's time.
-- **web-a11y** opens what **web-build** built in Chromium, which is part of the container's image. The version in `tools/server/images/node.Dockerfile` and that of `playwright` in the catalog change together.
+- **web-a11y** and **web-design** open what **web-build** built in Chromium, which is part of the container's image. The version in `tools/server/images/node.Dockerfile` and that of `playwright` in the catalog change together.
 - **money** goes by names. A value whose name ends in a word such as price, amount, balance, fee or refund must not have the type `number`. It cannot recognise money under another name.
 - **openapi** compares `packages/contract/openapi.json` with what the routes say. When it fails, the new one is in `v2/.out/openapi.json`.
 - **api** runs the tests of the features and counts the answers they got: every status that a route describes, at least once.
