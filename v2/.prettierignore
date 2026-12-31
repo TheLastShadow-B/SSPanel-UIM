@@ -1,0 +1,4 @@
+# Files a program writes, and recordings, whose bytes are the point.
+pnpm-lock.yaml
+.out/
+recordings/

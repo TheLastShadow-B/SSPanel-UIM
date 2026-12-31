@@ -154,5 +154,6 @@ case ${1:-} in
         ssh $ssh_opts "$host" "cd / && $as_panel bash -s -- clean $target" <"$root/v2/tools/server/slotctl" ;;
       *) die "unknown slot command: $2" ;;
     esac ;;
-  *) run --pull v2/.out -- v2/bin/panel "$@" ;;
+  # the private check needs the alias, to make sure that no file holds it
+  *) run --pull v2/.out -- env PANEL_HOST="$host" v2/bin/panel "$@" ;;
 esac

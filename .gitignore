@@ -60,3 +60,7 @@ docs/plans/
 
 # v2: detailed output of checks, brought back from the test machine
 v2/.out/
+
+# v2: names that the rules above hide, and that are source code there
+!v2/**/index.html
+!v2/**/coverage/
