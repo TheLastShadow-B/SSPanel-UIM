@@ -2,3 +2,6 @@
 pnpm-lock.yaml
 .out/
 recordings/
+# compared as written with what the reference panel prints
+tools/reference/suite-baseline.json
+tools/reference/versions.json
