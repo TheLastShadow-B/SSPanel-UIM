@@ -137,6 +137,7 @@ up() {
   # MariaDB measures its timers while it starts and waits for the clock to move, so it is frozen after that
   set_clock "$state/ref/clock" "$time" running
   cp "$here/config.php" "$state/ref/config.php"
+  chmod a+r "$state/ref/config.php"
   start ref web 512m --network "$PANEL_NETWORK" -p "127.0.0.1:$port:80" \
     -v "$state/ref/config.php:/app/config/.config.php:ro" "$(image panel)"
   start_redis ref web
@@ -179,6 +180,7 @@ suite() {
   # this set has no network: what a test finds cannot depend on the outside
   set_clock "$state/$set/clock" "$suite_clock" running
   cp "$here/config.test.php" "$state/$set/config.test.php"
+  chmod a+r "$state/$set/config.test.php"
   start_database "$set" sspanel_test --network none
   start_redis "$set" db
   start "$set" php 512m --network "container:panel-$PANEL_SLOT-$set-db" \
