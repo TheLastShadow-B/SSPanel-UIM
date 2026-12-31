@@ -1,0 +1,196 @@
+{
+  "config": {
+    "mode": "rule",
+    "log-level": "info",
+    "dns": {
+      "default-nameserver": ["223.5.5.5", "114.114.114.114", "system"],
+      "nameserver": ["223.5.5.5", "119.29.29.29"],
+      "proxy-server-nameserver": ["223.5.5.5", "119.29.29.29"],
+      "follow-rule": false
+    }
+  },
+  "group_indexes": [],
+  "group_config": {
+    "proxy-groups": [
+      { "name": "Default Proxy", "type": "select", "lazy": true, "proxies": ["Global", "DIRECT", "REJECT"] },
+      { "name": "Global", "type": "select", "lazy": true, "proxies": ["HK", "US", "JP", "TW"] },
+      { "name": "JP", "type": "select", "lazy": true, "include-all": true, "filter": "JP" },
+      { "name": "HK", "type": "select", "lazy": true, "include-all": true, "filter": "HK" },
+      { "name": "US", "type": "select", "lazy": true, "include-all": true, "filter": "US" },
+      { "name": "TW", "type": "select", "lazy": true, "include-all": true, "filter": "TW" },
+      { "name": "AI Services", "type": "select", "lazy": true, "proxies": ["JP", "US"] },
+      {
+        "name": "Microsoft & Apple",
+        "type": "select",
+        "lazy": true,
+        "proxies": ["Default Proxy", "HK", "JP", "US", "TW"]
+      },
+      { "name": "Stream", "type": "select", "lazy": true, "proxies": ["Default Proxy", "HK", "JP", "US", "TW"] },
+      {
+        "name": "Securities",
+        "type": "select",
+        "lazy": true,
+        "proxies": ["Default Proxy", "HK", "US", "JP", "TW", "DIRECT"]
+      },
+      {
+        "name": "Final Match",
+        "type": "select",
+        "lazy": true,
+        "proxies": ["Default Proxy", "HK", "JP", "US", "TW", "DIRECT"]
+      }
+    ],
+    "rule-providers": {
+      "ad-reject": {
+        "type": "http",
+        "behavior": "domain",
+        "format": "mrs",
+        "url": "https://fastly.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geosite/category-ads-all.mrs",
+        "interval": 86400
+      },
+      "lan-cidr": {
+        "type": "http",
+        "behavior": "ipcidr",
+        "format": "mrs",
+        "url": "https://fastly.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geoip/private.mrs",
+        "interval": 86400
+      },
+      "geosite-google": {
+        "type": "http",
+        "behavior": "domain",
+        "format": "mrs",
+        "url": "https://fastly.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geosite/google.mrs",
+        "interval": 86400
+      },
+      "geosite-apple-cn": {
+        "type": "http",
+        "behavior": "domain",
+        "format": "mrs",
+        "url": "https://fastly.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geosite/apple@cn.mrs",
+        "interval": 86400
+      },
+      "geosite-microsoft-cn": {
+        "type": "http",
+        "behavior": "domain",
+        "format": "mrs",
+        "url": "https://fastly.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geosite/microsoft@cn.mrs",
+        "interval": 86400
+      },
+      "geosite-apple": {
+        "type": "http",
+        "behavior": "domain",
+        "format": "mrs",
+        "url": "https://fastly.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geosite/apple.mrs",
+        "interval": 86400
+      },
+      "geosite-microsoft": {
+        "type": "http",
+        "behavior": "domain",
+        "format": "mrs",
+        "url": "https://fastly.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geosite/microsoft.mrs",
+        "interval": 86400
+      },
+      "geosite-entertainment": {
+        "type": "http",
+        "behavior": "domain",
+        "format": "mrs",
+        "url": "https://fastly.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geosite/category-entertainment.mrs",
+        "interval": 86400
+      },
+      "geosite-futu": {
+        "type": "http",
+        "behavior": "domain",
+        "format": "mrs",
+        "url": "https://fastly.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geosite/futu.mrs",
+        "interval": 86400
+      },
+      "geosite-itiger": {
+        "type": "http",
+        "behavior": "domain",
+        "format": "mrs",
+        "url": "https://fastly.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geosite/itiger.mrs",
+        "interval": 86400
+      },
+      "geosite-ibkr": {
+        "type": "http",
+        "behavior": "domain",
+        "format": "mrs",
+        "url": "https://fastly.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geosite/ibkr.mrs",
+        "interval": 86400
+      },
+      "geosite-cn": {
+        "type": "http",
+        "behavior": "domain",
+        "format": "mrs",
+        "url": "https://fastly.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geosite/geolocation-cn.mrs",
+        "interval": 86400
+      },
+      "geosite-tld-cn": {
+        "type": "http",
+        "behavior": "domain",
+        "format": "mrs",
+        "url": "https://fastly.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geosite/tld-cn.mrs",
+        "interval": 86400
+      },
+      "geoip-cn": {
+        "type": "http",
+        "behavior": "ipcidr",
+        "format": "mrs",
+        "url": "https://fastly.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geoip/cn.mrs",
+        "interval": 86400
+      }
+    },
+    "rules": [
+      "DOMAIN-SUFFIX,local,DIRECT",
+      "DOMAIN-SUFFIX,arpa,DIRECT",
+      "RULE-SET,lan-cidr,DIRECT,no-resolve",
+      "RULE-SET,ad-reject,REJECT",
+      "DOMAIN,ai-gateway.vercel.sh,AI Services",
+      "DOMAIN,api.github.com,AI Services",
+      "DOMAIN,apple-relay.apple.com,AI Services",
+      "DOMAIN,apple-relay.cloudflare.com,AI Services",
+      "DOMAIN,apple-relay.fastly-edge.com,AI Services",
+      "DOMAIN,cp4.cloudflare.com,AI Services",
+      "DOMAIN,gateway.ai.cloudflare.com,AI Services",
+      "DOMAIN,gateway.icloud.com,AI Services",
+      "DOMAIN,gspe1-ssl.ls.apple.com,AI Services",
+      "DOMAIN,guzzoni.apple.com,AI Services",
+      "DOMAIN-KEYWORD,openai,AI Services",
+      "DOMAIN-SUFFIX,ai.com,AI Services",
+      "DOMAIN-SUFFIX,anthropic.com,AI Services",
+      "DOMAIN-SUFFIX,cerebras.ai,AI Services",
+      "DOMAIN-SUFFIX,chat.com,AI Services",
+      "DOMAIN-SUFFIX,chatgpt.com,AI Services",
+      "DOMAIN-SUFFIX,claude.ai,AI Services",
+      "DOMAIN-SUFFIX,claude.com,AI Services",
+      "DOMAIN-SUFFIX,clipdrop.co,AI Services",
+      "DOMAIN-SUFFIX,dify.ai,AI Services",
+      "DOMAIN-SUFFIX,grok.com,AI Services",
+      "DOMAIN-SUFFIX,groq.com,AI Services",
+      "DOMAIN-SUFFIX,jasper.ai,AI Services",
+      "DOMAIN-SUFFIX,meta.ai,AI Services",
+      "DOMAIN-SUFFIX,oaistatic.com,AI Services",
+      "DOMAIN-SUFFIX,oaiusercontent.com,AI Services",
+      "DOMAIN-SUFFIX,openart.ai,AI Services",
+      "DOMAIN-SUFFIX,perplexity.ai,AI Services",
+      "DOMAIN-SUFFIX,poe.com,AI Services",
+      "DOMAIN-SUFFIX,smoot.apple.com,AI Services",
+      "DOMAIN-SUFFIX,sora.com,AI Services",
+      "DOMAIN-SUFFIX,x.ai,AI Services",
+      "DOMAIN-SUFFIX,wifiman.com,Default Proxy",
+      "RULE-SET,geosite-google,Default Proxy",
+      "RULE-SET,geosite-apple-cn,DIRECT",
+      "RULE-SET,geosite-microsoft-cn,DIRECT",
+      "RULE-SET,geosite-apple,Microsoft & Apple",
+      "RULE-SET,geosite-microsoft,Microsoft & Apple",
+      "RULE-SET,geosite-entertainment,Stream",
+      "RULE-SET,geosite-futu,Securities",
+      "RULE-SET,geosite-itiger,Securities",
+      "RULE-SET,geosite-ibkr,Securities",
+      "RULE-SET,geosite-cn,DIRECT",
+      "RULE-SET,geosite-tld-cn,DIRECT",
+      "RULE-SET,geoip-cn,DIRECT",
+      "AND,((NETWORK,udp),(DST-PORT,443)),REJECT,no-track",
+      "MATCH,Final Match"
+    ]
+  }
+}

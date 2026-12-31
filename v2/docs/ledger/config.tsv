@@ -1,5 +1,5 @@
 kind	key	what	old_code	area	decision	new_code	check	status
-config	Subscribe	Offer subscriptions	config/.config.example.php:76	M1	rebuild			open
+config	Subscribe	Offer subscriptions	config/.config.example.php:76	M1	rebuild	v2/apps/api/src/features/subscription/customer.ts	recordings	closed
 config	appName	Name of the site	config/.config.example.php:9	M6	rebuild			open
 config	auto_detect_ban_allow_admin	Never ban operators for audit hits	config/.config.example.php:82	M10	rebuild			open
 config	auto_detect_ban_allow_users	Customers who are never banned for audit hits	config/.config.example.php:83	M10	rebuild			open
@@ -24,12 +24,12 @@ config	enable_change_email	Customers may change their email address	config/.conf
 config	enable_db_rw_split	Database: read from other servers than the one written to	config/.config.example.php:29	M1	rebuild			open
 config	enable_detect_offline	Notice when a node goes offline or comes back	config/.config.example.php:93	M10	rebuild			open
 config	enable_kill	Customers may delete their own account	config/.config.example.php:69	M5	rebuild			open
-config	enable_login_bind_device	Tie a sign-in to the browser	config/.config.example.php:97	M2	rebuild			open
-config	enable_login_bind_ip	Tie a sign-in to the IP address	config/.config.example.php:96	M2	rebuild			open
+config	enable_login_bind_device	Tie a sign-in to the browser	config/.config.example.php:97	M2	rebuild	v2/apps/api/src/sessions/authenticate.ts	sign-in	closed
+config	enable_login_bind_ip	Tie a sign-in to the IP address	config/.config.example.php:96	M2	rebuild	v2/apps/api/src/sessions/authenticate.ts	sign-in	closed
 config	enable_r2_client_download	Offer client programs from R2 storage	config/.config.example.php:128	M6	rebuild			open
 config	enable_rate_limit	Limit how often subscriptions and the node interface may be asked	config/.config.example.php:49	M1	rebuild			open
-config	entry_group_domains	Entry address of each customer group	config/.config.example.php:113	M1	rebuild			open
-config	entry_shared_domain	Shared entry address that is replaced by the customer's group address	config/.config.example.php:112	M1	rebuild			open
+config	entry_group_domains	Entry address of each customer group	config/.config.example.php:113	M1	rebuild	v2/apps/api/src/features/subscription/entry-groups.ts	recordings	closed
+config	entry_shared_domain	Shared entry address that is replaced by the customer's group address	config/.config.example.php:112	M1	rebuild	v2/apps/api/src/features/subscription/entry-groups.ts	recordings	closed
 config	geoip_locale	Language of place names	config/.config.example.php:124	M9	rebuild			open
 config	github_access_token	GitHub: token for downloading client programs	config/.config.example.php:126	M6	rebuild			open
 config	iplimit_ignore_ips	IP addresses that do not count towards the limit of addresses at once	config/.config.example.php:106	M1	rebuild			open
@@ -55,8 +55,8 @@ config	rate_limit_admin_api	Operator API calls per minute for one operator	confi
 config	rate_limit_admin_api_ip	Operator API calls per minute from one IP address	config/.config.example.php:56	M9	rebuild			open
 config	rate_limit_node_api	Calls per minute for one node to the first version of the node API	config/.config.example.php:59	M1	rebuild			open
 config	rate_limit_node_api_ip	Calls per minute from one IP address to the first version of the node API	config/.config.example.php:58	M1	rebuild			open
-config	rate_limit_sub	Subscription fetches per minute for one link	config/.config.example.php:51	M1	rebuild			open
-config	rate_limit_sub_ip	Subscription fetches per minute from one IP address	config/.config.example.php:50	M1	rebuild			open
+config	rate_limit_sub	Subscription fetches per minute for one link	config/.config.example.php:51	M1	rebuild	v2/apps/api/src/features/subscription/customer.ts	recordings	closed
+config	rate_limit_sub_ip	Subscription fetches per minute from one IP address	config/.config.example.php:50	M1	rebuild	v2/apps/api/src/features/subscription/customer.ts	recordings	closed
 config	rate_limit_user_api	Customer API calls per minute for one customer	config/.config.example.php:55	M6	rebuild			open
 config	rate_limit_user_api_ip	Customer API calls per minute from one IP address	config/.config.example.php:54	M6	rebuild			open
 config	rate_limit_webapi	Node calls per minute with one key	config/.config.example.php:53	M1	rebuild			open
@@ -71,11 +71,11 @@ config	redis_read_timeout	Redis: seconds to wait for an answer	config/.config.ex
 config	redis_ssl	Redis: use TLS	config/.config.example.php:45	M1	rebuild			open
 config	redis_ssl_context	Redis: TLS options	config/.config.example.php:46	M1	rebuild			open
 config	redis_username	Redis: user name	config/.config.example.php:43	M1	rebuild			open
-config	rememberMeDuration	Days a remembered sign-in lasts	config/.config.example.php:98	M2	rebuild			open
-config	salt	Text mixed into passwords stored in the older ways	config/.config.example.php:6	M2	rebuild			open
+config	rememberMeDuration	Days a remembered sign-in lasts	config/.config.example.php:98	M2	rebuild	v2/packages/db/migrations/0003-add-session.sql	sign-in	closed
+config	salt	Text mixed into passwords stored in the older ways	config/.config.example.php:6	M2	rebuild	v2/apps/api/src/passwords/password.ts	sign-in	closed
 config	sentry_dsn	Address of the error reporting service	config/.config.example.php:119	M9	rebuild			open
-config	subUrl	Address of the subscription links	config/.config.example.php:77	M1	rebuild			open
-config	sub_token_len	Length of the secret in a subscription link	config/.config.example.php:78	M1	rebuild			open
+config	subUrl	Address of the subscription links	config/.config.example.php:77	M1	rebuild	v2/apps/api/src/features/subscription/customer.ts	recordings	closed
+config	sub_token_len	Length of the secret in a subscription link	config/.config.example.php:78	M6	rebuild			open
 config	tcp_concurrent	Set aside for a Clash option that opens several connections at once	config/.config.example.php:135	M1	rebuild			open
 config	theme	Page theme for visitors and new customers	config/.config.example.php:100	M6	rebuild			open
 config	timeZone	Time zone of all dates and jobs	config/.config.example.php:99	M1	rebuild			open

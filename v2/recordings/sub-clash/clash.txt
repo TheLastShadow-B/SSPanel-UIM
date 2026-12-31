@@ -3,7 +3,7 @@ group sub-clash
 commit 9175298e1d1af187233d2b620628f6d8a3b5778f
 seed 1
 size sub
-dataset db46977f130975608925a79cea196a1ac62db4c72f9782a32a8e1855b161cfcb
+dataset a93fe6070d284ad1804df2c2dbe1ef45173fd7c24d812d142cc0101d376ec1f7
 version php = 8.4.29
 version yaml extension = 2.3.0
 version libyaml = 0.2.5
@@ -24417,6 +24417,366 @@ header Subscription-Userinfo: upload=2147483648; download=8589934592; total=1073
 |   - over kcp
 |   - over quic
 |   - over xhttp
+| rules:
+| - MATCH,Example
+| ...
+changes nothing
+
+=== clash/reality-keys
+about one REALITY private key in both alphabets of base64: every node has the same public key
+shows clash-reality-keys
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+config Clash_Config = {"mode":"rule"}
+config Clash_Group_Indexes = [0]
+config Clash_Group_Config = {"proxy-groups":[{"name":"Example","type":"select","proxies":["DIRECT"]}],"rules":["MATCH,Example"]}
+start dataset
+client 127.0.0.1
+request GET /sub/canary-sub-token-20890/clash
+header Host: panel.example.com
+answer 200
+header Content-Disposition: attachment; filename="SSPanel-UIM"; filename*=UTF-8''SSPanel-UIM
+header Content-Type: application/yaml
+header Profile-Update-Interval: 6
+header Profile-Web-Page-Url: https://panel.example.com
+header Subscription-Userinfo: upload=2147483648; download=8589934592; total=107374182400; expire=1782835199
+| ---
+| mode: rule
+| proxies:
+| - name: The key with - and _
+|   type: vless
+|   server: node-89001.example.com
+|   port: 443
+|   uuid: ca9a4700-0000-4000-8000-000000020890
+|   udp: true
+|   tls: true
+|   skip-cert-verify: false
+|   servername: www.example.com
+|   network: tcp
+|   client-fingerprint: chrome
+|   ws-opts: ~
+|   h2-opts: ~
+|   grpc-opts: ~
+|   reality-opts:
+|     public-key: xBqZO-4VT3urtd-B54fuk8c0Fxi1NwZplgEkZy2WUig
+|     short-id: 0123abcd
+|   flow: xtls-rprx-vision
+| - name: The key with + and /
+|   type: vless
+|   server: node-89002.example.com
+|   port: 443
+|   uuid: ca9a4700-0000-4000-8000-000000020890
+|   udp: true
+|   tls: true
+|   skip-cert-verify: false
+|   servername: www.example.com
+|   network: tcp
+|   client-fingerprint: chrome
+|   ws-opts: ~
+|   h2-opts: ~
+|   grpc-opts: ~
+|   reality-opts:
+|     public-key: xBqZO-4VT3urtd-B54fuk8c0Fxi1NwZplgEkZy2WUig
+|     short-id: 0123abcd
+|   flow: xtls-rprx-vision
+| - name: The key with + and /, and = at its end
+|   type: vless
+|   server: node-89003.example.com
+|   port: 443
+|   uuid: ca9a4700-0000-4000-8000-000000020890
+|   udp: true
+|   tls: true
+|   skip-cert-verify: false
+|   servername: www.example.com
+|   network: tcp
+|   client-fingerprint: chrome
+|   ws-opts: ~
+|   h2-opts: ~
+|   grpc-opts: ~
+|   reality-opts:
+|     public-key: xBqZO-4VT3urtd-B54fuk8c0Fxi1NwZplgEkZy2WUig
+|     short-id: 0123abcd
+|   flow: xtls-rprx-vision
+| proxy-groups:
+| - name: Example
+|   type: select
+|   proxies:
+|   - DIRECT
+|   - The key with - and _
+|   - The key with + and /
+|   - The key with + and /, and = at its end
+| rules:
+| - MATCH,Example
+| ...
+changes nothing
+
+=== clash/unread-insecure
+about allow_insecure of Hysteria 2 and TUIC, which Clash and Stash do not read
+shows clash-unread-insecure
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+config Clash_Config = {"mode":"rule"}
+config Clash_Group_Indexes = [0]
+config Clash_Group_Config = {"proxy-groups":[{"name":"Example","type":"select","proxies":["DIRECT"]}],"rules":["MATCH,Example"]}
+start dataset
+client 127.0.0.1
+request GET /sub/canary-sub-token-20891/clash
+header Host: panel.example.com
+answer 200
+header Content-Disposition: attachment; filename="SSPanel-UIM"; filename*=UTF-8''SSPanel-UIM
+header Content-Type: application/yaml
+header Profile-Update-Interval: 6
+header Profile-Web-Page-Url: https://panel.example.com
+header Subscription-Userinfo: upload=2147483648; download=8589934592; total=107374182400; expire=1782835199
+| ---
+| mode: rule
+| proxies:
+| - name: Hysteria 2, allow_insecure is true
+|   type: hysteria2
+|   server: node-89101.example.com
+|   port: 443
+|   password: canary-passwd-20891
+|   sni: www.example.com
+|   skip-cert-verify: false
+| - name: TUIC, allow_insecure is true
+|   type: tuic
+|   server: node-89102.example.com
+|   port: 443
+|   password: canary-passwd-20891
+|   uuid: ca9a4700-0000-4000-8000-000000020891
+|   sni: www.example.com
+|   congestion-controller: bbr
+|   reduce-rtt: true
+| - name: Hysteria 2, allow_insecure is false
+|   type: hysteria2
+|   server: node-89103.example.com
+|   port: 443
+|   password: canary-passwd-20891
+|   sni: www.example.com
+|   skip-cert-verify: false
+| - name: TUIC, allow_insecure is false
+|   type: tuic
+|   server: node-89104.example.com
+|   port: 443
+|   password: canary-passwd-20891
+|   uuid: ca9a4700-0000-4000-8000-000000020891
+|   sni: www.example.com
+|   congestion-controller: bbr
+|   reduce-rtt: true
+| proxy-groups:
+| - name: Example
+|   type: select
+|   proxies:
+|   - DIRECT
+|   - Hysteria 2, allow_insecure is true
+|   - TUIC, allow_insecure is true
+|   - Hysteria 2, allow_insecure is false
+|   - TUIC, allow_insecure is false
+| rules:
+| - MATCH,Example
+| ...
+changes nothing
+
+=== clash/unread-ports
+about a Shadowsocks node with the two ports of the other kinds: the port is still that of the customer
+shows clash-unread-ports
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+config Clash_Config = {"mode":"rule"}
+config Clash_Group_Indexes = [0]
+config Clash_Group_Config = {"proxy-groups":[{"name":"Example","type":"select","proxies":["DIRECT"]}],"rules":["MATCH,Example"]}
+start dataset
+client 127.0.0.1
+request GET /sub/canary-sub-token-20892/clash
+header Host: panel.example.com
+answer 200
+header Content-Disposition: attachment; filename="SSPanel-UIM"; filename*=UTF-8''SSPanel-UIM
+header Content-Type: application/yaml
+header Profile-Update-Interval: 6
+header Profile-Web-Page-Url: https://panel.example.com
+header Subscription-Userinfo: upload=2147483648; download=8589934592; total=107374182400; expire=1782835199
+| ---
+| mode: rule
+| proxies:
+| - name: Shadowsocks with both ports
+|   type: ss
+|   server: node-89201.example.com
+|   port: 30892
+|   password: canary-passwd-20892
+|   cipher: aes-128-gcm
+|   udp: true
+|   plugin: ""
+|   plugin-opts: ~
+| proxy-groups:
+| - name: Example
+|   type: select
+|   proxies:
+|   - DIRECT
+|   - Shadowsocks with both ports
+| rules:
+| - MATCH,Example
+| ...
+changes nothing
+
+=== clash/unread-options
+about options of other kinds: sni, security, flow, fingerprint and plugin where they do not count
+shows clash-unread-options
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+config Clash_Config = {"mode":"rule"}
+config Clash_Group_Indexes = [0]
+config Clash_Group_Config = {"proxy-groups":[{"name":"Example","type":"select","proxies":["DIRECT"]}],"rules":["MATCH,Example"]}
+start dataset
+client 127.0.0.1
+request GET /sub/canary-sub-token-20893/clash
+header Host: panel.example.com
+answer 200
+header Content-Disposition: attachment; filename="SSPanel-UIM"; filename*=UTF-8''SSPanel-UIM
+header Content-Type: application/yaml
+header Profile-Update-Interval: 6
+header Profile-Web-Page-Url: https://panel.example.com
+header Subscription-Userinfo: upload=2147483648; download=8589934592; total=107374182400; expire=1782835199
+| ---
+| mode: rule
+| proxies:
+| - name: VLESS, host and sni
+|   type: vless
+|   server: node-89301.example.com
+|   port: 443
+|   uuid: ca9a4700-0000-4000-8000-000000020893
+|   udp: true
+|   tls: true
+|   skip-cert-verify: false
+|   servername: www.example.com
+|   network: tcp
+|   client-fingerprint: chrome
+|   ws-opts: ~
+|   h2-opts: ~
+|   grpc-opts: ~
+| - name: VLESS, sni without host
+|   type: vless
+|   server: node-89302.example.com
+|   port: 443
+|   uuid: ca9a4700-0000-4000-8000-000000020893
+|   udp: true
+|   tls: true
+|   skip-cert-verify: false
+|   servername: ""
+|   network: tcp
+|   client-fingerprint: chrome
+|   ws-opts: ~
+|   h2-opts: ~
+|   grpc-opts: ~
+| - name: TUIC, host and sni
+|   type: tuic
+|   server: node-89303.example.com
+|   port: 443
+|   password: canary-passwd-20893
+|   uuid: ca9a4700-0000-4000-8000-000000020893
+|   sni: www.example.com
+|   congestion-controller: bbr
+|   reduce-rtt: true
+| - name: TUIC, sni without host
+|   type: tuic
+|   server: node-89304.example.com
+|   port: 443
+|   password: canary-passwd-20893
+|   uuid: ca9a4700-0000-4000-8000-000000020893
+|   sni: ""
+|   congestion-controller: bbr
+|   reduce-rtt: true
+| - name: Hysteria 2, host and sni
+|   type: hysteria2
+|   server: node-89305.example.com
+|   port: 443
+|   password: canary-passwd-20893
+|   sni: www.example.com
+|   skip-cert-verify: false
+| - name: Hysteria 2, sni without host
+|   type: hysteria2
+|   server: node-89306.example.com
+|   port: 443
+|   password: canary-passwd-20893
+|   sni: ""
+|   skip-cert-verify: false
+| - name: Trojan, security is reality
+|   type: trojan
+|   server: node-89307.example.com
+|   sni: www.example.com
+|   port: 443
+|   password: ca9a4700-0000-4000-8000-000000020893
+|   network: tcp
+|   udp: true
+|   skip-cert-verify: false
+|   ws-opts: ~
+|   grpc-opts: ~
+| - name: Trojan with flow
+|   type: trojan
+|   server: node-89308.example.com
+|   sni: www.example.com
+|   port: 443
+|   password: ca9a4700-0000-4000-8000-000000020893
+|   network: tcp
+|   udp: true
+|   skip-cert-verify: false
+|   ws-opts: ~
+|   grpc-opts: ~
+| - name: VMess with flow
+|   type: vmess
+|   server: node-89309.example.com
+|   port: 443
+|   uuid: ca9a4700-0000-4000-8000-000000020893
+|   alterId: 0
+|   cipher: auto
+|   udp: true
+|   tls: true
+|   skip-cert-verify: false
+|   servername: www.example.com
+|   network: tcp
+|   ws-opts: ~
+|   h2-opts: ~
+|   http-opts: ~
+|   grpc-opts: ~
+| - name: VMess with fingerprint
+|   type: vmess
+|   server: node-89310.example.com
+|   port: 443
+|   uuid: ca9a4700-0000-4000-8000-000000020893
+|   alterId: 0
+|   cipher: auto
+|   udp: true
+|   tls: true
+|   skip-cert-verify: false
+|   servername: www.example.com
+|   network: tcp
+|   ws-opts: ~
+|   h2-opts: ~
+|   http-opts: ~
+|   grpc-opts: ~
+| - name: Shadowsocks 2022 with a plugin
+|   type: ss
+|   server: node-89311.example.com
+|   port: 443
+|   password: NWY5MmUwZTEwZmZiOWRhYQ==
+|   cipher: 2022-blake3-aes-128-gcm
+|   udp: true
+|   udp-over-tcp: false
+| proxy-groups:
+| - name: Example
+|   type: select
+|   proxies:
+|   - DIRECT
+|   - VLESS, host and sni
+|   - VLESS, sni without host
+|   - TUIC, host and sni
+|   - TUIC, sni without host
+|   - Hysteria 2, host and sni
+|   - Hysteria 2, sni without host
+|   - Trojan, security is reality
+|   - Trojan with flow
+|   - VMess with flow
+|   - VMess with fingerprint
+|   - Shadowsocks 2022 with a plugin
 | rules:
 | - MATCH,Example
 | ...

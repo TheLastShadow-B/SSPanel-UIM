@@ -154,3 +154,16 @@ test('without the database, or with a limit that is none, a request with a key f
   expect(panel.logged()).toContain('the setting rate_limit_webapi_ip must be a whole number');
   for (const lines of [on.logged(), panel.logged()]) expect(lines).not.toMatch(/the-node-key|a-wrong-key/);
 });
+
+test('a setting with an odd value does not stop the nodes, and the log names it without the value', async () => {
+  await set('rate_limit_webapi_ip', 'as many as they like');
+  await set('rate_limit_webapi', '1.5');
+  // every text but 0 and an empty one is yes
+  await set('check_node_ip', 'true');
+  expect(await statuses(121, right)).toEqual([...Array.from({ length: 120 }, () => 200), 401]);
+  expect(await status(right, { from: '192.0.2.200' })).toBe(401);
+  for (const setting of ['rate_limit_webapi_ip', 'rate_limit_webapi']) {
+    expect(panel.logged()).toContain(`"setting":"${setting}"`);
+  }
+  expect(panel.logged()).not.toMatch(/as many|1\.5/);
+});

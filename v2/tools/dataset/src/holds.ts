@@ -196,6 +196,9 @@ const manyTargets: Wanted = [['more than 31 targets', (rows) => Math.max(0, rows
 
 /** What only the apps of customers get to see. */
 const subscriptions: Wanted = [
+  ['REALITY private keys with - and _', (rows) => custom(rows, /"private_key":"(?=[^"]*-)(?=[^"]*_)[^"]{43}"/)],
+  ['REALITY private keys with + and /', (rows) => custom(rows, /"private_key":"(?=[^"]*\+)(?=[^"]*\/)[^"]{43}"/)],
+  ['REALITY private keys with = at the end', (rows) => custom(rows, /"private_key":"(?=[^"]*\+)[^"]{43}="/)],
   [
     'nodes with a name that another one has',
     (rows) => rows('node').length - new Set(rows('node').map(({ name }) => name)).size,

@@ -41,6 +41,22 @@ export const lessStrict: readonly LessStrict[] = [
     reason:
       'The new panel counts a key as it was sent, and the old one without the markup in it. No node sends a key with markup in it.',
   },
+  {
+    shows: 'sub-token-cleaned',
+    answered: 200,
+    status: [200, 200],
+    rows: true,
+    reason:
+      'The old panel takes markup out of a token before it looks for it, so a token with a tag behind it still opened the subscription. The new panel looks for the token as it was sent, finds none, and refuses it like any unknown one. The panel never made a token with markup in it. The tests of the subscription pin all of these answers.',
+  },
+  {
+    shows: 'sub-log-agent-cleaned',
+    answered: 200,
+    status: [200, 200],
+    rows: false,
+    reason:
+      'The old panel takes markup out of the name of a client program before it stores it. The new panel keeps the name and stores < as &lt; and > as &gt;, which is as harmless on every page and loses nothing. The tests of the subscription pin these answers and every row that they change.',
+  },
 ];
 
 /** The entry that is about this recording. Without one it is compared in full. */

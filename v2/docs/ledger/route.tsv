@@ -90,7 +90,7 @@ route	GET /password/reset	Page to ask for a password reset	app/routes.php:151	M5
 route	GET /password/token/{token}	Page to choose a new password, opened from the mail	app/routes.php:153	M5	rebuild			open
 route	GET /payment/notify/{type}	Payment notice of a gateway, sent as GET	app/routes.php:131	M7	rebuild			open
 route	GET /staff	About page with credits; 404 for a visitor who is not signed in	app/routes.php:15	M6	rebuild			open
-route	GET /sub/{token}/{subtype}	The subscription file for one client format	app/routes.php:26	M1	rebuild			open
+route	GET /sub/{token}/{subtype}	The subscription file for one client format	app/routes.php:26	M1	rebuild	v2/apps/api/src/features/subscription/mount.ts	recordings	closed
 route	GET /tos	Terms of service page	app/routes.php:14	M6	rebuild			open
 route	GET /user	Customer home page	app/routes.php:29	M6	rebuild			open
 route	GET /user/	Customer home page, with a slash at the end	app/routes.php:30	M6	rebuild			open
@@ -118,10 +118,10 @@ route	GET /user/payment/return/{type}	Return address of a gateway	app/routes.php
 route	GET /user/product	Shop page	app/routes.php:103	M7	rebuild			open
 route	GET /user/profile	Account information page with recent sign-ins, online addresses and subscription fetches	app/routes.php:37	M5	rebuild			open
 route	GET /user/rate	Page with the traffic rate of each node by hour	app/routes.php:49	M6	rebuild			open
-route	GET /user/server	List of nodes the customer can use, with their state	app/routes.php:44	M2	rebuild			open
-route	GET /user/server/status	Carrier test results of all visible nodes, as JSON	app/routes.php:45	M2	rebuild			open
-route	GET /user/server/{id:[0-9]+}	Page of one node with its carrier tests	app/routes.php:46	M2	rebuild			open
-route	GET /user/server/{id:[0-9]+}/status	Carrier test results of one node, as a piece of the page	app/routes.php:47	M2	rebuild			open
+route	GET /user/server	List of nodes the customer can use, with their state	app/routes.php:44	M6	rebuild			open
+route	GET /user/server/status	Carrier test results of all visible nodes, as JSON	app/routes.php:45	M6	rebuild			open
+route	GET /user/server/{id:[0-9]+}	Page of one node with its carrier tests	app/routes.php:46	M6	rebuild			open
+route	GET /user/server/{id:[0-9]+}/status	Carrier test results of one node, as a piece of the page	app/routes.php:47	M6	rebuild			open
 route	GET /user/subscription	Subscription page with traffic use and renewal state	app/routes.php:92	M7	rebuild			open
 route	GET /user/switch_back_admin	Returns an operator from a customer's view to their own account	app/routes.php:127	M9	rebuild			open
 route	GET /user/ticket	List of the customer's tickets	app/routes.php:55	M8	rebuild			open
@@ -201,7 +201,7 @@ route	POST /admin/ticket/{id:[0-9]+}/llm_reply	Lets the AI service write a reply
 route	POST /admin/user/ajax	Customers, as data for the table	app/routes.php:232	M9	rebuild			open
 route	POST /admin/user/create	Creates a customer	app/routes.php:230	M9	rebuild			open
 route	POST /auth/fido	Finishes the second step with a security key	app/routes.php:147	M5	rebuild changed			open
-route	POST /auth/login	Signs in with email and password	app/routes.php:137	M2	rebuild			open
+route	POST /auth/login	Signs in with email and password	app/routes.php:137	M2	rebuild	v2/apps/api/src/features/session/index.ts	sign-in	closed
 route	POST /auth/register	Registers an account	app/routes.php:139	M5	rebuild			open
 route	POST /auth/send	Sends the code that confirms an email address	app/routes.php:140	M5	rebuild			open
 route	POST /auth/totp	Finishes the second step with an authenticator code	app/routes.php:145	M5	rebuild			open

@@ -35,3 +35,9 @@ Where the new panel behaves differently from the old one on purpose. One row for
 | `enable_login_bind_ip` is off unless the operator turns it on | The address of a phone changes all the time | not yet approved |
 | A session that ends because its address or its browser changed ends for good, also for whoever comes back with the old ones | Whoever tries a stolen cookie in another place makes it useless | not yet approved |
 | A banned account hears `account_banned` with the reason in its session, and can do nothing but sign out. That holds for operators too | A ban counts everywhere at once | not yet approved |
+| The token of a subscription is looked for as it was sent, markup in it included, and refused when nobody has it | The panel never made a token with markup in it, so only somebody who changed the address by hand can see the difference | not yet approved |
+| In the name of a client program, `<` and `>` are stored as `&lt;` and `&gt;`, and everything else as it came. A name that is longer than 1,024 characters after that is refused | The name is harmless on every page, and nothing of it is lost | not yet approved |
+| An address that differs from `/mod_mu` or `/sub` only in capitals gets 404, never a page of the web apps | It is sent by a program, which has no use for a page | not yet approved |
+| Of two nodes with the same class and name, the one with the smaller number comes first in a subscription | The order is the same each time | not yet approved |
+| The switch for subscriptions, their limits and the entry groups are settings in the database, and the profiles for Clash and Stash have a table of their own | They can be changed while the panel runs | not yet approved |
+| A profile for Clash or Stash that is broken fails with status 500, and the log names the part | An app keeps the file that it has, instead of getting one without nodes | not yet approved |

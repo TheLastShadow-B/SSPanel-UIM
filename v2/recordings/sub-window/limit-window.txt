@@ -1,0 +1,278 @@
+recordings 1
+group sub-window
+commit 9175298e1d1af187233d2b620628f6d8a3b5778f
+seed 1
+size small
+dataset 10812cd6a18c80359621ad1ee2d33ed6e5322a6f56519b6f83c487915ee178ab
+version php = 8.4.29
+version yaml extension = 2.3.0
+version libyaml = 0.2.5
+version redis extension = 6.4.0
+version pcov = 1.0.12
+version time zone data = 2026.6
+version nginx = 1.22.1
+version debian = 12.15
+version composer.lock = bda83b79e19e62991b31ecf202cd8504
+version mariadb = 11.8.10-MariaDB-ubu2404
+version redis = 7.4.12
+version libfaketime = 0.9.14
+
+=== limit-window/minute-1
+about the minute begins with the first request that is counted
+shows sub-limit-opens
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+config Clash_Config = {"mode":"rule"}
+config Clash_Group_Indexes = [0]
+config Clash_Group_Config = {"proxy-groups":[{"name":"Example","type":"select","proxies":["DIRECT"]}],"rules":["MATCH,Example"]}
+config rate_limit_sub_ip = 3
+config rate_limit_sub = 3
+start dataset
+client 192.0.2.10
+times 2
+request GET /sub/canary-sub-token-19/clash
+header Host: panel.example.com
+answer 200
+header Content-Disposition: attachment; filename="SSPanel-UIM"; filename*=UTF-8''SSPanel-UIM
+header Content-Type: application/yaml
+header Profile-Update-Interval: 6
+header Profile-Web-Page-Url: https://panel.example.com
+header Subscription-Userinfo: upload=2147483648; download=8589934592; total=107374182400; expire=1782835199
+| ---
+| mode: rule
+| proxies:
+| - name: level 0, group 0
+|   type: trojan
+|   server: node-55.example.com
+|   sni: ""
+|   port: 443
+|   password: ca9a4700-0000-4000-8000-000000000019
+|   network: tcp
+|   udp: true
+|   skip-cert-verify: false
+|   ws-opts: ~
+|   grpc-opts: ~
+| - name: level 0, group 1
+|   type: trojan
+|   server: node-56.example.com
+|   sni: ""
+|   port: 443
+|   password: ca9a4700-0000-4000-8000-000000000019
+|   network: tcp
+|   udp: true
+|   skip-cert-verify: false
+|   ws-opts: ~
+|   grpc-opts: ~
+| - name: 香港 211
+|   type: ss
+|   server: node-211.example.com
+|   port: 7842
+|   password: Y2FuYXJ5LXNzLTMyLS4uLi4uLi4uLi4uLi4uLi4yMTE=:Njg3YzQ5ZGM0YTUzYjc0NTMxOGM0ZDkyOWJmZDU2YWM=
+|   cipher: 2022-blake3-aes-256-gcm
+|   udp: true
+|   udp-over-tcp: false
+| proxy-groups:
+| - name: Example
+|   type: select
+|   proxies:
+|   - DIRECT
+|   - level 0, group 0
+|   - level 0, group 1
+|   - 香港 211
+| rules:
+| - MATCH,Example
+| ...
+changes nothing
+
+=== limit-window/minute-2
+about 30 seconds later: the third, which does not make the minute longer
+shows sub-limit-opens
+clock 1772328630 = 2026-03-01T09:30:30+08:00
+zone Asia/Shanghai
+config Clash_Config = {"mode":"rule"}
+config Clash_Group_Indexes = [0]
+config Clash_Group_Config = {"proxy-groups":[{"name":"Example","type":"select","proxies":["DIRECT"]}],"rules":["MATCH,Example"]}
+config rate_limit_sub_ip = 3
+config rate_limit_sub = 3
+start after limit-window/minute-1
+waits 30
+client 192.0.2.10
+request GET /sub/canary-sub-token-19/clash
+header Host: panel.example.com
+answer 200
+header Content-Disposition: attachment; filename="SSPanel-UIM"; filename*=UTF-8''SSPanel-UIM
+header Content-Type: application/yaml
+header Profile-Update-Interval: 6
+header Profile-Web-Page-Url: https://panel.example.com
+header Subscription-Userinfo: upload=2147483648; download=8589934592; total=107374182400; expire=1782835199
+| ---
+| mode: rule
+| proxies:
+| - name: level 0, group 0
+|   type: trojan
+|   server: node-55.example.com
+|   sni: ""
+|   port: 443
+|   password: ca9a4700-0000-4000-8000-000000000019
+|   network: tcp
+|   udp: true
+|   skip-cert-verify: false
+|   ws-opts: ~
+|   grpc-opts: ~
+| - name: level 0, group 1
+|   type: trojan
+|   server: node-56.example.com
+|   sni: ""
+|   port: 443
+|   password: ca9a4700-0000-4000-8000-000000000019
+|   network: tcp
+|   udp: true
+|   skip-cert-verify: false
+|   ws-opts: ~
+|   grpc-opts: ~
+| - name: 香港 211
+|   type: ss
+|   server: node-211.example.com
+|   port: 7842
+|   password: Y2FuYXJ5LXNzLTMyLS4uLi4uLi4uLi4uLi4uLi4yMTE=:Njg3YzQ5ZGM0YTUzYjc0NTMxOGM0ZDkyOWJmZDU2YWM=
+|   cipher: 2022-blake3-aes-256-gcm
+|   udp: true
+|   udp-over-tcp: false
+| proxy-groups:
+| - name: Example
+|   type: select
+|   proxies:
+|   - DIRECT
+|   - level 0, group 0
+|   - level 0, group 1
+|   - 香港 211
+| rules:
+| - MATCH,Example
+| ...
+changes nothing
+
+=== limit-window/minute-3
+about after 55 seconds: over the limit of the address, which does not make the minute longer either
+shows sub-limit-opens
+clock 1772328655 = 2026-03-01T09:30:55+08:00
+zone Asia/Shanghai
+config Clash_Config = {"mode":"rule"}
+config Clash_Group_Indexes = [0]
+config Clash_Group_Config = {"proxy-groups":[{"name":"Example","type":"select","proxies":["DIRECT"]}],"rules":["MATCH,Example"]}
+config rate_limit_sub_ip = 3
+config rate_limit_sub = 3
+start after limit-window/minute-2
+waits 25
+client 192.0.2.10
+request GET /sub/canary-sub-token-19/clash
+header Host: panel.example.com
+answer 200
+header Content-Type: application/json
+> {"ret":0,"msg":"\u8ba2\u9605\u94fe\u63a5\u65e0\u6548"}
+changes nothing
+
+=== limit-window/minute-4
+about from another address: over the limit of the token
+shows sub-limit-opens
+clock 1772328655 = 2026-03-01T09:30:55+08:00
+zone Asia/Shanghai
+config Clash_Config = {"mode":"rule"}
+config Clash_Group_Indexes = [0]
+config Clash_Group_Config = {"proxy-groups":[{"name":"Example","type":"select","proxies":["DIRECT"]}],"rules":["MATCH,Example"]}
+config rate_limit_sub_ip = 3
+config rate_limit_sub = 3
+start after limit-window/minute-3
+client 192.0.2.11
+request GET /sub/canary-sub-token-19/clash
+header Host: panel.example.com
+answer 200
+header Content-Type: application/json
+> {"ret":0,"msg":"\u8ba2\u9605\u94fe\u63a5\u65e0\u6548"}
+changes nothing
+
+=== limit-window/minute-5
+about after 61 seconds: all are forgotten at once, also the one of 31 seconds ago, and three are allowed again
+shows sub-limit-opens
+clock 1772328661 = 2026-03-01T09:31:01+08:00
+zone Asia/Shanghai
+config Clash_Config = {"mode":"rule"}
+config Clash_Group_Indexes = [0]
+config Clash_Group_Config = {"proxy-groups":[{"name":"Example","type":"select","proxies":["DIRECT"]}],"rules":["MATCH,Example"]}
+config rate_limit_sub_ip = 3
+config rate_limit_sub = 3
+start after limit-window/minute-4
+waits 6
+client 192.0.2.10
+times 3
+request GET /sub/canary-sub-token-19/clash
+header Host: panel.example.com
+answer 200
+header Content-Disposition: attachment; filename="SSPanel-UIM"; filename*=UTF-8''SSPanel-UIM
+header Content-Type: application/yaml
+header Profile-Update-Interval: 6
+header Profile-Web-Page-Url: https://panel.example.com
+header Subscription-Userinfo: upload=2147483648; download=8589934592; total=107374182400; expire=1782835199
+| ---
+| mode: rule
+| proxies:
+| - name: level 0, group 0
+|   type: trojan
+|   server: node-55.example.com
+|   sni: ""
+|   port: 443
+|   password: ca9a4700-0000-4000-8000-000000000019
+|   network: tcp
+|   udp: true
+|   skip-cert-verify: false
+|   ws-opts: ~
+|   grpc-opts: ~
+| - name: level 0, group 1
+|   type: trojan
+|   server: node-56.example.com
+|   sni: ""
+|   port: 443
+|   password: ca9a4700-0000-4000-8000-000000000019
+|   network: tcp
+|   udp: true
+|   skip-cert-verify: false
+|   ws-opts: ~
+|   grpc-opts: ~
+| - name: 香港 211
+|   type: ss
+|   server: node-211.example.com
+|   port: 7842
+|   password: Y2FuYXJ5LXNzLTMyLS4uLi4uLi4uLi4uLi4uLi4yMTE=:Njg3YzQ5ZGM0YTUzYjc0NTMxOGM0ZDkyOWJmZDU2YWM=
+|   cipher: 2022-blake3-aes-256-gcm
+|   udp: true
+|   udp-over-tcp: false
+| proxy-groups:
+| - name: Example
+|   type: select
+|   proxies:
+|   - DIRECT
+|   - level 0, group 0
+|   - level 0, group 1
+|   - 香港 211
+| rules:
+| - MATCH,Example
+| ...
+changes nothing
+
+=== limit-window/minute-6
+about one more is over the limit
+shows sub-limit-opens
+clock 1772328661 = 2026-03-01T09:31:01+08:00
+zone Asia/Shanghai
+config Clash_Config = {"mode":"rule"}
+config Clash_Group_Indexes = [0]
+config Clash_Group_Config = {"proxy-groups":[{"name":"Example","type":"select","proxies":["DIRECT"]}],"rules":["MATCH,Example"]}
+config rate_limit_sub_ip = 3
+config rate_limit_sub = 3
+start after limit-window/minute-5
+client 192.0.2.10
+request GET /sub/canary-sub-token-19/clash
+header Host: panel.example.com
+answer 200
+header Content-Type: application/json
+> {"ret":0,"msg":"\u8ba2\u9605\u94fe\u63a5\u65e0\u6548"}
+changes nothing

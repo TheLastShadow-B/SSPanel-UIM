@@ -1011,6 +1011,12 @@ fc043e4fdc0b3e75 mod_mu-write/probe-report/body-too-long-off
 7aae55d58580be9b mod_mu-write/limits/report-2
 db60e9cc923922cb mod_mu-write/limits/report-3
 8621d7ccc26b6801 mod_mu-write/limits/report-4
+388f7cc52339eadd sub-window/limit-window/minute-1
+1a70615b5f3cdace sub-window/limit-window/minute-2
+a0279f2774885ac8 sub-window/limit-window/minute-3
+7e36789982e93341 sub-window/limit-window/minute-4
+f3c4aa92c9c35392 sub-window/limit-window/minute-5
+ff37358bc7b622c5 sub-window/limit-window/minute-6
 faeeee1e3d549c5b mod_mu-targets/probe-report/config-3
 2c497ffb6d09c22e mod_mu-targets/probe-report/longest
 bb5306528c1df89f mod_mu-targets/probe-report/too-long
@@ -1106,6 +1112,10 @@ fbe5e83e5bc3add0 sub-clash/clash/method-switch
 ff2841c3756858d7 sub-clash/clash/vmess-transports
 bbc1c696fd9f7b93 sub-clash/clash/vless-transports
 414c80726c81e1cd sub-clash/clash/trojan-transports
+33680842500ed221 sub-clash/clash/reality-keys
+e6660c98523757a6 sub-clash/clash/unread-insecure
+913e3f869ddcaa54 sub-clash/clash/unread-ports
+1a5310db0dee8595 sub-clash/clash/unread-options
 5d80fe9aacbfc6d1 sub-clash/clash/many-nodes
 9c7e5271c6a211c2 sub-clash/clash/whole-profile-each-kind
 67a64b3f9516bb67 sub-clash/clash/whole-profile-no-node
@@ -1202,6 +1212,10 @@ c9b2729f503c8ab5 sub-clash/stash/method-list
 629623da72186d9f sub-clash/stash/vmess-transports
 76bc6472b281a53a sub-clash/stash/vless-transports
 ab01a94a96e4762a sub-clash/stash/trojan-transports
+0d93cec6ec90c3f4 sub-clash/stash/reality-keys
+3f604ba0d3310e40 sub-clash/stash/unread-insecure
+c5783ce78dfed342 sub-clash/stash/unread-ports
+eb14f559f68bef84 sub-clash/stash/unread-options
 340810734b32b73a sub-clash/stash/many-nodes
 6665f519b6b30c7a sub-clash/stash/whole-profile-each-kind
 7b1bd53d7d0e8a0f sub-clash/stash/whole-profile-no-node
@@ -1313,6 +1327,10 @@ bd8d9476d3a34060 sub-surge/surge/method-list
 c04266e21484f16c sub-surge/surge/vmess-transports
 375724f3d3d78244 sub-surge/surge/vless-transports
 182d939de595d391 sub-surge/surge/trojan-transports
+ad67149199379f78 sub-surge/surge/reality-keys
+071c9ecc56dd9230 sub-surge/surge/unread-ports
+60748206b9b1b1ec sub-surge/surge/unread-options
+ba9fd1b1913e3b72 sub-surge/surge/unread-header
 a8523d9793a37a98 sub-surge/surge/many-nodes
 ff3df1ce26b56554 sub-request/access/host-right
 30ba96fd1f69050e sub-request/access/host-other
@@ -1350,7 +1368,7 @@ caa627e54151976b sub-request/access/method-put
 68080bbf43d39ba5 sub-request/access/method-patch
 a305ceeddd7ed9be sub-request/access/method-delete
 4198be33ced43f44 sub-request/access/method-options
-bb044399f851a335 sub-request/access/method-probe
+796c4401ba3e2305 sub-request/access/method-probe
 2c39ec8443cc7a8a sub-request/access/token-unknown
 5bdc8f44abd55bdd sub-request/access/token-of-nobody
 3a99bbeb4d03bfa2 sub-request/access/token-banned
@@ -1417,6 +1435,9 @@ a299d330e8af83fd sub-request/limits/order-1
 3c79cef2390a7433 sub-request/limits/order-2
 7470a3c7e89cf2f4 sub-request/limits/order-3
 e9f306f958929c6e sub-request/limits/order-4
+0e37681eecdfa3d5 sub-request/limits/token-refused-1
+90e2d47473e85239 sub-request/limits/token-refused-2
+91f4db5224d24289 sub-request/limits/token-refused-3
 b889c5c3ab297db6 sub-request/limits/one-1
 f6d3372727d64f09 sub-request/limits/one-2
 93d1f6b5b0df0bfb sub-request/limits/zero-1
@@ -1424,7 +1445,9 @@ d6ce006b644df1a8 sub-request/limits/zero-2
 e4f07f9a16e05c7a sub-request/limits/off-1
 9caa79d62ca11f1a sub-request/limits/method-1
 7409c42e3cfca977 sub-request/limits/method-2
-52d5ba552c1e735e sub-request/limits/method-3
+5c390b1a22e82a7b sub-request/limits/method-3
+041ad580a772d7a8 sub-request/limits/head-1
+672f87b37dc38930 sub-request/limits/head-2
 1689994fce1f9750 sub-request/limits/nodes-1
 6455242608e7314b sub-request/headers/name-quotes
 f0772f915fc2416d sub-request/headers/name-spaces

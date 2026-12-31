@@ -1,4 +1,4 @@
-import { isRecording } from './old-texts.ts';
+import { mayHoldOldTexts } from './old-texts.ts';
 
 /** Address blocks that are not public, or that exist for documentation: first address and prefix length. */
 const harmless: readonly (readonly [string, number])[] = [
@@ -68,6 +68,6 @@ export const scanFile = (
   old: ReadonlySet<string>,
 ): readonly string[] =>
   // the first line is the file's own name, which counts too
-  scan(`${file}\n${text}`, aliases, isRecording(file) ? old : undefined).map(
+  scan(`${file}\n${text}`, aliases, mayHoldOldTexts(file) ? old : undefined).map(
     ({ line, kind }) => `${file}:${line - 1} ${kind}`,
   );

@@ -1,5 +1,5 @@
 import { createHash, timingSafeEqual } from 'node:crypto';
-import { readSettings, type Unit } from '@panel/db';
+import { readSettings, SettingError, type Unit } from '@panel/db';
 import { phpArray, type PhpQuery } from '@panel/legacy';
 import { withinLimits } from '../../access/limits.ts';
 import type { Config } from '../../config/config.ts';
@@ -39,26 +39,31 @@ async function isNode(db: Unit, address: string): Promise<boolean> {
  * no key. Without Redis nothing can be counted, and the request fails.
  */
 export async function refusal(
-  { request, address, services, db }: RawCall,
+  { request, address, services, db, log }: RawCall,
   query: PhpQuery,
 ): Promise<RawReply | undefined> {
   const no = refused('Invalid request.', 401);
   const key = query.get('key');
   if (key === undefined) return no;
 
-  const settings = await readSettings(db, [
-    'enable_rate_limit',
-    'rate_limit_webapi_ip',
-    'rate_limit_webapi',
-    'check_node_ip',
-  ]);
+  const settings = await readSettings(
+    db,
+    ['enable_rate_limit', 'rate_limit_webapi_ip', 'rate_limit_webapi', 'check_node_ip'],
+    {
+      onMisfit: ({ setting }) => {
+        log.warn({ setting }, 'the value of this setting does not fit, so its default counts');
+      },
+    },
+  );
+  /** What is no number must not stop every node. A number below 1 does, as in the old panel. */
+  const most = (name: 'rate_limit_webapi_ip' | 'rate_limit_webapi', usual: number): number => {
+    const value = settings.number(name, usual);
+    if (value < 1) throw new SettingError(name, 'must be a whole number from 1 on');
+    return value;
+  };
   if (settings.yesOrNo('enable_rate_limit', true)) {
-    const ofAddress = {
-      name: 'node-api-address',
-      who: address,
-      most: settings.number('rate_limit_webapi_ip', 120, { min: 1 }),
-    };
-    const mostOfKey = settings.number('rate_limit_webapi', 1200, { min: 1 });
+    const ofAddress = { name: 'node-api-address', who: address, most: most('rate_limit_webapi_ip', 120) };
+    const mostOfKey = most('rate_limit_webapi', 1200);
     const ofKey = key === phpArray ? [] : [{ name: 'node-api-key', who: key, most: mostOfKey }];
     if (!(await withinLimits(services, [ofAddress, ...ofKey]))) return no;
     // the old panel fails when it is to count a list
