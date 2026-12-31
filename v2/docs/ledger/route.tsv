@@ -12,9 +12,9 @@ route	DELETE /admin/product/{id:[0-9]+}	Deletes a product	app/routes.php:340	M7	
 route	DELETE /admin/ticket/{id:[0-9]+}	Deletes a ticket	app/routes.php:195	M8	rebuild			open
 route	DELETE /admin/user/mfa/{device_id:[0-9]+}	Removes a customer's second-step device or passkey	app/routes.php:233	M9	rebuild			open
 route	DELETE /admin/user/{id}	Deletes a customer	app/routes.php:231	M9	rebuild			open
-route	DELETE /user/fido/{id:[0-9]+}	Removes a security key	app/routes.php:87	M5	rebuild			open
+route	DELETE /user/fido/{id:[0-9]+}	Removes a security key	app/routes.php:87	M5	rebuild changed			open
 route	DELETE /user/totp	Removes the authenticator app	app/routes.php:81	M5	rebuild			open
-route	DELETE /user/webauthn/{id:[0-9]+}	Removes a passkey	app/routes.php:84	M5	rebuild			open
+route	DELETE /user/webauthn/{id:[0-9]+}	Removes a passkey	app/routes.php:84	M5	rebuild changed			open
 route	GET /	Landing page	app/routes.php:13	M6	rebuild			open
 route	GET /404	The "not found" page, by its own address	app/routes.php:17	M6	rebuild			open
 route	GET /405	The "method not allowed" page, by its own address	app/routes.php:18	M6	rebuild			open
@@ -71,12 +71,12 @@ route	GET /admin/ticket/{id:[0-9]+}/view	One ticket, operator's view	app/routes.
 route	GET /admin/user	List of customers	app/routes.php:227	M9	rebuild			open
 route	GET /admin/user/{id:[0-9]+}/edit	Page to change a customer	app/routes.php:228	M9	rebuild			open
 route	GET /admin/user/{id:[0-9]+}/switch	Shows the panel as one customer sees it	app/routes.php:234	M9	rebuild			open
-route	GET /auth/fido	Starts the second step with a security key	app/routes.php:146	M2	rebuild			open
+route	GET /auth/fido	Starts the second step with a security key	app/routes.php:146	M5	rebuild changed			open
 route	GET /auth/login	Sign-in page	app/routes.php:136	M2	rebuild			open
 route	GET /auth/logout	Sign-out address for visitors	app/routes.php:141	M2	rebuild			open
-route	GET /auth/mfa	Page for the second step of a sign-in	app/routes.php:144	M2	rebuild			open
+route	GET /auth/mfa	Page for the second step of a sign-in	app/routes.php:144	M5	rebuild			open
 route	GET /auth/register	Registration page; keeps the invite code from the address	app/routes.php:138	M5	rebuild			open
-route	GET /auth/webauthn	Starts a sign-in with a passkey	app/routes.php:142	M2	rebuild			open
+route	GET /auth/webauthn	Starts a sign-in with a passkey	app/routes.php:142	M5	rebuild changed			open
 route	GET /mod_mu/func/detect_rules	Audit rules, for the nodes	app/routes.php:367	M1	rebuild			open
 route	GET /mod_mu/func/ping	Answers whether the interface is there	app/routes.php:368	M1	rebuild			open
 route	GET /mod_mu/nodes/{id:[0-9]+}/info	Settings of one node, for the node itself	app/routes.php:358	M1	rebuild			open
@@ -102,7 +102,7 @@ route	GET /user/detect/log	The customer's own audit hits	app/routes.php:53	M6	re
 route	GET /user/docs	List of help documents	app/routes.php:34	M6	rebuild			open
 route	GET /user/docs/{id:[0-9]+}/view	One help document	app/routes.php:35	M6	rebuild			open
 route	GET /user/edit	Settings page of the customer	app/routes.php:62	M5	rebuild			open
-route	GET /user/fido	Starts adding a security key	app/routes.php:85	M5	rebuild			open
+route	GET /user/fido	Starts adding a security key	app/routes.php:85	M5	rebuild changed			open
 route	GET /user/invite	Referral page with the invite link and rebates	app/routes.php:39	M5	rebuild			open
 route	GET /user/invoice	List of the customer's invoices	app/routes.php:111	M7	rebuild			open
 route	GET /user/invoice/{id:[0-9]+}/status	Whether an invoice is paid; the invoice page asks repeatedly	app/routes.php:113	M7	rebuild			open
@@ -128,7 +128,7 @@ route	GET /user/ticket	List of the customer's tickets	app/routes.php:55	M8	rebui
 route	GET /user/ticket/create	Address set aside for a page to open a ticket; the form is on the list page	app/routes.php:56	M8	rebuild			open
 route	GET /user/ticket/{id:[0-9]+}/view	One ticket with its messages	app/routes.php:59	M8	rebuild			open
 route	GET /user/totp	Starts adding an authenticator app	app/routes.php:79	M5	rebuild			open
-route	GET /user/webauthn	Starts adding a passkey	app/routes.php:82	M5	rebuild			open
+route	GET /user/webauthn	Starts adding a passkey	app/routes.php:82	M5	rebuild changed			open
 route	POST /admin/announcement	Publishes an announcement, by mail too if chosen	app/routes.php:200	M9	rebuild			open
 route	POST /admin/announcement/ajax	Announcements, as data for the table	app/routes.php:204	M9	rebuild			open
 route	POST /admin/api/v1/{action}	Operator API, first version: commented out, not reachable	app/routes.php:373	M9	not applicable		ledger	closed
@@ -200,12 +200,12 @@ route	POST /admin/ticket/{id:[0-9]+}	Replies to a ticket as an operator	app/rout
 route	POST /admin/ticket/{id:[0-9]+}/llm_reply	Lets the AI service write a reply to a ticket	app/routes.php:194	M8	rebuild			open
 route	POST /admin/user/ajax	Customers, as data for the table	app/routes.php:232	M9	rebuild			open
 route	POST /admin/user/create	Creates a customer	app/routes.php:230	M9	rebuild			open
-route	POST /auth/fido	Finishes the second step with a security key	app/routes.php:147	M2	rebuild			open
+route	POST /auth/fido	Finishes the second step with a security key	app/routes.php:147	M5	rebuild changed			open
 route	POST /auth/login	Signs in with email and password	app/routes.php:137	M2	rebuild			open
 route	POST /auth/register	Registers an account	app/routes.php:139	M5	rebuild			open
 route	POST /auth/send	Sends the code that confirms an email address	app/routes.php:140	M5	rebuild			open
-route	POST /auth/totp	Finishes the second step with an authenticator code	app/routes.php:145	M2	rebuild			open
-route	POST /auth/webauthn	Finishes a sign-in with a passkey	app/routes.php:143	M2	rebuild			open
+route	POST /auth/totp	Finishes the second step with an authenticator code	app/routes.php:145	M5	rebuild			open
+route	POST /auth/webauthn	Finishes a sign-in with a passkey	app/routes.php:143	M5	rebuild changed			open
 route	POST /callback/{type}	Receives updates from the Telegram bot; other types answer 404	app/routes.php:21	M10	rebuild			open
 route	POST /mod_mu/nodes/{id:[0-9]+}/tcp-probe	A node reports its carrier test results	app/routes.php:360	M1	rebuild			open
 route	POST /mod_mu/users/aliveip	A node reports which addresses are online	app/routes.php:364	M1	rebuild			open
@@ -234,7 +234,7 @@ route	POST /user/edit/theme_mode	Changes light, dark or automatic mode	app/route
 route	POST /user/edit/unbind_im	Removes the bound chat account	app/routes.php:65	M5	rebuild			open
 route	POST /user/edit/url_reset	Replaces the subscription link	app/routes.php:70	M5	rebuild			open
 route	POST /user/edit/username	Changes the display name	app/routes.php:64	M5	rebuild			open
-route	POST /user/fido	Finishes adding a security key	app/routes.php:86	M5	rebuild			open
+route	POST /user/fido	Finishes adding a security key	app/routes.php:86	M5	rebuild changed			open
 route	POST /user/giftcard	Redeems a gift card	app/routes.php:90	M7	rebuild			open
 route	POST /user/invite/reset	Replaces the invite code	app/routes.php:40	M5	rebuild			open
 route	POST /user/invoice/ajax	The customer's invoices, as data for the table	app/routes.php:115	M7	rebuild			open
@@ -251,7 +251,7 @@ route	POST /user/ticket	Opens a ticket	app/routes.php:57	M8	rebuild			open
 route	POST /user/ticket/upload	Uploads an image for a ticket	app/routes.php:58	M8	rebuild			open
 route	POST /user/ticket/{id:[0-9]+}	Adds a customer's reply to a ticket	app/routes.php:60	M8	rebuild			open
 route	POST /user/totp	Finishes adding an authenticator app	app/routes.php:80	M5	rebuild			open
-route	POST /user/webauthn	Finishes adding a passkey	app/routes.php:83	M5	rebuild			open
+route	POST /user/webauthn	Finishes adding a passkey	app/routes.php:83	M5	rebuild changed			open
 route	PUT /admin/announcement/{id:[0-9]+}	Changes an announcement	app/routes.php:202	M9	rebuild			open
 route	PUT /admin/docs/{id:[0-9]+}	Changes a help document	app/routes.php:211	M9	rebuild			open
 route	PUT /admin/node/{id:[0-9]+}	Changes a node	app/routes.php:185	M4	rebuild			open

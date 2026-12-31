@@ -53,7 +53,7 @@ page	admin/ticket/view.tpl	One ticket, operator's view	resources/views/cafe/admi
 page	admin/user/edit.tpl	Change a customer	resources/views/cafe/admin/user/edit.tpl	M9	rebuild			open
 page	admin/user/index.tpl	Customers	resources/views/cafe/admin/user/index.tpl	M9	rebuild			open
 page	auth/login.tpl	Sign-in	resources/views/cafe/auth/login.tpl	M2	rebuild			open
-page	auth/mfa.tpl	Second step of a sign-in	resources/views/cafe/auth/mfa.tpl	M2	rebuild			open
+page	auth/mfa.tpl	Second step of a sign-in	resources/views/cafe/auth/mfa.tpl	M5	rebuild			open
 page	auth/register.tpl	Registration, or a notice that it is closed	resources/views/cafe/auth/register.tpl	M5	rebuild			open
 page	captcha/ajax.tpl	Captcha: adds the answer to a request	resources/views/cafe/captcha/ajax.tpl	M2	rebuild			open
 page	captcha/div.tpl	Captcha: place where it appears	resources/views/cafe/captcha/div.tpl	M2	rebuild			open

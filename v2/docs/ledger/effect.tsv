@@ -87,7 +87,7 @@ effect	redirect_after_sign_in	Opens the page the customer first wanted after a s
 effect	redirect_feature_off	Sends a customer home from the pages of help documents, tickets and audit hits when these are switched off [display_docs, display_docs_only_for_paid_user, enable_ticket, display_detect_log]	src/Controllers/User/DocsController.php:24	M6	rebuild			open
 effect	redirect_product_missing	Sends a customer from the order page to the shop when the address names no product	src/Controllers/User/OrderController.php:69	M7	rebuild			open
 effect	redirect_reset_link_old	Sends a visitor with a used or old reset link to /password/reset	src/Controllers/PasswordController.php:96	M5	rebuild			open
-effect	redirect_second_step	Asks for a second step at sign-in when the customer has an authenticator app or a security key [the first step is remembered for 300 s; without it /auth/mfa goes to /auth/login]	src/Controllers/AuthController.php:105	M2	rebuild			open
+effect	redirect_second_step	Asks for a second step at sign-in when the customer has an authenticator app or a security key [the first step is remembered for 300 s; without it /auth/mfa goes to /auth/login]	src/Controllers/AuthController.php:105	M5	rebuild			open
 effect	redirect_sign_out	Goes to the landing page after signing out [/auth/logout goes to /auth/login, AuthController.php:406]	src/Controllers/UserController.php:113	M2	rebuild			open
 effect	redirect_signed_in	Sends a signed-in customer from every /auth and /password page to /user	src/Middleware/Guest.php:20	M2	rebuild			open
 effect	redirect_signed_out	Sends a visitor who is not signed in from every customer page to /auth/login	src/Middleware/User.php:30	M2	rebuild			open
