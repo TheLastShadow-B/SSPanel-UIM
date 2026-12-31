@@ -1,0 +1,41 @@
+import type { Database, Unit } from '@panel/db';
+
+export interface Watcher {
+  /** Told about every statement when it is sent, as its kind and its table: `Select user`. */
+  readonly sent?: (what: string, newest: boolean) => void;
+  /** Told when the database has answered. The program gets the answer when this is done. */
+  readonly answered?: (what: string) => Promise<void> | void;
+}
+
+const tableName = /"table":\{"kind":"SchemableIdentifierNode","identifier":\{"kind":"IdentifierNode","name":"([^"]+)"/;
+
+/** The same database, with somebody who sees every statement. */
+export function watched(database: Database, { sent, answered }: Watcher): Database {
+  const plugin = (newest: boolean): Parameters<Unit['withPlugin']>[0] => {
+    const running = new WeakMap<object, string>();
+    return {
+      transformQuery: ({ node, queryId }) => {
+        const what = `${node.kind.replace('QueryNode', '')} ${tableName.exec(JSON.stringify(node))?.[1] ?? '?'}`;
+        running.set(queryId, what);
+        sent?.(what, newest);
+        return node;
+      },
+      transformResult: async ({ queryId, result }) => {
+        await answered?.(running.get(queryId) ?? '?');
+        return result;
+      },
+    };
+  };
+  return { ...database, unit: (options) => database.unit(options).withPlugin(plugin(options?.newest === true)) };
+}
+
+/** Does something while the row of a setting is missing, as after somebody has deleted it, and puts it back. */
+export async function withoutSetting(db: Unit, item: string, work: () => Promise<void>): Promise<void> {
+  const row = await db.selectFrom('config').selectAll().where('item', '=', item).executeTakeFirstOrThrow();
+  await db.deleteFrom('config').where('item', '=', item).execute();
+  try {
+    await work();
+  } finally {
+    await db.insertInto('config').values(row).execute();
+  }
+}

@@ -15,7 +15,7 @@ export {
   phpTrim,
   phpValues,
 } from './loose/loose.ts';
-export { nodeAnswer } from './node-answer/node-answer.ts';
+export { nodeAnswer, nodeListAnswer, type NodeAnswer } from './node-answer/node-answer.ts';
 export {
   fromWholeColumn,
   inWholeColumn,
