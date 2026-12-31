@@ -11,10 +11,10 @@ const routes = [
 
 export const access: CaseFile = {
   name: 'access',
-  cases: () => [
+  cases: (dataset) => [
     ...routes.flatMap(([route, path, query = '']) =>
       accessOf({ method: 'GET', path, query }, (part) => `${route}-${part}`),
     ),
-    ...moreAccess('/func/ping'),
+    ...moreAccess('/func/ping', dataset),
   ],
 };

@@ -22,6 +22,10 @@ export const smallProfile = (format: Format): Settings => {
   };
 };
 
+/** Settings of which one that is undefined is left out: the panel has its own value then. */
+export const given = (settings: Readonly<Record<string, Json | undefined>>): Settings =>
+  Object.fromEntries(Object.entries(settings).filter((entry): entry is [string, Json] => entry[1] !== undefined));
+
 // The seed changes the nodes of one theme, and not what the themes are.
 export const themes = themesOf(0);
 

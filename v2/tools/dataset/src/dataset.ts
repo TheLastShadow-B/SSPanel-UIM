@@ -13,14 +13,16 @@ import { subscriptionTables } from './subscriptions/index.ts';
 import { empty, table, type Row, type TableName } from './table.ts';
 import { usage } from './usage.ts';
 
-/** How many rows the seed adds to those that are in both of these. */
+/** How many rows come to those that are in all of these: targets that are always the same, and the rest from the seed. */
 const sizes = {
   /** For recordings. */
-  small: { customers: 24, nodes: 12, rules: 4 },
+  small: { customers: 24, nodes: 12, rules: 4, targets: 0 },
   /** For measuring speed: 10,000 customers. */
-  large: { customers: 9901, nodes: 60, rules: 40 },
+  large: { customers: 9901, nodes: 60, rules: 40, targets: 0 },
+  /** What is in both, and so many targets that a node may send a longer report. */
+  targets: { customers: 0, nodes: 0, rules: 0, targets: 14 },
 } as const;
-/** `sub` holds other data than the two: what the recordings of the subscriptions need, and nothing else. */
+/** `sub` holds other data than these: what the recordings of the subscriptions need, and nothing else. */
 export type Size = keyof typeof sizes | 'sub';
 export const isSize = (value: string): value is Size => value === 'sub' || Object.hasOwn(sizes, value);
 
@@ -92,7 +94,7 @@ export function makeDataset(seed: number, size: Size): Dataset {
   if (size === 'sub') return whole(subscriptionTables(seed));
   const more = sizes[size];
   const from = (name: string): Random => new Random(seed, name);
-  const people = customers(from('customers'), more.customers);
+  const people = customers(from('customers'), more.customers, from('administrators'));
   const links = people.filter(({ id }) => id !== null && !withoutLink.has(id)).map(({ id }) => id ?? '');
   return whole([
     table('config', settings()),
@@ -115,13 +117,13 @@ export function makeDataset(seed: number, size: Size): Dataset {
       links.map((id, index) => ({ id: String(index + 1), token: secret.subToken(id), userid: id })),
     ),
     table('mfa_devices', secondSteps()),
-    table('node', nodes(from('nodes'), more.nodes)),
+    table('node', nodes(from('nodes'), more.nodes, from('addresses of nodes'))),
     table('online_log', online(from('online'), more.customers)),
     table('tcp_probe', probes()),
-    table('tcp_probe_group', probeGroups()),
+    table('tcp_probe_group', probeGroups(more.targets)),
     table('tcp_probe_round', probeRounds()),
     table('tcp_probe_source', probeSource()),
-    table('tcp_probe_target', probeTargets()),
+    table('tcp_probe_target', probeTargets(more.targets)),
     table('user', people),
     table(
       'user_invite_code',

@@ -75,7 +75,6 @@ const names: readonly Case[] = [
     ['capitals', 'a format in capitals', 'CLASH'],
     ['space', 'a space behind the format', 'clash%20'],
     ['ending', 'the format with the ending of a file', 'clash.txt'],
-    ['encoded', 'a letter of the format is encoded', '%63lash'],
     ['zero', 'the number 0', '0'],
     ['chinese', 'a format in Chinese', '%E6%97%A0'],
     ['trojan', 'the name of a kind of node', 'trojan'],
@@ -86,6 +85,12 @@ const names: readonly Case[] = [
     config,
     request: subscribe(customer, format),
   })),
+  {
+    name: 'format-encoded',
+    about: 'a letter of the format is encoded, which makes no difference',
+    config,
+    request: subscribe(customer, '%63lash'),
+  },
 ];
 
 const path = (name: string, about: string, target: string, method = 'GET', shows = 'sub-path'): Case => ({

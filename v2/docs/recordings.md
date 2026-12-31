@@ -4,11 +4,12 @@ A recording says what the old panel did with one request: what it answered, byte
 
 | Where | What |
 | --- | --- |
-| `recordings/<group>/<file>.txt` | the recordings: `mod_mu-read` and `mod_mu-write` for the nodes; `sub-clash` (clash, stash, cmfa, calsh-hako), `sub-surge` and `sub-request` (all that surrounds a profile) for the customers' apps; `jobs`, which has one small example |
+| `recordings/<group>/<file>.txt` | the recordings: `mod_mu-read` and `mod_mu-write` for the nodes, and `mod_mu-targets`, which has the few that need more targets; `sub-clash` (clash, stash, cmfa, calsh-hako), `sub-surge` and `sub-request` (all that surrounds a profile) for the customers' apps; `jobs`, which has one small example |
 | `recordings/coverage.txt` | which lines of the old code ran while recording |
 | `recordings/not-covered.txt` | why the other lines did not run; written and reviewed by hand |
+| `recordings/checksums.txt` | a checksum for each recording. The recorder writes it, so a recording that was changed in another way is noticed |
 | `tools/dataset` | the made-up data that every recording starts from, made from a seed. `nodes.ts` and `customers.ts` say what each number stands for; the database says it too, in `node.name` and `user.remark`. For `/sub` it makes other data, in `subscriptions/`: see below |
-| `tools/dataset/src/canaries.json` | what every made-up password, key and token looks like, so that a scan finds one that got out |
+| `tools/dataset/src/canaries.json` | what every made-up password, key and token looks like, so that a scan finds one that got out; and the few that look like nothing, each with the reason. `derivedKeys` gives the Shadowsocks 2022 keys of a dataset, which are among those |
 | `tools/reference/recorder` | the recorder. Its cases are in `src/groups/`, its seed is in `seed` |
 | `tools/replay` | the replay: sends the recorded requests to the new panel and compares |
 
@@ -38,15 +39,17 @@ changed user id=2
 
 (Shortened: more columns changed, and a row of `node`.)
 
-- **`size`** in the first lines says which data it was made from: `makeDataset(seed, size)` gives it. `small` is for the nodes, `sub` for the customers' apps.
+- **`size`** in the first lines says which data it was made from: `makeDataset(seed, size)` gives it. `small` is for the nodes, `targets` is the same with more targets for their probes and without the rows from the seed, and `sub` is for the customers' apps.
 - **`shows`** names cases of `src/required.ts`. Each of them needs at least one recording.
 - **`clock`** is the moment on every clock of the panel. It stands still.
-- **`config <name>`** and **`setting <name>`** are there when a setting of `config/.config.php` (as JSON) or of the table `config` is not the usual one.
+- **`config <name>`** and **`setting <name>`** are there when a setting of `config/.config.php` (as JSON) or of the table `config` is not the usual one. The recorder refuses a case that sets a value of `config.php` which is there anyway.
 - **`start`** is `dataset`, with nothing counted for the rate limits yet, or `after <name>`: the database and the limits are as the recording before left them.
+- **`waits 30`** means that 30 seconds of real time pass before the request. The clock of the recording goes on by as much.
 - **`client`** is the address that the request comes from. **`times 120`** means that the same request was sent so often, and every answer was this one.
 - **A request** goes to the panel over a plain socket, exactly as it stands here: no library mends the method, the address or a header on the way. What the web server refuses before the panel sees it is not recorded.
 - **`header`** lines of an answer are sorted by name. `src/headers-left-out.json` lists those that are left out, each with its reason. `Content-Length` of a request is left out too: it follows from the body.
 - **A body** has a line for each piece: `> text`, `| text` with a line break after it, `% text` with bytes written as `%0D`. Put together, the pieces are the exact bytes. Long JSON is cut after commas and brackets, so that a difference is one line.
+- **`counted`** lines say what the limits of `/mod_mu` have counted afterwards, for each address and each key. Recordings about those limits have them, because many refusals look the same. They are there for the reader: the replay does not compare them, and how the new panel keeps its counts is its own affair.
 - **Changes** are `added`, `changed` or `removed`, with the table and its key, then `-` before and `+` after. A value is `= text`, `% text` with `%XX`, `is empty` or `is null`: the text that MariaDB prints. `changes nothing` stands alone.
 - **A job** has `job <words after php xcat>` and `exit <code>` instead of the request and the answer. Mail that it queues is an added row of `email_queue`.
 
@@ -66,7 +69,7 @@ Each recorded request goes over a socket to the real server of `apps/api`, on a 
 - every header, with its spelling. One that is missing counts, and so does one too many. Only those in `headers-left-out.json` are not looked at. The order of different headers is not in the recordings, so it is not compared;
 - every changed row in every table, also in tables that the recording does not name. A table or column that only the new panel has counts too.
 
-It takes a few seconds for all of them. The result counts recordings: one is identical or it is not.
+It takes a few seconds for all of them, except where a recording waits: about a minute with `limit-window`. The result counts recordings: one is identical or it is not.
 
 ### Building a group
 
@@ -112,6 +115,36 @@ After a change to the replay, run the first command.
 
 - What the panel does after it has answered is not part of that recording. A row written later shows up at the next recording, or at the end, when the whole database is compared with the data it started from.
 - A panel that remembers settings or rows in its memory: the replay changes them in the database while the server runs. An answer from its memory is then a difference.
+## The limits of `/mod_mu`
+
+Two limits hold for a minute: `rate_limit_webapi_ip` is how many requests an address may send, and `rate_limit_webapi` how many may bear the same key. These are the rules, each with the recordings that show it. `counted` lines in them say what was counted for whom.
+
+| Rule | Recordings |
+| --- | --- |
+| What a limit refuses is answered like a wrong key: 401, `Invalid request.` | `mod_mu-read/limits/address-2`, `mod_mu-read/limits/key-2` |
+| The address is looked at first. A request that it may not send counts for nobody: not for the address again, and not for the key | `mod_mu-read/limits/address-2`, `mod_mu-read/limits/address-3` |
+| Each address has a count of its own, and all of them share the count of the key | `mod_mu-read/limits/address-4`, `mod_mu-read/access/limit-other-address` |
+| Then the key is looked at. A request that is over the limit of the key has counted for its address already, and does not count for the key | `mod_mu-read/limits/key-2`, `mod_mu-read/limits/key-3` |
+| A wrong key is counted like the right one, for the address and under what was sent as the key. So the right key loses nothing by it | `mod_mu-read/limits/wrong-key-1`, `mod_mu-read/limits/wrong-key-3`, `mod_mu-read/limits/wrong-key-4` |
+| Markup is taken out of the key before it is counted, and not before it is compared. The new panel leaves it in, see `differences.md` | `mod_mu-read/limits/key-cleaned-1`, `mod_mu-read/limits/key-cleaned-2` |
+| All routes share the counts, GET, HEAD and POST | `mod_mu-read/limits/counted-1`, `mod_mu-read/limits/counted-2`, `mod_mu-read/limits/counted-3`, `mod_mu-write/limits/report-2` |
+| Both limits come before every other question. So these count too: a request to another Host, one from an address that no node has, and one while `webAPI` is off | `mod_mu-read/limits/other-host-1`, `mod_mu-read/limits/unknown-address-1`, `mod_mu-read/limits/switched-off-1` |
+| These do not count: a request without a key, one to a path that is not there (404), one with a method that the path does not have (405), and everything outside `/mod_mu`; `/sub` has limits of its own | `mod_mu-read/limits/not-counted-1`, `mod_mu-read/limits/not-counted-2`, `mod_mu-read/limits/not-counted-3`, `sub-request/limits/nodes-1` |
+| The minute of a count begins with its first request and ends 60 seconds later. Then everything in it is forgotten at once, however new it is | `mod_mu-read/limit-window/minute-1`, `mod_mu-read/limit-window/minute-5` |
+| Nothing makes that minute longer: no request that counts, and none that is refused | `mod_mu-read/limit-window/minute-2`, `mod_mu-read/limit-window/minute-4`, `mod_mu-read/limit-window/minute-5` |
+| Each count has a minute of its own | `mod_mu-read/limit-window/minute-3`, `mod_mu-read/limit-window/minute-7` |
+| With `enable_rate_limit` off nothing is counted | `mod_mu-read/access/limit-off` |
+| A limit of 0 does not switch it off: every request with a key fails | `mod_mu-read/limits/zero-1` |
+
+`mod_mu-read/limit-window` waits for 61 seconds in all, when it is recorded and when the new panel is asked. The replay sends the others beside it, so the group `mod_mu-read` takes about that long. The test server does not count, and gets everything at once.
+
+## The size of a probe report
+
+`POST /mod_mu/nodes/{id}/tcp-probe` takes a body of 32,768 bytes. With many targets it may be longer: 1,024 bytes, and 1,024 more for each target, when that is more, so from 32 targets on. All targets count, those of the other groups as well. One byte more is refused with 413, before anybody reads what is in it.
+
+- `mod_mu-write/probe-report/body-longest`, `mod_mu-write/probe-report/body-too-long`: 18 targets, so 32,768 bytes
+- `mod_mu-targets/probe-report/longest`, `mod_mu-targets/probe-report/too-long`: 32 targets, one of them in the group of this node, so 33,792 bytes
+
 ## The recordings of `/sub`
 
 The data has a **theme** for each thing to look at: an option of a node, a kind of name, a way through a decision. A theme is a group of nodes and one customer who sees them and nothing else, so its answer is short, and the name of each node says what is special about it. The theme with the number 214 has the nodes 21401, 21402 and so on, and the customer 20214. `subscriptions/options.ts` has the options that the old code reads, each there, missing, empty and of the wrong type; `themes.ts`, `names.ts` and `entry.ts` have the rest; `people.ts` has customers who look at a theme in another way.
@@ -128,22 +161,34 @@ v2/bin/panel run --pull v2/.out/recordings -- true            # bring them here
 cp -R v2/.out/recordings/. v2/recordings/                     # take them over
 ```
 
-Take over a `coverage.txt` only from `reference coverage`. `reference record --reuse` uses the panel that is up, which saves the start while you write cases.
+Take over a `coverage.txt` only from `reference coverage`. `checksums.txt` belongs to the recordings beside it; for a group that you did not record, it has the checksums that are in `v2/recordings`. `reference record --reuse` uses the panel that is up, which saves the start while you write cases.
 
-Two checks look after the files:
+Two checks look after the files.
 
-- `v2/bin/panel check recordings`, without a name behind it, runs without the old panel. It reads every file, compares it with the cases and the generator, and looks for names and addresses of the real world. Those that stand in the old panel's own fixed texts for the customers' apps are accepted, here and in the check `private`, exactly as they stand there and only below `v2/recordings`; `checks/private/old-texts.ts` names the five files.
-- `v2/bin/panel host v2/tools/reference/check-recordings.sh` records everything twice from nothing, on two panels at the same time, and compares every byte. It takes a minute and a half. With a seed behind it, it does the same for other data. Run it after a change to the recorder, the generator or the reference panel.
+**`v2/bin/panel check recordings`**, without a name behind it, is part of every `panel check` and runs without the old panel. It compares:
+
+- each recording, from its first line to its last, with its checksum in `checksums.txt`. So every byte counts: request, answer, headers and changed rows. A recording that is not listed fails, and so does one that is listed and not there;
+- what the case says with what the recording says: the request with its headers and its body, or the words of the job, the clock, the zone, the settings, the client, the start, `about` and `shows`. A request that is made from an earlier answer is made again from the recorded one;
+- each name in `shows` with the recording that bears it, where the recording can tell: by what was asked, what came back, which rows changed, and the row of the data that the request is about. `src/labels.ts` has a rule for each such name; `labels.test.ts` lists the names that only a person can judge;
+- the first lines of each file with the commit, the seed, the data that the generator makes now, and `versions.json`;
+- `coverage.txt` with the checksum in it, and with `not-covered.txt`;
+- every address and name in a recording with the list of what is made up. Those that stand in the old panel's own fixed texts for the customers' apps are accepted, here and in the check `private`, exactly as they stand there and only below `v2/recordings`; `checks/private/old-texts.ts` names the five files.
+
+It also fails for a case without a recording, a recording without a case, a line of `src/required.ts` that no recording shows, and a file that nothing makes.
+
+What it cannot know is whether the old panel really answers so. Whoever changes a recording and its checksum together, or takes over a recording made on a wrong panel, is found only by the other check.
+
+**`v2/bin/panel host v2/tools/reference/check-recordings.sh`** asks the old panel. It records everything twice from nothing, on two panels at the same time, and compares every byte of the two with each other and with `v2/recordings`. It takes two minutes, one of which is the wait in `limit-window`, and it is not part of `panel check`. With a seed behind it, it does the same for other data, which it can only compare with itself. Another seed changes which of its nodes are hidden, which have an address of their own, which of its customers is an administrator, and all their values; the requests for these nodes, from these addresses and about these customers follow the data. Run it after a change to a case, the recorder, the generator or the reference panel.
 
 ## Reading a difference
 
-Never change a recording by hand. When one is different after recording again, one of these changed: the case (`about`, `request`), the generator (`dataset` in the first lines, and then usually much more), the reference panel (`version`), or something in it depends on time or chance, which is a mistake of the recorder. `git diff v2/recordings` shows the lines; `=== ` above them is the case.
+Never change a recording by hand: `checksums.txt` no longer fits then. When one is different after recording again, one of these changed: the case (`about`, `request`), the generator (`dataset` in the first lines, and then usually much more), the reference panel (`version`), or something in it depends on time or chance, which is a mistake of the recorder. `git diff v2/recordings` shows the lines; `=== ` above them is the case.
 
 ## Adding a case
 
 1. Add an entry to a file in `src/groups/<group>/`: a name that will stay, `about`, `shows`, and `request`. Use `ask` for a GET and `report` for a POST. A request can use an earlier answer of the same file, as `etag.ts` does. `follows: true` starts from what the case before it left.
 2. Data that is missing goes into `tools/dataset`, under a number that was never used. For `/sub`, that is a theme, and it is recorded without a case of its own. New data changes the checksum, so every group of the same `size` is recorded again.
-3. A new kind of case that must not get lost gets a line in `src/required.ts`.
+3. A new kind of case that must not get lost gets a line in `src/required.ts`, and a rule in `src/labels.ts` if a recording of it can be told from others.
 4. Record, read what came out, and take it over.
 
 A new group is a folder with a `group.ts` and one line in `src/groups/index.ts`. More of the old code to cover is one line in `coverage/scope.txt`: a folder, or a file with the functions that are used.

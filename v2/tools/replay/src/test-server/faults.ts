@@ -42,7 +42,7 @@ export const faults: Readonly<Record<string, Fault>> = {
   },
   'header-missing': {
     breaks: users,
-    says: 'header ETag: missing; the old panel sent "W/"002e3940106633f0""',
+    says: 'header ETag: missing; the old panel sent "W/"cc448c45ce2edd7c""',
     reply: (reply) => ({ ...reply, headers: reply.headers.filter(({ name }) => name !== 'ETag') }),
   },
   'header-added': {

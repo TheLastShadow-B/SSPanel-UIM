@@ -1,0 +1,95 @@
+recordings 1
+group mod_mu-write
+commit 9175298e1d1af187233d2b620628f6d8a3b5778f
+seed 1
+size small
+dataset 10812cd6a18c80359621ad1ee2d33ed6e5322a6f56519b6f83c487915ee178ab
+version php = 8.4.29
+version yaml extension = 2.3.0
+version libyaml = 0.2.5
+version redis extension = 6.4.0
+version pcov = 1.0.12
+version time zone data = 2026.6
+version nginx = 1.22.1
+version debian = 12.15
+version composer.lock = bda83b79e19e62991b31ecf202cd8504
+version mariadb = 11.8.10-MariaDB-ubu2404
+version redis = 7.4.12
+version libfaketime = 0.9.14
+
+=== limits/report-1
+about a request with GET
+shows limit
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+config rate_limit_webapi_ip = 3
+config rate_limit_webapi = 100
+start dataset
+client 192.0.2.10
+request GET /mod_mu/func/ping?key=reference-node-key
+header Host: panel.example.com
+answer 200
+header Content-Type: application/json
+> {"ret":1,"msg":"Pong? Pong!"}
+counted address 192.0.2.10 = 1
+counted key reference-node-key = 1
+changes nothing
+
+=== limits/report-2
+about two reports, which count together with it
+shows limit
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+config rate_limit_webapi_ip = 3
+config rate_limit_webapi = 100
+start after limits/report-1
+client 192.0.2.10
+times 2
+request POST /mod_mu/users/aliveip?key=reference-node-key&node_id=7
+header Host: panel.example.com
+header Content-Type: application/json
+> {"data":[]}
+answer 200
+header Content-Type: application/json
+> {"ret":1,"msg":"ok"}
+counted address 192.0.2.10 = 3
+counted key reference-node-key = 3
+changes nothing
+
+=== limits/report-3
+about one more report is over the limit
+shows limit
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+config rate_limit_webapi_ip = 3
+config rate_limit_webapi = 100
+start after limits/report-2
+client 192.0.2.10
+request POST /mod_mu/users/aliveip?key=reference-node-key&node_id=7
+header Host: panel.example.com
+header Content-Type: application/json
+> {"data":[]}
+answer 401
+header Content-Type: application/json
+> {"ret":0,"msg":"Invalid request."}
+counted address 192.0.2.10 = 3
+counted key reference-node-key = 3
+changes nothing
+
+=== limits/report-4
+about and so is a request with GET
+shows limit
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+config rate_limit_webapi_ip = 3
+config rate_limit_webapi = 100
+start after limits/report-3
+client 192.0.2.10
+request GET /mod_mu/func/ping?key=reference-node-key
+header Host: panel.example.com
+answer 401
+header Content-Type: application/json
+> {"ret":0,"msg":"Invalid request."}
+counted address 192.0.2.10 = 3
+counted key reference-node-key = 3
+changes nothing
