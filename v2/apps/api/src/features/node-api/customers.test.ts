@@ -1,9 +1,13 @@
 import { openDatabase, sql } from '@panel/db';
 import { testDatabase } from '@panel/db/testing';
-import { afterAll, beforeEach, expect, test } from 'vitest';
+import { afterAll, beforeEach, expect, test, vi } from 'vitest';
 import { z } from 'zod';
-import { testApp, testConfig, testRedis } from '../../testing/harness.ts';
+import { createHttpServer, listen, stop } from '../../server.ts';
+import { watched, withoutSetting } from '../../testing/database.ts';
+import { fetchFrom, testApp, testConfig, testRedis } from '../../testing/harness.ts';
+import { customerLists } from './customer-lists.ts';
 import { nodeApi } from './index.ts';
+import type { NodeRow } from './node.ts';
 
 const { database, options } = await testDatabase();
 const redis = await testRedis();
@@ -61,7 +65,8 @@ beforeEach(async () => {
   for (const table of ['user', 'node', 'online_log'] as const) await db.deleteFrom(table).execute();
   await set('keep_connect', '0');
   await set('iplimit_ignore_ips', '[]');
-  panel.realTime.advance(60_000);
+  // guard.test.ts is about the limits
+  await set('enable_rate_limit', '0');
 });
 
 const send = (id = '1', headers: Record<string, string> = {}, on = panel): Promise<Response> =>
@@ -107,6 +112,9 @@ test('without traffic a customer is left out, or slowed down when the settings s
     person(4, { u: largest - 1n, transfer_enable: largest }),
   );
   expect(await ids()).toEqual([1, 4]);
+  await withoutSetting(db, 'keep_connect', async () => {
+    expect(await ids()).toEqual([1, 4]);
+  });
   await set('keep_connect', '1');
   expect((await list()).map(({ node_speedlimit: speed }) => speed)).toEqual([30, 1, 1, 0]);
 });
@@ -197,14 +205,197 @@ test('what a node has already is not sent again, and it is alive all the same', 
 test('a node that asks many times at the same moment gets the same answer each time', async () => {
   await node(11, { node_heartbeat: 5 });
   await people(...Array.from({ length: 200 }, (_, id) => person(id + 1)));
+  let turn = 0;
+  let waiting = true;
+  const countTurns = (): void => {
+    turn++;
+    if (waiting) setImmediate(countTurns);
+  };
+  countTurns();
+  const turns = new Set<number>();
   const answers = await Promise.all(
     Array.from({ length: 20 }, async () => {
       const response = await send();
+      turns.add(turn);
       return [response.status, response.headers.get('etag'), await response.text()].join(' ');
     }),
   );
+  waiting = false;
   expect(new Set(answers).size).toBe(1);
+  // all are ready at once, but to send them all takes long, and others want to be answered too
+  expect(turns.size).toBeGreaterThan(15);
   expect(answers[0]).toMatch(/^200 W\/"[0-9a-f]{16}" \{"ret":1,/);
+  expect(await heartbeat()).toBe(now);
+});
+
+test('nodes that ask at the same moment each get their own list, as if they had asked alone', async () => {
+  await db.deleteFrom('node').execute();
+  const kinds = [
+    ...[0, 2, 11, 12, 14, 15].map((sort) => ({ sort, custom_config: '{}' })),
+    ...['2022-blake3-aes-128-gcm', '2022-blake3-aes-256-gcm', 'aes-128-gcm'].map((method) => ({
+      sort: 1,
+      custom_config: JSON.stringify({ method }),
+    })),
+  ];
+  const nodes = kinds.flatMap((kind) =>
+    [0, 1, 2].flatMap((node_class) => [0, 1, 2].map((node_group) => ({ ...kind, node_class, node_group }))),
+  );
+  await db
+    .insertInto('node')
+    .values(nodes.map((one, index) => ({ ...one, id: BigInt(index + 1), name: `${index}`, password: `${index}` })))
+    .execute();
+  await people(
+    ...Array.from({ length: 27 }, (_, id) => person(id + 1, { class: id % 3, node_group: Math.floor(id / 3) % 3 })),
+  );
+  const textOf = async (_: unknown, index: number): Promise<string> => (await send(String(index + 1))).text();
+  const alone: string[] = [];
+  for (const [index, node] of nodes.entries()) alone.push(await textOf(node, index));
+  expect(await Promise.all(nodes.map(textOf))).toEqual(alone);
+  // six ways to tell about nine parts of the customers, and a method that can serve nobody
+  expect(new Set(alone).size).toBe(6 * 9 + 1);
+});
+
+/** The panel with a database that says when it has given out the customers, and then waits. */
+function stoppedAfterReading() {
+  const has = Promise.withResolvers<undefined>();
+  const goOn = Promise.withResolvers<undefined>();
+  const readings: boolean[] = [];
+  let alive = 0;
+  const stopping = watched(database, {
+    sent: (what, newest) => {
+      if (what === 'Select user') readings.push(newest);
+    },
+    answered: async (what) => {
+      if (what === 'Update node') alive++;
+      if (what !== 'Select user') return;
+      has.resolve(undefined);
+      await goOn.promise;
+    },
+  });
+  const on = testApp({ features: [nodeApi], config, redis, database: stopping });
+  const release = (): void => {
+    goOn.resolve(undefined);
+  };
+  /** Waits until so many nodes have shown that they are alive. Right after that they ask for their list. */
+  const haveAsked = async (nodes: number): Promise<void> => {
+    await expect.poll(() => alive).toBe(nodes);
+    await turn();
+  };
+  return { on, hasRead: has.promise, goOn: release, readings, haveAsked };
+}
+const turn = (): Promise<void> => new Promise((resolve) => setImmediate(resolve));
+
+test('a change counts for the next request, also while the lists of others are being made', async () => {
+  await node(11);
+  await people(person(1), person(2));
+  const { on, hasRead, goOn, readings, haveAsked } = stoppedAfterReading();
+  const before = send('1', {}, on);
+  await hasRead;
+  await db.updateTable('user').set({ is_banned: 1 }).where('id', '=', '1').execute();
+  const after = [send('1', {}, on), send('1', {}, on)];
+  await haveAsked(3);
+  goOn();
+  const listed = async (response: Promise<Response>): Promise<number[]> =>
+    answer.parse(await (await response).json()).data.map(({ id }) => id);
+  expect(await listed(before)).toEqual([1, 2]);
+  for (const response of after) expect(await listed(response)).toEqual([2]);
+  // two readings for three requests, both from the server that is written to
+  expect(readings).toEqual([true, true]);
+});
+
+test('a table that stays locked fails those who wait for it, and not those who ask later', async () => {
+  await node(11);
+  await people(person(1), person(2));
+  const sent: string[] = [];
+  const watching = watched(database, { sent: (what) => void sent.push(what) });
+  const on = testApp({ features: [nodeApi], config, redis, database: watching });
+  const count = (what: string): number => sent.filter((one) => one === what).length;
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+  try {
+    const [later] = await db.connection().execute(async (own) => {
+      await sql`LOCK TABLES user WRITE`.execute(own);
+      try {
+        const got: Response[] = [];
+        void send('1', {}, on).then((response) => got.push(response));
+        await expect.poll(() => count('Select user')).toBe(1);
+        const second = send('1', {}, on);
+        await expect.poll(() => count('Update node')).toBe(2);
+        await vi.advanceTimersByTimeAsync(10_000);
+        await expect.poll(() => got.map(({ status }) => status)).toEqual([500]);
+        expect(got[0]?.headers.get('content-type')).toBe('text/html; charset=UTF-8');
+        expect(on.logged()).toContain('not done after 10 s');
+        // the next reading does not wait for the first, which has not ended
+        await expect.poll(() => count('Select user')).toBe(2);
+        await own.updateTable('user').set({ is_banned: 1 }).where('id', '=', '1').execute();
+        // it can only be answered once the table is free
+        return [second] as const;
+      } finally {
+        await sql`UNLOCK TABLES`.execute(own);
+      }
+    });
+    expect(answer.parse(await (await later).json()).data.map(({ id }) => id)).toEqual([2]);
+  } finally {
+    vi.useRealTimers();
+  }
+  const third = await send('1', {}, on);
+  expect(answer.parse(await third.json()).data.map(({ id }) => id)).toEqual([2]);
+  // the abandoned reading has had its answer too, and asked nothing more
+  expect([count('Select user'), count('Select online_log')]).toEqual([3, 2]);
+});
+
+test('nodes that are to hear the same share the bytes of the answer', async () => {
+  await people(person(7));
+  const one: NodeRow = {
+    id: '1',
+    type: 1,
+    sort: 11,
+    server: '',
+    custom_config: '{}',
+    node_class: 0,
+    node_group: 0,
+    node_speedlimit: 0,
+    node_bandwidth: 0n,
+    node_bandwidth_limit: 0n,
+  };
+  const lists = await customerLists(panel.services);
+  const { body } = await lists.for(one);
+  // what is not said to the other node, or makes no difference to what it hears
+  const other = { ...one, id: '2', sort: 14, server: 'two.example.com', custom_config: '{"a":1}', node_speedlimit: 9 };
+  expect((await lists.for(other)).body).toBe(body);
+  expect((await lists.for({ ...one, node_class: 1 })).body).not.toBe(body);
+  expect((await (await customerLists(panel.services)).for(one)).body).not.toBe(body);
+});
+
+test('a node that gives up while it waits is alive, and no list is written for it', async () => {
+  await node(1, { custom_config: '{"method":7}' });
+  await people(person(7));
+  const { on, hasRead, goOn } = stoppedAfterReading();
+  const server = createHttpServer(on.app, on.services);
+  const port = await listen(server, { host: '127.0.0.1', port: 0 });
+  try {
+    const leaving = new AbortController();
+    const path = '/mod_mu/users?key=the-node-key-of-the-tests&node_id=1';
+    const given = fetchFrom(port, path, { headers: { host: 'panel.example.com' }, signal: leaving.signal });
+    await hasRead;
+    leaving.abort();
+    await expect(given).rejects.toThrow();
+    const connections = (): Promise<number> =>
+      new Promise((resolve, reject) => {
+        server.getConnections((error, count) => {
+          if (error) reject(error);
+          else resolve(count);
+        });
+      });
+    await expect.poll(connections).toBe(0);
+    await turn();
+    goOn();
+    await expect.poll(() => on.logged()).toContain('"status":');
+  } finally {
+    await stop(server);
+  }
+  // to write the list would have failed, because of the wrong method
+  expect(on.logged()).toContain('"status":499');
+  expect(on.logged()).not.toContain('"level":50');
   expect(await heartbeat()).toBe(now);
 });
 

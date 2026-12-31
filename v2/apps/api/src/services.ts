@@ -19,7 +19,10 @@ export interface Services {
   readonly log: Log;
   /** Adds the configured prefix to every key by itself. */
   readonly redis: Redis;
-  /** A handler uses `db` of its call, unless it needs the newest state: `database.unit({ newest: true })`. */
+  /**
+   * A handler uses `db` of its call, unless it needs the newest state: `database.unit({ newest: true })`. What several
+   * requests share has a unit of its own, see `load/shared.ts`.
+   */
   readonly database: Database;
   readonly authenticate: Authenticate;
   /** Every check of a password goes through it. There is one for the whole program. */

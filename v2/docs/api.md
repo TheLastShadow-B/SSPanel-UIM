@@ -25,7 +25,7 @@ export const nodes: Feature = { name: 'nodes', routes: [list] };
 - **A password** is only checked through `services.passwordQueue`, which keeps slow checks from taking the whole program (`sign-in.md`).
 - **A route that signs somebody in** needs `onlyFromOwnPages: true`, so that another website cannot sign a visitor in to an account of its own.
 - **Input** is checked before the handler runs, and every wrong field is reported at once. Use `z.strictObject` for a body, so that a misspelt field is refused instead of ignored.
-- **The database** is `db` in the call, one unit for each request; see `database.md`. Open another from `services.database` only for what must be the newest state (`{ newest: true }`). When the database cannot be reached, the answer is 503 `unavailable`.
+- **The database** is `db` in the call, one unit for each request; see `database.md`. Open another from `services.database` only for what must be the newest state (`{ newest: true }`), or for what several requests share (below). When the database cannot be reached, the answer is 503 `unavailable`.
 - **Failures**: `throw new ProblemError('not_found')`. The codes are in `packages/contract/src/problems.ts`; a new one is one line there. Any other exception becomes a 500 that says nothing about its cause, and a line in the log.
 - **Order**: list an address without parameters before one that would match it too, such as `/things/new` before `/things/{id}`.
 - **Tests** go next to the feature, use `testApp` from `src/testing/harness.ts`, and get every answer that the route describes at least once: `panel check api` counts them.
@@ -55,6 +55,7 @@ export const nodes: Feature = { name: 'nodes', routes: [list] };
 - **The node** that a request is about comes from `forNode` in `node.ts`, which also answers when there is none or when it is hidden. The id is compared as the text that was sent.
 - **Rows** are checked with a schema before they go to a node, as everything from outside is.
 - **Asking for the customers** is also the sign that a node is alive: it sets `node_heartbeat`, also when the answer is 304 or that the node has used up its bandwidth.
+- **Many nodes at the same moment** share the work, because they tend to ask in the same second and one program answers them all. `customer-lists.ts` reads the customers and their devices once for all nodes that wait, and writes a list once for all nodes that are to hear the same. Whoever asks while a reading runs gets the next one: nobody hears what was read before they asked, and nothing is kept, so a banned customer is gone at the next request. `customers-cost.test.ts` notices when a list becomes expensive. It counts statements, timers and processor time in comparison with fixed work, because the clock of a busy machine proves nothing.
 - **HEAD** is answered by the route for GET, without the body.
 
 ## The subscriptions
@@ -78,6 +79,18 @@ export const nodes: Feature = { name: 'nodes', routes: [list] };
 - **The name of the client program** comes from a stranger and is shown on pages. `<` and `>` are stored as `&lt;` and `&gt;`. A name that does not fit into the column then is refused, never cut.
 - **Files are made two at a time**, and other requests are seen to in between (`turns.ts`). A file with 500 nodes takes the process some 30 ms. When 200 apps ask for one at the same moment, the last of them waits for 5 to 6 seconds, everybody else for a tenth of one, and the process stays below 350 MB. Without turns it was 2.7 seconds for everybody else, and 1.3 GB.
 - **Every failure** is an exception and becomes the page for 500: a limit of 0, a method of Shadowsocks 2022 that is no text, a name of a program that is too long or not UTF-8, a notice for a messenger, and a profile that is broken.
+
+## Long work
+
+The program has one thread, so whatever it does for one request, all others wait for. `src/load/` has what helps:
+
+- `shared(work)` lets everybody who asks at about the same moment share one piece of work that begins after they asked. One runs and one waits at most. The work belongs to no single request, so it opens a unit of its own, `services.database.unit({ newest: true })`.
+
+  Work that is not done after 10 seconds is abandoned, because everybody who asks later waits for it: those who share it get an error, and the next one begins. The work itself cannot be ended from here. It stays open until it ends by itself, and as long as that takes it keeps the connection on which it waits for the database. At most five may be open like that, half of the connections of the program; until one of them ends, whoever asks gets an error at once. Work gets an `AbortSignal` that says it was abandoned. Look at it before each further question to the database.
+- `inPieces(items, each)` goes through a long list and lets others have a turn after every few hundred items. Use it for everything that can be thousands of rows.
+- `oneByOne()` lets those who are ready at the same moment go on one after the other, with a turn for others in between.
+
+`request.signal` says whether the caller has gone away. Look at it before long work that only the caller needs.
 
 ## The web apps
 
