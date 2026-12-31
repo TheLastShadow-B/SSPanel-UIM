@@ -13,6 +13,7 @@ export function Toaster() {
       position="top-center"
       // side by side, not one behind the other: "undo" must stay within reach
       expand
+      gap={12}
       containerAriaLabel={wording.notifications}
       icons={{ success: <Icon of={CheckCircle} />, error: <Icon of={AlertTriangle} /> }}
       toastOptions={{ unstyled: true, classNames: toastClasses }}
@@ -25,7 +26,8 @@ const toastClasses = {
   toast:
     'flex items-center gap-2 rounded-lg bg-popover px-4 py-2 text-sm text-foreground shadow-float min-[601px]:w-full',
   content: 'min-w-0 flex-1 py-2',
-  actionButton: 'min-h-10 shrink-0 rounded-sm px-3 font-medium text-primary hover:bg-muted pointer-coarse:min-h-11',
+  actionButton:
+    '-mr-3 min-h-10 shrink-0 rounded-sm px-3 font-medium text-primary hover:bg-muted pointer-coarse:min-h-11',
   error: 'font-medium',
 };
 

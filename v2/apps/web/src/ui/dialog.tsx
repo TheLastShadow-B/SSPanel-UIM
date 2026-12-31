@@ -58,7 +58,7 @@ function DialogContent({
         {closeLabel !== undefined && (
           <DialogPrimitive.Close
             data-slot="dialog-close"
-            render={<Button variant="ghost" className="absolute top-4 right-4" size="icon" />}
+            render={<Button variant="ghost" className="absolute top-4 right-3 sm:top-8 sm:right-5" size="icon" />}
           >
             <Icon of={X} />
             <span className="sr-only">{closeLabel}</span>
@@ -87,7 +87,11 @@ function DialogFooter({ className, children, ...props }: React.ComponentProps<'d
 
 function DialogTitle({ className, ...props }: DialogPrimitive.Title.Props) {
   return (
-    <DialogPrimitive.Title data-slot="dialog-title" className={cn('text-lg font-semibold', className)} {...props} />
+    <DialogPrimitive.Title
+      data-slot="dialog-title"
+      className={cn('pr-10 text-lg font-semibold sm:flex sm:min-h-10 sm:items-center', className)}
+      {...props}
+    />
   );
 }
 

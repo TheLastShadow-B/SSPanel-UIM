@@ -32,7 +32,11 @@ export function FailedState({
     <Empty role="alert">
       <div className="flex flex-col items-center gap-2">
         <Icon of={AlertTriangle} />
-        <EmptyTitle className="font-medium">{wording.failed(title, problemText(error, wording))}</EmptyTitle>
+        <EmptyTitle className="font-medium">
+          {/* when it takes two lines, it breaks between what happened and why */}
+          <span className="inline-block">{wording.failed(title)}</span>
+          <span className="inline-block">{problemText(error, wording)}</span>
+        </EmptyTitle>
       </div>
       <Button variant="secondary" onClick={onRetry}>
         {wording.retry}

@@ -12,9 +12,10 @@ export interface ComponentWording {
   readonly retry: string;
   readonly loading: string;
   readonly notifications: string;
-  readonly requestId: (id: string) => string;
-  /** One sentence for something that could not be loaded: what it is, and why. */
-  readonly failed: (what: string, why: string) => string;
+  /** What went wrong, and the number under which the server wrote it down. */
+  readonly requestId: (text: string, id: string) => string;
+  /** The first half of the sentence for something that could not be loaded: what it is. Why follows. */
+  readonly failed: (what: string) => string;
   /** What went wrong, for the person who sees it. */
   readonly problems: {
     readonly noConnection: string;

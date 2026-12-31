@@ -12,8 +12,9 @@ export const componentsZh: ComponentWording = {
   retry: '重试',
   loading: '加载中…',
   notifications: '通知',
-  requestId: (id) => `编号 ${id}`,
-  failed: (what, why) => `${what}：${why}`,
+  // the invisible sign and the hard space keep the word and the number on one line
+  requestId: (text, id) => `${text}编\u2060号\u00a0${id}`,
+  failed: (what) => `${what}：`,
   problems: {
     noConnection: '连不上服务器，请检查网络。',
     signedOut: '登录已失效，请重新登录。',

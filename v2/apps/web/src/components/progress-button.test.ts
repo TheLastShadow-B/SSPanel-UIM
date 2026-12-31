@@ -50,7 +50,7 @@ describe('a button for a piece of work', () => {
     const action = vi.fn(() => Promise.reject(problem));
     const button = show(action);
     await userEvent.click(button);
-    expect(words(await screen.findByRole('alert'))).toBe('服务器出错了，请稍后再试。 编号 01J0');
+    expect(words(await screen.findByRole('alert'))).toBe('服务器出错了，请稍后再试。编\u2060号\u00a001J0');
     expect(words(button)).toBe('again');
     await userEvent.click(button);
     expect(action).toHaveBeenCalledTimes(2);
