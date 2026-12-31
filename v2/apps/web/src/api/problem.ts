@@ -1,14 +1,9 @@
-/** One wrong field in a request, in the words of the server. */
-export interface FieldProblem {
-  readonly field: string;
-  readonly code: string;
-  readonly message: string;
-}
+import type { FieldProblem, Problem, ProblemCode } from '@panel/contract';
+import { isRecord } from './read.ts';
 
-/** The body of an error answer: application/problem+json (RFC 9457) with the panel's own additions. */
-export interface ProblemBody {
-  readonly title: string;
-  readonly status: number;
+/** What this client keeps of an error answer: application/problem+json (RFC 9457) with the panel's own additions. */
+export interface ProblemBody extends Pick<Problem, 'title' | 'status'> {
+  /** One of the panel's, one of `clientCodes`, or `http_502` for an answer that somebody else gave. */
   readonly code: string;
   readonly errors: readonly FieldProblem[];
   readonly request_id: string | null;
@@ -21,6 +16,8 @@ export const clientCodes = {
   /** Something came back that is not what the description of the API promises. */
   unreadable: 'unreadable_answer',
 } as const;
+
+export type KnownCode = ProblemCode | (typeof clientCodes)[keyof typeof clientCodes];
 
 /** A request that did not work. Everything the API client throws, apart from an abort, is one of these. */
 export class ApiProblem extends Error {
@@ -49,8 +46,9 @@ export class ApiProblem extends Error {
   }
 }
 
-const isRecord = (value: unknown): value is Readonly<Record<string, unknown>> =>
-  typeof value === 'object' && value !== null && !Array.isArray(value);
+/** Whether a request failed for this reason. The code says it; one status can stand for several reasons. */
+export const failedWith = (error: unknown, ...codes: readonly KnownCode[]): error is ApiProblem =>
+  error instanceof ApiProblem && codes.some((code) => code === error.code);
 
 const text = (value: unknown): string | null => (typeof value === 'string' ? value : null);
 

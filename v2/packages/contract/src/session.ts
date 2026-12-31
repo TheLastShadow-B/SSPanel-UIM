@@ -10,6 +10,7 @@ export const newSession = z.strictObject({
     .default(false)
     .meta({ description: 'Whether to stay signed in for days, also when the browser was closed' }),
 });
+export type NewSession = z.input<typeof newSession>;
 
 /** Who is signed in, and what a page needs to work as that account. */
 export const session = single(
@@ -28,3 +29,4 @@ export const session = single(
     })
     .meta({ id: 'Session' }),
 );
+export type Session = z.infer<typeof session>['data'];

@@ -63,7 +63,12 @@ describe('the API client', () => {
   it('asks to sign in once for all requests, then sends each again with what was typed', async () => {
     const signInAgain = vi.fn(() => Promise.resolve(true));
     const { client, fetch } = clientWith(
-      [problem(401, 'signed_out'), problem(401, 'signed_out'), json(200, { name: 'a' }), json(200, { name: 'b' })],
+      [
+        problem(401, 'not_signed_in'),
+        problem(401, 'not_signed_in'),
+        json(200, { name: 'a' }),
+        json(200, { name: 'b' }),
+      ],
       { signInAgain },
     );
     const names = await Promise.all([
@@ -76,14 +81,49 @@ describe('the API client', () => {
   });
 
   it('gives up on 401 when nobody signs in, and after one repetition', async () => {
-    const refused = clientWith([problem(401, 'signed_out')], { signInAgain: () => Promise.resolve(false) });
+    const refused = clientWith([problem(401, 'not_signed_in')], { signInAgain: () => Promise.resolve(false) });
     expect((await failure(refused.client.get('/me', readName))).status).toBe(401);
     expect(refused.fetch).toHaveBeenCalledTimes(1);
-    const again = clientWith([problem(401, 'signed_out'), problem(401, 'signed_out')], {
+    const again = clientWith([problem(401, 'not_signed_in'), problem(401, 'not_signed_in')], {
       signInAgain: () => Promise.resolve(true),
     });
     expect((await failure(again.client.get('/me', readName))).status).toBe(401);
     expect(again.fetch).toHaveBeenCalledTimes(2);
+  });
+
+  it("leaves a wrong password and a stranger's 401 to whoever asked", async () => {
+    const signInAgain = vi.fn(() => Promise.resolve(true));
+    const { client } = clientWith([problem(401, 'wrong_email_or_password'), new Response('<html>', { status: 401 })], {
+      signInAgain,
+    });
+    expect((await failure(client.send('POST', '/session', readName))).code).toBe('wrong_email_or_password');
+    expect((await failure(client.get('/me', readName))).code).toBe('http_401');
+    expect(signInAgain).not.toHaveBeenCalled();
+  });
+
+  it('sends once more, with the new token, when the browser has another session by now', async () => {
+    let token = 'old';
+    const renewSession = vi.fn(() => {
+      token = 'new';
+      return Promise.resolve(true);
+    });
+    const { client, fetch } = clientWith([problem(403, 'invalid_csrf_token'), json(200, { name: 'a' })], {
+      csrfToken: () => token,
+      renewSession,
+    });
+    expect(await client.send('PATCH', '/me', readName, { body: { name: 'a' } })).toBe('a');
+    expect(fetch.mock.calls.map(([, init]) => init?.headers)).toMatchObject([
+      { 'X-CSRF-Token': 'old' },
+      { 'X-CSRF-Token': 'new' },
+    ]);
+  });
+
+  it('looks at the account again when it may not do this any more, and sends nothing twice', async () => {
+    const renewSession = vi.fn(() => Promise.resolve(true));
+    const { client, fetch } = clientWith([problem(403, 'account_banned')], { renewSession });
+    expect((await failure(client.get('/me', readName))).code).toBe('account_banned');
+    expect(renewSession).toHaveBeenCalledTimes(1);
+    expect(fetch).toHaveBeenCalledTimes(1);
   });
 
   it('tells a lost connection, an unreadable answer and a page of a proxy apart', async () => {

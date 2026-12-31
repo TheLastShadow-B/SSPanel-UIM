@@ -1,7 +1,7 @@
 import { ApiProblem, clientCodes, readProblem } from './problem.ts';
+import type { Read } from './read.ts';
 
-/** Checks an answer and gives it its type. It throws when the answer is not what was promised. */
-export type Read<T> = (body: unknown) => T;
+export type { Read } from './read.ts';
 
 export interface SendOptions {
   readonly body?: unknown;
@@ -21,7 +21,12 @@ export interface ClientOptions {
    * The session has ended. Ask the person to sign in again, on top of the page they are on, and say whether they did.
    * The request is then sent once more, so nothing they typed is lost.
    */
-  readonly signInAgain?: () => Promise<boolean>;
+  readonly signInAgain?: (method: Method) => Promise<boolean>;
+  /**
+   * The server knows this browser by another session than this page does, or the account may no longer do this. Find
+   * out how things stand. When the answer is yes, a request that came with the token of the old session is sent again.
+   */
+  readonly renewSession?: () => Promise<boolean>;
 }
 
 export type Method = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
@@ -55,14 +60,31 @@ export function createClient(options: ClientOptions = {}): ApiClient {
   const send = options.fetch ?? ((input, init) => fetch(input, init));
   // several requests can fail at the same moment; the person is asked once
   let asking: Promise<boolean> | null = null;
-  const signInAgain = (): Promise<boolean> => {
-    asking ??= (options.signInAgain?.() ?? Promise.resolve(false)).finally(() => {
+  const signInAgain = (method: Method): Promise<boolean> => {
+    asking ??= (options.signInAgain?.(method) ?? Promise.resolve(false)).finally(() => {
       asking = null;
     });
     return asking;
   };
 
-  async function once(method: Method, path: string, given: SendOptions): Promise<Response> {
+  /** Puts right what the code names, if the session is at fault, and says whether the request can go out again. */
+  async function putRight(code: string, method: Method): Promise<boolean> {
+    switch (code) {
+      case 'not_signed_in':
+        return signInAgain(method);
+      case 'invalid_csrf_token':
+        return (await options.renewSession?.()) ?? false;
+      case 'account_banned':
+      case 'insufficient_scope':
+        // the page changes with the account; the request itself stays refused
+        await options.renewSession?.();
+        return false;
+      default:
+        return false;
+    }
+  }
+
+  async function fetchOnce(method: Method, path: string, given: SendOptions): Promise<Response> {
     const search = new URLSearchParams();
     for (const [name, value] of Object.entries(given.search ?? {})) {
       if (value !== undefined) search.set(name, String(value));
@@ -87,31 +109,40 @@ export function createClient(options: ClientOptions = {}): ApiClient {
     }
   }
 
+  async function once<T>(method: Method, path: string, read: Read<T>, given: SendOptions): Promise<T> {
+    const response = await fetchOnce(method, path, given);
+    let text: string;
+    try {
+      text = await response.text();
+    } catch (error) {
+      given.signal?.throwIfAborted();
+      throw noConnection(error);
+    }
+    let body: unknown;
+    try {
+      body = text === '' ? undefined : JSON.parse(text);
+    } catch (error) {
+      if (response.ok) throw unreadable(response.status, error);
+    }
+    if (!response.ok) {
+      throw new ApiProblem(readProblem(response.status, body), seconds(response.headers.get('retry-after')));
+    }
+    try {
+      return read(body);
+    } catch (error) {
+      throw unreadable(response.status, error);
+    }
+  }
+
   const client: ApiClient = {
     async send<T>(method: Method, path: string, read: Read<T>, given: SendOptions = {}): Promise<T> {
-      let response = await once(method, path, given);
-      if (response.status === 401 && (await signInAgain())) response = await once(method, path, given);
-      let text: string;
       try {
-        text = await response.text();
+        return await once(method, path, read, given);
       } catch (error) {
-        given.signal?.throwIfAborted();
-        throw noConnection(error);
+        if (!(error instanceof ApiProblem) || !(await putRight(error.code, method))) throw error;
       }
-      let body: unknown;
-      try {
-        body = text === '' ? undefined : JSON.parse(text);
-      } catch (error) {
-        if (response.ok) throw unreadable(response.status, error);
-      }
-      if (!response.ok) {
-        throw new ApiProblem(readProblem(response.status, body), seconds(response.headers.get('retry-after')));
-      }
-      try {
-        return read(body);
-      } catch (error) {
-        throw unreadable(response.status, error);
-      }
+      given.signal?.throwIfAborted();
+      return once(method, path, read, given);
     },
     get: (path, read, given) => client.send('GET', path, read, given),
   };
