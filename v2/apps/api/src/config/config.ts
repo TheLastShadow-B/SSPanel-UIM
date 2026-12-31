@@ -66,6 +66,7 @@ const settings = z.object({
   PANEL_LOG_LEVEL: oneOf('fatal', 'error', 'warn', 'info', 'debug', 'trace').default('info'),
   PANEL_HTTP_HOST: host.default('127.0.0.1'),
   PANEL_HTTP_PORT: whole(0, 65535).default(3000),
+  PANEL_WEB_DIR: path.optional(),
 
   PANEL_KEY: secretKey,
   PANEL_BASE_URL: origin,
@@ -108,6 +109,8 @@ export interface Config {
   readonly environment: 'production' | 'development' | 'test';
   readonly logLevel: string;
   readonly http: { readonly host: string; readonly port: number };
+  /** The folder with the built web apps. Without it only the API is answered. */
+  readonly webFolder: string | undefined;
   /** The secret that signatures and tokens are made with. */
   readonly key: string;
   readonly baseUrl: string;
@@ -174,6 +177,7 @@ export function parseConfig(values: Values): Config {
     environment: value.PANEL_ENV,
     logLevel: value.PANEL_LOG_LEVEL,
     http: { host: value.PANEL_HTTP_HOST, port: value.PANEL_HTTP_PORT },
+    webFolder: value.PANEL_WEB_DIR,
     key: value.PANEL_KEY,
     baseUrl: value.PANEL_BASE_URL,
     timeZone: value.PANEL_TIME_ZONE,

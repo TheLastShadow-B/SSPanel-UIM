@@ -10,17 +10,17 @@
 | `packages/cli` | the `panel` command and the checks | started |
 | `packages/db` | table types, queries, migrations | started: the baseline, connections, migrations, test databases; see `database.md` |
 | `packages/contract` | schemas shared by the server and the web apps, and the published description of the API (`openapi.json`) | started: modules, failures, health |
-| `packages/legacy` | encoders whose output is the same as the old panel's, byte for byte | not created yet |
+| `packages/legacy` | JSON, ETags, YAML and times whose text is the same as the old panel's, byte for byte | complete; see `legacy.md` |
 | `apps/api` | the HTTP server: the API, `/mod_mu`, `/sub`, incoming messages from other services | started: the foundation and the health answer; see `api.md` |
 | `apps/worker` | scheduled jobs and queues | not created yet |
 | `apps/web` | the customers' app and the operator's app | started: the frame, the components and sample pages |
 | `recordings/` | recorded answers of the old panel, which the new one is compared with | started: `/mod_mu`; see `recordings.md` |
-| `tools/` | what runs beside the panel: the test machine's scripts, the reference panel and its recorder, the generator of made-up data, stand-ins | started |
-| `docs/` | this file, `api.md`, `configuration.md`, `database.md`, `differences.md`, `recordings.md`, `web.md`, and the ledger | started |
+| `tools/` | what runs beside the panel: the test machine's scripts, the reference panel and its recorder (`reference`), the generator of made-up data (`dataset`), the comparison with PHP (`legacy`), the local copy (`copy`) and the stand-in node (`node`), see `local-copy.md`. A tool written in TypeScript is a package like the others; only `legacy` is not, because it reaches into the tests of `packages/legacy` | started |
+| `docs/` | this file, `api.md`, `configuration.md`, `database.md`, `differences.md`, `legacy.md`, `local-copy.md`, `recordings.md`, `web.md`, and the ledger | started |
 
 A package is created by the task that has something to put in it, never ahead of time.
 
-`apps` may import from `packages`; `packages` never import from `apps`, and `core` imports from no other package.
+`apps` may import from `packages`; `packages` never import from `apps`, and `core` imports from no other package. `apps/api` takes one thing from `apps/web`: the function in `server/static.ts` that serves the built apps. `tools` may import from both, and only the `panel` command imports from `tools`.
 
 ## Adding a package
 
@@ -64,6 +64,7 @@ What the present ones make sure of is printed by `panel check --list`. Some thin
 - **openapi** compares `packages/contract/openapi.json` with what the routes say. When it fails, the new one is in `v2/.out/openapi.json`.
 - **api** runs the tests of the features and counts the answers they got: every status that a route describes, at least once.
 - **database** makes databases of its own on the server for tests. When the table types differ, the new ones are in `v2/.out/database/tables.ts`.
+- **legacy** compares with what PHP printed once. The comparison with PHP itself is `v2/bin/panel host v2/tools/legacy/compare.sh`; run it after every change to `packages/legacy`.
 
 The tests of `apps/api` need a Redis, and those of `packages/db` and `apps/api` a MariaDB on which they can make databases. In a slot, the addresses are in the environment (`PANEL_REDIS_*`, `PANEL_DB_*`).
 
@@ -92,6 +93,8 @@ To close a row, fill in `new_code` and `check` and write `closed`. A row that is
 A command is one line in `packages/cli/src/main.ts` and one file in `packages/cli/src/commands/`. The program starts before anything is installed, so `main.ts` and what it imports directly use only Node's own modules.
 
 `panel db` looks after a database: `db status`, `db migrate` and more; `database.md` describes them.
+
+`panel up`, `down`, `clock` and `now` are for the local copy. The runner starts `tools/copy/copy.sh` for them, because containers cannot be started from inside one; `commands/up.ts` is the part of `up` that runs in a container.
 
 `panel status` shows the rows of `packages/cli/src/scoreboard/rows.ts`. A row without a source says "not built yet"; the task that builds the source adds the line that reads it.
 

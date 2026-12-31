@@ -74,3 +74,25 @@ test('the summary stays at about 40 lines however much is wrong', async () => {
   expect(Math.max(...lines.map((line) => line.length))).toBeLessThanOrEqual(202);
   expect(lines.at(-1)).toContain('v2/.out/check-5.txt');
 });
+
+test('only three heavy checks run at once, those that others need first, and the light ones do not wait', async () => {
+  const started: string[] = [];
+  let [now, most] = [0, 0];
+  const watch = (name: string, needs: string[], heavy: boolean): Check => ({
+    ...make(name, good, needs),
+    ...(heavy && { heavy }),
+    run: async () => {
+      started.push(name);
+      if (heavy) most = Math.max(most, ++now);
+      await new Promise((resolve) => setTimeout(resolve, 5));
+      if (heavy) now--;
+      return good;
+    },
+  });
+  const heavy = ['a', 'b', 'c', 'd', 'last'].map((name) => watch(name, name === 'last' ? ['base'] : [], true));
+  const outcomes = await run([...heavy, watch('base', [], true), watch('light', [], false)]);
+  expect(most).toBe(3);
+  expect(started[0]).toBe('base');
+  expect(started.indexOf('light')).toBeLessThan(started.indexOf('c'));
+  expect(outcomes.map(({ check }) => check.name)).toEqual(['a', 'b', 'c', 'd', 'base', 'last', 'light']);
+});

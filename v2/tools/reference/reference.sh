@@ -30,6 +30,8 @@ Usage: panel reference <command>
   versions                  print the versions of everything in use and compare with versions.json
   record <group>            record what the panel answers and writes; see v2/docs/recordings.md
   coverage                  record everything, and say which lines of the old code ran
+  php <script> [<arguments>]
+                            run a PHP script of this worktree with the old panel's code and packages in /app
 
 <time> is an ISO time such as 2026-03-01T09:30:00+08:00; without a zone it is in $TZ.
 The panel answers on http://127.0.0.1:$port to the Host panel.example.com.
@@ -215,8 +217,22 @@ versions() {
   diff "$here/versions.json" "$out/versions.json" >&2 || die "these are not the versions in v2/tools/reference/versions.json"
 }
 
+# --- a script --------------------------------------------------------------
+
+# Standard input reaches the script when another script of the test machine calls this one; `panel`
+# closes it on the way. The worktree is in /work, read-only, and what is written to v2/.out stays.
+php() {
+  local script=${1:-}
+  case $script in ''|/*|*..*) die "not a script inside the worktree: $script" ;; esac
+  shift
+  build
+  mkdir -p "$PANEL_SRC/v2/.out"
+  docker run --rm -i --network none --label panel.slot="$PANEL_SLOT" --memory 1g --memory-swap 1g \
+    -v "$PANEL_SRC:/work:ro" -v "$PANEL_SRC/v2/.out:/work/v2/.out" "$(image panel)" php "/work/$script" "$@"
+}
+
 case ${1:-} in
-  up|clock|now|suite|xcat|versions) cmd=$1; shift; "$cmd" "$@" ;;
+  up|clock|now|suite|xcat|versions|php) cmd=$1; shift; "$cmd" "$@" ;;
   down) remove ref; echo "the reference panel is gone" ;;
   record|coverage) exec bash "$here/record.sh" "$@" ;;
   ''|help|-h|--help) usage ;;

@@ -7,7 +7,8 @@ export const changesState = (method: string): boolean => !reading.has(method);
 
 /** Called by nodes, customers' apps, payment services and bots, never by a page of the panel. */
 const exempt = ['/mod_mu', '/sub', '/payment/notify', '/callback'];
-const isExempt = (path: string): boolean => exempt.some((prefix) => path === prefix || path.startsWith(`${prefix}/`));
+export const isForPrograms = (path: string): boolean =>
+  exempt.some((prefix) => path === prefix || path.startsWith(`${prefix}/`));
 
 /** The key of a request that has one: `Authorization: Bearer <key>`. */
 export function bearerKey(headers: Headers): string | undefined {
@@ -20,7 +21,7 @@ export function bearerKey(headers: Headers): string | undefined {
  */
 export function refuseForgedRequest(request: Request, path: string, baseUrl: string): void {
   const { headers } = request;
-  if (!changesState(request.method) || !headers.has('cookie') || isExempt(path)) return;
+  if (!changesState(request.method) || !headers.has('cookie') || isForPrograms(path)) return;
   if (bearerKey(headers) !== undefined) return;
   const site = headers.get('sec-fetch-site');
   // "none" is the user's own doing, such as a bookmark

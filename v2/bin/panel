@@ -30,10 +30,14 @@ Usage: panel <command>
       --timeout <seconds>        stop the run after this long (default 1200)
       --memory <size>            memory limit of the run (default 4g)
   host <script> [args]           run a script of this worktree on the test machine itself, outside a container
+  up [--clock <time>] [--data <file>]
+                                 start a local copy of the whole new panel with made-up data, a mailbox and its own clock
+  clock <time> [--running]       move the clock of the copy; `now` says what time it has
+  down                           remove the copy
   reference <command>            the reference panel: up, down, suite, record, coverage
   slot name | info | list        this worktree's slot, its ports and names; all slots
   slot clean [<slot>]            remove a slot and everything it left behind
-  <anything else>                handed to the panel program inside a container (check, status, up, ...)
+  <anything else>                handed to the panel program inside a container (check, status, db, ...)
 TXT
 }
 
@@ -101,7 +105,7 @@ sync_up() {
   { cat "$root/v2/tools/server/checkout.sh"; echo "#PLAN"; cat "$dir/plan"; } |
     ssh $ssh_opts "$host" "cd / && $as_panel bash -c 'f=\$(mktemp); cat >\$f; bash \$f $slot $best $(printf '%q' "$url"); r=\$?; rm -f \$f; exit \$r'"
   if [ -s "$dir/send" ]; then
-    rsync -lptz --files-from="$dir/send" -e "ssh $ssh_opts" --rsync-path="$as_panel rsync" "$root/" "$host:$base/slots/$slot/src/" </dev/null
+    rsync -lptz --timeout=60 --files-from="$dir/send" -e "ssh $ssh_opts" --rsync-path="$as_panel rsync" "$root/" "$host:$base/slots/$slot/src/" </dev/null
   fi
   rm -rf "$dir"
 }
@@ -111,7 +115,7 @@ pull() {
   for p in "$@"; do
     case $p in /*|*..*) die "--pull takes a path inside the worktree: $p" ;; esac
     mkdir -p "$root/$(dirname "$p")"
-    rsync -rlptz -e "ssh $ssh_opts" --rsync-path="$as_panel rsync" "$host:$base/slots/$slot/src/$p" "$root/$(dirname "$p")/" </dev/null
+    rsync -rlptz --timeout=60 -e "ssh $ssh_opts" --rsync-path="$as_panel rsync" "$host:$base/slots/$slot/src/$p" "$root/$(dirname "$p")/" </dev/null
   done
 }
 
@@ -141,6 +145,7 @@ case ${1:-} in
   run) shift; run "$@" ;;
   host) shift; [ $# -gt 0 ] || die "host needs a script"; sync_up; remote_attached host "$slot" --commit "$commit" -- "$@" ;;
   reference) shift; sync_up; remote_attached host "$slot" --commit "$commit" -- v2/tools/reference/reference.sh "$@" ;;
+  up|down|clock|now) sync_up; remote_attached host "$slot" --commit "$commit" -- v2/tools/copy/copy.sh "$@" ;;
   slot)
     case ${2:-info} in
       name) echo "$slot" ;;

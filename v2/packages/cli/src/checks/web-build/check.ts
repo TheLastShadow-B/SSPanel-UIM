@@ -49,6 +49,7 @@ const check: Check = {
   name: 'web-build',
   goal: "both web apps build, stay small, never hold each other's code, and load nothing from elsewhere",
   needs: [],
+  heavy: true,
   async run() {
     rmSync(folder, { recursive: true, force: true });
     mkdirSync(folder, { recursive: true });

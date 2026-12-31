@@ -40,6 +40,14 @@ export const nodes: Feature = { name: 'nodes', routes: [list] };
 
 `/mod_mu` and `/sub` are mounted with `raw` instead of `routes` (`src/routing/raw.ts`). The handler returns the status, the headers in their order and spelling, and the bytes. No error format, no header and no JSON is added; unknown addresses below the prefix and exceptions get the answers that the mount itself defines. Node adds only `Date`, `Connection`, `Keep-Alive`, and `Transfer-Encoding: chunked` when the handler gives no `Content-Length`.
 
+## The web apps
+
+`PANEL_WEB_DIR` names a folder with the built apps in `customer/` and `admin/`, as `apps/web/tools/build.ts` writes them. The server then answers every address that no feature has with a page or file of the operator's app below `/admin/`, and of the customers' app elsewhere (`src/web/web.ts`). Addresses below `/api`, `/mod_mu`, `/sub`, `/payment/notify` and `/callback` are never answered with a page. Without the key the API works alone.
+
+## Starting it
+
+`src/program.ts` is the program; it is handed nothing but its clock. `src/main.ts` starts it with the system's clock and is what gets delivered. `dev/main.ts` starts it with a clock that a file moves, for the local copy (`local-copy.md`). Nothing in `src/` may import from `dev/`, and a test watches that.
+
 ## The log
 
 One line of JSON for each request: time, request id, method, the pattern of the route (never the address that was asked for), status, milliseconds. Never hand a header, an address or a body to the logger. From the message of an unexpected exception, every value that the request carried and every secret of the configuration is taken out.

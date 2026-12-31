@@ -1,0 +1,10 @@
+{
+  "name": "@panel/node",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "exports": "./src/index.ts",
+  "dependencies": {
+    "zod": "catalog:"
+  }
+}

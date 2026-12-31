@@ -4,6 +4,7 @@
   "license": "MIT",
   "type": "module",
   "dependencies": {
+    "@panel/copy": "workspace:*",
     "@panel/dataset": "workspace:*",
     "@panel/db": "workspace:*",
     "@panel/recorder": "workspace:*",
