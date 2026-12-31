@@ -122,6 +122,13 @@ take_run() { # waits for one of the run places; the lock is held until this proc
   done
 }
 
+take_whole() { # `panel check` without a name uses the whole machine: two at once are slower than one after the other, and time out
+  exec 4>"$state/whole.lock"
+  flock -n 4 && return
+  echo "waiting: another worktree runs all checks" >&2
+  flock 4
+}
+
 run() {
   local slot=$1 commit='' timeout=1200 memory=6g; shift
   while [ $# -gt 0 ]; do
@@ -136,6 +143,7 @@ run() {
   prepare "$slot"
   local img name pid watcher status=0
   img=$(image "$slots/$slot/src/v2/tools/server/images/node.Dockerfile")
+  [ "${*: -1}" != check ] || take_whole
   take_run
   name=panel-$slot-run-$$
   mkdir -p "$base/cache/pnpm"

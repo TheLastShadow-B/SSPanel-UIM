@@ -380,6 +380,9 @@ importers:
       '@panel/db':
         specifier: workspace:*
         version: link:../../packages/db
+      '@panel/legacy':
+        specifier: workspace:*
+        version: link:../../packages/legacy
       '@panel/web':
         specifier: workspace:*
         version: link:../web

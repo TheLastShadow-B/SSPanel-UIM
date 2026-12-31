@@ -75,6 +75,8 @@ export interface TestApp {
   readonly app: App;
   readonly services: Services;
   readonly clock: FixedClock;
+  /** The time that limits of requests go by. It stands still too, and moves by itself. */
+  readonly realTime: FixedClock;
   /** Everything that was logged, as it was written. */
   readonly logged: () => string;
 }
@@ -107,11 +109,13 @@ export function testApp({
   passwordQueue = new PasswordQueue(),
 }: TestOptions): TestApp {
   const clock = fixedClock(new Date('2026-01-31T12:00:00Z'));
+  const realTime = fixedClock(new Date('2027-01-01T00:00:00Z'));
   let lines = '';
   const all: Database = { ...openDatabase(config.database), ping: () => Promise.resolve(), ...database };
   const services: Services = {
     config,
     clock,
+    realTime,
     log: createLog(clock, 'trace', { write: (line) => void (lines += line) }),
     redis: redis ?? createRedis(config.redis, silent),
     database: all,
@@ -127,5 +131,5 @@ export function testApp({
       if (file) appendFileSync(file, `${JSON.stringify({ route: nameOf(route), status, wrong })}\n`);
     },
   });
-  return { app, services, clock, logged: () => lines };
+  return { app, services, clock, realTime, logged: () => lines };
 }

@@ -320,24 +320,26 @@ export const steps: Readonly<Record<'customer-sample' | 'admin-sample', readonly
       act: async (page) => {
         const rows = page.locator('[data-row]');
         const top = (await rows.first().getAttribute('data-row')) ?? '';
-        const { most, slowest } = await page.evaluate<{ most: number; slowest: number }>(`(async () => {
+        const { most, times } = await page.evaluate<{ most: number; times: number[] }>(`(async () => {
           const frame = () => new Promise(requestAnimationFrame);
           const filled = () => document.elementFromPoint(innerWidth / 2, innerHeight / 2)?.closest('[data-row]');
           let most = 0;
-          let slowest = 0;
+          const times = [];
           for (let step = 1; step < 40; step++) {
             const start = performance.now();
             window.scrollTo(0, ((document.body.scrollHeight - innerHeight) * step) / 40);
             do await frame();
-            while (!filled() && performance.now() - start < 2000);
-            slowest = Math.max(slowest, performance.now() - start);
+            while (!filled() && performance.now() - start < 5000);
+            times.push(performance.now() - start);
             most = Math.max(most, document.querySelectorAll('[data-row]').length);
           }
-          return { most, slowest };
+          return { most, times: times.sort((a, b) => a - b) };
         })()`);
         expect(most <= 80, `${most} rows are on the page at once`);
-        // about 35 ms when nothing else runs; the other checks run at the same time
-        expect(slowest < 1000, `the rows were there only ${Math.round(slowest)} ms after a jump`);
+        // a slow list is slow at every jump, a busy machine only at some: the middle one tells, about 35 ms on a quiet one
+        const [middle = 0, slowest = 0] = [times[times.length >> 1], times.at(-1)];
+        expect(middle < 500, `the rows were there only ${Math.round(middle)} ms after a usual jump`);
+        expect(slowest < 5000, 'after a jump there were no rows for 5 seconds');
         // a key pressed while the list still moves: the rows on the page are the old ones and go away right after
         await page.evaluate('window.scrollTo(0, document.body.scrollHeight)');
         const last = page.locator('[data-row="sg-2000"]');
@@ -358,6 +360,15 @@ export const steps: Readonly<Record<'customer-sample' | 'admin-sample', readonly
         await last.locator(':focus').waitFor();
         await page.keyboard.press('x');
         await page.getByText('已选 1 项').waitFor();
+        // scrolled far away with the pointer: the keyboard stays where it was
+        await page.evaluate('window.scrollTo(0, 0)');
+        await page.locator(`[data-row="${top}"]`).waitFor();
+        expect(
+          (await last.locator(':focus').count()) === 1,
+          'the keyboard lost its row when the list was scrolled away',
+        );
+        await page.keyboard.press('ArrowUp');
+        await page.locator('[data-row]:not([data-row="sg-2000"]) :focus').waitFor();
         await page.getByRole('searchbox').fill('us 1999');
         await page.getByText('共 1 项').waitFor({ state: 'attached' });
       },

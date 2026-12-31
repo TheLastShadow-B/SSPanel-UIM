@@ -36,6 +36,21 @@ const file = toPhpYaml({
 - **A type for a row** has to be a `type`, not an `interface`; the compiler does not accept an interface as a `PhpValue`.
 - A 304 of the old panel has no `ETag` header.
 
+## Reading JSON
+
+`fromPhpJson(text)` is `json_decode($text, true)`, for text that the old panel reads and writes again, and for reports whose errors have to be the same as before. `toPhpJson` writes the result as PHP does.
+
+- `{…}` becomes a `PhpMap`, which keeps the order and takes any key, and `[…]` an array. A map whose keys are 0 to n-1 in order is written as a list, as in PHP.
+- A whole number is an int up to 64 bits, a `number` or a `bigint`, and a `PhpFloat` beyond. One with a fraction or an exponent is a `PhpFloat`.
+- What is no JSON for PHP gives `null`, and so does the text `null`. That is also `TRUE`, half of a surrogate pair, bytes that are no UTF-8, and more than 511 levels.
+- `fromPhpJson(text, { objects: true })` is `json_decode($text)`. It refuses a key that begins with a NUL. Do not write its result again: PHP would write each map as an object.
+
+Compared once with `json_decode()` and `json_encode()` of PHP 8.4.29 on 150,000 random texts, of which half were JSON.
+
+## Reading a query
+
+`phpQuery(query)` reads what stands behind the `?` as PHP fills `$_GET`: of a name that is there twice the last one counts, a dot or a space in a name becomes `_`, and `key[]=a` is an array, for which it returns `phpArray` instead of the content. Compared once with `parse_str()` on 60,000 random queries.
+
 ## Times
 
 `phpDateTime(at, zone)` is `date('Y-m-d H:i:s')`, `phpHour(at, zone)` is `date('H')`, `phpTime(at)` is `time()` and `phpStrtotime(text, zone)` is `strtotime()` of a DATETIME column. None of them reads the clock: pass in `clock.now()`. The zone is the one from the configuration, `Asia/Shanghai` unless it was changed.

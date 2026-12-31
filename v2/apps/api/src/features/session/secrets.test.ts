@@ -102,6 +102,13 @@ test('no password, hash, token, cookie or address gets into a log or an answer',
         await keep(asked, await asked.send(route.method.toUpperCase(), path, body));
       }
     }
+    // the addresses of nodes too, as somebody who is signed in and has no key of a node would ask them
+    for (const { prefix, routes: raw } of features.flatMap((feature) => feature.raw ?? [])) {
+      for (const { method, path } of raw) {
+        const address = (prefix + path).replaceAll(/\{[^}]*\}/g, '1');
+        await keep(someone, await someone.send(method.toUpperCase(), address, method === 'get' ? undefined : {}));
+      }
+    }
     const nonsense = { 'content-type': 'application/json' };
     await keep(
       someone,

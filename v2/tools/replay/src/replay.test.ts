@@ -1,12 +1,15 @@
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { afterAll, describe, expect, test } from 'vitest';
+import { afterAll, describe, expect, test, vi } from 'vitest';
 import { choose, readRecordings } from './choose.ts';
 import { newPanel } from './new-panel.ts';
 import { replay, type Outcome } from './replay.ts';
 import { faults } from './test-server/faults.ts';
 import { testServer } from './test-server/index.ts';
+
+// only for a run that hangs: these start many servers beside all other checks, and the time grows with the recordings
+vi.setConfig({ testTimeout: 60_000 });
 
 const all = readRecordings();
 const different = (outcomes: readonly Outcome[]): readonly Outcome[] =>

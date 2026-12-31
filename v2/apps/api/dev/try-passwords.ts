@@ -58,7 +58,8 @@ const panels = new Map<string, App>();
 function panelFor(salt: string): App {
   const config = configFor(salt);
   const authenticate = authenticateBySession({ config, clock: systemClock, database });
-  const services = { config, clock: systemClock, log, redis, database, authenticate, passwordQueue };
+  const clocks = { clock: systemClock, realTime: systemClock };
+  const services = { config, ...clocks, log, redis, database, authenticate, passwordQueue };
   const app = panels.get(salt) ?? createApp(services, { features: [session] });
   panels.set(salt, app);
   return app;

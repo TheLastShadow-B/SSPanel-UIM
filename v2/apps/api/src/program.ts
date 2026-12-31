@@ -1,5 +1,5 @@
 import { setTimeout } from 'node:timers/promises';
-import type { Clock } from '@panel/core';
+import { systemClock, type Clock } from '@panel/core';
 import { openDatabase, type Database } from '@panel/db';
 import { createApp } from './app.ts';
 import { ConfigError, loadConfig, secretsOf, type Config } from './config/config.ts';
@@ -37,7 +37,10 @@ async function readWeb(folder: string | undefined): Promise<Web | undefined> {
   }
 }
 
-/** The server as a program: from reading its configuration to a clean stop. The time is the only thing it is handed. */
+/**
+ * The server as a program: from reading its configuration to a clean stop. The time is the only thing it is handed.
+ * Limits of requests do not follow it: their minute is a real one, also when a file moves the panel's clock.
+ */
 export async function run(clock: Clock): Promise<void> {
   const config = readConfig();
   const log = createLog(clock, config.logLevel);
@@ -59,7 +62,17 @@ export async function run(clock: Clock): Promise<void> {
   const database = connectDatabase();
   const redis = createRedis(config.redis, log);
   const authenticate = authenticateBySession({ config, clock, database });
-  const services: Services = { config, clock, log, redis, database, authenticate, passwordQueue: new PasswordQueue() };
+  const passwordQueue = new PasswordQueue();
+  const services: Services = {
+    config,
+    clock,
+    realTime: systemClock,
+    log,
+    redis,
+    database,
+    authenticate,
+    passwordQueue,
+  };
   const web = await readWeb(config.webFolder);
   const server = createHttpServer(createApp(services, { features, ...(web && { web }) }), services);
 
