@@ -7,8 +7,9 @@ import { inSession, type DatabaseOptions } from '@panel/db/tools';
 import { writeCoverage, type LinesOf } from './coverage.ts';
 import { PanelDatabase } from './database.ts';
 import { writeFile } from './format.ts';
+import type { Group } from './case.ts';
 import { groups } from './groups/index.ts';
-import { readVersions, size } from './origin.ts';
+import { readVersions } from './origin.ts';
 import { Panel } from './panel.ts';
 import { Recorder } from './record.ts';
 
@@ -57,7 +58,6 @@ const chosen = (names[0] === 'all' ? groups.map(({ name }) => name) : names).map
 });
 
 const { commit, versions } = readVersions();
-const dataset = makeDataset(seed, size);
 const panel = new Panel(folder);
 const measured = existsSync(coverageFolder)
   ? linesOf([readFileSync(join(coverageFolder, 'lines.json'), 'utf8')])
@@ -67,9 +67,15 @@ const ran = new Map<string, LinesOf>();
 rmSync(join(out, 'coverage.txt'), { force: true });
 try {
   await inSession(options, async (session) => {
-    const database = await PanelDatabase.open(session, options, dataset);
-    const recorder = await Recorder.start(panel, database, dataset);
-    for (const { name: group, files } of chosen) {
+    let recorder: Recorder | undefined;
+    let last: Group | undefined;
+    for (const one of chosen) {
+      const { name: group, size, files } = one;
+      const dataset = makeDataset(seed, size);
+      if (!recorder || last?.size !== size) {
+        recorder = await Recorder.start(panel, await PanelDatabase.open(session, options, dataset), dataset);
+      }
+      last = one;
       const origin = { group, commit, seed, size, dataset: checksum(dataset), versions };
       const where = join(out, group);
       rmSync(where, { recursive: true, force: true });

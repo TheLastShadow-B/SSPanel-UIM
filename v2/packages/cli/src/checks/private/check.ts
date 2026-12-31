@@ -3,7 +3,8 @@ import { resolve } from 'node:path';
 import { projectFiles } from '../../lib/files.ts';
 import { root } from '../../lib/paths.ts';
 import type { Check } from '../../runner/check.ts';
-import { scan } from './scan.ts';
+import { readOldTexts } from './old-texts.ts';
+import { addresses, scanFile } from './scan.ts';
 
 const check: Check = {
   name: 'private',
@@ -12,11 +13,9 @@ const check: Check = {
   async run() {
     const alias = process.env['PANEL_HOST'];
     const files = await projectFiles(['v2', 'AGENTS.md', 'CLAUDE.md', '.github/workflows/v2.yml']);
+    const old = new Set(addresses(readOldTexts()));
     const found = files.map((file) =>
-      // the first line is the file's own name, which counts too
-      scan(`${file}\n${readFileSync(resolve(root, file), 'latin1')}`, alias ? [alias] : []).map(
-        ({ line, kind }) => `${file}:${line - 1} ${kind}`,
-      ),
+      scanFile(file, readFileSync(resolve(root, file), 'latin1'), alias ? [alias] : [], old),
     );
     return {
       passed: found.filter((lines) => lines.length === 0).length,

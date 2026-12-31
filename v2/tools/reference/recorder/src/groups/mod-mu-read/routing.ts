@@ -21,12 +21,6 @@ export const routing: CaseFile = {
       shows: ['method-wrong'],
       request: request('PUT', '/mod_mu/func/ping'),
     },
-    {
-      name: 'method-small',
-      about: 'a method in small letters',
-      shows: ['method-unknown'],
-      request: request('get', `/mod_mu/func/ping?key=${key}`),
-    },
     { name: 'unknown', about: 'an address that is not there', request: ask('/func/unknown') },
     {
       name: 'unknown-no-key',

@@ -6,7 +6,7 @@ import type { Row, Values } from './table.ts';
 const gib = 1024n ** 3n;
 
 /** An ordinary node: level 1, group 1, Trojan, used traffic counts once. */
-const ordinary = (id: number): Row<'node'> => ({
+export const ordinaryNode = (id: number): Row<'node'> => ({
   id: String(id),
   name: `Node ${id}`,
   type: '1',
@@ -264,7 +264,7 @@ function seeded(id: number, random: Random): Row<'node'> {
   const low = random.whole(0, 11);
   const limit = BigInt(random.pick([0, 0, 0, 1024, 4096])) * gib;
   return {
-    ...ordinary(id),
+    ...ordinaryNode(id),
     name: `${random.pick(['香港', '東京', 'Singapore', '首尔', 'Los Angeles'])} ${id}`,
     ...config(value),
     sort,
@@ -287,6 +287,6 @@ function seeded(id: number, random: Random): Row<'node'> {
 }
 
 export function nodes(random: Random, count: number): readonly Row<'node'>[] {
-  const byHand = [...written, ...named].map(([id, name, values]) => ({ ...ordinary(id), name, ...values }));
+  const byHand = [...written, ...named].map(([id, name, values]) => ({ ...ordinaryNode(id), name, ...values }));
   return [...byHand, ...Array.from({ length: count }, (_, index) => seeded(firstSeeded + index, random))];
 }

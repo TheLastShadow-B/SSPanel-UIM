@@ -146,8 +146,8 @@ async function read(socket: Socket): Promise<{ lines: readonly string[]; body: B
   }
 }
 
-/** Added by whoever sends, so no recording has them. */
-const added = new Set(['x-forwarded-for', 'connection', 'content-length']);
+/** Added by whoever sends. No recording has them, except X-Forwarded-For, which then comes before the added one. */
+const added = new Set(['connection', 'content-length']);
 
 async function answer(session: Session, socket: Socket): Promise<{ method: string; reply: Reply }> {
   const { lines, body } = await read(socket);
@@ -157,9 +157,9 @@ async function answer(session: Session, socket: Socket): Promise<{ method: strin
     const at = line.indexOf(':');
     return { name: line.slice(0, at), value: line.slice(at + 1).trim() };
   });
-  const forwarded = all.find(({ name }) => name.toLowerCase() === 'x-forwarded-for')?.value ?? null;
-  const headers = all.filter(({ name }) => !added.has(name.toLowerCase()));
-  const client = addressOf(socket.remoteAddress ?? '', forwarded);
+  const forwarded = all.filter(({ name }) => name.toLowerCase() === 'x-forwarded-for');
+  const headers = all.filter((one) => one !== forwarded.at(-1) && !added.has(one.name.toLowerCase()));
+  const client = addressOf(socket.remoteAddress ?? '', forwarded.map(({ value }) => value).join(', ') || null);
   const { name, recording } = await perform(session, describeRequest({ method, target, headers, body }, client));
   if (!('answer' in recording)) throw new Error('a job is asked for with a request');
   const reply = fault?.reply && name === fault.breaks ? fault.reply(recording.answer) : recording.answer;

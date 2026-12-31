@@ -1,7 +1,8 @@
 import { loadDataset, parseDataset } from '@panel/db/tools';
 import { testDatabase } from '@panel/db/testing';
 import { describe, expect, test } from 'vitest';
-import { canaries, checksum, holds, makeDataset, Random } from './index.ts';
+import { canaries, checksum, holds, makeDataset, Random, themesOf } from './index.ts';
+import { plainPasswords } from './subscriptions/people.ts';
 
 const { options } = await testDatabase();
 
@@ -26,18 +27,22 @@ test('the numbers from a seed never change, because recordings are made from the
   ]);
 });
 
-describe.each([1, 2, 3, 4, 5, 6, 7, 8])('with the seed %i', (seed) => {
-  const dataset = makeDataset(seed, 'small');
+const seeds = [1, 2, 3, 4, 5, 6, 7, 8];
+describe.each(seeds.flatMap((seed) => (['small', 'sub'] as const).map((size) => ({ seed, size }))))(
+  '$size with the seed $seed',
+  ({ seed, size }) => {
+    const dataset = makeDataset(seed, size);
 
-  test('nothing is missing', () => {
-    expect(holds(dataset).filter(({ count }) => count === 0)).toEqual([]);
-  });
+    test('nothing is missing', () => {
+      expect(holds(dataset, size).filter(({ count }) => count === 0)).toEqual([]);
+    });
 
-  test('the database takes every value as it is', async () => {
-    const { untouched } = await loadDataset(options, parseDataset(JSON.parse(JSON.stringify(dataset))));
-    expect(untouched).toEqual([]);
-  });
-});
+    test('the database takes every value as it is', async () => {
+      const { untouched } = await loadDataset(options, parseDataset(JSON.parse(JSON.stringify(dataset))));
+      expect(untouched).toEqual([]);
+    });
+  },
+);
 
 test('the large one has 10,000 customers and fits too', async () => {
   const dataset = makeDataset(1, 'large');
@@ -47,12 +52,35 @@ test('the large one has 10,000 customers and fits too', async () => {
 });
 
 test('every value of a secret column is a canary', () => {
-  const dataset = makeDataset(1, 'small');
+  const datasets = [makeDataset(1, 'small'), makeDataset(1, 'sub')];
   for (const { where, text } of canaries) {
     const [table = '', name = ''] = where.split('.');
     // these two hold other things as well, and the last is a file of the reference panel
     if (where === 'node.custom_config' || where === 'config.value' || table === 'config') continue;
-    const others = column(dataset, table, name).filter((value) => value !== '' && value?.includes(text) !== true);
+    const others = datasets
+      .flatMap((dataset) => column(dataset, table, name))
+      .filter((value) => !plainPasswords.has(value ?? '') && value?.includes(text) !== true);
     expect(others, where).toEqual([]);
   }
+});
+
+test('a theme has a number, a customer and nodes of its own', () => {
+  const themes = themesOf(1);
+  for (const key of ['number', 'name'] as const) {
+    expect(new Set(themes.map((theme) => theme[key])).size, key).toBe(themes.length);
+  }
+  const dataset = makeDataset(1, 'sub');
+  for (const [table, key] of [
+    ['node', 'id'],
+    ['user', 'id'],
+    ['user', 'passwd'],
+    ['user', 'uuid'],
+  ] as const) {
+    const values = column(dataset, table, key);
+    expect(new Set(values).size, `${table}.${key}`).toBe(values.length);
+  }
+  expect(themes.filter(({ nodes }) => nodes.length >= 100)).toEqual([]);
+  // the seed makes one theme and some customers, and touches nothing else
+  const changed = themesOf(2).filter((theme, index) => JSON.stringify(theme) !== JSON.stringify(themes[index]));
+  expect(changed.map(({ name }) => name)).toEqual(['many-nodes']);
 });

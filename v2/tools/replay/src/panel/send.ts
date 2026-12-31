@@ -72,11 +72,9 @@ export function readAnswer(method: string, bytes: Buffer): Answer {
  * answer. The panel is told to believe this machine about the address of the client.
  */
 export function send(port: number, { method, target, headers, body }: Request, client: string): Promise<Answer> {
-  // what the recorder does as well: its HTTP client writes the method in capitals
-  const verb = method.toUpperCase();
-  const sized = body.length > 0 || verb === 'POST';
+  const sized = body.length > 0 || method === 'POST';
   const lines = [
-    `${verb} ${target} HTTP/1.1`,
+    `${method} ${target} HTTP/1.1`,
     ...headers.map(({ name, value }) => `${name}: ${value}`),
     `X-Forwarded-For: ${client}`,
     'Connection: close',
@@ -95,7 +93,7 @@ export function send(port: number, { method, target, headers, body }: Request, c
     socket.on('close', () => {
       try {
         if (failure && (parts.length === 0 || failure instanceof AnswerError)) throw failure;
-        resolve(readAnswer(verb, Buffer.concat(parts)));
+        resolve(readAnswer(method, Buffer.concat(parts)));
       } catch (error) {
         reject(error instanceof Error ? error : new Error(String(error)));
       }

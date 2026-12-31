@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { holds, makeDataset } from '@panel/dataset';
 import { judge, readCoverage, writeRanges } from './coverage.ts';
 import { readFile } from './format.ts';
-import { size } from './origin.ts';
+import { groups } from './groups/index.ts';
 import { required } from './required.ts';
 
 const [first = '', ...others] = process.argv.slice(2);
@@ -92,19 +92,29 @@ const table = (cells: readonly string[], columns: number): void => {
   }
 };
 console.log('\nRecordings that show each case');
+// an option of a node has four cases, which stand together: there/missing/empty/wrong
+const cells = new Map<string, string>();
+for (const [name, number] of shown) {
+  const option =
+    /^(\w+-(?:shadowsocks|ss2022|tuic|vmess|vless|trojan|hysteria2)-.+)-(?:there|missing|empty|wrong)$/.exec(name)?.[1];
+  const before = option === undefined ? undefined : cells.get(option);
+  cells.set(option ?? name, before === undefined ? String(number) : `${before}/${number}`);
+}
 table(
-  [...shown].map(([name, number]) => `${String(number).padStart(4)} ${name}`),
-  4,
+  [...cells].map(([name, number]) => `${number.padStart(7)} ${name}`),
+  3,
 );
 for (const [name, number] of shown) expect(number > 0, `no recording shows "${name}"`);
 
-console.log('\nRows of the dataset for each thing it has to hold');
-const held = holds(makeDataset(coverage.seed, size));
-table(
-  held.map(({ what, count: rows }) => `${String(rows).padStart(4)} ${what}`),
-  2,
-);
-for (const { what, count: rows } of held) expect(rows > 0, `the dataset has nothing for "${what}"`);
+for (const size of new Set(groups.map((group) => group.size))) {
+  console.log(`\nRows of the dataset "${size}" for each thing it has to hold`);
+  const held = holds(makeDataset(coverage.seed, size), size);
+  table(
+    held.map(({ what, count: rows }) => `${String(rows).padStart(4)} ${what}`),
+    2,
+  );
+  for (const { what, count: rows } of held) expect(rows > 0, `the dataset "${size}" has nothing for "${what}"`);
+}
 
 const bytes = recordings.reduce((sum, [, text]) => sum + text.length, 0);
 console.log(`\n${count} recordings, ${Math.ceil(bytes / 1024)} KB, seed ${coverage.seed}`);

@@ -6,5 +6,6 @@ import { dynamicRate, traffic } from './traffic.ts';
 
 export const modMuWrite: Group = {
   name: 'mod_mu-write',
+  size: 'small',
   files: [traffic, dynamicRate, aliveIp, detectLog, probeReport],
 };

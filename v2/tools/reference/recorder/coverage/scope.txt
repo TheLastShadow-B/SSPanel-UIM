@@ -6,10 +6,17 @@ src/Middleware/NodeToken.php
 src/Utils/ResponseHelper.php
 src/Services/DynamicRate.php
 src/Services/RateLimit.php
+src/Controllers/SubController.php
+src/Services/Subscribe.php
+src/Services/Subscribe
+src/Services/Notification.php notifyUser
 src/Services/TcpProbe.php installed targets groupOf interval config decode validateReport report
 src/Services/TcpProbeGroup.php installed
 src/Utils/TcpProbeStatus.php median summarize stabilize
-src/Utils/Tools.php genSs2022UserPk isIPv4 isIPv6 ipLimitKey
+src/Utils/Tools.php genRealityPublicKey genSs2022UserPk isIPv4 isIPv6 ipLimitKey
 # of the other models (DetectLog, DetectRule, Node, OnlineLog, User) these routes use no function
 src/Models/Config.php obtain
+src/Models/EmailQueue.php add
 src/Models/HourlyUsage.php add
+src/Models/Link.php
+src/Models/SubscribeLog.php add

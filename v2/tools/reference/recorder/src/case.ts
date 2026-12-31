@@ -1,4 +1,4 @@
-import type { Zone } from '@panel/dataset';
+import { tokenOf, type Format, type Size, type Zone } from '@panel/dataset';
 import type { Dataset } from '@panel/db/tools';
 import type { Answer, Header, Request } from './recording.ts';
 
@@ -42,6 +42,8 @@ export interface CaseFile {
 
 export interface Group {
   readonly name: string;
+  /** Which dataset its recordings start from. */
+  readonly size: Size;
   readonly files: readonly CaseFile[];
 }
 
@@ -62,6 +64,14 @@ export const request = (
 /** A request of a node: the right key, then what else the address says. */
 export const ask = (path: string, query = '', headers: Readonly<Record<string, string>> = {}): Request =>
   request('GET', `/mod_mu${path}?key=${key}${query && `&${query}`}`, { headers });
+
+/** A request of a customer's app: the customer by number, or what stands where the token belongs. */
+export const subscribe = (
+  customer: number | string,
+  format: Format | (string & {}),
+  headers: Readonly<Record<string, string>> = {},
+): Request =>
+  request('GET', `/sub/${typeof customer === 'number' ? tokenOf(customer) : customer}/${format}`, { headers });
 
 /** A report of a node. A body that is not a text is sent as JSON. */
 export const report = (path: string, query: string, body: Json | Buffer): Request =>
