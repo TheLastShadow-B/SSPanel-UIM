@@ -8,7 +8,7 @@
 import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { AxeBuilder } from '@axe-core/playwright';
-import type { Browser, Page } from 'playwright';
+import type { Browser, Page, Route } from 'playwright';
 import { look, lookAtAll, openScenes, showWholePage, watch, type Look } from './look.ts';
 import { openBrowser, serve } from './open.ts';
 import { readFirstPage } from './report.ts';
@@ -40,17 +40,30 @@ async function firstPage(browser: Browser, address: string, target: 'customer' |
   context.setDefaultTimeout(8000);
   const page = await context.newPage();
   const problems = watch(page, new URL(address).origin);
+  const counted = readFirstPage(resolve(folder ?? '', `${target}.json`));
+  // What the build did not count, such as the account menu, comes after the page. It is held back until the page is
+  // there, so a page that cannot do without it never is.
+  const held: Route[] = [];
+  let isThere = false;
   const loaded = new Set<string>();
-  page.on('request', (request) => loaded.add(request.url().slice(address.length) || 'index.html'));
-  await page.goto(address, { waitUntil: 'networkidle' });
+  await page.route(`${address}**`, async (route) => {
+    const name = route.request().url().slice(address.length) || 'index.html';
+    if (!isThere && name.startsWith('assets/') && !counted.includes(name)) {
+      held.push(route);
+      return;
+    }
+    if (!isThere) loaded.add(name);
+    await route.continue();
+  });
+  await page.goto(address);
   await page.locator('h1').waitFor();
+  isThere = true;
+  await Promise.all(held.map((route) => route.continue()));
+  await page.waitForLoadState('networkidle');
   problems.push(...(await violations(page)));
   await context.close();
-  loaded.delete('icon.svg');
-  const [said, real] = [
-    readFirstPage(resolve(folder ?? '', `${target}.json`)).join(', '),
-    [...loaded].sort().join(', '),
-  ];
+  for (const other of ['icon.svg', 'api/v1/session']) loaded.delete(other);
+  const [said, real] = [counted.join(', '), [...loaded].sort().join(', ')];
   if (said !== real) problems.push(`the first page loads ${real}, but the build counted ${said}`);
   return { name: `${target}-first-page`, problems };
 }

@@ -221,6 +221,90 @@ const windows: readonly Step[] = [
   { name: 'no-page', path: 'nothing/here' },
 ];
 
+/** Types a password into the screen and sends it. What the made-up server makes of each stands in sample/shared/fake.ts. */
+const signInWith = (password: string) => async (page: Page) => {
+  await page.getByRole('textbox', { name: '邮箱' }).fill('customer@example.com');
+  await page.getByRole('textbox', { name: '密码' }).fill(password);
+  await press('登录')(page);
+};
+
+/** What stands in place of a page: the screen to sign in and what it says, and those who cannot use the app. */
+const alone: readonly Step[] = [
+  { name: 'sign-in', path: '?session=nobody', picture: true, main: true },
+  {
+    name: 'sign-in-empty',
+    path: '?session=nobody',
+    picture: true,
+    main: true,
+    act: async (page) => {
+      await press('登录')(page);
+      await page.getByText('请填写邮箱。').waitFor();
+      await page.getByText('请填写密码。').waitFor();
+    },
+  },
+  {
+    // the password stays, has the keyboard and is selected, so that the next letter begins a new one
+    name: 'sign-in-refused',
+    path: '?session=nobody',
+    picture: true,
+    main: true,
+    act: async (page) => {
+      await signInWith('wrong')(page);
+      await page.getByText('邮箱或密码不正确。').waitFor();
+      const chosen = await page.evaluate<string>(`(() => {
+        const field = document.activeElement;
+        return field.name + ':' + field.value.slice(field.selectionStart, field.selectionEnd);
+      })()`);
+      expect(chosen === 'password:wrong', `after a refusal the keyboard is at "${chosen}"`);
+    },
+  },
+  {
+    name: 'sign-in-shown',
+    path: '?session=nobody',
+    picture: true,
+    main: true,
+    act: async (page) => {
+      await page.getByRole('textbox', { name: '密码' }).fill('a made-up password');
+      await press('显示密码')(page);
+      await press('隐藏密码')(page);
+      await press('显示密码')(page);
+      await page.locator('input[name="password"][type="text"]').waitFor();
+    },
+  },
+  {
+    name: 'sign-in-limited',
+    path: '?session=nobody',
+    picture: true,
+    main: true,
+    act: async (page) => {
+      await signInWith('limited')(page);
+      await page.getByText('请在 12 分钟后再试').waitFor();
+    },
+  },
+  {
+    name: 'sign-in-waiting',
+    path: '?session=nobody',
+    picture: true,
+    main: true,
+    act: async (page) => {
+      await signInWith('line')(page);
+      // the first try is refused by now, and the page waits for its next turn
+      await page.waitForTimeout(600);
+      await page.getByRole('button', { name: '正在登录' }).waitFor();
+    },
+  },
+  {
+    name: 'sign-in-done',
+    path: 'sample?session=nobody',
+    act: async (page) => {
+      await signInWith('example')(page);
+      await page.getByRole('heading', { name: '按钮' }).waitFor();
+    },
+  },
+  { name: 'banned', path: '?session=banned', picture: true, main: true },
+  { name: 'away', path: '?session=away', picture: true, main: true },
+];
+
 export const steps: Readonly<Record<'customer-sample' | 'admin-sample', readonly Step[]>> = {
   'customer-sample': [
     components,
@@ -234,11 +318,24 @@ export const steps: Readonly<Record<'customer-sample' | 'admin-sample', readonly
         await page.getByRole('menuitem', { name: '退出登录' }).waitFor();
       },
     },
+    ...alone,
   ],
   'admin-sample': [
     components,
     ...windows,
     { name: 'start', path: '' },
+    { name: 'no-operator', path: 'nodes?session=customer', picture: true, main: true },
+    {
+      name: 'account-menu',
+      path: 'nodes/sample',
+      popUp: true,
+      picture: true,
+      act: async (page) => {
+        await press('账户菜单')(page);
+        await page.getByRole('menuitem', { name: '用户中心' }).waitFor();
+        await page.getByText('user@example.com').waitFor();
+      },
+    },
     { name: 'nodes', path: 'nodes/sample', picture: true, main: true },
     { name: 'nodes-filtered', path: 'nodes/sample?q=hk&sort=-users&state=late,online', picture: true },
     { name: 'nodes-nothing', path: 'nodes/sample?q=nothing' },

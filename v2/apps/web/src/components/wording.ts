@@ -20,11 +20,23 @@ export interface ComponentWording {
   readonly problems: {
     readonly noConnection: string;
     readonly signedOut: string;
+    readonly wrongPassword: string;
+    /** The account needs more than its password, and that cannot be asked for yet. */
+    readonly secondStep: string;
+    readonly banned: string;
     readonly forbidden: string;
+    /** The panel was opened under an address that is not its own. */
+    readonly foreignPage: string;
+    /** The page is older than the session of the browser. */
+    readonly outdated: string;
     readonly notFound: string;
     readonly conflict: string;
     readonly checkFields: string;
     readonly tooMany: string;
+    readonly tooOften: (minutes: number) => string;
+    readonly tooBusy: string;
+    /** Something that the server needs does not answer. */
+    readonly unavailable: string;
     readonly server: string;
   };
   readonly table: {
@@ -50,12 +62,18 @@ export interface ComponentWording {
     readonly rowActions: (name: string) => string;
   };
   readonly signIn: {
+    /** Above the window that asks again. */
     readonly title: string;
-    readonly account: string;
+    readonly email: string;
+    readonly noEmail: string;
     readonly password: string;
+    readonly noPassword: string;
+    readonly showPassword: string;
+    readonly hidePassword: string;
+    readonly remember: string;
     readonly submit: string;
+    readonly working: string;
     readonly done: string;
-    readonly refused: string;
   };
 }
 

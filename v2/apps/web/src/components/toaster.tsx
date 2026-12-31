@@ -34,7 +34,8 @@ const toastClasses = {
 export interface Messages {
   /** Something happened where the person cannot see it. */
   readonly tell: (text: string) => void;
-  readonly fail: (error: unknown) => void;
+  /** `what` did not work, for a failure that does not explain itself. */
+  readonly fail: (error: unknown, what?: string) => void;
   /**
    * A small change that is done at once and can be taken back. When taking it back fails, that is said too.
    */
@@ -44,8 +45,9 @@ export interface Messages {
 /** Short messages, only for a result that cannot be seen on the page itself. */
 export function useMessages(): Messages {
   const wording = useComponentWording();
-  const fail = (error: unknown): void => {
-    toast.error(problemText(error, wording), { duration: 8000 });
+  const fail = (error: unknown, what?: string): void => {
+    const why = problemText(error, wording);
+    toast.error(what === undefined ? why : wording.failed(what) + why, { duration: 8000 });
   };
   return {
     fail,
@@ -58,9 +60,14 @@ export function useMessages(): Messages {
         action: {
           label: wording.undo,
           onClick: () => {
-            undo().then(() => {
-              toast.success(wording.undone);
-            }, fail);
+            undo().then(
+              () => {
+                toast.success(wording.undone);
+              },
+              (error: unknown) => {
+                fail(error);
+              },
+            );
           },
         },
       });

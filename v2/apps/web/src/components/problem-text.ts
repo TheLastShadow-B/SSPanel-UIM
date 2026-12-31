@@ -1,30 +1,38 @@
-import { ApiProblem } from '../api/problem.ts';
+import { ApiProblem, type KnownCode } from '../api/problem.ts';
 import type { ComponentWording } from './wording.ts';
+
+type Words = ComponentWording['problems'];
+
+/** What each reason is called. A status alone says too little: 401 is a wrong password as well as an ended session. */
+const byCode: Readonly<Partial<Record<KnownCode, Exclude<keyof Words, 'tooOften'>>>> = {
+  no_connection: 'noConnection',
+  not_signed_in: 'signedOut',
+  wrong_email_or_password: 'wrongPassword',
+  second_step_required: 'secondStep',
+  account_banned: 'banned',
+  insufficient_scope: 'forbidden',
+  customers_only: 'forbidden',
+  cross_site_request: 'foreignPage',
+  invalid_csrf_token: 'outdated',
+  not_found: 'notFound',
+  conflict: 'conflict',
+  validation_failed: 'checkFields',
+  too_many_requests: 'tooMany',
+  too_busy: 'tooBusy',
+  unavailable: 'unavailable',
+};
+const known = new Map<string, Exclude<keyof Words, 'tooOften'>>(Object.entries(byCode));
 
 /** Says what went wrong in words for the person, never in those of the error itself. */
 export function problemText(error: unknown, wording: ComponentWording): string {
   const { problems } = wording;
   if (!(error instanceof ApiProblem)) return problems.server;
-  const text = ((): string => {
-    switch (error.status) {
-      case 0:
-        return problems.noConnection;
-      case 401:
-        return problems.signedOut;
-      case 403:
-        return problems.forbidden;
-      case 404:
-        return problems.notFound;
-      case 409:
-        return problems.conflict;
-      case 422:
-        return problems.checkFields;
-      case 429:
-        return problems.tooMany;
-      default:
-        return problems.server;
-    }
-  })();
+  const { code, requestId, retryAfterSeconds } = error;
+  if (code === 'too_many_requests' && retryAfterSeconds !== null && retryAfterSeconds >= 60) {
+    return problems.tooOften(Math.ceil(retryAfterSeconds / 60));
+  }
+  const words = known.get(code);
+  if (words !== undefined) return problems[words];
   // the number leads to the entry in the server's log, so it is shown where only that can help
-  return error.status >= 500 && error.requestId !== null ? wording.requestId(text, error.requestId) : text;
+  return error.status >= 500 && requestId !== null ? wording.requestId(problems.server, requestId) : problems.server;
 }

@@ -1,9 +1,6 @@
-import { useState, useSyncExternalStore } from 'react';
-import { ApiProblem } from '../api/problem.ts';
-import { TextField } from './fields.tsx';
+import { useSyncExternalStore } from 'react';
 import { Modal } from './modal.tsx';
-import { problemText } from './problem-text.ts';
-import { ProgressButton, useAction } from './progress-button.tsx';
+import { SignInForm, type SignIn } from './sign-in-form.tsx';
 import type { SignInRequest } from './sign-in-request.ts';
 import { useComponentWording } from './wording.ts';
 
@@ -14,12 +11,15 @@ import { useComponentWording } from './wording.ts';
 export function SignInAgain({
   request,
   account,
+  isRemembered,
   signIn,
 }: {
   readonly request: SignInRequest;
   readonly account: string;
-  /** Sends the password. It must not go through the client that asks here, or a wrong one would ask again. */
-  readonly signIn: (password: string) => Promise<unknown>;
+  /** Whether "remember this device" is chosen when the window opens. */
+  readonly isRemembered: boolean;
+  /** It must not go through the client that asks here, or a wrong password would ask again. */
+  readonly signIn: SignIn;
 }) {
   const wording = useComponentWording();
   const open = useSyncExternalStore(request.subscribe, request.isOpen);
@@ -31,64 +31,7 @@ export function SignInAgain({
       }}
       title={wording.signIn.title}
     >
-      <SignInForm
-        account={account}
-        signIn={async (password) => {
-          await signIn(password);
-          request.answer(true);
-        }}
-      />
+      <SignInForm account={account} isRemembered={isRemembered} signIn={signIn} />
     </Modal>
-  );
-}
-
-function SignInForm({
-  account,
-  signIn,
-}: {
-  readonly account: string;
-  readonly signIn: (password: string) => Promise<unknown>;
-}) {
-  const wording = useComponentWording();
-  const [password, setPassword] = useState('');
-  const { progress, error, run } = useAction(() => signIn(password));
-  const refused = error instanceof ApiProblem && (error.status === 401 || error.status === 422);
-  const reason = refused ? wording.signIn.refused : problemText(error, wording);
-  return (
-    <form
-      className="flex flex-col gap-6"
-      onSubmit={(event) => {
-        event.preventDefault();
-        // a window can open over a form of the page; that one must not be sent by this
-        event.stopPropagation();
-        run();
-      }}
-    >
-      <TextField
-        label={wording.signIn.account}
-        value={account}
-        onValueChange={() => undefined}
-        readOnly
-        autoComplete="username"
-      />
-      <TextField
-        label={wording.signIn.password}
-        type="password"
-        autoComplete="current-password"
-        value={password}
-        onValueChange={setPassword}
-        error={progress === 'failed' ? reason : undefined}
-      />
-      <ProgressButton
-        type="submit"
-        progress={progress}
-        labels={{
-          idle: wording.signIn.submit,
-          working: wording.loading,
-          done: wording.signIn.done,
-          failed: wording.signIn.submit,
-        }}
-      />
-    </form>
   );
 }

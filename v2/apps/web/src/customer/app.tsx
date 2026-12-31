@@ -3,15 +3,15 @@ import Home from 'reicon-react/icons/Home';
 import Lifebuoy from 'reicon-react/icons/Lifebuoy';
 import Receipt from 'reicon-react/icons/Receipt';
 import Routing from 'reicon-react/icons/Routing';
-import { createClient } from '../api/client.ts';
 import { CustomerShell } from '../shell/customer-shell.tsx';
+import { AccountCorner } from '../shell/late.tsx';
 import type { AppDefinition } from '../shell/start.tsx';
 import { pages } from './pages.ts';
 import { useWording, WordingContext, type Wording } from './wording/index.ts';
 import { zh } from './wording/zh.ts';
 
 /** The frame with this app's menu. */
-export function Shell({ account, children }: { readonly account?: ReactNode; readonly children: ReactNode }) {
+function Shell({ children }: { readonly children: ReactNode }) {
   const wording = useWording();
   const items = [
     { to: '/', label: wording.menu.home, icon: Home },
@@ -20,10 +20,20 @@ export function Shell({ account, children }: { readonly account?: ReactNode; rea
     { to: '/help', label: wording.menu.help, icon: Lifebuoy },
   ];
   return (
-    <CustomerShell items={items} wording={wording.shell} account={account}>
+    <CustomerShell
+      items={items}
+      wording={wording.shell}
+      account={<AccountCorner wording={wording.shell} otherApp={{ href: '/admin/', label: wording.otherApp }} />}
+    >
       {children}
     </CustomerShell>
   );
 }
 
-export const customerApp: AppDefinition<Wording> = { wording: zh, WordingContext, Shell, pages, api: createClient() };
+export const customerApp: AppDefinition<Wording> = {
+  wording: zh,
+  WordingContext,
+  Shell,
+  pages,
+  moved: { '/auth/login': '/' },
+};

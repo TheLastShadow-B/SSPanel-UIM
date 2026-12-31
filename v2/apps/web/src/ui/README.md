@@ -9,6 +9,7 @@ Put anything of our own in `../components`.
 | all | parts and variants that Design.md has no use for are gone: lines between things, descriptions, badges of keys, buttons in outline and in red |
 | `dialog.tsx`, `sheet.tsx` | the close button takes its text from `closeLabel` and is left out without one; a sheet slides in from the left only |
 | `button.tsx` | `strong` is new; `link` stays for an action inside a sentence |
+| `dropdown-menu.tsx` | the item that is a link is Base UI's own, without a counterpart in shadcn/ui |
 | `input.tsx` | `fieldLook` is what all fields share |
 | `field.tsx` | an error has an icon |
 | `spinner.tsx` | it is decoration; the words beside it say what is going on |

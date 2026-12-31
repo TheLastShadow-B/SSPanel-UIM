@@ -12,7 +12,6 @@ import { Meter } from '../../src/components/meter.tsx';
 import { Modal } from '../../src/components/modal.tsx';
 import { ActionButton, ProgressButton } from '../../src/components/progress-button.tsx';
 import { SidePanel } from '../../src/components/side-panel.tsx';
-import { SignInAgain } from '../../src/components/sign-in-again.tsx';
 import { Submenu } from '../../src/components/submenu.tsx';
 import { StateBadge } from '../../src/components/state-badge.tsx';
 import { EmptyState, FailedState, LoadingRows } from '../../src/components/states.tsx';
@@ -26,7 +25,7 @@ import {
   DropdownMenuTrigger,
 } from '../../src/ui/dropdown-menu.tsx';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../../src/ui/tabs.tsx';
-import { anything, endSession, fakeApi, signIn, signInRequest, wait } from './fake.ts';
+import { anything, endSession, fakeApi, wait } from './fake.ts';
 import { Row, Section } from './section.tsx';
 
 const save = { idle: '保存', working: '正在保存', done: '已保存', failed: '没有保存，重试' };
@@ -228,7 +227,6 @@ export function Windows() {
       >
         <p>侧栏里的内容。</p>
       </SidePanel>
-      <SignInAgain request={signInRequest} account="user@example.com" signIn={signIn} />
     </Section>
   );
 }

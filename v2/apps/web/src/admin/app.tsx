@@ -6,15 +6,15 @@ import Receipt from 'reicon-react/icons/Receipt';
 import Server from 'reicon-react/icons/Server';
 import Sun from 'reicon-react/icons/Sun';
 import Users from 'reicon-react/icons/Users';
-import { createClient } from '../api/client.ts';
 import { AdminShell } from '../shell/admin-shell.tsx';
+import { AccountCorner } from '../shell/late.tsx';
 import type { AppDefinition } from '../shell/start.tsx';
 import { pages } from './pages.ts';
 import { useWording, WordingContext, type Wording } from './wording/index.ts';
 import { zh } from './wording/zh.ts';
 
 /** The frame with this app's menu. */
-export function Shell({ account, children }: { readonly account?: ReactNode; readonly children: ReactNode }) {
+function Shell({ children }: { readonly children: ReactNode }) {
   const wording = useWording();
   const items = [
     { to: '/', label: wording.menu.today, icon: Sun },
@@ -26,10 +26,20 @@ export function Shell({ account, children }: { readonly account?: ReactNode; rea
     { to: '/settings', label: wording.menu.settings, icon: Gear },
   ];
   return (
-    <AdminShell items={items} wording={wording.shell} account={account}>
+    <AdminShell
+      items={items}
+      wording={wording.shell}
+      account={<AccountCorner wording={wording.shell} otherApp={{ href: '/', label: wording.otherApp }} />}
+    >
       {children}
     </AdminShell>
   );
 }
 
-export const adminApp: AppDefinition<Wording> = { wording: zh, WordingContext, Shell, pages, api: createClient() };
+export const adminApp: AppDefinition<Wording> = {
+  wording: zh,
+  WordingContext,
+  Shell,
+  pages,
+  onlyOperators: { href: '/', label: zh.otherApp },
+};
