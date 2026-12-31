@@ -14,6 +14,12 @@ a browser that has signed in to the account before is known to an account whose 
 a browser that has signed in to the account before is known to an account with a new email address after the next sign-in
 a browser that has signed in to the account before is known to five accounts, and the one that signed in longest ago is dropped
 a browser that has signed in to the account before stays known when the password changes, and however the email address is written
+a flood from one network of 48 bits 2,000 networks in turn that wait: every new customer gets in within 5 seconds
+a flood from one network of 48 bits 2,000 networks in turn that wait: so does everybody who mistypes once
+a flood from one network of 48 bits 2,000 networks, one try each, that wait: every new customer gets in within 5 seconds
+a flood from one network of 48 bits 2,000 networks, one try each, that wait: so does everybody who mistypes once
+a flood from one network of 48 bits nearly all networks in turn that hammer: every new customer gets in within 5 seconds
+a flood from one network of 48 bits nearly all networks in turn that hammer: so does everybody who mistypes once
 a mark cannot be moved to another browser
 a mark counts for 180 days, to the end of the last one, and its day cannot be changed
 a request from another website and one of the panel itself is let through without Sec-Fetch-Site too
@@ -58,6 +64,8 @@ a wrong password and an unknown account leave the session alone that the browser
 an account signs in, and hears who it is
 an account that does not exist reaches the limit in the same way, with the same answer
 an unknown account, or one whose password cannot be read, takes as long as a wrong password, within a factor of 1.3
+honest customers in one network of 48 bits, each with a network of 64 bits get in at once while nobody attacks, also when they mistype
+honest customers in one network of 48 bits, each with a network of 64 bits get in when a neighbour attacks from 60 networks: what they do themselves counts for more
 it remembers a bounded number of senders, and forgets first the one that it has known longest
 it remembers five accounts, and drops the one that signed in longest ago
 known browsers take the places of others only while nobody else waits
@@ -96,6 +104,9 @@ the cookie with "remember": it says for how many seconds, and never until when
 the email address an accent makes it another one, typed or stored
 the email address capital letters and spaces around it make no difference, typed or stored
 the line has an end, and says so at once
+the network of 48 bits around an IPv6 address does not matter for a node, which is one of ours
+the network of 48 bits around an IPv6 address is held to account in part for each network of 64 bits in it
+the network of 48 bits around an IPv6 address is no wider: the next one is a stranger, and so is the next IPv4 address
 the rows of the sessions are written once a minute at most
 the rows of the sessions say when it began, was last used and ends, from where, with what, and whether it is remembered
 the rows of the sessions that are over go away when the account signs in again, and no others
@@ -112,11 +123,13 @@ three tries under way are the most for all known browsers of one account togethe
 three tries under way are the most for one IPv6 network of 64 bits
 three tries under way are the most for one address, whatever accounts they are for
 two checks at a time for everybody, and among equals the one that came first is next
+very many senders in one site do not make the program forget the site
 what does not have its form is nothing
 what is damaged, unknown, or would take the server hours cannot be read
 what is written down every try, as the old panel writes it, when the operator wants that
 what is written down no try, when the setting is off or not there
 what is written down the time of the last sign-in, and only of one that worked
+whatever comes, goes, fails and leaves in whatever order, nobody waits while a place is free
 when the line is full a better one takes the place of the worst, who hears it at once
 when the line is full a check that has begun is never stopped
 when the line is full among those that did nothing wrong, one that was never refused is better than one that was
@@ -127,8 +140,10 @@ while too many sign in a try waits for its turn, and nothing happens before that
 while too many sign in one more is refused at once with 503, and nothing is counted
 while too many sign in refusing one asks neither the database nor Redis
 while too many sign in somebody who never failed takes the place of somebody who did, who hears it at once
+who goes first a sender that is alone in its site is held to account like one without
 who goes first every fourth turn is for the one that has waited longest, so nobody waits for ever
 who goes first of the address that many customers share a tenth is held against it
+who goes first of what others in the same site did a tenth is held against it, and all of what it did itself
 who goes first the one with fewer wrong passwords, whenever it came (known browsers: false)
 who goes first the one with fewer wrong passwords, whenever it came (known browsers: true)
 who goes first what is held against a sender is forgotten after 15 minutes

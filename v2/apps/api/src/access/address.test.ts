@@ -4,7 +4,7 @@ import { defineRoute } from '../routing/route.ts';
 import { createHttpServer, listen, stop } from '../server.ts';
 import { testApp, testConfig } from '../testing/harness.ts';
 import { z } from 'zod';
-import { addressFinder, canonicalAddress, isRange, networkOf } from './address.ts';
+import { addressFinder, canonicalAddress, isRange, networkOf, siteOf } from './address.ts';
 
 test('without a trusted server the other end of the connection counts, whatever the header says', () => {
   const addressOf = addressFinder([]);
@@ -79,6 +79,20 @@ test('what one sender can choose addresses from: an IPv4 address, or 64 bits of 
     ['no address', 'no address'],
   ] as const) {
     expect([address, networkOf(address)]).toEqual([address, network]);
+  }
+});
+
+test('the network of 48 bits around an IPv6 address, and never a wider one', () => {
+  for (const [address, site] of [
+    ['2001:db8:1:2::3', '2001:db8:1::/48'],
+    ['2001:db8:1:ffff::3', '2001:db8:1::/48'],
+    ['2001:db8:2:2::3', '2001:db8:2::/48'],
+    ['2001:db8::3', '2001:db8:0::/48'],
+    ['::1', '0:0:0::/48'],
+    ['192.0.2.7', undefined],
+    ['no address', undefined],
+  ] as const) {
+    expect([address, siteOf(address)]).toEqual([address, site]);
   }
 });
 
