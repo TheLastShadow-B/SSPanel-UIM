@@ -18,3 +18,4 @@ Where the new panel behaves differently from the old one on purpose. One row for
 | `PANEL_DB_CHARSET` must be `utf8mb4` or `utf8mb3`; anything else stops the start | Values are put into statements by the program, which is only safe in a character set it can write | not yet approved |
 | Transactions run at READ COMMITTED instead of the server's usual level | After a row is locked, everything read is the newest state | not yet approved |
 | The program serves the web pages itself, and an address that no page has shows the app with the words that there is no such page, with status 200. Addresses of the API, of nodes, subscriptions, payments and bots get 404 | The app decides in the browser what an address shows; programs still get a real failure | not yet approved |
+| A request with a method that nobody knows gets 400 from the HTTP server, before the panel sees it, instead of 405 | The server refuses it by itself, and no node or app sends one | not yet approved |
