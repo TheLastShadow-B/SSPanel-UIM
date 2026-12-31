@@ -141,7 +141,8 @@ export class Recorder {
     if (performance.now() - start > longest) throw new Error('it took too long for the rate limits of one minute');
     if (!answer) throw new Error('it was not sent');
     answers.set(one.name, answer);
-    return { ...head, request, answer, changes: await this.#look() };
+    const shows = answer.status === 500 ? [...head.shows, 'error-500'] : head.shows;
+    return { ...head, shows, request, answer, changes: await this.#look() };
   }
 
   #checkStill(clock: number, date = clock): void {

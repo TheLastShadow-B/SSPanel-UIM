@@ -1,0 +1,96 @@
+recordings 1
+group mod_mu-read
+commit 9175298e1d1af187233d2b620628f6d8a3b5778f
+seed 1
+size small
+dataset f888e4470aaaef4f7151e748a29a2f505187cb39d878f693d20df292f776b7fc
+version php = 8.4.29
+version yaml extension = 2.3.0
+version libyaml = 0.2.5
+version redis extension = 6.4.0
+version pcov = 1.0.12
+version time zone data = 2026.6
+version nginx = 1.22.1
+version debian = 12.15
+version composer.lock = bda83b79e19e62991b31ecf202cd8504
+version mariadb = 11.8.10-MariaDB-ubu2404
+version redis = 7.4.12
+version libfaketime = 0.9.14
+
+=== detect-rules/all
+about what customers may not do over a node
+shows route-detect-rules
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request GET /mod_mu/func/detect_rules?key=reference-node-key
+header Host: panel.example.com
+answer 200
+header Content-Type: application/json
+header ETag: W/"3dfd5047d58c2ed9"
+> {
+> "ret":1,
+> "data":[
+> {
+> "id":1,
+> "name":"BitTorrent",
+> "text":"\u4e0d\u5141\u8bb8 BT \u4e0b\u8f7d",
+> "regex":"(torrent|\\.torrent|peer_id=|info_hash|get_peers)",
+> "type":1
+> },
+> {
+> "id":2,
+> "name":"\u90ae\u4ef6 \"\u5783\u573e\"",
+> "text":"\u6ee5\u53d1\u90ae\u4ef6 \/ spam",
+> "regex":"^(smtp|mail)\\.example\\.com:(25|465|587)$",
+> "type":1
+> },
+> {"id":3,"name":"Hexadecimal","text":"bytes","regex":"13426974546f7272656e74","type":0},
+> {
+> "id":4,
+> "name":"Characters",
+> "text":"it's \"quoted\" \\ and \/ slashed",
+> "regex":"[\\u4e00-\\u9fa5]\\\/\\\\\"'<&>\ud83d\udc30",
+> "type":1
+> },
+> {"id":5,"name":"","text":"","regex":"","type":0},
+> {"id":6,"name":"2026-03-01","text":"true","regex":"007","type":1},
+> {
+> "id":7,
+> "name":"long",
+> "text":"\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f\u957f",
+> "regex":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+> "type":1
+> },
+> {
+> "id":8,
+> "name":"Rule 1",
+> "text":"made from the seed",
+> "regex":"(^|\\.)files-234\\.example\\.(com|net)$",
+> "type":1
+> },
+> {
+> "id":9,
+> "name":"Rule 2",
+> "text":"made from the seed",
+> "regex":"(^|\\.)ads-740\\.example\\.(com|net)$",
+> "type":1
+> },
+> {
+> "id":10,
+> "name":"Rule 3",
+> "text":"made from the seed",
+> "regex":"(^|\\.)games-938\\.example\\.(com|net)$",
+> "type":0
+> },
+> {
+> "id":11,
+> "name":"Rule 4",
+> "text":"made from the seed",
+> "regex":"(^|\\.)games-7\\.example\\.(com|net)$",
+> "type":1
+> }
+> ]
+> }
+changes nothing

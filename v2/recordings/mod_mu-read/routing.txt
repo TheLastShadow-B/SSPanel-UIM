@@ -1,0 +1,1684 @@
+recordings 1
+group mod_mu-read
+commit 9175298e1d1af187233d2b620628f6d8a3b5778f
+seed 1
+size small
+dataset f888e4470aaaef4f7151e748a29a2f505187cb39d878f693d20df292f776b7fc
+version php = 8.4.29
+version yaml extension = 2.3.0
+version libyaml = 0.2.5
+version redis extension = 6.4.0
+version pcov = 1.0.12
+version time zone data = 2026.6
+version nginx = 1.22.1
+version debian = 12.15
+version composer.lock = bda83b79e19e62991b31ecf202cd8504
+version mariadb = 11.8.10-MariaDB-ubu2404
+version redis = 7.4.12
+version libfaketime = 0.9.14
+
+=== routing/ping-head
+about HEAD
+shows head
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request HEAD /mod_mu/func/ping?key=reference-node-key
+header Host: panel.example.com
+answer 200
+header Content-Type: application/json
+changes nothing
+
+=== routing/ping-slash
+about a slash at the end
+shows trailing-slash
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request GET /mod_mu/func/ping/?key=reference-node-key
+header Host: panel.example.com
+answer 404
+header Content-Type: text/html; charset=UTF-8
+| <!doctype html>
+| <html lang="zh">
+|
+| <head>
+|     <meta charset="utf-8"/>
+|     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
+|     <meta name="referrer" content="never">
+|     <title>404 - SSPanel-UIM</title>
+|     <link rel="icon" href="/favicon.ico">
+|     <link href="/theme/cafe/app.css?v=1798678080" rel="stylesheet"/>
+| </head>
+|
+| <body class="bg-canvas min-h-screen">
+| <div class="flex min-h-screen items-center justify-center px-4">
+|     <div class="w-full max-w-md text-center">
+|         <div class="text-primary text-7xl font-semibold tracking-tight">404</div>
+|         <h1 class="mt-4 text-xl font-semibold tracking-tight">你所尝试访问的页面不存在</h1>
+|         <p class="text-faint mt-2 text-sm leading-relaxed">
+|             Take me home, country roads, to the place, I belong...
+|         </p>
+|         <a href="/" class="btn-primary btn-sm mt-6">返回主页</a>
+|     </div>
+| </div>
+| </body>
+|
+| </html>
+changes nothing
+
+=== routing/ping-post
+about POST, which this route does not have
+shows method-wrong
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request POST /mod_mu/func/ping?key=reference-node-key
+header Host: panel.example.com
+answer 405
+header Content-Type: text/html; charset=UTF-8
+| <!doctype html>
+| <html lang="zh">
+|
+| <head>
+|     <meta charset="utf-8"/>
+|     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
+|     <meta name="referrer" content="never">
+|     <title>405 - SSPanel-UIM</title>
+|     <link rel="icon" href="/favicon.ico">
+|     <link href="/theme/cafe/app.css?v=1798678080" rel="stylesheet"/>
+| </head>
+|
+| <body class="bg-canvas min-h-screen">
+| <div class="flex min-h-screen items-center justify-center px-4">
+|     <div class="w-full max-w-md text-center">
+|         <div class="text-primary text-7xl font-semibold tracking-tight">405</div>
+|         <h1 class="mt-4 text-xl font-semibold tracking-tight">不允许的请求方式</h1>
+|         <p class="text-faint mt-2 text-sm leading-relaxed">
+|             Wanna try something stupid I see, now go back to the home page.
+|         </p>
+|         <a href="/" class="btn-primary btn-sm mt-6">返回主页</a>
+|     </div>
+| </div>
+| </body>
+|
+| </html>
+changes nothing
+
+=== routing/ping-put
+about PUT, which this route does not have
+shows method-wrong
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request PUT /mod_mu/func/ping?key=reference-node-key
+header Host: panel.example.com
+answer 405
+header Content-Type: text/html; charset=UTF-8
+| <!doctype html>
+| <html lang="zh">
+|
+| <head>
+|     <meta charset="utf-8"/>
+|     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
+|     <meta name="referrer" content="never">
+|     <title>405 - SSPanel-UIM</title>
+|     <link rel="icon" href="/favicon.ico">
+|     <link href="/theme/cafe/app.css?v=1798678080" rel="stylesheet"/>
+| </head>
+|
+| <body class="bg-canvas min-h-screen">
+| <div class="flex min-h-screen items-center justify-center px-4">
+|     <div class="w-full max-w-md text-center">
+|         <div class="text-primary text-7xl font-semibold tracking-tight">405</div>
+|         <h1 class="mt-4 text-xl font-semibold tracking-tight">不允许的请求方式</h1>
+|         <p class="text-faint mt-2 text-sm leading-relaxed">
+|             Wanna try something stupid I see, now go back to the home page.
+|         </p>
+|         <a href="/" class="btn-primary btn-sm mt-6">返回主页</a>
+|     </div>
+| </div>
+| </body>
+|
+| </html>
+changes nothing
+
+=== routing/ping-delete
+about DELETE, which this route does not have
+shows method-wrong
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request DELETE /mod_mu/func/ping?key=reference-node-key
+header Host: panel.example.com
+answer 405
+header Content-Type: text/html; charset=UTF-8
+| <!doctype html>
+| <html lang="zh">
+|
+| <head>
+|     <meta charset="utf-8"/>
+|     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
+|     <meta name="referrer" content="never">
+|     <title>405 - SSPanel-UIM</title>
+|     <link rel="icon" href="/favicon.ico">
+|     <link href="/theme/cafe/app.css?v=1798678080" rel="stylesheet"/>
+| </head>
+|
+| <body class="bg-canvas min-h-screen">
+| <div class="flex min-h-screen items-center justify-center px-4">
+|     <div class="w-full max-w-md text-center">
+|         <div class="text-primary text-7xl font-semibold tracking-tight">405</div>
+|         <h1 class="mt-4 text-xl font-semibold tracking-tight">不允许的请求方式</h1>
+|         <p class="text-faint mt-2 text-sm leading-relaxed">
+|             Wanna try something stupid I see, now go back to the home page.
+|         </p>
+|         <a href="/" class="btn-primary btn-sm mt-6">返回主页</a>
+|     </div>
+| </div>
+| </body>
+|
+| </html>
+changes nothing
+
+=== routing/ping-patch
+about PATCH, which this route does not have
+shows method-wrong
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request PATCH /mod_mu/func/ping?key=reference-node-key
+header Host: panel.example.com
+answer 405
+header Content-Type: text/html; charset=UTF-8
+| <!doctype html>
+| <html lang="zh">
+|
+| <head>
+|     <meta charset="utf-8"/>
+|     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
+|     <meta name="referrer" content="never">
+|     <title>405 - SSPanel-UIM</title>
+|     <link rel="icon" href="/favicon.ico">
+|     <link href="/theme/cafe/app.css?v=1798678080" rel="stylesheet"/>
+| </head>
+|
+| <body class="bg-canvas min-h-screen">
+| <div class="flex min-h-screen items-center justify-center px-4">
+|     <div class="w-full max-w-md text-center">
+|         <div class="text-primary text-7xl font-semibold tracking-tight">405</div>
+|         <h1 class="mt-4 text-xl font-semibold tracking-tight">不允许的请求方式</h1>
+|         <p class="text-faint mt-2 text-sm leading-relaxed">
+|             Wanna try something stupid I see, now go back to the home page.
+|         </p>
+|         <a href="/" class="btn-primary btn-sm mt-6">返回主页</a>
+|     </div>
+| </div>
+| </body>
+|
+| </html>
+changes nothing
+
+=== routing/ping-options
+about OPTIONS, which this route does not have
+shows method-wrong
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request OPTIONS /mod_mu/func/ping?key=reference-node-key
+header Host: panel.example.com
+answer 405
+header Content-Type: text/html; charset=UTF-8
+| <!doctype html>
+| <html lang="zh">
+|
+| <head>
+|     <meta charset="utf-8"/>
+|     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
+|     <meta name="referrer" content="never">
+|     <title>405 - SSPanel-UIM</title>
+|     <link rel="icon" href="/favicon.ico">
+|     <link href="/theme/cafe/app.css?v=1798678080" rel="stylesheet"/>
+| </head>
+|
+| <body class="bg-canvas min-h-screen">
+| <div class="flex min-h-screen items-center justify-center px-4">
+|     <div class="w-full max-w-md text-center">
+|         <div class="text-primary text-7xl font-semibold tracking-tight">405</div>
+|         <h1 class="mt-4 text-xl font-semibold tracking-tight">不允许的请求方式</h1>
+|         <p class="text-faint mt-2 text-sm leading-relaxed">
+|             Wanna try something stupid I see, now go back to the home page.
+|         </p>
+|         <a href="/" class="btn-primary btn-sm mt-6">返回主页</a>
+|     </div>
+| </div>
+| </body>
+|
+| </html>
+changes nothing
+
+=== routing/ping-unknown-method
+about a method that nobody knows
+shows method-unknown
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request PROBE /mod_mu/func/ping?key=reference-node-key
+header Host: panel.example.com
+answer 405
+header Content-Type: text/html; charset=UTF-8
+| <!doctype html>
+| <html lang="zh">
+|
+| <head>
+|     <meta charset="utf-8"/>
+|     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
+|     <meta name="referrer" content="never">
+|     <title>405 - SSPanel-UIM</title>
+|     <link rel="icon" href="/favicon.ico">
+|     <link href="/theme/cafe/app.css?v=1798678080" rel="stylesheet"/>
+| </head>
+|
+| <body class="bg-canvas min-h-screen">
+| <div class="flex min-h-screen items-center justify-center px-4">
+|     <div class="w-full max-w-md text-center">
+|         <div class="text-primary text-7xl font-semibold tracking-tight">405</div>
+|         <h1 class="mt-4 text-xl font-semibold tracking-tight">不允许的请求方式</h1>
+|         <p class="text-faint mt-2 text-sm leading-relaxed">
+|             Wanna try something stupid I see, now go back to the home page.
+|         </p>
+|         <a href="/" class="btn-primary btn-sm mt-6">返回主页</a>
+|     </div>
+| </div>
+| </body>
+|
+| </html>
+changes nothing
+
+=== routing/detect-rules-head
+about HEAD
+shows head
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request HEAD /mod_mu/func/detect_rules?key=reference-node-key
+header Host: panel.example.com
+answer 200
+header Content-Type: application/json
+header ETag: W/"3dfd5047d58c2ed9"
+changes nothing
+
+=== routing/detect-rules-slash
+about a slash at the end
+shows trailing-slash
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request GET /mod_mu/func/detect_rules/?key=reference-node-key
+header Host: panel.example.com
+answer 404
+header Content-Type: text/html; charset=UTF-8
+| <!doctype html>
+| <html lang="zh">
+|
+| <head>
+|     <meta charset="utf-8"/>
+|     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
+|     <meta name="referrer" content="never">
+|     <title>404 - SSPanel-UIM</title>
+|     <link rel="icon" href="/favicon.ico">
+|     <link href="/theme/cafe/app.css?v=1798678080" rel="stylesheet"/>
+| </head>
+|
+| <body class="bg-canvas min-h-screen">
+| <div class="flex min-h-screen items-center justify-center px-4">
+|     <div class="w-full max-w-md text-center">
+|         <div class="text-primary text-7xl font-semibold tracking-tight">404</div>
+|         <h1 class="mt-4 text-xl font-semibold tracking-tight">你所尝试访问的页面不存在</h1>
+|         <p class="text-faint mt-2 text-sm leading-relaxed">
+|             Take me home, country roads, to the place, I belong...
+|         </p>
+|         <a href="/" class="btn-primary btn-sm mt-6">返回主页</a>
+|     </div>
+| </div>
+| </body>
+|
+| </html>
+changes nothing
+
+=== routing/detect-rules-post
+about POST, which this route does not have
+shows method-wrong
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request POST /mod_mu/func/detect_rules?key=reference-node-key
+header Host: panel.example.com
+answer 405
+header Content-Type: text/html; charset=UTF-8
+| <!doctype html>
+| <html lang="zh">
+|
+| <head>
+|     <meta charset="utf-8"/>
+|     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
+|     <meta name="referrer" content="never">
+|     <title>405 - SSPanel-UIM</title>
+|     <link rel="icon" href="/favicon.ico">
+|     <link href="/theme/cafe/app.css?v=1798678080" rel="stylesheet"/>
+| </head>
+|
+| <body class="bg-canvas min-h-screen">
+| <div class="flex min-h-screen items-center justify-center px-4">
+|     <div class="w-full max-w-md text-center">
+|         <div class="text-primary text-7xl font-semibold tracking-tight">405</div>
+|         <h1 class="mt-4 text-xl font-semibold tracking-tight">不允许的请求方式</h1>
+|         <p class="text-faint mt-2 text-sm leading-relaxed">
+|             Wanna try something stupid I see, now go back to the home page.
+|         </p>
+|         <a href="/" class="btn-primary btn-sm mt-6">返回主页</a>
+|     </div>
+| </div>
+| </body>
+|
+| </html>
+changes nothing
+
+=== routing/detect-rules-put
+about PUT, which this route does not have
+shows method-wrong
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request PUT /mod_mu/func/detect_rules?key=reference-node-key
+header Host: panel.example.com
+answer 405
+header Content-Type: text/html; charset=UTF-8
+| <!doctype html>
+| <html lang="zh">
+|
+| <head>
+|     <meta charset="utf-8"/>
+|     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
+|     <meta name="referrer" content="never">
+|     <title>405 - SSPanel-UIM</title>
+|     <link rel="icon" href="/favicon.ico">
+|     <link href="/theme/cafe/app.css?v=1798678080" rel="stylesheet"/>
+| </head>
+|
+| <body class="bg-canvas min-h-screen">
+| <div class="flex min-h-screen items-center justify-center px-4">
+|     <div class="w-full max-w-md text-center">
+|         <div class="text-primary text-7xl font-semibold tracking-tight">405</div>
+|         <h1 class="mt-4 text-xl font-semibold tracking-tight">不允许的请求方式</h1>
+|         <p class="text-faint mt-2 text-sm leading-relaxed">
+|             Wanna try something stupid I see, now go back to the home page.
+|         </p>
+|         <a href="/" class="btn-primary btn-sm mt-6">返回主页</a>
+|     </div>
+| </div>
+| </body>
+|
+| </html>
+changes nothing
+
+=== routing/detect-rules-delete
+about DELETE, which this route does not have
+shows method-wrong
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request DELETE /mod_mu/func/detect_rules?key=reference-node-key
+header Host: panel.example.com
+answer 405
+header Content-Type: text/html; charset=UTF-8
+| <!doctype html>
+| <html lang="zh">
+|
+| <head>
+|     <meta charset="utf-8"/>
+|     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
+|     <meta name="referrer" content="never">
+|     <title>405 - SSPanel-UIM</title>
+|     <link rel="icon" href="/favicon.ico">
+|     <link href="/theme/cafe/app.css?v=1798678080" rel="stylesheet"/>
+| </head>
+|
+| <body class="bg-canvas min-h-screen">
+| <div class="flex min-h-screen items-center justify-center px-4">
+|     <div class="w-full max-w-md text-center">
+|         <div class="text-primary text-7xl font-semibold tracking-tight">405</div>
+|         <h1 class="mt-4 text-xl font-semibold tracking-tight">不允许的请求方式</h1>
+|         <p class="text-faint mt-2 text-sm leading-relaxed">
+|             Wanna try something stupid I see, now go back to the home page.
+|         </p>
+|         <a href="/" class="btn-primary btn-sm mt-6">返回主页</a>
+|     </div>
+| </div>
+| </body>
+|
+| </html>
+changes nothing
+
+=== routing/detect-rules-patch
+about PATCH, which this route does not have
+shows method-wrong
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request PATCH /mod_mu/func/detect_rules?key=reference-node-key
+header Host: panel.example.com
+answer 405
+header Content-Type: text/html; charset=UTF-8
+| <!doctype html>
+| <html lang="zh">
+|
+| <head>
+|     <meta charset="utf-8"/>
+|     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
+|     <meta name="referrer" content="never">
+|     <title>405 - SSPanel-UIM</title>
+|     <link rel="icon" href="/favicon.ico">
+|     <link href="/theme/cafe/app.css?v=1798678080" rel="stylesheet"/>
+| </head>
+|
+| <body class="bg-canvas min-h-screen">
+| <div class="flex min-h-screen items-center justify-center px-4">
+|     <div class="w-full max-w-md text-center">
+|         <div class="text-primary text-7xl font-semibold tracking-tight">405</div>
+|         <h1 class="mt-4 text-xl font-semibold tracking-tight">不允许的请求方式</h1>
+|         <p class="text-faint mt-2 text-sm leading-relaxed">
+|             Wanna try something stupid I see, now go back to the home page.
+|         </p>
+|         <a href="/" class="btn-primary btn-sm mt-6">返回主页</a>
+|     </div>
+| </div>
+| </body>
+|
+| </html>
+changes nothing
+
+=== routing/detect-rules-options
+about OPTIONS, which this route does not have
+shows method-wrong
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request OPTIONS /mod_mu/func/detect_rules?key=reference-node-key
+header Host: panel.example.com
+answer 405
+header Content-Type: text/html; charset=UTF-8
+| <!doctype html>
+| <html lang="zh">
+|
+| <head>
+|     <meta charset="utf-8"/>
+|     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
+|     <meta name="referrer" content="never">
+|     <title>405 - SSPanel-UIM</title>
+|     <link rel="icon" href="/favicon.ico">
+|     <link href="/theme/cafe/app.css?v=1798678080" rel="stylesheet"/>
+| </head>
+|
+| <body class="bg-canvas min-h-screen">
+| <div class="flex min-h-screen items-center justify-center px-4">
+|     <div class="w-full max-w-md text-center">
+|         <div class="text-primary text-7xl font-semibold tracking-tight">405</div>
+|         <h1 class="mt-4 text-xl font-semibold tracking-tight">不允许的请求方式</h1>
+|         <p class="text-faint mt-2 text-sm leading-relaxed">
+|             Wanna try something stupid I see, now go back to the home page.
+|         </p>
+|         <a href="/" class="btn-primary btn-sm mt-6">返回主页</a>
+|     </div>
+| </div>
+| </body>
+|
+| </html>
+changes nothing
+
+=== routing/detect-rules-unknown-method
+about a method that nobody knows
+shows method-unknown
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request PROBE /mod_mu/func/detect_rules?key=reference-node-key
+header Host: panel.example.com
+answer 405
+header Content-Type: text/html; charset=UTF-8
+| <!doctype html>
+| <html lang="zh">
+|
+| <head>
+|     <meta charset="utf-8"/>
+|     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
+|     <meta name="referrer" content="never">
+|     <title>405 - SSPanel-UIM</title>
+|     <link rel="icon" href="/favicon.ico">
+|     <link href="/theme/cafe/app.css?v=1798678080" rel="stylesheet"/>
+| </head>
+|
+| <body class="bg-canvas min-h-screen">
+| <div class="flex min-h-screen items-center justify-center px-4">
+|     <div class="w-full max-w-md text-center">
+|         <div class="text-primary text-7xl font-semibold tracking-tight">405</div>
+|         <h1 class="mt-4 text-xl font-semibold tracking-tight">不允许的请求方式</h1>
+|         <p class="text-faint mt-2 text-sm leading-relaxed">
+|             Wanna try something stupid I see, now go back to the home page.
+|         </p>
+|         <a href="/" class="btn-primary btn-sm mt-6">返回主页</a>
+|     </div>
+| </div>
+| </body>
+|
+| </html>
+changes nothing
+
+=== routing/node-info-head
+about HEAD
+shows head
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request HEAD /mod_mu/nodes/1/info?key=reference-node-key
+header Host: panel.example.com
+answer 200
+header Content-Type: application/json
+header ETag: W/"5389d1d396737d80"
+changes nothing
+
+=== routing/node-info-slash
+about a slash at the end
+shows trailing-slash
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request GET /mod_mu/nodes/1/info/?key=reference-node-key
+header Host: panel.example.com
+answer 404
+header Content-Type: text/html; charset=UTF-8
+| <!doctype html>
+| <html lang="zh">
+|
+| <head>
+|     <meta charset="utf-8"/>
+|     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
+|     <meta name="referrer" content="never">
+|     <title>404 - SSPanel-UIM</title>
+|     <link rel="icon" href="/favicon.ico">
+|     <link href="/theme/cafe/app.css?v=1798678080" rel="stylesheet"/>
+| </head>
+|
+| <body class="bg-canvas min-h-screen">
+| <div class="flex min-h-screen items-center justify-center px-4">
+|     <div class="w-full max-w-md text-center">
+|         <div class="text-primary text-7xl font-semibold tracking-tight">404</div>
+|         <h1 class="mt-4 text-xl font-semibold tracking-tight">你所尝试访问的页面不存在</h1>
+|         <p class="text-faint mt-2 text-sm leading-relaxed">
+|             Take me home, country roads, to the place, I belong...
+|         </p>
+|         <a href="/" class="btn-primary btn-sm mt-6">返回主页</a>
+|     </div>
+| </div>
+| </body>
+|
+| </html>
+changes nothing
+
+=== routing/node-info-post
+about POST, which this route does not have
+shows method-wrong
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request POST /mod_mu/nodes/1/info?key=reference-node-key
+header Host: panel.example.com
+answer 405
+header Content-Type: text/html; charset=UTF-8
+| <!doctype html>
+| <html lang="zh">
+|
+| <head>
+|     <meta charset="utf-8"/>
+|     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
+|     <meta name="referrer" content="never">
+|     <title>405 - SSPanel-UIM</title>
+|     <link rel="icon" href="/favicon.ico">
+|     <link href="/theme/cafe/app.css?v=1798678080" rel="stylesheet"/>
+| </head>
+|
+| <body class="bg-canvas min-h-screen">
+| <div class="flex min-h-screen items-center justify-center px-4">
+|     <div class="w-full max-w-md text-center">
+|         <div class="text-primary text-7xl font-semibold tracking-tight">405</div>
+|         <h1 class="mt-4 text-xl font-semibold tracking-tight">不允许的请求方式</h1>
+|         <p class="text-faint mt-2 text-sm leading-relaxed">
+|             Wanna try something stupid I see, now go back to the home page.
+|         </p>
+|         <a href="/" class="btn-primary btn-sm mt-6">返回主页</a>
+|     </div>
+| </div>
+| </body>
+|
+| </html>
+changes nothing
+
+=== routing/node-info-put
+about PUT, which this route does not have
+shows method-wrong
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request PUT /mod_mu/nodes/1/info?key=reference-node-key
+header Host: panel.example.com
+answer 405
+header Content-Type: text/html; charset=UTF-8
+| <!doctype html>
+| <html lang="zh">
+|
+| <head>
+|     <meta charset="utf-8"/>
+|     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
+|     <meta name="referrer" content="never">
+|     <title>405 - SSPanel-UIM</title>
+|     <link rel="icon" href="/favicon.ico">
+|     <link href="/theme/cafe/app.css?v=1798678080" rel="stylesheet"/>
+| </head>
+|
+| <body class="bg-canvas min-h-screen">
+| <div class="flex min-h-screen items-center justify-center px-4">
+|     <div class="w-full max-w-md text-center">
+|         <div class="text-primary text-7xl font-semibold tracking-tight">405</div>
+|         <h1 class="mt-4 text-xl font-semibold tracking-tight">不允许的请求方式</h1>
+|         <p class="text-faint mt-2 text-sm leading-relaxed">
+|             Wanna try something stupid I see, now go back to the home page.
+|         </p>
+|         <a href="/" class="btn-primary btn-sm mt-6">返回主页</a>
+|     </div>
+| </div>
+| </body>
+|
+| </html>
+changes nothing
+
+=== routing/node-info-delete
+about DELETE, which this route does not have
+shows method-wrong
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request DELETE /mod_mu/nodes/1/info?key=reference-node-key
+header Host: panel.example.com
+answer 405
+header Content-Type: text/html; charset=UTF-8
+| <!doctype html>
+| <html lang="zh">
+|
+| <head>
+|     <meta charset="utf-8"/>
+|     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
+|     <meta name="referrer" content="never">
+|     <title>405 - SSPanel-UIM</title>
+|     <link rel="icon" href="/favicon.ico">
+|     <link href="/theme/cafe/app.css?v=1798678080" rel="stylesheet"/>
+| </head>
+|
+| <body class="bg-canvas min-h-screen">
+| <div class="flex min-h-screen items-center justify-center px-4">
+|     <div class="w-full max-w-md text-center">
+|         <div class="text-primary text-7xl font-semibold tracking-tight">405</div>
+|         <h1 class="mt-4 text-xl font-semibold tracking-tight">不允许的请求方式</h1>
+|         <p class="text-faint mt-2 text-sm leading-relaxed">
+|             Wanna try something stupid I see, now go back to the home page.
+|         </p>
+|         <a href="/" class="btn-primary btn-sm mt-6">返回主页</a>
+|     </div>
+| </div>
+| </body>
+|
+| </html>
+changes nothing
+
+=== routing/node-info-patch
+about PATCH, which this route does not have
+shows method-wrong
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request PATCH /mod_mu/nodes/1/info?key=reference-node-key
+header Host: panel.example.com
+answer 405
+header Content-Type: text/html; charset=UTF-8
+| <!doctype html>
+| <html lang="zh">
+|
+| <head>
+|     <meta charset="utf-8"/>
+|     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
+|     <meta name="referrer" content="never">
+|     <title>405 - SSPanel-UIM</title>
+|     <link rel="icon" href="/favicon.ico">
+|     <link href="/theme/cafe/app.css?v=1798678080" rel="stylesheet"/>
+| </head>
+|
+| <body class="bg-canvas min-h-screen">
+| <div class="flex min-h-screen items-center justify-center px-4">
+|     <div class="w-full max-w-md text-center">
+|         <div class="text-primary text-7xl font-semibold tracking-tight">405</div>
+|         <h1 class="mt-4 text-xl font-semibold tracking-tight">不允许的请求方式</h1>
+|         <p class="text-faint mt-2 text-sm leading-relaxed">
+|             Wanna try something stupid I see, now go back to the home page.
+|         </p>
+|         <a href="/" class="btn-primary btn-sm mt-6">返回主页</a>
+|     </div>
+| </div>
+| </body>
+|
+| </html>
+changes nothing
+
+=== routing/node-info-options
+about OPTIONS, which this route does not have
+shows method-wrong
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request OPTIONS /mod_mu/nodes/1/info?key=reference-node-key
+header Host: panel.example.com
+answer 405
+header Content-Type: text/html; charset=UTF-8
+| <!doctype html>
+| <html lang="zh">
+|
+| <head>
+|     <meta charset="utf-8"/>
+|     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
+|     <meta name="referrer" content="never">
+|     <title>405 - SSPanel-UIM</title>
+|     <link rel="icon" href="/favicon.ico">
+|     <link href="/theme/cafe/app.css?v=1798678080" rel="stylesheet"/>
+| </head>
+|
+| <body class="bg-canvas min-h-screen">
+| <div class="flex min-h-screen items-center justify-center px-4">
+|     <div class="w-full max-w-md text-center">
+|         <div class="text-primary text-7xl font-semibold tracking-tight">405</div>
+|         <h1 class="mt-4 text-xl font-semibold tracking-tight">不允许的请求方式</h1>
+|         <p class="text-faint mt-2 text-sm leading-relaxed">
+|             Wanna try something stupid I see, now go back to the home page.
+|         </p>
+|         <a href="/" class="btn-primary btn-sm mt-6">返回主页</a>
+|     </div>
+| </div>
+| </body>
+|
+| </html>
+changes nothing
+
+=== routing/node-info-unknown-method
+about a method that nobody knows
+shows method-unknown
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request PROBE /mod_mu/nodes/1/info?key=reference-node-key
+header Host: panel.example.com
+answer 405
+header Content-Type: text/html; charset=UTF-8
+| <!doctype html>
+| <html lang="zh">
+|
+| <head>
+|     <meta charset="utf-8"/>
+|     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
+|     <meta name="referrer" content="never">
+|     <title>405 - SSPanel-UIM</title>
+|     <link rel="icon" href="/favicon.ico">
+|     <link href="/theme/cafe/app.css?v=1798678080" rel="stylesheet"/>
+| </head>
+|
+| <body class="bg-canvas min-h-screen">
+| <div class="flex min-h-screen items-center justify-center px-4">
+|     <div class="w-full max-w-md text-center">
+|         <div class="text-primary text-7xl font-semibold tracking-tight">405</div>
+|         <h1 class="mt-4 text-xl font-semibold tracking-tight">不允许的请求方式</h1>
+|         <p class="text-faint mt-2 text-sm leading-relaxed">
+|             Wanna try something stupid I see, now go back to the home page.
+|         </p>
+|         <a href="/" class="btn-primary btn-sm mt-6">返回主页</a>
+|     </div>
+| </div>
+| </body>
+|
+| </html>
+changes nothing
+
+=== routing/users-head
+about HEAD
+shows head
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request HEAD /mod_mu/users?key=reference-node-key&node_id=1
+header Host: panel.example.com
+answer 200
+header Content-Type: application/json
+header ETag: W/"dfd856b546b3cfcc"
+changed node id=1
+- node_heartbeat = 0
++ node_heartbeat = 1772328600
+
+=== routing/users-slash
+about a slash at the end
+shows trailing-slash
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request GET /mod_mu/users/?key=reference-node-key&node_id=1
+header Host: panel.example.com
+answer 404
+header Content-Type: text/html; charset=UTF-8
+| <!doctype html>
+| <html lang="zh">
+|
+| <head>
+|     <meta charset="utf-8"/>
+|     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
+|     <meta name="referrer" content="never">
+|     <title>404 - SSPanel-UIM</title>
+|     <link rel="icon" href="/favicon.ico">
+|     <link href="/theme/cafe/app.css?v=1798678080" rel="stylesheet"/>
+| </head>
+|
+| <body class="bg-canvas min-h-screen">
+| <div class="flex min-h-screen items-center justify-center px-4">
+|     <div class="w-full max-w-md text-center">
+|         <div class="text-primary text-7xl font-semibold tracking-tight">404</div>
+|         <h1 class="mt-4 text-xl font-semibold tracking-tight">你所尝试访问的页面不存在</h1>
+|         <p class="text-faint mt-2 text-sm leading-relaxed">
+|             Take me home, country roads, to the place, I belong...
+|         </p>
+|         <a href="/" class="btn-primary btn-sm mt-6">返回主页</a>
+|     </div>
+| </div>
+| </body>
+|
+| </html>
+changes nothing
+
+=== routing/users-post
+about POST, which this route does not have
+shows method-wrong
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request POST /mod_mu/users?key=reference-node-key&node_id=1
+header Host: panel.example.com
+answer 405
+header Content-Type: text/html; charset=UTF-8
+| <!doctype html>
+| <html lang="zh">
+|
+| <head>
+|     <meta charset="utf-8"/>
+|     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
+|     <meta name="referrer" content="never">
+|     <title>405 - SSPanel-UIM</title>
+|     <link rel="icon" href="/favicon.ico">
+|     <link href="/theme/cafe/app.css?v=1798678080" rel="stylesheet"/>
+| </head>
+|
+| <body class="bg-canvas min-h-screen">
+| <div class="flex min-h-screen items-center justify-center px-4">
+|     <div class="w-full max-w-md text-center">
+|         <div class="text-primary text-7xl font-semibold tracking-tight">405</div>
+|         <h1 class="mt-4 text-xl font-semibold tracking-tight">不允许的请求方式</h1>
+|         <p class="text-faint mt-2 text-sm leading-relaxed">
+|             Wanna try something stupid I see, now go back to the home page.
+|         </p>
+|         <a href="/" class="btn-primary btn-sm mt-6">返回主页</a>
+|     </div>
+| </div>
+| </body>
+|
+| </html>
+changes nothing
+
+=== routing/users-put
+about PUT, which this route does not have
+shows method-wrong
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request PUT /mod_mu/users?key=reference-node-key&node_id=1
+header Host: panel.example.com
+answer 405
+header Content-Type: text/html; charset=UTF-8
+| <!doctype html>
+| <html lang="zh">
+|
+| <head>
+|     <meta charset="utf-8"/>
+|     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
+|     <meta name="referrer" content="never">
+|     <title>405 - SSPanel-UIM</title>
+|     <link rel="icon" href="/favicon.ico">
+|     <link href="/theme/cafe/app.css?v=1798678080" rel="stylesheet"/>
+| </head>
+|
+| <body class="bg-canvas min-h-screen">
+| <div class="flex min-h-screen items-center justify-center px-4">
+|     <div class="w-full max-w-md text-center">
+|         <div class="text-primary text-7xl font-semibold tracking-tight">405</div>
+|         <h1 class="mt-4 text-xl font-semibold tracking-tight">不允许的请求方式</h1>
+|         <p class="text-faint mt-2 text-sm leading-relaxed">
+|             Wanna try something stupid I see, now go back to the home page.
+|         </p>
+|         <a href="/" class="btn-primary btn-sm mt-6">返回主页</a>
+|     </div>
+| </div>
+| </body>
+|
+| </html>
+changes nothing
+
+=== routing/users-delete
+about DELETE, which this route does not have
+shows method-wrong
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request DELETE /mod_mu/users?key=reference-node-key&node_id=1
+header Host: panel.example.com
+answer 405
+header Content-Type: text/html; charset=UTF-8
+| <!doctype html>
+| <html lang="zh">
+|
+| <head>
+|     <meta charset="utf-8"/>
+|     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
+|     <meta name="referrer" content="never">
+|     <title>405 - SSPanel-UIM</title>
+|     <link rel="icon" href="/favicon.ico">
+|     <link href="/theme/cafe/app.css?v=1798678080" rel="stylesheet"/>
+| </head>
+|
+| <body class="bg-canvas min-h-screen">
+| <div class="flex min-h-screen items-center justify-center px-4">
+|     <div class="w-full max-w-md text-center">
+|         <div class="text-primary text-7xl font-semibold tracking-tight">405</div>
+|         <h1 class="mt-4 text-xl font-semibold tracking-tight">不允许的请求方式</h1>
+|         <p class="text-faint mt-2 text-sm leading-relaxed">
+|             Wanna try something stupid I see, now go back to the home page.
+|         </p>
+|         <a href="/" class="btn-primary btn-sm mt-6">返回主页</a>
+|     </div>
+| </div>
+| </body>
+|
+| </html>
+changes nothing
+
+=== routing/users-patch
+about PATCH, which this route does not have
+shows method-wrong
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request PATCH /mod_mu/users?key=reference-node-key&node_id=1
+header Host: panel.example.com
+answer 405
+header Content-Type: text/html; charset=UTF-8
+| <!doctype html>
+| <html lang="zh">
+|
+| <head>
+|     <meta charset="utf-8"/>
+|     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
+|     <meta name="referrer" content="never">
+|     <title>405 - SSPanel-UIM</title>
+|     <link rel="icon" href="/favicon.ico">
+|     <link href="/theme/cafe/app.css?v=1798678080" rel="stylesheet"/>
+| </head>
+|
+| <body class="bg-canvas min-h-screen">
+| <div class="flex min-h-screen items-center justify-center px-4">
+|     <div class="w-full max-w-md text-center">
+|         <div class="text-primary text-7xl font-semibold tracking-tight">405</div>
+|         <h1 class="mt-4 text-xl font-semibold tracking-tight">不允许的请求方式</h1>
+|         <p class="text-faint mt-2 text-sm leading-relaxed">
+|             Wanna try something stupid I see, now go back to the home page.
+|         </p>
+|         <a href="/" class="btn-primary btn-sm mt-6">返回主页</a>
+|     </div>
+| </div>
+| </body>
+|
+| </html>
+changes nothing
+
+=== routing/users-options
+about OPTIONS, which this route does not have
+shows method-wrong
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request OPTIONS /mod_mu/users?key=reference-node-key&node_id=1
+header Host: panel.example.com
+answer 405
+header Content-Type: text/html; charset=UTF-8
+| <!doctype html>
+| <html lang="zh">
+|
+| <head>
+|     <meta charset="utf-8"/>
+|     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
+|     <meta name="referrer" content="never">
+|     <title>405 - SSPanel-UIM</title>
+|     <link rel="icon" href="/favicon.ico">
+|     <link href="/theme/cafe/app.css?v=1798678080" rel="stylesheet"/>
+| </head>
+|
+| <body class="bg-canvas min-h-screen">
+| <div class="flex min-h-screen items-center justify-center px-4">
+|     <div class="w-full max-w-md text-center">
+|         <div class="text-primary text-7xl font-semibold tracking-tight">405</div>
+|         <h1 class="mt-4 text-xl font-semibold tracking-tight">不允许的请求方式</h1>
+|         <p class="text-faint mt-2 text-sm leading-relaxed">
+|             Wanna try something stupid I see, now go back to the home page.
+|         </p>
+|         <a href="/" class="btn-primary btn-sm mt-6">返回主页</a>
+|     </div>
+| </div>
+| </body>
+|
+| </html>
+changes nothing
+
+=== routing/users-unknown-method
+about a method that nobody knows
+shows method-unknown
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request PROBE /mod_mu/users?key=reference-node-key&node_id=1
+header Host: panel.example.com
+answer 405
+header Content-Type: text/html; charset=UTF-8
+| <!doctype html>
+| <html lang="zh">
+|
+| <head>
+|     <meta charset="utf-8"/>
+|     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
+|     <meta name="referrer" content="never">
+|     <title>405 - SSPanel-UIM</title>
+|     <link rel="icon" href="/favicon.ico">
+|     <link href="/theme/cafe/app.css?v=1798678080" rel="stylesheet"/>
+| </head>
+|
+| <body class="bg-canvas min-h-screen">
+| <div class="flex min-h-screen items-center justify-center px-4">
+|     <div class="w-full max-w-md text-center">
+|         <div class="text-primary text-7xl font-semibold tracking-tight">405</div>
+|         <h1 class="mt-4 text-xl font-semibold tracking-tight">不允许的请求方式</h1>
+|         <p class="text-faint mt-2 text-sm leading-relaxed">
+|             Wanna try something stupid I see, now go back to the home page.
+|         </p>
+|         <a href="/" class="btn-primary btn-sm mt-6">返回主页</a>
+|     </div>
+| </div>
+| </body>
+|
+| </html>
+changes nothing
+
+=== routing/probe-head
+about HEAD
+shows head
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request HEAD /mod_mu/nodes/1/tcp-probe?key=reference-node-key
+header Host: panel.example.com
+answer 200
+header Cache-Control: no-store
+header Content-Type: application/json
+changes nothing
+
+=== routing/probe-slash
+about a slash at the end
+shows trailing-slash
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request GET /mod_mu/nodes/1/tcp-probe/?key=reference-node-key
+header Host: panel.example.com
+answer 404
+header Content-Type: text/html; charset=UTF-8
+| <!doctype html>
+| <html lang="zh">
+|
+| <head>
+|     <meta charset="utf-8"/>
+|     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
+|     <meta name="referrer" content="never">
+|     <title>404 - SSPanel-UIM</title>
+|     <link rel="icon" href="/favicon.ico">
+|     <link href="/theme/cafe/app.css?v=1798678080" rel="stylesheet"/>
+| </head>
+|
+| <body class="bg-canvas min-h-screen">
+| <div class="flex min-h-screen items-center justify-center px-4">
+|     <div class="w-full max-w-md text-center">
+|         <div class="text-primary text-7xl font-semibold tracking-tight">404</div>
+|         <h1 class="mt-4 text-xl font-semibold tracking-tight">你所尝试访问的页面不存在</h1>
+|         <p class="text-faint mt-2 text-sm leading-relaxed">
+|             Take me home, country roads, to the place, I belong...
+|         </p>
+|         <a href="/" class="btn-primary btn-sm mt-6">返回主页</a>
+|     </div>
+| </div>
+| </body>
+|
+| </html>
+changes nothing
+
+=== routing/probe-put
+about PUT, which this route does not have
+shows method-wrong
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request PUT /mod_mu/nodes/1/tcp-probe?key=reference-node-key
+header Host: panel.example.com
+answer 405
+header Content-Type: text/html; charset=UTF-8
+| <!doctype html>
+| <html lang="zh">
+|
+| <head>
+|     <meta charset="utf-8"/>
+|     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
+|     <meta name="referrer" content="never">
+|     <title>405 - SSPanel-UIM</title>
+|     <link rel="icon" href="/favicon.ico">
+|     <link href="/theme/cafe/app.css?v=1798678080" rel="stylesheet"/>
+| </head>
+|
+| <body class="bg-canvas min-h-screen">
+| <div class="flex min-h-screen items-center justify-center px-4">
+|     <div class="w-full max-w-md text-center">
+|         <div class="text-primary text-7xl font-semibold tracking-tight">405</div>
+|         <h1 class="mt-4 text-xl font-semibold tracking-tight">不允许的请求方式</h1>
+|         <p class="text-faint mt-2 text-sm leading-relaxed">
+|             Wanna try something stupid I see, now go back to the home page.
+|         </p>
+|         <a href="/" class="btn-primary btn-sm mt-6">返回主页</a>
+|     </div>
+| </div>
+| </body>
+|
+| </html>
+changes nothing
+
+=== routing/probe-delete
+about DELETE, which this route does not have
+shows method-wrong
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request DELETE /mod_mu/nodes/1/tcp-probe?key=reference-node-key
+header Host: panel.example.com
+answer 405
+header Content-Type: text/html; charset=UTF-8
+| <!doctype html>
+| <html lang="zh">
+|
+| <head>
+|     <meta charset="utf-8"/>
+|     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
+|     <meta name="referrer" content="never">
+|     <title>405 - SSPanel-UIM</title>
+|     <link rel="icon" href="/favicon.ico">
+|     <link href="/theme/cafe/app.css?v=1798678080" rel="stylesheet"/>
+| </head>
+|
+| <body class="bg-canvas min-h-screen">
+| <div class="flex min-h-screen items-center justify-center px-4">
+|     <div class="w-full max-w-md text-center">
+|         <div class="text-primary text-7xl font-semibold tracking-tight">405</div>
+|         <h1 class="mt-4 text-xl font-semibold tracking-tight">不允许的请求方式</h1>
+|         <p class="text-faint mt-2 text-sm leading-relaxed">
+|             Wanna try something stupid I see, now go back to the home page.
+|         </p>
+|         <a href="/" class="btn-primary btn-sm mt-6">返回主页</a>
+|     </div>
+| </div>
+| </body>
+|
+| </html>
+changes nothing
+
+=== routing/probe-patch
+about PATCH, which this route does not have
+shows method-wrong
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request PATCH /mod_mu/nodes/1/tcp-probe?key=reference-node-key
+header Host: panel.example.com
+answer 405
+header Content-Type: text/html; charset=UTF-8
+| <!doctype html>
+| <html lang="zh">
+|
+| <head>
+|     <meta charset="utf-8"/>
+|     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
+|     <meta name="referrer" content="never">
+|     <title>405 - SSPanel-UIM</title>
+|     <link rel="icon" href="/favicon.ico">
+|     <link href="/theme/cafe/app.css?v=1798678080" rel="stylesheet"/>
+| </head>
+|
+| <body class="bg-canvas min-h-screen">
+| <div class="flex min-h-screen items-center justify-center px-4">
+|     <div class="w-full max-w-md text-center">
+|         <div class="text-primary text-7xl font-semibold tracking-tight">405</div>
+|         <h1 class="mt-4 text-xl font-semibold tracking-tight">不允许的请求方式</h1>
+|         <p class="text-faint mt-2 text-sm leading-relaxed">
+|             Wanna try something stupid I see, now go back to the home page.
+|         </p>
+|         <a href="/" class="btn-primary btn-sm mt-6">返回主页</a>
+|     </div>
+| </div>
+| </body>
+|
+| </html>
+changes nothing
+
+=== routing/probe-options
+about OPTIONS, which this route does not have
+shows method-wrong
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request OPTIONS /mod_mu/nodes/1/tcp-probe?key=reference-node-key
+header Host: panel.example.com
+answer 405
+header Content-Type: text/html; charset=UTF-8
+| <!doctype html>
+| <html lang="zh">
+|
+| <head>
+|     <meta charset="utf-8"/>
+|     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
+|     <meta name="referrer" content="never">
+|     <title>405 - SSPanel-UIM</title>
+|     <link rel="icon" href="/favicon.ico">
+|     <link href="/theme/cafe/app.css?v=1798678080" rel="stylesheet"/>
+| </head>
+|
+| <body class="bg-canvas min-h-screen">
+| <div class="flex min-h-screen items-center justify-center px-4">
+|     <div class="w-full max-w-md text-center">
+|         <div class="text-primary text-7xl font-semibold tracking-tight">405</div>
+|         <h1 class="mt-4 text-xl font-semibold tracking-tight">不允许的请求方式</h1>
+|         <p class="text-faint mt-2 text-sm leading-relaxed">
+|             Wanna try something stupid I see, now go back to the home page.
+|         </p>
+|         <a href="/" class="btn-primary btn-sm mt-6">返回主页</a>
+|     </div>
+| </div>
+| </body>
+|
+| </html>
+changes nothing
+
+=== routing/probe-unknown-method
+about a method that nobody knows
+shows method-unknown
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request PROBE /mod_mu/nodes/1/tcp-probe?key=reference-node-key
+header Host: panel.example.com
+answer 405
+header Content-Type: text/html; charset=UTF-8
+| <!doctype html>
+| <html lang="zh">
+|
+| <head>
+|     <meta charset="utf-8"/>
+|     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
+|     <meta name="referrer" content="never">
+|     <title>405 - SSPanel-UIM</title>
+|     <link rel="icon" href="/favicon.ico">
+|     <link href="/theme/cafe/app.css?v=1798678080" rel="stylesheet"/>
+| </head>
+|
+| <body class="bg-canvas min-h-screen">
+| <div class="flex min-h-screen items-center justify-center px-4">
+|     <div class="w-full max-w-md text-center">
+|         <div class="text-primary text-7xl font-semibold tracking-tight">405</div>
+|         <h1 class="mt-4 text-xl font-semibold tracking-tight">不允许的请求方式</h1>
+|         <p class="text-faint mt-2 text-sm leading-relaxed">
+|             Wanna try something stupid I see, now go back to the home page.
+|         </p>
+|         <a href="/" class="btn-primary btn-sm mt-6">返回主页</a>
+|     </div>
+| </div>
+| </body>
+|
+| </html>
+changes nothing
+
+=== routing/head-no-key
+about HEAD without a key
+shows head key-missing
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request HEAD /mod_mu/func/ping
+header Host: panel.example.com
+answer 401
+header Content-Type: application/json
+changes nothing
+
+=== routing/method-no-key
+about a wrong method without a key
+shows method-wrong
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request PUT /mod_mu/func/ping
+header Host: panel.example.com
+answer 405
+header Content-Type: text/html; charset=UTF-8
+| <!doctype html>
+| <html lang="zh">
+|
+| <head>
+|     <meta charset="utf-8"/>
+|     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
+|     <meta name="referrer" content="never">
+|     <title>405 - SSPanel-UIM</title>
+|     <link rel="icon" href="/favicon.ico">
+|     <link href="/theme/cafe/app.css?v=1798678080" rel="stylesheet"/>
+| </head>
+|
+| <body class="bg-canvas min-h-screen">
+| <div class="flex min-h-screen items-center justify-center px-4">
+|     <div class="w-full max-w-md text-center">
+|         <div class="text-primary text-7xl font-semibold tracking-tight">405</div>
+|         <h1 class="mt-4 text-xl font-semibold tracking-tight">不允许的请求方式</h1>
+|         <p class="text-faint mt-2 text-sm leading-relaxed">
+|             Wanna try something stupid I see, now go back to the home page.
+|         </p>
+|         <a href="/" class="btn-primary btn-sm mt-6">返回主页</a>
+|     </div>
+| </div>
+| </body>
+|
+| </html>
+changes nothing
+
+=== routing/method-small
+about a method in small letters
+shows method-unknown
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request get /mod_mu/func/ping?key=reference-node-key
+header Host: panel.example.com
+answer 200
+header Content-Type: application/json
+> {"ret":1,"msg":"Pong? Pong!"}
+changes nothing
+
+=== routing/unknown
+about an address that is not there
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request GET /mod_mu/func/unknown?key=reference-node-key
+header Host: panel.example.com
+answer 404
+header Content-Type: text/html; charset=UTF-8
+| <!doctype html>
+| <html lang="zh">
+|
+| <head>
+|     <meta charset="utf-8"/>
+|     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
+|     <meta name="referrer" content="never">
+|     <title>404 - SSPanel-UIM</title>
+|     <link rel="icon" href="/favicon.ico">
+|     <link href="/theme/cafe/app.css?v=1798678080" rel="stylesheet"/>
+| </head>
+|
+| <body class="bg-canvas min-h-screen">
+| <div class="flex min-h-screen items-center justify-center px-4">
+|     <div class="w-full max-w-md text-center">
+|         <div class="text-primary text-7xl font-semibold tracking-tight">404</div>
+|         <h1 class="mt-4 text-xl font-semibold tracking-tight">你所尝试访问的页面不存在</h1>
+|         <p class="text-faint mt-2 text-sm leading-relaxed">
+|             Take me home, country roads, to the place, I belong...
+|         </p>
+|         <a href="/" class="btn-primary btn-sm mt-6">返回主页</a>
+|     </div>
+| </div>
+| </body>
+|
+| </html>
+changes nothing
+
+=== routing/unknown-no-key
+about an address that is not there, without a key
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request GET /mod_mu/func/unknown
+header Host: panel.example.com
+answer 404
+header Content-Type: text/html; charset=UTF-8
+| <!doctype html>
+| <html lang="zh">
+|
+| <head>
+|     <meta charset="utf-8"/>
+|     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
+|     <meta name="referrer" content="never">
+|     <title>404 - SSPanel-UIM</title>
+|     <link rel="icon" href="/favicon.ico">
+|     <link href="/theme/cafe/app.css?v=1798678080" rel="stylesheet"/>
+| </head>
+|
+| <body class="bg-canvas min-h-screen">
+| <div class="flex min-h-screen items-center justify-center px-4">
+|     <div class="w-full max-w-md text-center">
+|         <div class="text-primary text-7xl font-semibold tracking-tight">404</div>
+|         <h1 class="mt-4 text-xl font-semibold tracking-tight">你所尝试访问的页面不存在</h1>
+|         <p class="text-faint mt-2 text-sm leading-relaxed">
+|             Take me home, country roads, to the place, I belong...
+|         </p>
+|         <a href="/" class="btn-primary btn-sm mt-6">返回主页</a>
+|     </div>
+| </div>
+| </body>
+|
+| </html>
+changes nothing
+
+=== routing/nothing
+about nothing after /mod_mu
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request GET /mod_mu?key=reference-node-key
+header Host: panel.example.com
+answer 404
+header Content-Type: text/html; charset=UTF-8
+| <!doctype html>
+| <html lang="zh">
+|
+| <head>
+|     <meta charset="utf-8"/>
+|     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
+|     <meta name="referrer" content="never">
+|     <title>404 - SSPanel-UIM</title>
+|     <link rel="icon" href="/favicon.ico">
+|     <link href="/theme/cafe/app.css?v=1798678080" rel="stylesheet"/>
+| </head>
+|
+| <body class="bg-canvas min-h-screen">
+| <div class="flex min-h-screen items-center justify-center px-4">
+|     <div class="w-full max-w-md text-center">
+|         <div class="text-primary text-7xl font-semibold tracking-tight">404</div>
+|         <h1 class="mt-4 text-xl font-semibold tracking-tight">你所尝试访问的页面不存在</h1>
+|         <p class="text-faint mt-2 text-sm leading-relaxed">
+|             Take me home, country roads, to the place, I belong...
+|         </p>
+|         <a href="/" class="btn-primary btn-sm mt-6">返回主页</a>
+|     </div>
+| </div>
+| </body>
+|
+| </html>
+changes nothing
+
+=== routing/capitals
+about the address in capitals
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request GET /mod_mu/FUNC/PING?key=reference-node-key
+header Host: panel.example.com
+answer 404
+header Content-Type: text/html; charset=UTF-8
+| <!doctype html>
+| <html lang="zh">
+|
+| <head>
+|     <meta charset="utf-8"/>
+|     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
+|     <meta name="referrer" content="never">
+|     <title>404 - SSPanel-UIM</title>
+|     <link rel="icon" href="/favicon.ico">
+|     <link href="/theme/cafe/app.css?v=1798678080" rel="stylesheet"/>
+| </head>
+|
+| <body class="bg-canvas min-h-screen">
+| <div class="flex min-h-screen items-center justify-center px-4">
+|     <div class="w-full max-w-md text-center">
+|         <div class="text-primary text-7xl font-semibold tracking-tight">404</div>
+|         <h1 class="mt-4 text-xl font-semibold tracking-tight">你所尝试访问的页面不存在</h1>
+|         <p class="text-faint mt-2 text-sm leading-relaxed">
+|             Take me home, country roads, to the place, I belong...
+|         </p>
+|         <a href="/" class="btn-primary btn-sm mt-6">返回主页</a>
+|     </div>
+| </div>
+| </body>
+|
+| </html>
+changes nothing
+
+=== routing/encoded
+about a letter of the address written as %67
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request GET /mod_mu/func/pin%67?key=reference-node-key
+header Host: panel.example.com
+answer 200
+header Content-Type: application/json
+> {"ret":1,"msg":"Pong? Pong!"}
+changes nothing
+
+=== routing/double-slash
+about two slashes
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request GET /mod_mu//func/ping?key=reference-node-key
+header Host: panel.example.com
+answer 404
+header Content-Type: text/html; charset=UTF-8
+| <!doctype html>
+| <html lang="zh">
+|
+| <head>
+|     <meta charset="utf-8"/>
+|     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
+|     <meta name="referrer" content="never">
+|     <title>404 - SSPanel-UIM</title>
+|     <link rel="icon" href="/favicon.ico">
+|     <link href="/theme/cafe/app.css?v=1798678080" rel="stylesheet"/>
+| </head>
+|
+| <body class="bg-canvas min-h-screen">
+| <div class="flex min-h-screen items-center justify-center px-4">
+|     <div class="w-full max-w-md text-center">
+|         <div class="text-primary text-7xl font-semibold tracking-tight">404</div>
+|         <h1 class="mt-4 text-xl font-semibold tracking-tight">你所尝试访问的页面不存在</h1>
+|         <p class="text-faint mt-2 text-sm leading-relaxed">
+|             Take me home, country roads, to the place, I belong...
+|         </p>
+|         <a href="/" class="btn-primary btn-sm mt-6">返回主页</a>
+|     </div>
+| </div>
+| </body>
+|
+| </html>
+changes nothing

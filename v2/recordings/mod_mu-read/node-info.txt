@@ -1,0 +1,3464 @@
+recordings 1
+group mod_mu-read
+commit 9175298e1d1af187233d2b620628f6d8a3b5778f
+seed 1
+size small
+dataset f888e4470aaaef4f7151e748a29a2f505187cb39d878f693d20df292f776b7fc
+version php = 8.4.29
+version yaml extension = 2.3.0
+version libyaml = 0.2.5
+version redis extension = 6.4.0
+version pcov = 1.0.12
+version time zone data = 2026.6
+version nginx = 1.22.1
+version debian = 12.15
+version composer.lock = bda83b79e19e62991b31ecf202cd8504
+version mariadb = 11.8.10-MariaDB-ubu2404
+version redis = 7.4.12
+version libfaketime = 0.9.14
+
+=== node-info/node-1
+about node 1, Shadowsocks
+shows route-node-info kind-0
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request GET /mod_mu/nodes/1/info?key=reference-node-key
+header Host: panel.example.com
+answer 200
+header Content-Type: application/json
+header ETag: W/"5389d1d396737d80"
+> {
+> "ret":1,
+> "data":{
+> "node_speedlimit":0,
+> "sort":0,
+> "server":"node-1.example.com",
+> "custom_config":{"plugin":"obfs","plugin_option":{"mode":"tls","host":"example.com"}},
+> "type":"SSPanel-UIM",
+> "version":"2025.1.0"
+> }
+> }
+changes nothing
+
+=== node-info/node-2
+about node 2, Shadowsocks 2022
+shows route-node-info kind-1 custom-config-empty
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request GET /mod_mu/nodes/2/info?key=reference-node-key
+header Host: panel.example.com
+answer 200
+header Content-Type: application/json
+header ETag: W/"ce7302854ecbf141"
+> {
+> "ret":1,
+> "data":{
+> "node_speedlimit":0,
+> "sort":1,
+> "server":"node-2.example.com",
+> "custom_config":[],
+> "type":"SSPanel-UIM",
+> "version":"2025.1.0"
+> }
+> }
+changes nothing
+
+=== node-info/node-3
+about node 3, TUIC
+shows route-node-info kind-2
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request GET /mod_mu/nodes/3/info?key=reference-node-key
+header Host: panel.example.com
+answer 200
+header Content-Type: application/json
+header ETag: W/"012fe07938e7efc1"
+> {
+> "ret":1,
+> "data":{
+> "node_speedlimit":0,
+> "sort":2,
+> "server":"node-3.example.com",
+> "custom_config":{"offset_port_user":443,"host":"www.example.com","congestion_control":"bbr"},
+> "type":"SSPanel-UIM",
+> "version":"2025.1.0"
+> }
+> }
+changes nothing
+
+=== node-info/node-4
+about node 4, WireGuard
+shows route-node-info kind-3
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request GET /mod_mu/nodes/4/info?key=reference-node-key
+header Host: panel.example.com
+answer 200
+header Content-Type: application/json
+header ETag: W/"a5b16e2eee328a4b"
+> {
+> "ret":1,
+> "data":{
+> "node_speedlimit":0,
+> "sort":3,
+> "server":"node-4.example.com",
+> "custom_config":[],
+> "type":"SSPanel-UIM",
+> "version":"2025.1.0"
+> }
+> }
+changes nothing
+
+=== node-info/node-5
+about node 5, VMess over WebSocket
+shows route-node-info kind-11
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request GET /mod_mu/nodes/5/info?key=reference-node-key
+header Host: panel.example.com
+answer 200
+header Content-Type: application/json
+header ETag: W/"17b3e7373b74182f"
+> {
+> "ret":1,
+> "data":{
+> "node_speedlimit":1000,
+> "sort":11,
+> "server":"node-5.example.com",
+> "custom_config":{
+> "offset_port_user":"443",
+> "offset_port_node":"10443",
+> "network":"ws",
+> "security":"tls",
+> "host":"www.example.com",
+> "ws-opts":{"path":"\/live\/","headers":{"Host":"www.example.com"}}
+> },
+> "type":"SSPanel-UIM",
+> "version":"2025.1.0"
+> }
+> }
+changes nothing
+
+=== node-info/node-6
+about node 6, VLESS with TLS
+shows route-node-info kind-12
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request GET /mod_mu/nodes/6/info?key=reference-node-key
+header Host: panel.example.com
+answer 200
+header Content-Type: application/json
+header ETag: W/"39a091f2dd554193"
+> {
+> "ret":1,
+> "data":{
+> "node_speedlimit":0,
+> "sort":12,
+> "server":"node-6.example.com",
+> "custom_config":{"network":"tcp","security":"tls","host":"www.example.com","enable_vless":"1"},
+> "type":"SSPanel-UIM",
+> "version":"2025.1.0"
+> }
+> }
+changes nothing
+
+=== node-info/node-7
+about node 7, Trojan
+shows route-node-info kind-14
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request GET /mod_mu/nodes/7/info?key=reference-node-key
+header Host: panel.example.com
+answer 200
+header Content-Type: application/json
+header ETag: W/"8f2ae3ccfc5af864"
+> {
+> "ret":1,
+> "data":{
+> "node_speedlimit":0,
+> "sort":14,
+> "server":"node-7.example.com",
+> "custom_config":{"offset_port_node":"443","host":"www.example.com","allow_insecure":"0"},
+> "type":"SSPanel-UIM",
+> "version":"2025.1.0"
+> }
+> }
+changes nothing
+
+=== node-info/node-8
+about node 8, Hysteria 2
+shows route-node-info kind-15
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request GET /mod_mu/nodes/8/info?key=reference-node-key
+header Host: panel.example.com
+answer 200
+header Content-Type: application/json
+header ETag: W/"785d4130e52df672"
+> {
+> "ret":1,
+> "data":{
+> "node_speedlimit":0,
+> "sort":15,
+> "server":"node-8.example.com",
+> "custom_config":{
+> "offset_port_node":443,
+> "host":"www.example.com",
+> "Hy2Opts":{
+> "up_mbps":100,
+> "down_mbps":500,
+> "obfs":"salamander",
+> "obfs_password":"canary-obfs-8",
+> "hop_ports":"20000-20100"
+> }
+> },
+> "type":"SSPanel-UIM",
+> "version":"2025.1.0"
+> }
+> }
+changes nothing
+
+=== node-info/node-11
+about node 11, REALITY
+shows route-node-info reality-with-options
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request GET /mod_mu/nodes/11/info?key=reference-node-key
+header Host: panel.example.com
+answer 200
+header Content-Type: application/json
+header ETag: W/"e4a8491c6a51cef0"
+> {
+> "ret":1,
+> "data":{
+> "node_speedlimit":0,
+> "sort":12,
+> "server":"node-11.example.com",
+> "custom_config":{
+> "offset_port_user":"443",
+> "offset_port_node":"8443",
+> "network":"tcp",
+> "security":"reality",
+> "flow":"xtls-rprx-vision",
+> "host":"www.example.com",
+> "reality-opts":{
+> "dest":"www.example.com:443",
+> "server_names":["www.example.com","example.com"],
+> "private_key":"Y2FuYXJ5LXJlYWxpdHktcHJpdmF0ZS1rZXktMDAwMTE",
+> "short_ids":["","0123abcd"],
+> "min_client_ver":"0.0.0"
+> },
+> "enable_vless":"1",
+> "enable_reality":true
+> },
+> "type":"SSPanel-UIM",
+> "version":"2025.1.0"
+> }
+> }
+changes nothing
+
+=== node-info/node-12
+about node 12, REALITY without its options
+shows route-node-info reality-without-options
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request GET /mod_mu/nodes/12/info?key=reference-node-key
+header Host: panel.example.com
+answer 200
+header Content-Type: application/json
+header ETag: W/"c8a136cdfb45acf3"
+> {
+> "ret":1,
+> "data":{
+> "node_speedlimit":0,
+> "sort":12,
+> "server":"node-12.example.com",
+> "custom_config":{"security":"reality","host":"www.example.com","enable_vless":"1","enable_reality":true},
+> "type":"SSPanel-UIM",
+> "version":"2025.1.0"
+> }
+> }
+changes nothing
+
+=== node-info/node-13
+about node 13, REALITY with its own lowest version
+shows route-node-info
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request GET /mod_mu/nodes/13/info?key=reference-node-key
+header Host: panel.example.com
+answer 200
+header Content-Type: application/json
+header ETag: W/"58ecdd22f97c1bd0"
+> {
+> "ret":1,
+> "data":{
+> "node_speedlimit":0,
+> "sort":12,
+> "server":"node-13.example.com",
+> "custom_config":{
+> "offset_port_user":"443",
+> "offset_port_node":"8443",
+> "network":"tcp",
+> "security":"reality",
+> "flow":"xtls-rprx-vision",
+> "host":"www.example.com",
+> "reality-opts":{
+> "dest":"www.example.com:443",
+> "server_names":["www.example.com","example.com"],
+> "private_key":"Y2FuYXJ5LXJlYWxpdHktcHJpdmF0ZS1rZXktMDAwMTM",
+> "short_ids":["","0123abcd"],
+> "min_client_ver":"25.1.1"
+> },
+> "enable_vless":"1",
+> "enable_reality":true
+> },
+> "type":"SSPanel-UIM",
+> "version":"2025.1.0"
+> }
+> }
+changes nothing
+
+=== node-info/node-14
+about node 14, REALITY with an empty lowest version
+shows route-node-info
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request GET /mod_mu/nodes/14/info?key=reference-node-key
+header Host: panel.example.com
+answer 200
+header Content-Type: application/json
+header ETag: W/"6c854641aa95db32"
+> {
+> "ret":1,
+> "data":{
+> "node_speedlimit":0,
+> "sort":12,
+> "server":"node-14.example.com",
+> "custom_config":{
+> "offset_port_user":"443",
+> "offset_port_node":"8443",
+> "network":"tcp",
+> "security":"reality",
+> "flow":"xtls-rprx-vision",
+> "host":"www.example.com",
+> "reality-opts":{
+> "dest":"www.example.com:443",
+> "server_names":["www.example.com","example.com"],
+> "private_key":"Y2FuYXJ5LXJlYWxpdHktcHJpdmF0ZS1rZXktMDAwMTQ",
+> "short_ids":["","0123abcd"],
+> "min_client_ver":"0.0.0"
+> },
+> "enable_vless":"1",
+> "enable_reality":true
+> },
+> "type":"SSPanel-UIM",
+> "version":"2025.1.0"
+> }
+> }
+changes nothing
+
+=== node-info/node-15
+about node 15, REALITY, options are a text
+shows route-node-info
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request GET /mod_mu/nodes/15/info?key=reference-node-key
+header Host: panel.example.com
+answer 200
+header Content-Type: application/json
+header ETag: W/"f2bc8597300dce7a"
+> {
+> "ret":1,
+> "data":{
+> "node_speedlimit":0,
+> "sort":12,
+> "server":"node-15.example.com",
+> "custom_config":{"security":"reality","reality-opts":"none","enable_vless":"1","enable_reality":true},
+> "type":"SSPanel-UIM",
+> "version":"2025.1.0"
+> }
+> }
+changes nothing
+
+=== node-info/node-16
+about node 16, REALITY, options are empty
+shows route-node-info
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request GET /mod_mu/nodes/16/info?key=reference-node-key
+header Host: panel.example.com
+answer 200
+header Content-Type: application/json
+header ETag: W/"a82fa4162ac6c52c"
+> {
+> "ret":1,
+> "data":{
+> "node_speedlimit":0,
+> "sort":12,
+> "server":"node-16.example.com",
+> "custom_config":{
+> "security":"reality",
+> "reality-opts":{"min_client_ver":"0.0.0"},
+> "enable_vless":"1",
+> "enable_reality":true
+> },
+> "type":"SSPanel-UIM",
+> "version":"2025.1.0"
+> }
+> }
+changes nothing
+
+=== node-info/node-17
+about node 17, REALITY options, but TLS
+shows route-node-info
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request GET /mod_mu/nodes/17/info?key=reference-node-key
+header Host: panel.example.com
+answer 200
+header Content-Type: application/json
+header ETag: W/"76a19fcf3ac67aeb"
+> {
+> "ret":1,
+> "data":{
+> "node_speedlimit":0,
+> "sort":12,
+> "server":"node-17.example.com",
+> "custom_config":{
+> "offset_port_user":"443",
+> "offset_port_node":"8443",
+> "network":"tcp",
+> "security":"tls",
+> "flow":"xtls-rprx-vision",
+> "host":"www.example.com",
+> "reality-opts":{
+> "dest":"www.example.com:443",
+> "server_names":["www.example.com","example.com"],
+> "private_key":"Y2FuYXJ5LXJlYWxpdHktcHJpdmF0ZS1rZXktMDAwMTc",
+> "short_ids":["","0123abcd"]
+> },
+> "enable_vless":"1"
+> },
+> "type":"SSPanel-UIM",
+> "version":"2025.1.0"
+> }
+> }
+changes nothing
+
+=== node-info/node-18
+about node 18, Trojan that says REALITY
+shows route-node-info
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request GET /mod_mu/nodes/18/info?key=reference-node-key
+header Host: panel.example.com
+answer 200
+header Content-Type: application/json
+header ETag: W/"3deb052ebbaca24c"
+> {
+> "ret":1,
+> "data":{
+> "node_speedlimit":0,
+> "sort":14,
+> "server":"node-18.example.com",
+> "custom_config":{
+> "offset_port_user":"443",
+> "offset_port_node":"8443",
+> "network":"tcp",
+> "security":"reality",
+> "flow":"xtls-rprx-vision",
+> "host":"www.example.com",
+> "reality-opts":{
+> "dest":"www.example.com:443",
+> "server_names":["www.example.com","example.com"],
+> "private_key":"Y2FuYXJ5LXJlYWxpdHktcHJpdmF0ZS1rZXktMDAwMTg",
+> "short_ids":["","0123abcd"]
+> }
+> },
+> "type":"SSPanel-UIM",
+> "version":"2025.1.0"
+> }
+> }
+changes nothing
+
+=== node-info/node-21
+about node 21, SS2022 aes-128
+shows route-node-info
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request GET /mod_mu/nodes/21/info?key=reference-node-key
+header Host: panel.example.com
+answer 200
+header Content-Type: application/json
+header ETag: W/"d03e3b4c87896652"
+> {
+> "ret":1,
+> "data":{
+> "node_speedlimit":0,
+> "sort":1,
+> "server":"node-21.example.com",
+> "custom_config":{
+> "offset_port_node":8388,
+> "method":"2022-blake3-aes-128-gcm",
+> "server_key":"Y2FuYXJ5LXNzLTE2LTAyMQ==",
+> "udp":true,
+> "uot":false
+> },
+> "type":"SSPanel-UIM",
+> "version":"2025.1.0"
+> }
+> }
+changes nothing
+
+=== node-info/node-22
+about node 22, SS2022 aes-256
+shows route-node-info
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request GET /mod_mu/nodes/22/info?key=reference-node-key
+header Host: panel.example.com
+answer 200
+header Content-Type: application/json
+header ETag: W/"1965b422dbf90d94"
+> {
+> "ret":1,
+> "data":{
+> "node_speedlimit":0,
+> "sort":1,
+> "server":"node-22.example.com",
+> "custom_config":{
+> "offset_port_node":8388,
+> "method":"2022-blake3-aes-256-gcm",
+> "server_key":"Y2FuYXJ5LXNzLTMyLS4uLi4uLi4uLi4uLi4uLi4wMjI=",
+> "udp":true,
+> "uot":false
+> },
+> "type":"SSPanel-UIM",
+> "version":"2025.1.0"
+> }
+> }
+changes nothing
+
+=== node-info/node-23
+about node 23, SS2022 chacha8
+shows route-node-info
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request GET /mod_mu/nodes/23/info?key=reference-node-key
+header Host: panel.example.com
+answer 200
+header Content-Type: application/json
+header ETag: W/"46d295c07e2abcad"
+> {
+> "ret":1,
+> "data":{
+> "node_speedlimit":0,
+> "sort":1,
+> "server":"node-23.example.com",
+> "custom_config":{
+> "offset_port_node":8388,
+> "method":"2022-blake3-chacha8-poly1305",
+> "server_key":"Y2FuYXJ5LXNzLTMyLS4uLi4uLi4uLi4uLi4uLi4wMjM=",
+> "udp":true,
+> "uot":false
+> },
+> "type":"SSPanel-UIM",
+> "version":"2025.1.0"
+> }
+> }
+changes nothing
+
+=== node-info/node-24
+about node 24, SS2022 chacha12
+shows route-node-info
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request GET /mod_mu/nodes/24/info?key=reference-node-key
+header Host: panel.example.com
+answer 200
+header Content-Type: application/json
+header ETag: W/"b0ecf386f1f6edae"
+> {
+> "ret":1,
+> "data":{
+> "node_speedlimit":0,
+> "sort":1,
+> "server":"node-24.example.com",
+> "custom_config":{
+> "offset_port_node":8388,
+> "method":"2022-blake3-chacha12-poly1305",
+> "server_key":"Y2FuYXJ5LXNzLTMyLS4uLi4uLi4uLi4uLi4uLi4wMjQ=",
+> "udp":true,
+> "uot":false
+> },
+> "type":"SSPanel-UIM",
+> "version":"2025.1.0"
+> }
+> }
+changes nothing
+
+=== node-info/node-25
+about node 25, SS2022 chacha20
+shows route-node-info
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request GET /mod_mu/nodes/25/info?key=reference-node-key
+header Host: panel.example.com
+answer 200
+header Content-Type: application/json
+header ETag: W/"c47620da41c3b7f2"
+> {
+> "ret":1,
+> "data":{
+> "node_speedlimit":0,
+> "sort":1,
+> "server":"node-25.example.com",
+> "custom_config":{
+> "offset_port_node":8388,
+> "method":"2022-blake3-chacha20-poly1305",
+> "server_key":"Y2FuYXJ5LXNzLTMyLS4uLi4uLi4uLi4uLi4uLi4wMjU=",
+> "udp":true,
+> "uot":false
+> },
+> "type":"SSPanel-UIM",
+> "version":"2025.1.0"
+> }
+> }
+changes nothing
+
+=== node-info/node-26
+about node 26, SS2022 with an old method: no key can be made
+shows route-node-info
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request GET /mod_mu/nodes/26/info?key=reference-node-key
+header Host: panel.example.com
+answer 200
+header Content-Type: application/json
+header ETag: W/"57ff326514fd5897"
+> {
+> "ret":1,
+> "data":{
+> "node_speedlimit":0,
+> "sort":1,
+> "server":"node-26.example.com",
+> "custom_config":{"method":"aes-128-gcm"},
+> "type":"SSPanel-UIM",
+> "version":"2025.1.0"
+> }
+> }
+changes nothing
+
+=== node-info/node-27
+about node 27, SS2022, method is empty
+shows route-node-info
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request GET /mod_mu/nodes/27/info?key=reference-node-key
+header Host: panel.example.com
+answer 200
+header Content-Type: application/json
+header ETag: W/"009d34780d4f4210"
+> {
+> "ret":1,
+> "data":{
+> "node_speedlimit":0,
+> "sort":1,
+> "server":"node-27.example.com",
+> "custom_config":{"method":""},
+> "type":"SSPanel-UIM",
+> "version":"2025.1.0"
+> }
+> }
+changes nothing
+
+=== node-info/node-28
+about node 28, SS2022, method is null
+shows route-node-info
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request GET /mod_mu/nodes/28/info?key=reference-node-key
+header Host: panel.example.com
+answer 200
+header Content-Type: application/json
+header ETag: W/"a248c13332d7b9e6"
+> {
+> "ret":1,
+> "data":{
+> "node_speedlimit":0,
+> "sort":1,
+> "server":"node-28.example.com",
+> "custom_config":{"method":null},
+> "type":"SSPanel-UIM",
+> "version":"2025.1.0"
+> }
+> }
+changes nothing
+
+=== node-info/node-29
+about node 29, SS2022, method is a number
+shows route-node-info
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request GET /mod_mu/nodes/29/info?key=reference-node-key
+header Host: panel.example.com
+answer 200
+header Content-Type: application/json
+header ETag: W/"7e5e57662b9b1585"
+> {
+> "ret":1,
+> "data":{
+> "node_speedlimit":0,
+> "sort":1,
+> "server":"node-29.example.com",
+> "custom_config":{"method":2022},
+> "type":"SSPanel-UIM",
+> "version":"2025.1.0"
+> }
+> }
+changes nothing
+
+=== node-info/node-30
+about node 30, SS2022, settings are a number
+shows route-node-info
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request GET /mod_mu/nodes/30/info?key=reference-node-key
+header Host: panel.example.com
+answer 200
+header Content-Type: application/json
+header ETag: W/"f2dfdb59622f614a"
+> {
+> "ret":1,
+> "data":{
+> "node_speedlimit":0,
+> "sort":1,
+> "server":"node-30.example.com",
+> "custom_config":[],
+> "type":"SSPanel-UIM",
+> "version":"2025.1.0"
+> }
+> }
+changes nothing
+
+=== node-info/node-31
+about node 31, settings: empty list
+shows route-node-info
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request GET /mod_mu/nodes/31/info?key=reference-node-key
+header Host: panel.example.com
+answer 200
+header Content-Type: application/json
+header ETag: W/"f4fb72204cb589cf"
+> {
+> "ret":1,
+> "data":{
+> "node_speedlimit":0,
+> "sort":14,
+> "server":"node-31.example.com",
+> "custom_config":[],
+> "type":"SSPanel-UIM",
+> "version":"2025.1.0"
+> }
+> }
+changes nothing
+
+=== node-info/node-32
+about node 32, settings: null
+shows route-node-info
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request GET /mod_mu/nodes/32/info?key=reference-node-key
+header Host: panel.example.com
+answer 200
+header Content-Type: application/json
+header ETag: W/"a497116daf8aeca4"
+> {
+> "ret":1,
+> "data":{
+> "node_speedlimit":0,
+> "sort":14,
+> "server":"node-32.example.com",
+> "custom_config":[],
+> "type":"SSPanel-UIM",
+> "version":"2025.1.0"
+> }
+> }
+changes nothing
+
+=== node-info/node-33
+about node 33, settings: a number
+shows route-node-info custom-config-scalar
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request GET /mod_mu/nodes/33/info?key=reference-node-key
+header Host: panel.example.com
+answer 200
+header Content-Type: application/json
+header ETag: W/"a376c9eedc56b99c"
+> {
+> "ret":1,
+> "data":{
+> "node_speedlimit":0,
+> "sort":14,
+> "server":"node-33.example.com",
+> "custom_config":[],
+> "type":"SSPanel-UIM",
+> "version":"2025.1.0"
+> }
+> }
+changes nothing
+
+=== node-info/node-34
+about node 34, settings: a text
+shows route-node-info custom-config-scalar
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request GET /mod_mu/nodes/34/info?key=reference-node-key
+header Host: panel.example.com
+answer 200
+header Content-Type: application/json
+header ETag: W/"61bc046b6ca87163"
+> {
+> "ret":1,
+> "data":{
+> "node_speedlimit":0,
+> "sort":14,
+> "server":"node-34.example.com",
+> "custom_config":[],
+> "type":"SSPanel-UIM",
+> "version":"2025.1.0"
+> }
+> }
+changes nothing
+
+=== node-info/node-35
+about node 35, settings: true
+shows route-node-info custom-config-scalar
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request GET /mod_mu/nodes/35/info?key=reference-node-key
+header Host: panel.example.com
+answer 200
+header Content-Type: application/json
+header ETag: W/"deeb15ce3103dd52"
+> {
+> "ret":1,
+> "data":{
+> "node_speedlimit":0,
+> "sort":14,
+> "server":"node-35.example.com",
+> "custom_config":[],
+> "type":"SSPanel-UIM",
+> "version":"2025.1.0"
+> }
+> }
+changes nothing
+
+=== node-info/node-36
+about node 36, settings: broken for PHP, whole for the database
+shows route-node-info custom-config-broken
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request GET /mod_mu/nodes/36/info?key=reference-node-key
+header Host: panel.example.com
+answer 200
+header Content-Type: application/json
+header ETag: W/"e66dda4f7facafb2"
+> {
+> "ret":1,
+> "data":{
+> "node_speedlimit":0,
+> "sort":14,
+> "server":"node-36.example.com",
+> "custom_config":[],
+> "type":"SSPanel-UIM",
+> "version":"2025.1.0"
+> }
+> }
+changes nothing
+
+=== node-info/node-37
+about node 37, settings: nested
+shows route-node-info custom-config-nested
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request GET /mod_mu/nodes/37/info?key=reference-node-key
+header Host: panel.example.com
+answer 200
+header Content-Type: application/json
+header ETag: W/"4a84410ac09c09de"
+> {
+> "ret":1,
+> "data":{
+> "node_speedlimit":0,
+> "sort":14,
+> "server":"node-37.example.com",
+> "custom_config":{"a":{"b":{"c":{"d":[1,[2,[3,{"e":null}]]]}}},"f":[true,false,null]},
+> "type":"SSPanel-UIM",
+> "version":"2025.1.0"
+> }
+> }
+changes nothing
+
+=== node-info/node-38
+about node 38, settings: empty lists and maps
+shows route-node-info custom-config-empty-parts
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request GET /mod_mu/nodes/38/info?key=reference-node-key
+header Host: panel.example.com
+answer 200
+header Content-Type: application/json
+header ETag: W/"c6f1701d7aa6e8e1"
+> {
+> "ret":1,
+> "data":{
+> "node_speedlimit":0,
+> "sort":14,
+> "server":"node-38.example.com",
+> "custom_config":{"map":[],"list":[],"in":[[],[],{"map":[],"list":[]}]},
+> "type":"SSPanel-UIM",
+> "version":"2025.1.0"
+> }
+> }
+changes nothing
+
+=== node-info/node-39
+about node 39, settings: numbers
+shows route-node-info custom-config-numbers
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request GET /mod_mu/nodes/39/info?key=reference-node-key
+header Host: panel.example.com
+answer 200
+header Content-Type: application/json
+header ETag: W/"7cb170414ba2625e"
+> {
+> "ret":1,
+> "data":{
+> "node_speedlimit":0,
+> "sort":14,
+> "server":"node-39.example.com",
+> "custom_config":{
+> "one":1,
+> "hundred":100,
+> "zero":0,
+> "minus":-0,
+> "thousand":1000,
+> "tenth":0.1,
+> "tenths":1.1,
+> "small":1.0e-5,
+> "tiny":1.0e-7,
+> "big":1.0e+22,
+> "largest":9223372036854775807,
+> "larger":9.223372036854776e+18,
+> "digits":0.30000000000000004
+> },
+> "type":"SSPanel-UIM",
+> "version":"2025.1.0"
+> }
+> }
+changes nothing
+
+=== node-info/node-40
+about node 40, settings: characters
+shows route-node-info custom-config-characters
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request GET /mod_mu/nodes/40/info?key=reference-node-key
+header Host: panel.example.com
+answer 200
+header Content-Type: application/json
+header ETag: W/"6cc1c58105edeaa8"
+> {
+> "ret":1,
+> "data":{
+> "node_speedlimit":0,
+> "sort":14,
+> "server":"node-40.example.com",
+> "custom_config":{
+> "path":"\/a\/b",
+> "written":"\/a\/b",
+> "quotes":"it's \"so\"",
+> "tag":"<a & b>",
+> "back":"\\ \b\f\n\r\t",
+> "\u4e2d\u6587":"\u540d\u5b57 \ud83d\udc30",
+> "as code":"\u4e2d\ud83d\udc30",
+> "low":"\u0000\u001f"
+> },
+> "type":"SSPanel-UIM",
+> "version":"2025.1.0"
+> }
+> }
+changes nothing
+
+=== node-info/node-41
+about node 41, settings: keys that are numbers in order
+shows route-node-info
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request GET /mod_mu/nodes/41/info?key=reference-node-key
+header Host: panel.example.com
+answer 200
+header Content-Type: application/json
+header ETag: W/"2997e1863ee78b65"
+> {
+> "ret":1,
+> "data":{
+> "node_speedlimit":0,
+> "sort":14,
+> "server":"node-41.example.com",
+> "custom_config":["a","b"],
+> "type":"SSPanel-UIM",
+> "version":"2025.1.0"
+> }
+> }
+changes nothing
+
+=== node-info/node-42
+about node 42, settings: keys that are numbers
+shows route-node-info
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request GET /mod_mu/nodes/42/info?key=reference-node-key
+header Host: panel.example.com
+answer 200
+header Content-Type: application/json
+header ETag: W/"4e7e53a3c3ecd4d0"
+> {
+> "ret":1,
+> "data":{
+> "node_speedlimit":0,
+> "sort":14,
+> "server":"node-42.example.com",
+> "custom_config":{"1":"a","2":"b","07":"c","-3":"d"},
+> "type":"SSPanel-UIM",
+> "version":"2025.1.0"
+> }
+> }
+changes nothing
+
+=== node-info/node-43
+about node 43, settings: an empty key, and one twice
+shows route-node-info
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request GET /mod_mu/nodes/43/info?key=reference-node-key
+header Host: panel.example.com
+answer 200
+header Content-Type: application/json
+header ETag: W/"ba75fe6aa0b87d55"
+> {
+> "ret":1,
+> "data":{
+> "node_speedlimit":0,
+> "sort":14,
+> "server":"node-43.example.com",
+> "custom_config":{"":1,"a":3,"b":2},
+> "type":"SSPanel-UIM",
+> "version":"2025.1.0"
+> }
+> }
+changes nothing
+
+=== node-info/node-44
+about node 44, settings: a number too large for PHP
+shows route-node-info error-500
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request GET /mod_mu/nodes/44/info?key=reference-node-key
+header Host: panel.example.com
+answer 500
+header Content-Type: text/html; charset=UTF-8
+| <!doctype html>
+| <html lang="zh">
+|
+| <head>
+|     <meta charset="utf-8"/>
+|     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
+|     <meta name="referrer" content="never">
+|     <title>500 - SSPanel-UIM</title>
+|     <link rel="icon" href="/favicon.ico">
+|     <link href="/theme/cafe/app.css?v=1798678080" rel="stylesheet"/>
+| </head>
+|
+| <body class="bg-canvas min-h-screen">
+| <div class="flex min-h-screen items-center justify-center px-4">
+|     <div class="w-full max-w-md text-center">
+|         <div class="text-danger text-7xl font-semibold tracking-tight">500</div>
+|         <h1 class="mt-4 text-xl font-semibold tracking-tight">服务器内部错误</h1>
+|         <p class="text-faint mt-2 text-sm leading-relaxed">
+|             Take me home, country roads, to the place, I belong... Oh wait the server is down.
+|         </p>
+|         <a href="/" class="btn-primary btn-sm mt-6">返回主页</a>
+|     </div>
+| </div>
+| </body>
+|
+| </html>
+changes nothing
+
+=== node-info/node-45
+about node 45, VLESS, settings are a list
+shows route-node-info
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request GET /mod_mu/nodes/45/info?key=reference-node-key
+header Host: panel.example.com
+answer 200
+header Content-Type: application/json
+header ETag: W/"b783798c2a467dbb"
+> {
+> "ret":1,
+> "data":{
+> "node_speedlimit":0,
+> "sort":12,
+> "server":"node-45.example.com",
+> "custom_config":{"0":"a","1":"b","enable_vless":"1"},
+> "type":"SSPanel-UIM",
+> "version":"2025.1.0"
+> }
+> }
+changes nothing
+
+=== node-info/node-46
+about node 46, VLESS, settings are a number
+shows route-node-info
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request GET /mod_mu/nodes/46/info?key=reference-node-key
+header Host: panel.example.com
+answer 200
+header Content-Type: application/json
+header ETag: W/"333dc7ceee970106"
+> {
+> "ret":1,
+> "data":{
+> "node_speedlimit":0,
+> "sort":12,
+> "server":"node-46.example.com",
+> "custom_config":{"enable_vless":"1"},
+> "type":"SSPanel-UIM",
+> "version":"2025.1.0"
+> }
+> }
+changes nothing
+
+=== node-info/node-47
+about node 47, VLESS, settings are empty
+shows route-node-info
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request GET /mod_mu/nodes/47/info?key=reference-node-key
+header Host: panel.example.com
+answer 200
+header Content-Type: application/json
+header ETag: W/"a380e9b745317ee9"
+> {
+> "ret":1,
+> "data":{
+> "node_speedlimit":0,
+> "sort":12,
+> "server":"node-47.example.com",
+> "custom_config":{"enable_vless":"1"},
+> "type":"SSPanel-UIM",
+> "version":"2025.1.0"
+> }
+> }
+changes nothing
+
+=== node-info/node-48
+about node 48, VLESS, switches written by hand
+shows route-node-info
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request GET /mod_mu/nodes/48/info?key=reference-node-key
+header Host: panel.example.com
+answer 200
+header Content-Type: application/json
+header ETag: W/"c30d7e2246f8e40d"
+> {
+> "ret":1,
+> "data":{
+> "node_speedlimit":0,
+> "sort":12,
+> "server":"node-48.example.com",
+> "custom_config":{"enable_reality":false,"enable_vless":"1"},
+> "type":"SSPanel-UIM",
+> "version":"2025.1.0"
+> }
+> }
+changes nothing
+
+=== node-info/node-49
+about node 49, VLESS, security is a list
+shows route-node-info
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request GET /mod_mu/nodes/49/info?key=reference-node-key
+header Host: panel.example.com
+answer 200
+header Content-Type: application/json
+header ETag: W/"6939e9c46ed37176"
+> {
+> "ret":1,
+> "data":{
+> "node_speedlimit":0,
+> "sort":12,
+> "server":"node-49.example.com",
+> "custom_config":{"security":["reality"],"reality-opts":[],"enable_vless":"1"},
+> "type":"SSPanel-UIM",
+> "version":"2025.1.0"
+> }
+> }
+changes nothing
+
+=== node-info/node-51
+about node 51, hidden
+shows route-node-info node-hidden
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request GET /mod_mu/nodes/51/info?key=reference-node-key
+header Host: panel.example.com
+answer 200
+header Content-Type: application/json
+> {"ret":0,"msg":"Node is not enabled."}
+changes nothing
+
+=== node-info/node-52
+about node 52, over its bandwidth
+shows route-node-info
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request GET /mod_mu/nodes/52/info?key=reference-node-key
+header Host: panel.example.com
+answer 200
+header Content-Type: application/json
+header ETag: W/"eadff7c02f2022c2"
+> {
+> "ret":1,
+> "data":{
+> "node_speedlimit":0,
+> "sort":14,
+> "server":"node-52.example.com",
+> "custom_config":[],
+> "type":"SSPanel-UIM",
+> "version":"2025.1.0"
+> }
+> }
+changes nothing
+
+=== node-info/node-53
+about node 53, exactly at its bandwidth
+shows route-node-info
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request GET /mod_mu/nodes/53/info?key=reference-node-key
+header Host: panel.example.com
+answer 200
+header Content-Type: application/json
+header ETag: W/"b4cd45d45a69a16f"
+> {
+> "ret":1,
+> "data":{
+> "node_speedlimit":0,
+> "sort":14,
+> "server":"node-53.example.com",
+> "custom_config":[],
+> "type":"SSPanel-UIM",
+> "version":"2025.1.0"
+> }
+> }
+changes nothing
+
+=== node-info/node-54
+about node 54, one byte left
+shows route-node-info
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request GET /mod_mu/nodes/54/info?key=reference-node-key
+header Host: panel.example.com
+answer 200
+header Content-Type: application/json
+header ETag: W/"3a62178ab8bfcdc8"
+> {
+> "ret":1,
+> "data":{
+> "node_speedlimit":0,
+> "sort":14,
+> "server":"node-54.example.com",
+> "custom_config":[],
+> "type":"SSPanel-UIM",
+> "version":"2025.1.0"
+> }
+> }
+changes nothing
+
+=== node-info/node-55
+about node 55, level 0, group 0
+shows route-node-info
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request GET /mod_mu/nodes/55/info?key=reference-node-key
+header Host: panel.example.com
+answer 200
+header Content-Type: application/json
+header ETag: W/"2d2a119445e2d877"
+> {
+> "ret":1,
+> "data":{
+> "node_speedlimit":0,
+> "sort":14,
+> "server":"node-55.example.com",
+> "custom_config":[],
+> "type":"SSPanel-UIM",
+> "version":"2025.1.0"
+> }
+> }
+changes nothing
+
+=== node-info/node-56
+about node 56, level 0, group 1
+shows route-node-info
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request GET /mod_mu/nodes/56/info?key=reference-node-key
+header Host: panel.example.com
+answer 200
+header Content-Type: application/json
+header ETag: W/"5e3178bc9542ef35"
+> {
+> "ret":1,
+> "data":{
+> "node_speedlimit":0,
+> "sort":14,
+> "server":"node-56.example.com",
+> "custom_config":[],
+> "type":"SSPanel-UIM",
+> "version":"2025.1.0"
+> }
+> }
+changes nothing
+
+=== node-info/node-57
+about node 57, level 1, group 0
+shows route-node-info
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request GET /mod_mu/nodes/57/info?key=reference-node-key
+header Host: panel.example.com
+answer 200
+header Content-Type: application/json
+header ETag: W/"eaf757bcb520eed8"
+> {
+> "ret":1,
+> "data":{
+> "node_speedlimit":0,
+> "sort":14,
+> "server":"node-57.example.com",
+> "custom_config":[],
+> "type":"SSPanel-UIM",
+> "version":"2025.1.0"
+> }
+> }
+changes nothing
+
+=== node-info/node-58
+about node 58, level 2, group 1
+shows route-node-info
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request GET /mod_mu/nodes/58/info?key=reference-node-key
+header Host: panel.example.com
+answer 200
+header Content-Type: application/json
+header ETag: W/"1ff9b4504706e772"
+> {
+> "ret":1,
+> "data":{
+> "node_speedlimit":0,
+> "sort":14,
+> "server":"node-58.example.com",
+> "custom_config":[],
+> "type":"SSPanel-UIM",
+> "version":"2025.1.0"
+> }
+> }
+changes nothing
+
+=== node-info/node-59
+about node 59, level 1, group 2
+shows route-node-info
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request GET /mod_mu/nodes/59/info?key=reference-node-key
+header Host: panel.example.com
+answer 200
+header Content-Type: application/json
+header ETag: W/"c85b6ad8df0afd43"
+> {
+> "ret":1,
+> "data":{
+> "node_speedlimit":0,
+> "sort":14,
+> "server":"node-59.example.com",
+> "custom_config":[],
+> "type":"SSPanel-UIM",
+> "version":"2025.1.0"
+> }
+> }
+changes nothing
+
+=== node-info/node-60
+about node 60, highest level, group 0
+shows route-node-info
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request GET /mod_mu/nodes/60/info?key=reference-node-key
+header Host: panel.example.com
+answer 200
+header Content-Type: application/json
+header ETag: W/"ffdccf8f10639353"
+> {
+> "ret":1,
+> "data":{
+> "node_speedlimit":0,
+> "sort":14,
+> "server":"node-60.example.com",
+> "custom_config":[],
+> "type":"SSPanel-UIM",
+> "version":"2025.1.0"
+> }
+> }
+changes nothing
+
+=== node-info/node-61
+about node 61, group 9: which addresses count
+shows route-node-info
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request GET /mod_mu/nodes/61/info?key=reference-node-key
+header Host: panel.example.com
+answer 200
+header Content-Type: application/json
+header ETag: W/"5d6e1b2482917cd2"
+> {
+> "ret":1,
+> "data":{
+> "node_speedlimit":0,
+> "sort":14,
+> "server":"node-61.example.com",
+> "custom_config":[],
+> "type":"SSPanel-UIM",
+> "version":"2025.1.0"
+> }
+> }
+changes nothing
+
+=== node-info/node-62
+about node 62, level that nobody has
+shows route-node-info
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request GET /mod_mu/nodes/62/info?key=reference-node-key
+header Host: panel.example.com
+answer 200
+header Content-Type: application/json
+header ETag: W/"9c8b3d612a56ff29"
+> {
+> "ret":1,
+> "data":{
+> "node_speedlimit":0,
+> "sort":14,
+> "server":"node-62.example.com",
+> "custom_config":[],
+> "type":"SSPanel-UIM",
+> "version":"2025.1.0"
+> }
+> }
+changes nothing
+
+=== node-info/node-63
+about node 63, large numbers
+shows route-node-info
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request GET /mod_mu/nodes/63/info?key=reference-node-key
+header Host: panel.example.com
+answer 200
+header Content-Type: application/json
+header ETag: W/"81396f1dc48d2fc6"
+> {
+> "ret":1,
+> "data":{
+> "node_speedlimit":65535,
+> "sort":14,
+> "server":"node-63.example.com",
+> "custom_config":[],
+> "type":"SSPanel-UIM",
+> "version":"2025.1.0"
+> }
+> }
+changes nothing
+
+=== node-info/node-64
+about node 64, address is IPv6
+shows route-node-info
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request GET /mod_mu/nodes/64/info?key=reference-node-key
+header Host: panel.example.com
+answer 200
+header Content-Type: application/json
+header ETag: W/"d486f70d186cfa23"
+> {
+> "ret":1,
+> "data":{
+> "node_speedlimit":0,
+> "sort":14,
+> "server":"2001:db8::64",
+> "custom_config":[],
+> "type":"SSPanel-UIM",
+> "version":"2025.1.0"
+> }
+> }
+changes nothing
+
+=== node-info/node-65
+about node 65, address has a port and quotes
+shows route-node-info
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request GET /mod_mu/nodes/65/info?key=reference-node-key
+header Host: panel.example.com
+answer 200
+header Content-Type: application/json
+header ETag: W/"4c22880b84d65d35"
+> {
+> "ret":1,
+> "data":{
+> "node_speedlimit":0,
+> "sort":14,
+> "server":"192.0.2.65;port=443#\"\u540d\"\/a",
+> "custom_config":[],
+> "type":"SSPanel-UIM",
+> "version":"2025.1.0"
+> }
+> }
+changes nothing
+
+=== node-info/node-66
+about node 66, address is empty
+shows route-node-info
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request GET /mod_mu/nodes/66/info?key=reference-node-key
+header Host: panel.example.com
+answer 200
+header Content-Type: application/json
+header ETag: W/"61851cee9a560364"
+> {
+> "ret":1,
+> "data":{
+> "node_speedlimit":0,
+> "sort":14,
+> "server":"",
+> "custom_config":[],
+> "type":"SSPanel-UIM",
+> "version":"2025.1.0"
+> }
+> }
+changes nothing
+
+=== node-info/node-71
+about node 71, rate 0
+shows route-node-info
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request GET /mod_mu/nodes/71/info?key=reference-node-key
+header Host: panel.example.com
+answer 200
+header Content-Type: application/json
+header ETag: W/"f413c1ef4d967da7"
+> {
+> "ret":1,
+> "data":{
+> "node_speedlimit":0,
+> "sort":14,
+> "server":"node-71.example.com",
+> "custom_config":[],
+> "type":"SSPanel-UIM",
+> "version":"2025.1.0"
+> }
+> }
+changes nothing
+
+=== node-info/node-72
+about node 72, rate 0.5
+shows route-node-info
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request GET /mod_mu/nodes/72/info?key=reference-node-key
+header Host: panel.example.com
+answer 200
+header Content-Type: application/json
+header ETag: W/"0b86bce80536bfc8"
+> {
+> "ret":1,
+> "data":{
+> "node_speedlimit":0,
+> "sort":14,
+> "server":"node-72.example.com",
+> "custom_config":[],
+> "type":"SSPanel-UIM",
+> "version":"2025.1.0"
+> }
+> }
+changes nothing
+
+=== node-info/node-73
+about node 73, rate 1.33
+shows route-node-info
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request GET /mod_mu/nodes/73/info?key=reference-node-key
+header Host: panel.example.com
+answer 200
+header Content-Type: application/json
+header ETag: W/"fc4b747b53b29b81"
+> {
+> "ret":1,
+> "data":{
+> "node_speedlimit":0,
+> "sort":14,
+> "server":"node-73.example.com",
+> "custom_config":[],
+> "type":"SSPanel-UIM",
+> "version":"2025.1.0"
+> }
+> }
+changes nothing
+
+=== node-info/node-74
+about node 74, highest rate
+shows route-node-info
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request GET /mod_mu/nodes/74/info?key=reference-node-key
+header Host: panel.example.com
+answer 200
+header Content-Type: application/json
+header ETag: W/"27e7a049cf624aed"
+> {
+> "ret":1,
+> "data":{
+> "node_speedlimit":0,
+> "sort":14,
+> "server":"node-74.example.com",
+> "custom_config":[],
+> "type":"SSPanel-UIM",
+> "version":"2025.1.0"
+> }
+> }
+changes nothing
+
+=== node-info/node-75
+about node 75, rate moves in a curve
+shows route-node-info
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request GET /mod_mu/nodes/75/info?key=reference-node-key
+header Host: panel.example.com
+answer 200
+header Content-Type: application/json
+header ETag: W/"9c9b4e3bf59f6bbf"
+> {
+> "ret":1,
+> "data":{
+> "node_speedlimit":0,
+> "sort":14,
+> "server":"node-75.example.com",
+> "custom_config":[],
+> "type":"SSPanel-UIM",
+> "version":"2025.1.0"
+> }
+> }
+changes nothing
+
+=== node-info/node-76
+about node 76, rate moves in a line
+shows route-node-info
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request GET /mod_mu/nodes/76/info?key=reference-node-key
+header Host: panel.example.com
+answer 200
+header Content-Type: application/json
+header ETag: W/"ca3a9fbf9eedda81"
+> {
+> "ret":1,
+> "data":{
+> "node_speedlimit":0,
+> "sort":14,
+> "server":"node-76.example.com",
+> "custom_config":[],
+> "type":"SSPanel-UIM",
+> "version":"2025.1.0"
+> }
+> }
+changes nothing
+
+=== node-info/node-77
+about node 77, rate moves, type unknown
+shows route-node-info
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request GET /mod_mu/nodes/77/info?key=reference-node-key
+header Host: panel.example.com
+answer 200
+header Content-Type: application/json
+header ETag: W/"3e77fb496d84c9b4"
+> {
+> "ret":1,
+> "data":{
+> "node_speedlimit":0,
+> "sort":14,
+> "server":"node-77.example.com",
+> "custom_config":[],
+> "type":"SSPanel-UIM",
+> "version":"2025.1.0"
+> }
+> }
+changes nothing
+
+=== node-info/node-78
+about node 78, rate moves, both hours are the same
+shows route-node-info
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request GET /mod_mu/nodes/78/info?key=reference-node-key
+header Host: panel.example.com
+answer 200
+header Content-Type: application/json
+header ETag: W/"727582823f11a84b"
+> {
+> "ret":1,
+> "data":{
+> "node_speedlimit":0,
+> "sort":14,
+> "server":"node-78.example.com",
+> "custom_config":[],
+> "type":"SSPanel-UIM",
+> "version":"2025.1.0"
+> }
+> }
+changes nothing
+
+=== node-info/node-79
+about node 79, rate moves, both rates are the same
+shows route-node-info
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request GET /mod_mu/nodes/79/info?key=reference-node-key
+header Host: panel.example.com
+answer 200
+header Content-Type: application/json
+header ETag: W/"0605660496c6bada"
+> {
+> "ret":1,
+> "data":{
+> "node_speedlimit":0,
+> "sort":14,
+> "server":"node-79.example.com",
+> "custom_config":[],
+> "type":"SSPanel-UIM",
+> "version":"2025.1.0"
+> }
+> }
+changes nothing
+
+=== node-info/node-80
+about node 80, rate moves, hours the wrong way round
+shows route-node-info
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request GET /mod_mu/nodes/80/info?key=reference-node-key
+header Host: panel.example.com
+answer 200
+header Content-Type: application/json
+header ETag: W/"5cd1a0a06cea4f88"
+> {
+> "ret":1,
+> "data":{
+> "node_speedlimit":0,
+> "sort":14,
+> "server":"node-80.example.com",
+> "custom_config":[],
+> "type":"SSPanel-UIM",
+> "version":"2025.1.0"
+> }
+> }
+changes nothing
+
+=== node-info/node-81
+about node 81, rate moves, too high
+shows route-node-info
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request GET /mod_mu/nodes/81/info?key=reference-node-key
+header Host: panel.example.com
+answer 200
+header Content-Type: application/json
+header ETag: W/"9253f9572aa0aaad"
+> {
+> "ret":1,
+> "data":{
+> "node_speedlimit":0,
+> "sort":14,
+> "server":"node-81.example.com",
+> "custom_config":[],
+> "type":"SSPanel-UIM",
+> "version":"2025.1.0"
+> }
+> }
+changes nothing
+
+=== node-info/node-82
+about node 82, rate moves, settings are empty
+shows route-node-info
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request GET /mod_mu/nodes/82/info?key=reference-node-key
+header Host: panel.example.com
+answer 200
+header Content-Type: application/json
+header ETag: W/"d66d62c96cbab9d1"
+> {
+> "ret":1,
+> "data":{
+> "node_speedlimit":0,
+> "sort":14,
+> "server":"node-82.example.com",
+> "custom_config":[],
+> "type":"SSPanel-UIM",
+> "version":"2025.1.0"
+> }
+> }
+changes nothing
+
+=== node-info/node-83
+about node 83, rate moves, settings are an empty map
+shows route-node-info
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request GET /mod_mu/nodes/83/info?key=reference-node-key
+header Host: panel.example.com
+answer 200
+header Content-Type: application/json
+header ETag: W/"dab6f1456d680311"
+> {
+> "ret":1,
+> "data":{
+> "node_speedlimit":0,
+> "sort":14,
+> "server":"node-83.example.com",
+> "custom_config":[],
+> "type":"SSPanel-UIM",
+> "version":"2025.1.0"
+> }
+> }
+changes nothing
+
+=== node-info/node-84
+about node 84, rate moves, settings are broken
+shows route-node-info
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request GET /mod_mu/nodes/84/info?key=reference-node-key
+header Host: panel.example.com
+answer 200
+header Content-Type: application/json
+header ETag: W/"5445888c2f9dc15f"
+> {
+> "ret":1,
+> "data":{
+> "node_speedlimit":0,
+> "sort":14,
+> "server":"node-84.example.com",
+> "custom_config":[],
+> "type":"SSPanel-UIM",
+> "version":"2025.1.0"
+> }
+> }
+changes nothing
+
+=== node-info/node-85
+about node 85, rate moves, settings are a number
+shows route-node-info
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request GET /mod_mu/nodes/85/info?key=reference-node-key
+header Host: panel.example.com
+answer 200
+header Content-Type: application/json
+header ETag: W/"4bca29d6c143af93"
+> {
+> "ret":1,
+> "data":{
+> "node_speedlimit":0,
+> "sort":14,
+> "server":"node-85.example.com",
+> "custom_config":[],
+> "type":"SSPanel-UIM",
+> "version":"2025.1.0"
+> }
+> }
+changes nothing
+
+=== node-info/node-86
+about node 86, rate moves, numbers are texts
+shows route-node-info
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request GET /mod_mu/nodes/86/info?key=reference-node-key
+header Host: panel.example.com
+answer 200
+header Content-Type: application/json
+header ETag: W/"dbfe943b9a5c85a3"
+> {
+> "ret":1,
+> "data":{
+> "node_speedlimit":0,
+> "sort":14,
+> "server":"node-86.example.com",
+> "custom_config":[],
+> "type":"SSPanel-UIM",
+> "version":"2025.1.0"
+> }
+> }
+changes nothing
+
+=== node-info/node-87
+about node 87, rate moves, from 0 to 24
+shows route-node-info
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request GET /mod_mu/nodes/87/info?key=reference-node-key
+header Host: panel.example.com
+answer 200
+header Content-Type: application/json
+header ETag: W/"c2a6b8dbe0b8cb24"
+> {
+> "ret":1,
+> "data":{
+> "node_speedlimit":0,
+> "sort":14,
+> "server":"node-87.example.com",
+> "custom_config":[],
+> "type":"SSPanel-UIM",
+> "version":"2025.1.0"
+> }
+> }
+changes nothing
+
+=== node-info/node-88
+about node 88, rate moves, settings are a list
+shows route-node-info
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request GET /mod_mu/nodes/88/info?key=reference-node-key
+header Host: panel.example.com
+answer 200
+header Content-Type: application/json
+header ETag: W/"05567ee54cc323b8"
+> {
+> "ret":1,
+> "data":{
+> "node_speedlimit":0,
+> "sort":14,
+> "server":"node-88.example.com",
+> "custom_config":[],
+> "type":"SSPanel-UIM",
+> "version":"2025.1.0"
+> }
+> }
+changes nothing
+
+=== node-info/node-101
+about a node with an odd name
+shows route-node-info
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request GET /mod_mu/nodes/101/info?key=reference-node-key
+header Host: panel.example.com
+answer 200
+header Content-Type: application/json
+header ETag: W/"22a744ed83cff23d"
+> {
+> "ret":1,
+> "data":{
+> "node_speedlimit":0,
+> "sort":14,
+> "server":"node-101.example.com",
+> "custom_config":{"offset_port_node":443,"host":"www.example.com"},
+> "type":"SSPanel-UIM",
+> "version":"2025.1.0"
+> }
+> }
+changes nothing
+
+=== node-info/node-102
+about a node with an odd name
+shows route-node-info
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request GET /mod_mu/nodes/102/info?key=reference-node-key
+header Host: panel.example.com
+answer 200
+header Content-Type: application/json
+header ETag: W/"0f66e4e272653eb6"
+> {
+> "ret":1,
+> "data":{
+> "node_speedlimit":0,
+> "sort":12,
+> "server":"node-102.example.com",
+> "custom_config":{
+> "offset_port_user":"443",
+> "offset_port_node":"8443",
+> "network":"tcp",
+> "security":"reality",
+> "flow":"xtls-rprx-vision",
+> "host":"www.example.com",
+> "reality-opts":{
+> "dest":"www.example.com:443",
+> "server_names":["www.example.com","example.com"],
+> "private_key":"Y2FuYXJ5LXJlYWxpdHktcHJpdmF0ZS1rZXktMDAxMDI",
+> "short_ids":["","0123abcd"],
+> "min_client_ver":"0.0.0"
+> },
+> "enable_vless":"1",
+> "enable_reality":true
+> },
+> "type":"SSPanel-UIM",
+> "version":"2025.1.0"
+> }
+> }
+changes nothing
+
+=== node-info/node-103
+about a node with an odd name
+shows route-node-info
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request GET /mod_mu/nodes/103/info?key=reference-node-key
+header Host: panel.example.com
+answer 200
+header Content-Type: application/json
+header ETag: W/"3e56d62b7655473c"
+> {
+> "ret":1,
+> "data":{
+> "node_speedlimit":0,
+> "sort":0,
+> "server":"node-103.example.com",
+> "custom_config":[],
+> "type":"SSPanel-UIM",
+> "version":"2025.1.0"
+> }
+> }
+changes nothing
+
+=== node-info/node-104
+about a node with an odd name
+shows route-node-info
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request GET /mod_mu/nodes/104/info?key=reference-node-key
+header Host: panel.example.com
+answer 200
+header Content-Type: application/json
+header ETag: W/"53c52bc7f2d312f2"
+> {
+> "ret":1,
+> "data":{
+> "node_speedlimit":0,
+> "sort":15,
+> "server":"node-104.example.com",
+> "custom_config":{"offset_port_node":443,"host":"www.example.com"},
+> "type":"SSPanel-UIM",
+> "version":"2025.1.0"
+> }
+> }
+changes nothing
+
+=== node-info/node-105
+about a node with an odd name
+shows route-node-info
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request GET /mod_mu/nodes/105/info?key=reference-node-key
+header Host: panel.example.com
+answer 200
+header Content-Type: application/json
+header ETag: W/"c5214b1db01ede36"
+> {
+> "ret":1,
+> "data":{
+> "node_speedlimit":0,
+> "sort":14,
+> "server":"node-105.example.com",
+> "custom_config":{"offset_port_node":443,"host":"www.example.com"},
+> "type":"SSPanel-UIM",
+> "version":"2025.1.0"
+> }
+> }
+changes nothing
+
+=== node-info/node-106
+about a node with an odd name
+shows route-node-info
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request GET /mod_mu/nodes/106/info?key=reference-node-key
+header Host: panel.example.com
+answer 200
+header Content-Type: application/json
+header ETag: W/"c699edc2673c213c"
+> {
+> "ret":1,
+> "data":{
+> "node_speedlimit":0,
+> "sort":12,
+> "server":"node-106.example.com",
+> "custom_config":{
+> "offset_port_user":"443",
+> "offset_port_node":"8443",
+> "network":"tcp",
+> "security":"reality",
+> "flow":"xtls-rprx-vision",
+> "host":"www.example.com",
+> "reality-opts":{
+> "dest":"www.example.com:443",
+> "server_names":["www.example.com","example.com"],
+> "private_key":"Y2FuYXJ5LXJlYWxpdHktcHJpdmF0ZS1rZXktMDAxMDY",
+> "short_ids":["","0123abcd"],
+> "min_client_ver":"0.0.0"
+> },
+> "enable_vless":"1",
+> "enable_reality":true
+> },
+> "type":"SSPanel-UIM",
+> "version":"2025.1.0"
+> }
+> }
+changes nothing
+
+=== node-info/node-107
+about a node with an odd name
+shows route-node-info
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request GET /mod_mu/nodes/107/info?key=reference-node-key
+header Host: panel.example.com
+answer 200
+header Content-Type: application/json
+header ETag: W/"1ffaa24579ab7a2b"
+> {
+> "ret":1,
+> "data":{
+> "node_speedlimit":0,
+> "sort":0,
+> "server":"node-107.example.com",
+> "custom_config":[],
+> "type":"SSPanel-UIM",
+> "version":"2025.1.0"
+> }
+> }
+changes nothing
+
+=== node-info/node-108
+about a node with an odd name
+shows route-node-info
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request GET /mod_mu/nodes/108/info?key=reference-node-key
+header Host: panel.example.com
+answer 200
+header Content-Type: application/json
+header ETag: W/"b3f962ef68fd0bac"
+> {
+> "ret":1,
+> "data":{
+> "node_speedlimit":0,
+> "sort":15,
+> "server":"node-108.example.com",
+> "custom_config":{"offset_port_node":443,"host":"www.example.com"},
+> "type":"SSPanel-UIM",
+> "version":"2025.1.0"
+> }
+> }
+changes nothing
+
+=== node-info/node-109
+about a node with an odd name
+shows route-node-info
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request GET /mod_mu/nodes/109/info?key=reference-node-key
+header Host: panel.example.com
+answer 200
+header Content-Type: application/json
+header ETag: W/"2021b1b22a60b19b"
+> {
+> "ret":1,
+> "data":{
+> "node_speedlimit":0,
+> "sort":14,
+> "server":"node-109.example.com",
+> "custom_config":{"offset_port_node":443,"host":"www.example.com"},
+> "type":"SSPanel-UIM",
+> "version":"2025.1.0"
+> }
+> }
+changes nothing
+
+=== node-info/node-110
+about a node with an odd name
+shows route-node-info
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request GET /mod_mu/nodes/110/info?key=reference-node-key
+header Host: panel.example.com
+answer 200
+header Content-Type: application/json
+header ETag: W/"e8cec2dab6f39090"
+> {
+> "ret":1,
+> "data":{
+> "node_speedlimit":0,
+> "sort":12,
+> "server":"node-110.example.com",
+> "custom_config":{
+> "offset_port_user":"443",
+> "offset_port_node":"8443",
+> "network":"tcp",
+> "security":"reality",
+> "flow":"xtls-rprx-vision",
+> "host":"www.example.com",
+> "reality-opts":{
+> "dest":"www.example.com:443",
+> "server_names":["www.example.com","example.com"],
+> "private_key":"Y2FuYXJ5LXJlYWxpdHktcHJpdmF0ZS1rZXktMDAxMTA",
+> "short_ids":["","0123abcd"],
+> "min_client_ver":"0.0.0"
+> },
+> "enable_vless":"1",
+> "enable_reality":true
+> },
+> "type":"SSPanel-UIM",
+> "version":"2025.1.0"
+> }
+> }
+changes nothing
+
+=== node-info/node-111
+about a node with an odd name
+shows route-node-info
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request GET /mod_mu/nodes/111/info?key=reference-node-key
+header Host: panel.example.com
+answer 200
+header Content-Type: application/json
+header ETag: W/"63ac43fb265c5f9d"
+> {
+> "ret":1,
+> "data":{
+> "node_speedlimit":0,
+> "sort":0,
+> "server":"node-111.example.com",
+> "custom_config":[],
+> "type":"SSPanel-UIM",
+> "version":"2025.1.0"
+> }
+> }
+changes nothing
+
+=== node-info/node-112
+about a node with an odd name
+shows route-node-info
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request GET /mod_mu/nodes/112/info?key=reference-node-key
+header Host: panel.example.com
+answer 200
+header Content-Type: application/json
+header ETag: W/"1db5545a690e01ee"
+> {
+> "ret":1,
+> "data":{
+> "node_speedlimit":0,
+> "sort":15,
+> "server":"node-112.example.com",
+> "custom_config":{"offset_port_node":443,"host":"www.example.com"},
+> "type":"SSPanel-UIM",
+> "version":"2025.1.0"
+> }
+> }
+changes nothing
+
+=== node-info/node-113
+about a node with an odd name
+shows route-node-info
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request GET /mod_mu/nodes/113/info?key=reference-node-key
+header Host: panel.example.com
+answer 200
+header Content-Type: application/json
+header ETag: W/"b2f985b88838dfa1"
+> {
+> "ret":1,
+> "data":{
+> "node_speedlimit":0,
+> "sort":14,
+> "server":"node-113.example.com",
+> "custom_config":{"offset_port_node":443,"host":"www.example.com"},
+> "type":"SSPanel-UIM",
+> "version":"2025.1.0"
+> }
+> }
+changes nothing
+
+=== node-info/node-114
+about a node with an odd name
+shows route-node-info
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request GET /mod_mu/nodes/114/info?key=reference-node-key
+header Host: panel.example.com
+answer 200
+header Content-Type: application/json
+header ETag: W/"e96d4b2be4a87433"
+> {
+> "ret":1,
+> "data":{
+> "node_speedlimit":0,
+> "sort":12,
+> "server":"node-114.example.com",
+> "custom_config":{
+> "offset_port_user":"443",
+> "offset_port_node":"8443",
+> "network":"tcp",
+> "security":"reality",
+> "flow":"xtls-rprx-vision",
+> "host":"www.example.com",
+> "reality-opts":{
+> "dest":"www.example.com:443",
+> "server_names":["www.example.com","example.com"],
+> "private_key":"Y2FuYXJ5LXJlYWxpdHktcHJpdmF0ZS1rZXktMDAxMTQ",
+> "short_ids":["","0123abcd"],
+> "min_client_ver":"0.0.0"
+> },
+> "enable_vless":"1",
+> "enable_reality":true
+> },
+> "type":"SSPanel-UIM",
+> "version":"2025.1.0"
+> }
+> }
+changes nothing
+
+=== node-info/node-115
+about a node with an odd name
+shows route-node-info
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request GET /mod_mu/nodes/115/info?key=reference-node-key
+header Host: panel.example.com
+answer 200
+header Content-Type: application/json
+header ETag: W/"f0a2932ec57018c6"
+> {
+> "ret":1,
+> "data":{
+> "node_speedlimit":0,
+> "sort":0,
+> "server":"node-115.example.com",
+> "custom_config":[],
+> "type":"SSPanel-UIM",
+> "version":"2025.1.0"
+> }
+> }
+changes nothing
+
+=== node-info/node-116
+about a node with an odd name
+shows route-node-info
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request GET /mod_mu/nodes/116/info?key=reference-node-key
+header Host: panel.example.com
+answer 200
+header Content-Type: application/json
+header ETag: W/"80c97652e9654ad0"
+> {
+> "ret":1,
+> "data":{
+> "node_speedlimit":0,
+> "sort":15,
+> "server":"node-116.example.com",
+> "custom_config":{"offset_port_node":443,"host":"www.example.com"},
+> "type":"SSPanel-UIM",
+> "version":"2025.1.0"
+> }
+> }
+changes nothing
+
+=== node-info/node-117
+about a node with an odd name
+shows route-node-info
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request GET /mod_mu/nodes/117/info?key=reference-node-key
+header Host: panel.example.com
+answer 200
+header Content-Type: application/json
+header ETag: W/"f450129bffb7e1da"
+> {
+> "ret":1,
+> "data":{
+> "node_speedlimit":0,
+> "sort":14,
+> "server":"node-117.example.com",
+> "custom_config":{"offset_port_node":443,"host":"www.example.com"},
+> "type":"SSPanel-UIM",
+> "version":"2025.1.0"
+> }
+> }
+changes nothing
+
+=== node-info/node-118
+about a node with an odd name
+shows route-node-info
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request GET /mod_mu/nodes/118/info?key=reference-node-key
+header Host: panel.example.com
+answer 200
+header Content-Type: application/json
+header ETag: W/"b53eb91a91f36d5c"
+> {
+> "ret":1,
+> "data":{
+> "node_speedlimit":0,
+> "sort":12,
+> "server":"node-118.example.com",
+> "custom_config":{
+> "offset_port_user":"443",
+> "offset_port_node":"8443",
+> "network":"tcp",
+> "security":"reality",
+> "flow":"xtls-rprx-vision",
+> "host":"www.example.com",
+> "reality-opts":{
+> "dest":"www.example.com:443",
+> "server_names":["www.example.com","example.com"],
+> "private_key":"Y2FuYXJ5LXJlYWxpdHktcHJpdmF0ZS1rZXktMDAxMTg",
+> "short_ids":["","0123abcd"],
+> "min_client_ver":"0.0.0"
+> },
+> "enable_vless":"1",
+> "enable_reality":true
+> },
+> "type":"SSPanel-UIM",
+> "version":"2025.1.0"
+> }
+> }
+changes nothing
+
+=== node-info/node-119
+about a node with an odd name
+shows route-node-info
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request GET /mod_mu/nodes/119/info?key=reference-node-key
+header Host: panel.example.com
+answer 200
+header Content-Type: application/json
+header ETag: W/"7bbdd05b20451f09"
+> {
+> "ret":1,
+> "data":{
+> "node_speedlimit":0,
+> "sort":0,
+> "server":"node-119.example.com",
+> "custom_config":[],
+> "type":"SSPanel-UIM",
+> "version":"2025.1.0"
+> }
+> }
+changes nothing
+
+=== node-info/node-120
+about a node with an odd name
+shows route-node-info
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request GET /mod_mu/nodes/120/info?key=reference-node-key
+header Host: panel.example.com
+answer 200
+header Content-Type: application/json
+header ETag: W/"5199128bc1383abc"
+> {
+> "ret":1,
+> "data":{
+> "node_speedlimit":0,
+> "sort":15,
+> "server":"node-120.example.com",
+> "custom_config":{"offset_port_node":443,"host":"www.example.com"},
+> "type":"SSPanel-UIM",
+> "version":"2025.1.0"
+> }
+> }
+changes nothing
+
+=== node-info/node-121
+about a node with an odd name
+shows route-node-info
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request GET /mod_mu/nodes/121/info?key=reference-node-key
+header Host: panel.example.com
+answer 200
+header Content-Type: application/json
+header ETag: W/"075365d09e14d1c7"
+> {
+> "ret":1,
+> "data":{
+> "node_speedlimit":0,
+> "sort":14,
+> "server":"node-121.example.com",
+> "custom_config":{"offset_port_node":443,"host":"www.example.com"},
+> "type":"SSPanel-UIM",
+> "version":"2025.1.0"
+> }
+> }
+changes nothing
+
+=== node-info/node-122
+about a node with an odd name
+shows route-node-info
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request GET /mod_mu/nodes/122/info?key=reference-node-key
+header Host: panel.example.com
+answer 200
+header Content-Type: application/json
+header ETag: W/"62f38e7def65da68"
+> {
+> "ret":1,
+> "data":{
+> "node_speedlimit":0,
+> "sort":12,
+> "server":"node-122.example.com",
+> "custom_config":{
+> "offset_port_user":"443",
+> "offset_port_node":"8443",
+> "network":"tcp",
+> "security":"reality",
+> "flow":"xtls-rprx-vision",
+> "host":"www.example.com",
+> "reality-opts":{
+> "dest":"www.example.com:443",
+> "server_names":["www.example.com","example.com"],
+> "private_key":"Y2FuYXJ5LXJlYWxpdHktcHJpdmF0ZS1rZXktMDAxMjI",
+> "short_ids":["","0123abcd"],
+> "min_client_ver":"0.0.0"
+> },
+> "enable_vless":"1",
+> "enable_reality":true
+> },
+> "type":"SSPanel-UIM",
+> "version":"2025.1.0"
+> }
+> }
+changes nothing
+
+=== node-info/node-123
+about a node with an odd name
+shows route-node-info
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request GET /mod_mu/nodes/123/info?key=reference-node-key
+header Host: panel.example.com
+answer 200
+header Content-Type: application/json
+header ETag: W/"ec8fa50c09f39620"
+> {
+> "ret":1,
+> "data":{
+> "node_speedlimit":0,
+> "sort":0,
+> "server":"node-123.example.com",
+> "custom_config":[],
+> "type":"SSPanel-UIM",
+> "version":"2025.1.0"
+> }
+> }
+changes nothing
+
+=== node-info/node-124
+about a node with an odd name
+shows route-node-info
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request GET /mod_mu/nodes/124/info?key=reference-node-key
+header Host: panel.example.com
+answer 200
+header Content-Type: application/json
+header ETag: W/"6fd10779717fc6c6"
+> {
+> "ret":1,
+> "data":{
+> "node_speedlimit":0,
+> "sort":15,
+> "server":"node-124.example.com",
+> "custom_config":{"offset_port_node":443,"host":"www.example.com"},
+> "type":"SSPanel-UIM",
+> "version":"2025.1.0"
+> }
+> }
+changes nothing
+
+=== node-info/node-201
+about a node made from the seed
+shows route-node-info
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request GET /mod_mu/nodes/201/info?key=reference-node-key
+header Host: panel.example.com
+answer 200
+header Content-Type: application/json
+header ETag: W/"4dbffd20c7591af7"
+> {
+> "ret":1,
+> "data":{
+> "node_speedlimit":100,
+> "sort":12,
+> "server":"node-201.example.com",
+> "custom_config":{
+> "offset_port_user":"443",
+> "offset_port_node":"8443",
+> "network":"tcp",
+> "security":"reality",
+> "flow":"xtls-rprx-vision",
+> "host":"www.example.com",
+> "reality-opts":{
+> "dest":"www.example.com:443",
+> "server_names":["www.example.com","example.com"],
+> "private_key":"Y2FuYXJ5LXJlYWxpdHktcHJpdmF0ZS1rZXktMDAyMDE",
+> "short_ids":["","0123abcd"],
+> "min_client_ver":"0.0.0"
+> },
+> "enable_vless":"1",
+> "enable_reality":true
+> },
+> "type":"SSPanel-UIM",
+> "version":"2025.1.0"
+> }
+> }
+changes nothing
+
+=== node-info/node-202
+about a node made from the seed
+shows route-node-info
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request GET /mod_mu/nodes/202/info?key=reference-node-key
+header Host: panel.example.com
+answer 200
+header Content-Type: application/json
+header ETag: W/"20e462df26912220"
+> {
+> "ret":1,
+> "data":{
+> "node_speedlimit":0,
+> "sort":2,
+> "server":"node-202.example.com",
+> "custom_config":{"offset_port_user":38849,"host":"static.example.com"},
+> "type":"SSPanel-UIM",
+> "version":"2025.1.0"
+> }
+> }
+changes nothing
+
+=== node-info/node-203
+about a node made from the seed
+shows route-node-info
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request GET /mod_mu/nodes/203/info?key=reference-node-key
+header Host: panel.example.com
+answer 200
+header Content-Type: application/json
+header ETag: W/"ee5bfe5a5b86010a"
+> {
+> "ret":1,
+> "data":{
+> "node_speedlimit":0,
+> "sort":11,
+> "server":"node-203.example.com",
+> "custom_config":{
+> "offset_port_user":"50965",
+> "network":"grpc",
+> "security":"tls",
+> "host":"static.example.com",
+> "grpc-opts":{"grpc-service-name":"g"}
+> },
+> "type":"SSPanel-UIM",
+> "version":"2025.1.0"
+> }
+> }
+changes nothing
+
+=== node-info/node-204
+about a node made from the seed
+shows route-node-info
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request GET /mod_mu/nodes/204/info?key=reference-node-key
+header Host: panel.example.com
+answer 200
+header Content-Type: application/json
+header ETag: W/"ef0ab167e38292a7"
+> {
+> "ret":1,
+> "data":{
+> "node_speedlimit":1000,
+> "sort":15,
+> "server":"node-204.example.com",
+> "custom_config":{"offset_port_node":1311,"host":"www.example.com","Hy2Opts":{"up_mbps":973,"down_mbps":477}},
+> "type":"SSPanel-UIM",
+> "version":"2025.1.0"
+> }
+> }
+changes nothing
+
+=== node-info/node-205
+about a node made from the seed
+shows route-node-info
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request GET /mod_mu/nodes/205/info?key=reference-node-key
+header Host: panel.example.com
+answer 200
+header Content-Type: application/json
+header ETag: W/"54a19956cddc9690"
+> {
+> "ret":1,
+> "data":{
+> "node_speedlimit":0,
+> "sort":2,
+> "server":"node-205.example.com",
+> "custom_config":{"offset_port_user":44347,"host":"static.example.com"},
+> "type":"SSPanel-UIM",
+> "version":"2025.1.0"
+> }
+> }
+changes nothing
+
+=== node-info/node-206
+about a node made from the seed
+shows route-node-info
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request GET /mod_mu/nodes/206/info?key=reference-node-key
+header Host: panel.example.com
+answer 200
+header Content-Type: application/json
+header ETag: W/"52bb789ccb4ea6d6"
+> {
+> "ret":1,
+> "data":{
+> "node_speedlimit":0,
+> "sort":1,
+> "server":"node-206.example.com",
+> "custom_config":{
+> "offset_port_node":51298,
+> "method":"2022-blake3-aes-256-gcm",
+> "server_key":"Y2FuYXJ5LXNzLTMyLS4uLi4uLi4uLi4uLi4uLi4yMDY="
+> },
+> "type":"SSPanel-UIM",
+> "version":"2025.1.0"
+> }
+> }
+changes nothing
+
+=== node-info/node-207
+about a node made from the seed
+shows route-node-info
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request GET /mod_mu/nodes/207/info?key=reference-node-key
+header Host: panel.example.com
+answer 200
+header Content-Type: application/json
+header ETag: W/"d4a470a3d1d289c0"
+> {
+> "ret":1,
+> "data":{
+> "node_speedlimit":0,
+> "sort":0,
+> "server":"node-207.example.com",
+> "custom_config":[],
+> "type":"SSPanel-UIM",
+> "version":"2025.1.0"
+> }
+> }
+changes nothing
+
+=== node-info/node-208
+about a node made from the seed
+shows route-node-info
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request GET /mod_mu/nodes/208/info?key=reference-node-key
+header Host: panel.example.com
+answer 200
+header Content-Type: application/json
+header ETag: W/"4bdab8a8b6123a8e"
+> {
+> "ret":1,
+> "data":{
+> "node_speedlimit":100,
+> "sort":15,
+> "server":"node-208.example.com",
+> "custom_config":{"offset_port_node":44480,"host":"cdn.example.com","Hy2Opts":{"up_mbps":583,"down_mbps":479}},
+> "type":"SSPanel-UIM",
+> "version":"2025.1.0"
+> }
+> }
+changes nothing
+
+=== node-info/node-209
+about a node made from the seed
+shows route-node-info
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request GET /mod_mu/nodes/209/info?key=reference-node-key
+header Host: panel.example.com
+answer 200
+header Content-Type: application/json
+header ETag: W/"245b3f3a1c29e778"
+> {
+> "ret":1,
+> "data":{
+> "node_speedlimit":0,
+> "sort":12,
+> "server":"node-209.example.com",
+> "custom_config":{
+> "offset_port_user":"443",
+> "offset_port_node":"8443",
+> "network":"tcp",
+> "security":"reality",
+> "flow":"xtls-rprx-vision",
+> "host":"www.example.com",
+> "reality-opts":{
+> "dest":"www.example.com:443",
+> "server_names":["www.example.com","example.com"],
+> "private_key":"Y2FuYXJ5LXJlYWxpdHktcHJpdmF0ZS1rZXktMDAyMDk",
+> "short_ids":["","0123abcd"],
+> "min_client_ver":"0.0.0"
+> },
+> "enable_vless":"1",
+> "enable_reality":true
+> },
+> "type":"SSPanel-UIM",
+> "version":"2025.1.0"
+> }
+> }
+changes nothing
+
+=== node-info/node-210
+about a node made from the seed
+shows route-node-info
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request GET /mod_mu/nodes/210/info?key=reference-node-key
+header Host: panel.example.com
+answer 200
+header Content-Type: application/json
+header ETag: W/"d81c224d90623e1c"
+> {
+> "ret":1,
+> "data":{
+> "node_speedlimit":0,
+> "sort":1,
+> "server":"node-210.example.com",
+> "custom_config":{
+> "offset_port_node":48607,
+> "method":"2022-blake3-aes-256-gcm",
+> "server_key":"Y2FuYXJ5LXNzLTMyLS4uLi4uLi4uLi4uLi4uLi4yMTA="
+> },
+> "type":"SSPanel-UIM",
+> "version":"2025.1.0"
+> }
+> }
+changes nothing
+
+=== node-info/node-211
+about a node made from the seed
+shows route-node-info
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request GET /mod_mu/nodes/211/info?key=reference-node-key
+header Host: panel.example.com
+answer 200
+header Content-Type: application/json
+header ETag: W/"e863f37650165214"
+> {
+> "ret":1,
+> "data":{
+> "node_speedlimit":0,
+> "sort":1,
+> "server":"node-211.example.com",
+> "custom_config":{
+> "offset_port_node":7842,
+> "method":"2022-blake3-aes-256-gcm",
+> "server_key":"Y2FuYXJ5LXNzLTMyLS4uLi4uLi4uLi4uLi4uLi4yMTE="
+> },
+> "type":"SSPanel-UIM",
+> "version":"2025.1.0"
+> }
+> }
+changes nothing
+
+=== node-info/node-212
+about a node made from the seed
+shows route-node-info
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request GET /mod_mu/nodes/212/info?key=reference-node-key
+header Host: panel.example.com
+answer 200
+header Content-Type: application/json
+header ETag: W/"9a091e1b8d92fe4a"
+> {
+> "ret":1,
+> "data":{
+> "node_speedlimit":0,
+> "sort":14,
+> "server":"node-212.example.com",
+> "custom_config":{"offset_port_node":2495,"host":"www.example.com"},
+> "type":"SSPanel-UIM",
+> "version":"2025.1.0"
+> }
+> }
+changes nothing
+
+=== node-info/node-missing
+about a node that is not there
+shows node-missing
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request GET /mod_mu/nodes/999/info?key=reference-node-key
+header Host: panel.example.com
+answer 200
+header Content-Type: application/json
+> {"ret":0,"msg":"Node not found."}
+changes nothing
+
+=== node-info/id-0
+about the node 0
+shows node-missing
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request GET /mod_mu/nodes/0/info?key=reference-node-key
+header Host: panel.example.com
+answer 200
+header Content-Type: application/json
+> {"ret":0,"msg":"Node not found."}
+changes nothing
+
+=== node-info/id-zeros
+about a number after zeros
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request GET /mod_mu/nodes/0001/info?key=reference-node-key
+header Host: panel.example.com
+answer 200
+header Content-Type: application/json
+header ETag: W/"5389d1d396737d80"
+> {
+> "ret":1,
+> "data":{
+> "node_speedlimit":0,
+> "sort":0,
+> "server":"node-1.example.com",
+> "custom_config":{"plugin":"obfs","plugin_option":{"mode":"tls","host":"example.com"}},
+> "type":"SSPanel-UIM",
+> "version":"2025.1.0"
+> }
+> }
+changes nothing
+
+=== node-info/id-too-large
+about a number that is more than PHP and the database can hold
+shows node-missing
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request GET /mod_mu/nodes/99999999999999999999/info?key=reference-node-key
+header Host: panel.example.com
+answer 200
+header Content-Type: application/json
+> {"ret":0,"msg":"Node not found."}
+changes nothing
+
+=== node-info/id-1abc
+about a number and then letters
+shows node-id-1abc
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request GET /mod_mu/nodes/1abc/info?key=reference-node-key
+header Host: panel.example.com
+answer 404
+header Content-Type: text/html; charset=UTF-8
+| <!doctype html>
+| <html lang="zh">
+|
+| <head>
+|     <meta charset="utf-8"/>
+|     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
+|     <meta name="referrer" content="never">
+|     <title>404 - SSPanel-UIM</title>
+|     <link rel="icon" href="/favicon.ico">
+|     <link href="/theme/cafe/app.css?v=1798678080" rel="stylesheet"/>
+| </head>
+|
+| <body class="bg-canvas min-h-screen">
+| <div class="flex min-h-screen items-center justify-center px-4">
+|     <div class="w-full max-w-md text-center">
+|         <div class="text-primary text-7xl font-semibold tracking-tight">404</div>
+|         <h1 class="mt-4 text-xl font-semibold tracking-tight">你所尝试访问的页面不存在</h1>
+|         <p class="text-faint mt-2 text-sm leading-relaxed">
+|             Take me home, country roads, to the place, I belong...
+|         </p>
+|         <a href="/" class="btn-primary btn-sm mt-6">返回主页</a>
+|     </div>
+| </div>
+| </body>
+|
+| </html>
+changes nothing
+
+=== node-info/id-text
+about a word
+shows node-id-not-a-number
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request GET /mod_mu/nodes/abc/info?key=reference-node-key
+header Host: panel.example.com
+answer 404
+header Content-Type: text/html; charset=UTF-8
+| <!doctype html>
+| <html lang="zh">
+|
+| <head>
+|     <meta charset="utf-8"/>
+|     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
+|     <meta name="referrer" content="never">
+|     <title>404 - SSPanel-UIM</title>
+|     <link rel="icon" href="/favicon.ico">
+|     <link href="/theme/cafe/app.css?v=1798678080" rel="stylesheet"/>
+| </head>
+|
+| <body class="bg-canvas min-h-screen">
+| <div class="flex min-h-screen items-center justify-center px-4">
+|     <div class="w-full max-w-md text-center">
+|         <div class="text-primary text-7xl font-semibold tracking-tight">404</div>
+|         <h1 class="mt-4 text-xl font-semibold tracking-tight">你所尝试访问的页面不存在</h1>
+|         <p class="text-faint mt-2 text-sm leading-relaxed">
+|             Take me home, country roads, to the place, I belong...
+|         </p>
+|         <a href="/" class="btn-primary btn-sm mt-6">返回主页</a>
+|     </div>
+| </div>
+| </body>
+|
+| </html>
+changes nothing
+
+=== node-info/id-negative
+about a negative number
+shows node-id-not-a-number
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request GET /mod_mu/nodes/-1/info?key=reference-node-key
+header Host: panel.example.com
+answer 404
+header Content-Type: text/html; charset=UTF-8
+| <!doctype html>
+| <html lang="zh">
+|
+| <head>
+|     <meta charset="utf-8"/>
+|     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
+|     <meta name="referrer" content="never">
+|     <title>404 - SSPanel-UIM</title>
+|     <link rel="icon" href="/favicon.ico">
+|     <link href="/theme/cafe/app.css?v=1798678080" rel="stylesheet"/>
+| </head>
+|
+| <body class="bg-canvas min-h-screen">
+| <div class="flex min-h-screen items-center justify-center px-4">
+|     <div class="w-full max-w-md text-center">
+|         <div class="text-primary text-7xl font-semibold tracking-tight">404</div>
+|         <h1 class="mt-4 text-xl font-semibold tracking-tight">你所尝试访问的页面不存在</h1>
+|         <p class="text-faint mt-2 text-sm leading-relaxed">
+|             Take me home, country roads, to the place, I belong...
+|         </p>
+|         <a href="/" class="btn-primary btn-sm mt-6">返回主页</a>
+|     </div>
+| </div>
+| </body>
+|
+| </html>
+changes nothing
+
+=== node-info/id-empty
+about no number
+shows node-id-missing
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request GET /mod_mu/nodes//info?key=reference-node-key
+header Host: panel.example.com
+answer 404
+header Content-Type: text/html; charset=UTF-8
+| <!doctype html>
+| <html lang="zh">
+|
+| <head>
+|     <meta charset="utf-8"/>
+|     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
+|     <meta name="referrer" content="never">
+|     <title>404 - SSPanel-UIM</title>
+|     <link rel="icon" href="/favicon.ico">
+|     <link href="/theme/cafe/app.css?v=1798678080" rel="stylesheet"/>
+| </head>
+|
+| <body class="bg-canvas min-h-screen">
+| <div class="flex min-h-screen items-center justify-center px-4">
+|     <div class="w-full max-w-md text-center">
+|         <div class="text-primary text-7xl font-semibold tracking-tight">404</div>
+|         <h1 class="mt-4 text-xl font-semibold tracking-tight">你所尝试访问的页面不存在</h1>
+|         <p class="text-faint mt-2 text-sm leading-relaxed">
+|             Take me home, country roads, to the place, I belong...
+|         </p>
+|         <a href="/" class="btn-primary btn-sm mt-6">返回主页</a>
+|     </div>
+| </div>
+| </body>
+|
+| </html>
+changes nothing
+
+=== node-info/app-name
+about the name of the panel has other characters
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+config appName = "咖啡厅 / \"Café\" 🐰"
+start dataset
+client 127.0.0.1
+request GET /mod_mu/nodes/1/info?key=reference-node-key
+header Host: panel.example.com
+answer 200
+header Content-Type: application/json
+header ETag: W/"349d543b828db066"
+> {
+> "ret":1,
+> "data":{
+> "node_speedlimit":0,
+> "sort":0,
+> "server":"node-1.example.com",
+> "custom_config":{"plugin":"obfs","plugin_option":{"mode":"tls","host":"example.com"}},
+> "type":"\u5496\u5561\u5385 \/ \"Caf\u00e9\" \ud83d\udc30",
+> "version":"2025.1.0"
+> }
+> }
+changes nothing
+
+=== node-info/zone-utc
+about the zone changes nothing here
+shows zone-utc
+clock 1772328600 = 2026-03-01T01:30:00+00:00
+zone UTC
+start dataset
+client 127.0.0.1
+request GET /mod_mu/nodes/1/info?key=reference-node-key
+header Host: panel.example.com
+answer 200
+header Content-Type: application/json
+header ETag: W/"5389d1d396737d80"
+> {
+> "ret":1,
+> "data":{
+> "node_speedlimit":0,
+> "sort":0,
+> "server":"node-1.example.com",
+> "custom_config":{"plugin":"obfs","plugin_option":{"mode":"tls","host":"example.com"}},
+> "type":"SSPanel-UIM",
+> "version":"2025.1.0"
+> }
+> }
+changes nothing

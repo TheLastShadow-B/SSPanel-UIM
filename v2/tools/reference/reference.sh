@@ -126,7 +126,7 @@ now() {
 }
 
 up() {
-  local time='' mode=frozen log=$state/ref/setup.log newest
+  local time='' mode=frozen log=$state/ref/setup.log newest web_options=()
   case ${1:-} in
     '') ;;
     --clock) time=${2:?a time is missing} ;;
@@ -137,10 +137,12 @@ up() {
   remove ref
   # MariaDB measures its timers while it starts and waits for the clock to move, so it is frozen after that
   set_clock "$state/ref/clock" "$time" running
+  # more settings for PHP, from record.sh
+  [ -z "${REFERENCE_INI:-}" ] || web_options=(-v "$REFERENCE_INI:/usr/local/etc/php/conf.d/zzz-recorder.ini:ro")
   cp "$here/config.php" "$state/ref/config.php"
   chmod a+r "$state/ref/config.php"
   start ref web 512m --network "$PANEL_NETWORK" -p "127.0.0.1:$port:80" \
-    -v "$state/ref/config.php:/app/config/.config.php:ro" "$(image panel)"
+    -v "$state/ref/config.php:/app/config/.config.php:ro" "${web_options[@]}" "$(image panel)"
   start_redis ref web
   start_database ref sspanel --network "container:panel-$PANEL_SLOT-ref-web"
   wait_for "the database" sql 'SELECT 1'

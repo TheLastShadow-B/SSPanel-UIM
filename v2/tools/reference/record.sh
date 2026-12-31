@@ -55,7 +55,8 @@ record() {
   trap clean_up EXIT
   if [ -z "$reuse" ]; then
     own=1
-    bash "$here/reference.sh" up --clock $moment >/dev/null
+    chmod a+r "$here/recorder/php.ini" # PHP reads it as another user
+    REFERENCE_INI=$here/recorder/php.ini bash "$here/reference.sh" up --clock $moment >/dev/null
   fi
   rm -f "$state/job" "$state/job-done"
   mkfifo "$state/job" "$state/job-done"

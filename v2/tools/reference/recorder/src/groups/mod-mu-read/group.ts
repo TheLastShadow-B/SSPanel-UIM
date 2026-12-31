@@ -1,4 +1,12 @@
 import type { Group } from '../../case.ts';
-import { ping } from './ping.ts';
+import { access } from './access.ts';
+import { etag } from './etag.ts';
+import { nodeInfo } from './node-info.ts';
+import { detectRules, ping, probeConfig } from './others.ts';
+import { routing } from './routing.ts';
+import { users } from './users.ts';
 
-export const modMuRead: Group = { name: 'mod_mu-read', files: [ping] };
+export const modMuRead: Group = {
+  name: 'mod_mu-read',
+  files: [access, nodeInfo, users, etag, detectRules, probeConfig, ping, routing],
+};
