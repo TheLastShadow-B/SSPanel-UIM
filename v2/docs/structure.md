@@ -1,0 +1,72 @@
+# How v2 is put together
+
+`v2/` is one pnpm workspace: several packages with one lock file, one set of compiler settings and one version of every dependency. Node runs the TypeScript files as they are, so there is no build step on the server side.
+
+## Folders
+
+| Folder | What belongs there | State |
+| --- | --- | --- |
+| `packages/core` | business rules: no HTTP, no SQL, no system time | started: the clock and exact money |
+| `packages/cli` | the `panel` command and the checks | started |
+| `packages/db` | table types, queries, migrations | not created yet |
+| `packages/contract` | schemas shared by the server and the web apps | not created yet |
+| `packages/legacy` | encoders whose output is the same as the old panel's, byte for byte | not created yet |
+| `apps/api` | the HTTP server: the API, `/mod_mu`, `/sub`, incoming messages from other services | not created yet |
+| `apps/worker` | scheduled jobs and queues | not created yet |
+| `apps/web` | the customers' app and the operator's app | not created yet |
+| `recordings/` | recorded answers of the old panel, which the new one is compared with | not created yet |
+| `tools/` | what runs beside the panel: the test machine's scripts, the reference panel, stand-ins | started |
+| `docs/` | this file, and `differences.md` | started |
+
+A package is created by the task that has something to put in it, never ahead of time.
+
+`apps` may import from `packages`; `packages` never import from `apps`, and `core` imports from no other package.
+
+## Adding a package
+
+1. Create `packages/<name>/package.json` (or `apps/<name>/package.json`), like the one of `core`: name `@panel/<name>`, `"private": true`, `"license": "MIT"`, `"type": "module"`, and `"exports": "./src/index.ts"` if others import it.
+2. Put the code in `src/`, one folder per feature, with each test next to what it tests (`money.ts`, `money.test.ts`).
+3. Another package that uses it lists `"@panel/<name>": "workspace:*"` in its dependencies.
+4. Renew the lock file (below).
+
+The compiler settings in `v2/tsconfig.json` cover every package by themselves. Only `apps/web` is left out, because code for a browser needs other settings: it brings its own `tsconfig.json` that extends `../../tsconfig.json`. The `types` check fails for a file that no settings cover.
+
+Imports name the file with its ending: `import { Money } from './money.ts'`. Only syntax that can be erased is allowed, so no `enum`, no `namespace` and no parameter properties.
+
+## Packages
+
+Versions are exact and stand in one place, the `catalog` in `pnpm-workspace.yaml`; a `package.json` says `"catalog:"`. TypeScript stays below 6.1, because typescript-eslint requires that.
+
+After a change to `pnpm-workspace.yaml` or any `package.json`, renew the lock file on the test machine and commit it:
+
+```sh
+v2/bin/panel run --pull v2/pnpm-lock.yaml -- bash -c 'cd v2 && pnpm install --lockfile-only'
+```
+
+`panel check` installs what the lock file says, and only when something changed since the last time. It refuses a lock file that does not match the `package.json` files. pnpm does not install a version published less than a day ago.
+
+## Checks
+
+`panel check` runs every check it finds. A check is one folder, `packages/cli/src/checks/<name>/`, whose `check.ts` has the check as its default export; there is no list to edit. It has a name, a goal in one sentence, the names of the checks that must pass before it, and a function that returns how much passed, how much there was, and what is different. `packages/cli/src/runner/check.ts` describes it exactly, and `checks/old-tree` is a short example.
+
+- Checks run at the same time unless one needs another.
+- A check that could not do its work returns `{ notRun: '<reason>' }`. That, an exception, and a check that found nothing to look at are shown as NOT RUN, and the whole result is then not a pass.
+- Put the most useful difference first: only the first few are printed. Everything goes to `v2/.out/<name>.txt`.
+- Never print a secret: the output of the workflow on GitHub is public.
+- A check that accepts arguments, such as one group of recordings, says so in `usage`.
+
+What the present ones make sure of is printed by `panel check --list`. Three things about them:
+
+- **lint**: comments that switch a rule off have no effect. An exception is made in `eslint.config.ts`, with its reason.
+- **clock** looks at `packages/core`, `apps/api` and `apps/worker`. Only `core/src/clock/system-clock.ts` may read the system's time.
+- **money** goes by names. A value whose name ends in a word such as price, amount, balance, fee or refund must not have the type `number`. It cannot recognise money under another name.
+
+## Commands and the scoreboard
+
+A command is one line in `packages/cli/src/main.ts` and one file in `packages/cli/src/commands/`. The program starts before anything is installed, so `main.ts` and what it imports directly use only Node's own modules.
+
+`panel status` shows the rows of `packages/cli/src/scoreboard/rows.ts`. A row without a source says "not built yet"; the task that builds the source adds the line that reads it.
+
+## Licence
+
+The new panel is derived from the old one. The MIT licence and the copyright notice in `LICENSE`, at the root of the repository, apply to everything in `v2/` too, and stay in place.

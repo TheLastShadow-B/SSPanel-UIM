@@ -1,0 +1,32 @@
+name: v2
+
+on:
+  push:
+    paths: ['v2/**', AGENTS.md, CLAUDE.md, .github/workflows/v2.yml]
+  pull_request:
+    paths: ['v2/**', AGENTS.md, CLAUDE.md, .github/workflows/v2.yml]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: v2-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Build the container the checks run in
+        run: docker build --tag panel-node - < v2/tools/server/images/node.Dockerfile
+      - name: panel check
+        run: >-
+          docker run --rm --init --env PANEL_INSIDE=1 --env PANEL_COMMIT="$GITHUB_SHA" --env CI=1
+          --volume "$PWD:/work" --workdir /work panel-node v2/bin/panel check
+      - name: Details of the checks
+        if: failure()
+        run: tail -n 100 v2/.out/*.txt
