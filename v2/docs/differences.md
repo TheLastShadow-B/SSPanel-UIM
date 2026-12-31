@@ -14,3 +14,6 @@ Where the new panel behaves differently from the old one on purpose. One row for
 | Filters, search, order and the open item of a list are in the page's address | A list can be bookmarked or sent, and Back returns to the same place | the plan of the rebuild |
 | When the session ends, the page stays as it is and asks for the password in a window on top | Nothing typed is lost | the plan of the rebuild |
 | Small changes that can be taken back happen at once and offer Undo; changes that cut people off, spend money or cannot be undone ask first and name the effect | Fewer questions where nothing is at stake, a clear one where something is | the plan of the rebuild |
+| `PANEL_DB_TABLE_PREFIX` must be empty; anything else stops the start | The old migrations build no database that works with a prefix, so there is none to take over | not yet approved |
+| `PANEL_DB_CHARSET` must be `utf8mb4` or `utf8mb3`; anything else stops the start | Values are put into statements by the program, which is only safe in a character set it can write | not yet approved |
+| Transactions run at READ COMMITTED instead of the server's usual level | After a row is locked, everything read is the newest state | not yet approved |

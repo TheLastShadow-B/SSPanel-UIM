@@ -27,9 +27,9 @@ What belongs here is what the program needs before it can reach its database, an
 | `PANEL_DB_USER` | The database user | required |
 | `PANEL_DB_PASSWORD` | The password of that user | none |
 | `PANEL_DB_READ_HOSTS` | Servers that only answer questions, with commas between them. `PANEL_DB_HOST` is then the one that is written to, and a socket is not used | none |
-| `PANEL_DB_CHARSET` | The character set of the connection | `utf8mb4` |
+| `PANEL_DB_CHARSET` | The character set of the connection: `utf8mb4` or `utf8mb3` | `utf8mb4` |
 | `PANEL_DB_COLLATION` | The collation of the connection | `utf8mb4_unicode_ci` |
-| `PANEL_DB_TABLE_PREFIX` | What every table name begins with | nothing |
+| `PANEL_DB_TABLE_PREFIX` | Must stay empty: table names have no prefix | nothing |
 | `PANEL_REDIS_HOST` | The Redis server, or the path of its socket | `127.0.0.1` |
 | `PANEL_REDIS_PORT` | The port; not used with a socket | `6379` |
 | `PANEL_REDIS_DB` | The number of the Redis database | `0` |
@@ -73,7 +73,7 @@ Every key of `config/.config.example.php`, in its order. A test compares this ta
 | `write_db_host` | `PANEL_DB_HOST` | With separate servers, put the one that is written to here |
 | `db_charset` | `PANEL_DB_CHARSET` | |
 | `db_collation` | `PANEL_DB_COLLATION` | |
-| `db_prefix` | `PANEL_DB_TABLE_PREFIX` | |
+| `db_prefix` | `PANEL_DB_TABLE_PREFIX` | Must be empty |
 | `redis_host` | `PANEL_REDIS_HOST` | A path is a socket |
 | `redis_port` | `PANEL_REDIS_PORT` | With a socket, leave it out instead of writing `-1` |
 | `redis_db` | `PANEL_REDIS_DB` | |

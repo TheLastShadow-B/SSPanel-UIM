@@ -23,6 +23,10 @@ const commands: Readonly<Record<string, Command>> = {
     run: async (args) => (await import('./commands/check.ts')).check(args),
   },
   status: { summary: 'the scoreboard', run: async () => (await import('./commands/status.ts')).status() },
+  db: {
+    summary: 'the database: `db` alone lists what it can do',
+    run: async (args) => (await import('./commands/db.ts')).db(args),
+  },
   up: notBuilt('start a complete local copy with made-up data'),
 };
 

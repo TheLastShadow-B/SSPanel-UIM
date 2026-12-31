@@ -11,6 +11,7 @@
     "@hono/zod-openapi": "catalog:",
     "@panel/contract": "workspace:*",
     "@panel/core": "workspace:*",
+    "@panel/db": "workspace:*",
     "hono": "catalog:",
     "ioredis": "catalog:",
     "pino": "catalog:",
