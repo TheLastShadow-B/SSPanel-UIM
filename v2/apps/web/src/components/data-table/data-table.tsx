@@ -23,6 +23,7 @@ import { EmptyState, FailedState, LoadingRows } from '../states.tsx';
 import { useComponentWording } from '../wording.ts';
 import { emptyList, isFiltered, type ListState } from './address.ts';
 import type { Column, Filter } from './column.ts';
+import { keepFocus } from './keep-focus.ts';
 import { ListTools } from './list-tools.tsx';
 import { usePlace } from './use-place.ts';
 import { useRowsInView } from './use-rows-in-view.ts';
@@ -201,21 +202,23 @@ function Rows<Row extends object>({
     keyOf: (index) => rows[index]?.id ?? String(index),
   });
 
+  // ends the move before, when the next one begins
+  const endMove = useRef<() => void>(() => undefined);
+
   /** Moves the keyboard to another row, to the same control as before. The row may not be on the page yet. */
   const goTo = (index: number, control: string): void => {
-    const row = rows[Math.max(0, Math.min(index, rows.length - 1))];
+    const place = Math.max(0, Math.min(index, rows.length - 1));
+    const row = rows[place];
     if (!row) return;
     setActive(row.id);
-    view.scrollTo(rows.indexOf(row));
-    let tries = 0;
-    const focus = (): void => {
-      const target = frame.current?.querySelector<HTMLElement>(
-        `[data-row="${CSS.escape(row.id)}"] [data-control="${control}"]`,
-      );
-      if (target) target.focus({ preventScroll: true });
-      else if (tries++ < 20) requestAnimationFrame(focus);
-    };
-    requestAnimationFrame(focus);
+    view.scrollTo(place);
+    endMove.current();
+    endMove.current = keepFocus(
+      () => frame.current?.querySelector(`[data-row="${CSS.escape(row.id)}"] [data-control="${control}"]`),
+      () => {
+        view.scrollTo(place);
+      },
+    );
   };
 
   const onKeyDown = (event: KeyboardEvent<HTMLElement>): void => {
