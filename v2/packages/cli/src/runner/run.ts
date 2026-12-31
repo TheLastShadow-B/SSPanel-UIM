@@ -30,28 +30,60 @@ export function withNeeds(all: readonly Check[], names: readonly string[]): Chec
   return [...ordered];
 }
 
-/** Runs checks that are in order (see withNeeds). One waits only for those it needs. */
+const measure = async (check: Check, args: readonly string[]): Promise<Outcome> => {
+  const start = performance.now();
+  const seconds = (): number => (performance.now() - start) / 1000;
+  try {
+    const judged = judge(await check.run(args));
+    return { check, seconds: seconds(), ...judged };
+  } catch (error) {
+    const reason = error instanceof Error ? (error.stack ?? error.message) : String(error);
+    return { check, seconds: seconds(), state: 'not run', reason: `it broke: ${reason}` };
+  }
+};
+
+/** How many heavy checks run at the same time. All of them together need more than the 4 GB of a run. */
+const heavyAtOnce = 3;
+
+/** Lets at most `places` pieces of work run at once; the others wait in the order in which they came. */
+function limitTo(places: number): <T>(work: () => Promise<T>) => Promise<T> {
+  let free = places;
+  const waiting: (() => void)[] = [];
+  return async (work) => {
+    if (free > 0) free--;
+    else await new Promise<void>((go) => waiting.push(go));
+    try {
+      return await work();
+    } finally {
+      const next = waiting.shift();
+      if (next) next();
+      else free++;
+    }
+  };
+}
+
+/** Runs checks that are in order (see withNeeds). One waits for those it needs, and a heavy one for a place. */
 export async function runChecks(
   ordered: readonly Check[],
   argsOf: (check: Check) => readonly string[],
 ): Promise<Outcome[]> {
   const running = new Map<string, Promise<Outcome>>();
+  const heavy = limitTo(heavyAtOnce);
   const runOne = async (check: Check): Promise<Outcome> => {
     const needed = await Promise.all(check.needs.flatMap((name) => running.get(name) ?? []));
     const missing = needed.filter(({ state }) => state !== 'passed').map((outcome) => outcome.check.name);
     if (missing.length > 0) {
       return { check, seconds: 0, state: 'not run', reason: `it needs ${missing.join(', ')} to pass first` };
     }
-    const start = performance.now();
-    const seconds = (): number => (performance.now() - start) / 1000;
-    try {
-      const judged = judge(await check.run(argsOf(check)));
-      return { check, seconds: seconds(), ...judged };
-    } catch (error) {
-      const reason = error instanceof Error ? (error.stack ?? error.message) : String(error);
-      return { check, seconds: seconds(), state: 'not run', reason: `it broke: ${reason}` };
-    }
+    return check.heavy ? heavy(() => measure(check, argsOf(check))) : measure(check, argsOf(check));
   };
-  for (const check of ordered) running.set(check.name, runOne(check));
-  return Promise.all(running.values());
+  for (const check of startOrder(ordered)) running.set(check.name, runOne(check));
+  const outcomes = await Promise.all(running.values());
+  return ordered.flatMap((check) => outcomes.filter((outcome) => outcome.check === check));
+}
+
+/** Those that others wait for come first, so that they get a place at once. The order is otherwise kept. */
+function startOrder(ordered: readonly Check[]): Check[] {
+  const needed = new Set(ordered.flatMap(({ needs }) => needs));
+  return [...ordered.filter(({ name }) => needed.has(name)), ...ordered.filter(({ name }) => !needed.has(name))];
 }

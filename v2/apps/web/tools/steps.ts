@@ -205,7 +205,8 @@ export const steps: Readonly<Record<'customer-sample' | 'admin-sample', readonly
         await name.fill('HK 02');
         await press('保存')(page);
         await page.getByText('已经有叫 HK 02 的节点了。').waitFor();
-        expect(await name.evaluate((field) => field.matches(':focus')), 'the wrong field does not have the keyboard');
+        // the wrong field gets the keyboard one frame after its message is on the page
+        await name.and(page.locator(':focus')).waitFor();
         await name.fill('HK 09');
         await page.getByText('已经有叫 HK 02 的节点了。').waitFor({ state: 'detached' });
         await press('保存')(page);

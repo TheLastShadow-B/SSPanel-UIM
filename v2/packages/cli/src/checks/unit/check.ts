@@ -11,6 +11,7 @@ const check: Check = {
   name: 'unit',
   goal: 'every unit test passes, and none is skipped',
   needs: [],
+  heavy: true,
   async run() {
     rmSync(results, { force: true });
     const { code, output } = await tool('vitest', [
