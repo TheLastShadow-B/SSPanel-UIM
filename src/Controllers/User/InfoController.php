@@ -23,6 +23,7 @@ use Slim\Http\ServerRequest;
 use function in_array;
 use function strlen;
 use function strtolower;
+use function trim;
 use const BASE_PATH;
 
 final class InfoController extends BaseController
@@ -84,7 +85,8 @@ final class InfoController extends BaseController
             $email_verify_code = $request->getParam('emailcode');
             $email_verify = $redis->get('email_verify:' . $email_verify_code);
 
-            if (! $email_verify) {
+            // 验证码只对收到它的邮箱有效(sendVerify 存的是去空格、转小写后的地址)
+            if ($email_verify !== strtolower(trim($new_email))) {
                 return ResponseHelper::error($response, '你的邮箱验证码不正确');
             }
 

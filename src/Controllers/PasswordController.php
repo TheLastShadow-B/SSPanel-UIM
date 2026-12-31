@@ -68,7 +68,9 @@ final class PasswordController extends BaseController
 
         if ($user !== null) {
             try {
-                Password::sendResetEmail($email);
+                // 只发往账户登记的邮箱:数据库按 unicode_ci 比较,形近字母(í 与 i)会匹配到同一账户,
+                // 发往请求里填写的地址等于把重置链接交给别人。
+                Password::sendResetEmail($user->email);
             } catch (ClientExceptionInterface|RedisException) {
                 $msg = '邮件发送失败';
             }
