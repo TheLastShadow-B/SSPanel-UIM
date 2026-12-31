@@ -21,7 +21,9 @@ export async function createWeb(folder: string): Promise<Web> {
       throw new WebFolderError(`must be a folder with the built web apps; ${name}/index.html cannot be read`);
     }
   };
-  const [customer, admin] = await Promise.all([site('customer', '/'), site('admin', '/admin/')]);
+  // one after the other, so that the message names the same app every time when both are missing
+  const customer = await site('customer', '/');
+  const admin = await site('admin', '/admin/');
   return (request) => {
     const { pathname } = new URL(request.url);
     return pathname === '/admin' || pathname.startsWith('/admin/')
