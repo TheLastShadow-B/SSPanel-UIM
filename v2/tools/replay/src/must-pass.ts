@@ -5,7 +5,7 @@
  */
 export const mustPass: readonly string[] = [
   'mod_mu-read',
-  // the group sub-request without the recordings of stash and surge, which are not built yet
+  // the group sub-request without the recordings of stash, which is not built yet
   ...['address', 'format', 'head', 'host', 'method', 'off', 'path', 'token', 'trailing-slash'].map(
     (part) => `sub-request/access/${part}`,
   ),
@@ -24,4 +24,11 @@ export const mustPass: readonly string[] = [
   'sub-clash/clash',
   'sub-clash/cmfa',
   'sub-clash/calsh-hako',
+  'sub-surge',
+  'sub-request/access/off-surge',
+  'sub-request/access/surge-',
+  'sub-request/credentials/surge-',
+  'sub-request/headers/name-mixed-surge',
+  'sub-request/headers/page-surge',
+  'sub-request/log/format-surge',
 ];

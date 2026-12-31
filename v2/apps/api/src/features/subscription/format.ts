@@ -37,9 +37,12 @@ interface AnyFormat {
   readonly contentType: string;
 }
 
-/** One way of writing a subscription. What `write` throws becomes the answer 500. */
+/**
+ * One way of writing a subscription. What `write` throws becomes the answer 500. Bytes are for a file with half of a
+ * character in it: PHP takes the first byte of a text where a list was expected, and text cannot hold that.
+ */
 export type Format = AnyFormat &
   (
     | { readonly profile: ProfileName; readonly write: (subscription: Subscription, profile: Profile) => string }
-    | { readonly profile?: undefined; readonly write: (subscription: Subscription) => string }
+    | { readonly profile?: undefined; readonly write: (subscription: Subscription) => string | Uint8Array }
   );
