@@ -1350,7 +1350,7 @@ caa627e54151976b sub-request/access/method-put
 68080bbf43d39ba5 sub-request/access/method-patch
 a305ceeddd7ed9be sub-request/access/method-delete
 4198be33ced43f44 sub-request/access/method-options
-bb044399f851a335 sub-request/access/method-probe
+796c4401ba3e2305 sub-request/access/method-probe
 2c39ec8443cc7a8a sub-request/access/token-unknown
 5bdc8f44abd55bdd sub-request/access/token-of-nobody
 3a99bbeb4d03bfa2 sub-request/access/token-banned

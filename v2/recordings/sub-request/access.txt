@@ -1201,7 +1201,7 @@ changes nothing
 
 === access/method-probe
 about the method PROBE
-shows sub-methods
+shows method-unknown
 clock 1772328600 = 2026-03-01T09:30:00+08:00
 zone Asia/Shanghai
 config Clash_Config = {"mode":"rule"}
