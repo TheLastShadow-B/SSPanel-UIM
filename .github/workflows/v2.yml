@@ -23,9 +23,17 @@ jobs:
           persist-credentials: false
       - name: Build the container the checks run in
         run: docker build --tag panel-node - < v2/tools/server/images/node.Dockerfile
+      - name: Start the Redis that the tests of the API need
+        run: |
+          docker network create panel
+          docker run --detach --name panel-redis --network panel --network-alias redis --health-cmd 'redis-cli ping' \
+            --health-interval 1s --health-retries 30 \
+            redis:7-alpine@sha256:7f7d30b7fdd09467bac58198a1f166dd69789d348d4fe859cccb20e0cf287fbe
+          timeout 60 sh -c 'until [ "$(docker inspect --format "{{.State.Health.Status}}" panel-redis)" = healthy ]; do sleep 1; done'
       - name: panel check
         run: >-
           docker run --rm --init --env PANEL_INSIDE=1 --env PANEL_COMMIT="$GITHUB_SHA" --env CI=1
+          --network panel --env PANEL_REDIS_HOST=redis
           --volume "$PWD:/work" --workdir /work panel-node v2/bin/panel check
       - name: Details of the checks
         if: failure()
