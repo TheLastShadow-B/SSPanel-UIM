@@ -44,7 +44,7 @@ external	redis:rate_api_v1	Keys sspanel_user_api_*, sspanel_admin_api_* and sspa
 external	redis:rate_email	Keys sspanel_email_request_ip: and sspanel_email_request_address: limit code and reset mails per hour [email_request_ip_limit, email_request_address_limit; not switched by enable_rate_limit]	src/Services/RateLimit.php:149	M5	rebuild			open
 external	redis:rate_sub	Keys sspanel_sub_ip: and sspanel_sub_token: limit subscription fetches per minute [enable_rate_limit; rate_limit_sub_ip, rate_limit_sub]	src/Services/RateLimit.php:59	M1	rebuild	v2/apps/api/src/features/subscription/customer.ts	recordings	closed
 external	redis:rate_ticket	Key sspanel_ticket: limits new tickets per customer per 30 days [ticket_limit]	src/Services/RateLimit.php:167	M8	rebuild			open
-external	redis:rate_webapi	Keys sspanel_webapi_ip: and sspanel_webapi_key: limit node calls per minute [enable_rate_limit; rate_limit_webapi_ip, rate_limit_webapi]	src/Services/RateLimit.php:77	M1	rebuild			open
+external	redis:rate_webapi	Keys sspanel_webapi_ip: and sspanel_webapi_key: limit node calls per minute [enable_rate_limit; rate_limit_webapi_ip, rate_limit_webapi]	src/Services/RateLimit.php:77	M1	rebuild	v2/apps/api/src/access/limits.ts	recordings	closed
 external	redis:totp_register	Keys totp_register_* hold the secret of an authenticator that is being added [300 s]	src/Services/MFA/TOTP.php:39	M5	rebuild			open
 external	redis:webauthn	Keys webauthn_register_* and webauthn_assertion_* hold the questions put to passkeys [300 s; the second at line 125]	src/Services/MFA/WebAuthn.php:66	M5	rebuild changed			open
 external	sentry	Reports errors to Sentry [sentry_dsn]	src/Services/Boot.php:26	M9	rebuild			open

@@ -77,11 +77,11 @@ route	GET /auth/logout	Sign-out address for visitors	app/routes.php:141	M2	rebui
 route	GET /auth/mfa	Page for the second step of a sign-in	app/routes.php:144	M5	rebuild			open
 route	GET /auth/register	Registration page; keeps the invite code from the address	app/routes.php:138	M5	rebuild			open
 route	GET /auth/webauthn	Starts a sign-in with a passkey	app/routes.php:142	M5	rebuild changed			open
-route	GET /mod_mu/func/detect_rules	Audit rules, for the nodes	app/routes.php:367	M1	rebuild			open
-route	GET /mod_mu/func/ping	Answers whether the interface is there	app/routes.php:368	M1	rebuild			open
-route	GET /mod_mu/nodes/{id:[0-9]+}/info	Settings of one node, for the node itself	app/routes.php:358	M1	rebuild			open
-route	GET /mod_mu/nodes/{id:[0-9]+}/tcp-probe	Test targets for one node	app/routes.php:359	M1	rebuild			open
-route	GET /mod_mu/users	Customers a node may serve	app/routes.php:362	M1	rebuild			open
+route	GET /mod_mu/func/detect_rules	Audit rules, for the nodes	app/routes.php:367	M1	rebuild	v2/apps/api/src/features/node-api/detect-rules.ts	recordings	closed
+route	GET /mod_mu/func/ping	Answers whether the interface is there	app/routes.php:368	M1	rebuild	v2/apps/api/src/features/node-api/index.ts	recordings	closed
+route	GET /mod_mu/nodes/{id:[0-9]+}/info	Settings of one node, for the node itself	app/routes.php:358	M1	rebuild	v2/apps/api/src/features/node-api/node-info.ts	recordings	closed
+route	GET /mod_mu/nodes/{id:[0-9]+}/tcp-probe	Test targets for one node	app/routes.php:359	M1	rebuild	v2/apps/api/src/features/node-api/probe-settings.ts	recordings	closed
+route	GET /mod_mu/users	Customers a node may serve	app/routes.php:362	M1	rebuild	v2/apps/api/src/features/node-api/customers.ts	recordings	closed
 route	GET /node/api/v1/detect_rule	Node API, first version, audit rules: commented out, not reachable	app/routes.php:386	M1	not applicable		ledger	closed
 route	GET /node/api/v1/info	Node API, first version, node settings: commented out, not reachable	app/routes.php:384	M1	not applicable		ledger	closed
 route	GET /node/api/v1/user	Node API, first version, customers: commented out, not reachable	app/routes.php:385	M1	not applicable		ledger	closed

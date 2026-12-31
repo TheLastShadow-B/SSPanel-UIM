@@ -6,7 +6,7 @@ config	auto_detect_ban_allow_users	Customers who are never banned for audit hits
 config	auto_detect_ban_number	Audit hits that lead to a ban	config/.config.example.php:84	M10	rebuild			open
 config	auto_detect_ban_time	Minutes such a ban lasts	config/.config.example.php:85	M10	rebuild			open
 config	baseUrl	Address of the site	config/.config.example.php:10	M6	rebuild			open
-config	checkNodeIp	Accept nodes only from their known IP addresses	config/.config.example.php:16	M1	rebuild			open
+config	checkNodeIp	Accept nodes only from their known IP addresses	config/.config.example.php:16	M1	rebuild	v2/apps/api/src/features/node-api/guard.ts	recordings	closed
 config	class_expire_reset_traffic	Traffic left when a paid level ends, in GB; below zero leaves it as it is	config/.config.example.php:68	M10	rebuild			open
 config	db_charset	Database: character set	config/.config.example.php:33	M1	rebuild			open
 config	db_collation	Database: sorting rule	config/.config.example.php:34	M1	rebuild			open
@@ -27,22 +27,22 @@ config	enable_kill	Customers may delete their own account	config/.config.example
 config	enable_login_bind_device	Tie a sign-in to the browser	config/.config.example.php:97	M2	rebuild	v2/apps/api/src/sessions/authenticate.ts	sign-in	closed
 config	enable_login_bind_ip	Tie a sign-in to the IP address	config/.config.example.php:96	M2	rebuild	v2/apps/api/src/sessions/authenticate.ts	sign-in	closed
 config	enable_r2_client_download	Offer client programs from R2 storage	config/.config.example.php:128	M6	rebuild			open
-config	enable_rate_limit	Limit how often subscriptions and the node interface may be asked	config/.config.example.php:49	M1	rebuild			open
+config	enable_rate_limit	Limit how often subscriptions and the node interface may be asked	config/.config.example.php:49	M1	rebuild	v2/apps/api/src/features/node-api/guard.ts	recordings	closed
 config	entry_group_domains	Entry address of each customer group	config/.config.example.php:113	M1	rebuild	v2/apps/api/src/features/subscription/entry-groups.ts	recordings	closed
 config	entry_shared_domain	Shared entry address that is replaced by the customer's group address	config/.config.example.php:112	M1	rebuild	v2/apps/api/src/features/subscription/entry-groups.ts	recordings	closed
 config	geoip_locale	Language of place names	config/.config.example.php:124	M9	rebuild			open
 config	github_access_token	GitHub: token for downloading client programs	config/.config.example.php:126	M6	rebuild			open
-config	iplimit_ignore_ips	IP addresses that do not count towards the limit of addresses at once	config/.config.example.php:106	M1	rebuild			open
+config	iplimit_ignore_ips	IP addresses that do not count towards the limit of addresses at once	config/.config.example.php:106	M1	rebuild	v2/apps/api/src/features/node-api/customer-lists.ts	recordings	closed
 config	jsdelivr_url	Server that icons and scripts are loaded from	config/.config.example.php:117	M6	rebuild			open
 config	jump_delay	Milliseconds before the PayPal page moves on	config/.config.example.php:102	M7	rebuild			open
-config	keep_connect	Slow customers without traffic down instead of cutting them off	config/.config.example.php:103	M1	rebuild			open
+config	keep_connect	Slow customers without traffic down instead of cutting them off	config/.config.example.php:103	M1	rebuild	v2/apps/api/src/features/node-api/customers.ts	recordings	closed
 config	key	Secret that signs the sign-in cookies	config/.config.example.php:4	M2	rebuild			open
 config	locale	Language for visitors and new customers	config/.config.example.php:101	M6	rebuild			open
 config	mail_filter	Whether the list of email providers allows or refuses, or is not used	config/.config.example.php:62	M5	rebuild			open
 config	mail_filter_list	List of email providers	config/.config.example.php:63	M5	rebuild			open
 config	maxmind_account_id	MaxMind: account	config/.config.example.php:122	M9	rebuild			open
 config	maxmind_license_key	MaxMind: licence key; also switches locations on	config/.config.example.php:123	M9	rebuild			open
-config	muKey	Key nodes must send	config/.config.example.php:15	M1	rebuild			open
+config	muKey	Key nodes must send	config/.config.example.php:15	M1	rebuild	v2/apps/api/src/features/node-api/guard.ts	recordings	closed
 config	notify_limit_mode	Whether a low-traffic notice goes by share, by amount, or not at all	config/.config.example.php:72	M10	rebuild			open
 config	notify_limit_value	Share or amount of traffic left at which the notice goes out	config/.config.example.php:73	M10	rebuild			open
 config	pwdMethod	Way passwords are stored	config/.config.example.php:5	M2	rebuild			open
@@ -59,8 +59,8 @@ config	rate_limit_sub	Subscription fetches per minute for one link	config/.confi
 config	rate_limit_sub_ip	Subscription fetches per minute from one IP address	config/.config.example.php:50	M1	rebuild	v2/apps/api/src/features/subscription/customer.ts	recordings	closed
 config	rate_limit_user_api	Customer API calls per minute for one customer	config/.config.example.php:55	M6	rebuild			open
 config	rate_limit_user_api_ip	Customer API calls per minute from one IP address	config/.config.example.php:54	M6	rebuild			open
-config	rate_limit_webapi	Node calls per minute with one key	config/.config.example.php:53	M1	rebuild			open
-config	rate_limit_webapi_ip	Node calls per minute from one IP address	config/.config.example.php:52	M1	rebuild			open
+config	rate_limit_webapi	Node calls per minute with one key	config/.config.example.php:53	M1	rebuild	v2/apps/api/src/features/node-api/guard.ts	recordings	closed
+config	rate_limit_webapi_ip	Node calls per minute from one IP address	config/.config.example.php:52	M1	rebuild	v2/apps/api/src/features/node-api/guard.ts	recordings	closed
 config	read_db_hosts	Database: servers to read from	config/.config.example.php:30	M1	rebuild			open
 config	redis_connect_timeout	Redis: seconds to wait for a connection	config/.config.example.php:41	M1	rebuild			open
 config	redis_db	Redis: number of the database	config/.config.example.php:40	M1	rebuild			open
@@ -79,6 +79,6 @@ config	sub_token_len	Length of the secret in a subscription link	config/.config.
 config	tcp_concurrent	Set aside for a Clash option that opens several connections at once	config/.config.example.php:135	M1	rebuild			open
 config	theme	Page theme for visitors and new customers	config/.config.example.php:100	M6	rebuild			open
 config	timeZone	Time zone of all dates and jobs	config/.config.example.php:99	M1	rebuild			open
-config	webAPI	Offer the interface for nodes	config/.config.example.php:13	M1	rebuild			open
-config	webAPIUrl	Address nodes must call	config/.config.example.php:14	M1	rebuild			open
+config	webAPI	Offer the interface for nodes	config/.config.example.php:13	M1	rebuild	v2/apps/api/src/features/node-api/guard.ts	recordings	closed
+config	webAPIUrl	Address nodes must call	config/.config.example.php:14	M1	rebuild	v2/apps/api/src/features/node-api/guard.ts	recordings	closed
 config	write_db_host	Database: server to write to	config/.config.example.php:31	M1	rebuild			open
