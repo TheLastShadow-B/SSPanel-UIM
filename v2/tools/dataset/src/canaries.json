@@ -1,0 +1,20 @@
+{
+  "about": "Every secret in the dataset and in the settings of the reference panel holds one of these texts. A scan of logs, messages and answers looks for them: where one shows up that does not belong there, a secret got out.",
+  "canaries": [
+    { "kind": "sign-in password", "where": "user.pass", "text": "canary-pass-" },
+    { "kind": "node password of a customer", "where": "user.passwd", "text": "canary-passwd-" },
+    { "kind": "UUID of a customer", "where": "user.uuid", "text": "ca9a4700-" },
+    { "kind": "API key of a customer", "where": "user.api_token", "text": "canary-api-token-" },
+    { "kind": "subscription link", "where": "link.token", "text": "canary-sub-token-" },
+    { "kind": "second step of the sign-in", "where": "mfa_devices.body", "text": "CANARYTOTP" },
+    { "kind": "invitation code", "where": "user_invite_code.code", "text": "canary-invite-" },
+    { "kind": "gift card", "where": "gift_card.card", "text": "canary-gift-card-" },
+    { "kind": "password of a node", "where": "node.password", "text": "canary-node-password-" },
+    { "kind": "REALITY private key", "where": "node.custom_config", "text": "Y2FuYXJ5LXJlYWxpdHkt" },
+    { "kind": "Shadowsocks 2022 server key", "where": "node.custom_config", "text": "Y2FuYXJ5LXNz" },
+    { "kind": "Hysteria 2 obfuscation password", "where": "node.custom_config", "text": "canary-obfs-" },
+    { "kind": "key or password of another service", "where": "config.value", "text": "canary-config-" },
+    { "kind": "key of the nodes", "where": "config.php muKey", "text": "reference-node-key" },
+    { "kind": "key that signs cookies", "where": "config.php key", "text": "reference-cookie-key" }
+  ]
+}

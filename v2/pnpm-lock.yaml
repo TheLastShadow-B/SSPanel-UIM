@@ -501,6 +501,12 @@ importers:
         specifier: 'catalog:'
         version: 3.27.0(@types/node@26.6.12)
 
+  tools/dataset:
+    dependencies:
+      '@panel/db':
+        specifier: workspace:*
+        version: link:../../packages/db
+
 packages:
 
   '@asteasolutions/zod-to-openapi@9.3.0':
