@@ -4,7 +4,7 @@ import type { Sender } from '../access/principal.ts';
 import type { Config } from '../config/config.ts';
 import type { Log } from '../log/log.ts';
 import { cookiesFor } from './cookie.ts';
-import { knownFor, readKnownBrowser, remember as rememberBrowser } from './known-browser.ts';
+import { dayOf, knownFor, readKnownBrowser, remember as rememberBrowser } from './known-browser.ts';
 import { accountFingerprint, newToken, sessionIdOf } from './token.ts';
 
 const hour = 3600;
@@ -112,7 +112,12 @@ export async function startSession(
     },
     { retryDeadlocks: 2 },
   );
-  const browser = rememberBrowser(config.key, readKnownBrowser(cookies[known.name]), plainEmail(account.email));
+  const browser = rememberBrowser(
+    config.key,
+    readKnownBrowser(cookies[known.name]),
+    plainEmail(account.email),
+    dayOf(clock),
+  );
   return { id, setCookies: [session.set(token, seconds), known.set(browser, knownFor)] };
 }
 

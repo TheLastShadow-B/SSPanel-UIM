@@ -66,7 +66,8 @@ test('no password, hash, token, cookie or address gets into a log or an answer',
     const headers = [...response.headers].filter(([name]) => name !== 'set-cookie');
     answers.push(`${response.status} ${JSON.stringify(headers)} ${await response.text()}`);
     if (visitor.cookie !== '') secrets.add(visitor.token);
-    for (const part of visitor.known.split('=')[1]?.split('.') ?? []) secrets.add(part);
+    // the number of the browser and the marks; the days between them are no secret
+    for (const part of visitor.known.split(/[=.]/).filter(({ length }) => length === 22)) secrets.add(part);
     if (visitor.csrf !== '') onlyForLogs.add(visitor.csrf);
   };
 

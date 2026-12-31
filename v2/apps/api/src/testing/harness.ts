@@ -5,6 +5,7 @@ import { fixedClock, type FixedClock } from '@panel/core';
 import { openDatabase, type Database } from '@panel/db';
 import type { Redis } from 'ioredis';
 import { afterAll } from 'vitest';
+import { NodeAddresses } from '../access/node-address.ts';
 import type { Authenticate, Principal } from '../access/principal.ts';
 import { createApp, type App } from '../app.ts';
 import { parseConfig, type Config } from '../config/config.ts';
@@ -106,7 +107,7 @@ export function testApp({
   config = testConfig(),
   redis,
   database,
-  passwordQueue = new PasswordQueue(),
+  passwordQueue,
 }: TestOptions): TestApp {
   const clock = fixedClock(new Date('2026-01-31T12:00:00Z'));
   const realTime = fixedClock(new Date('2027-01-01T00:00:00Z'));
@@ -119,7 +120,8 @@ export function testApp({
     log: createLog(clock, 'trace', { write: (line) => void (lines += line) }),
     redis: redis ?? createRedis(config.redis, silent),
     database: all,
-    passwordQueue,
+    passwordQueue: passwordQueue ?? new PasswordQueue(realTime),
+    nodeAddresses: new NodeAddresses(all, realTime),
     authenticate: authenticate ?? authenticateBySession({ config, clock, database: all }),
   };
   const app = createApp(services, {

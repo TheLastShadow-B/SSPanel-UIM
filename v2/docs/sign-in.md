@@ -19,23 +19,27 @@ Failures count for 15 minutes, in Redis. Then the answer is 429 with `Retry-Afte
 | --- | --- |
 | Anybody | 5 failures for one account from one address, 20 for one account, 50 from one address |
 | Anybody, from the address of a node | the same, but 500 from the address, because many customers share it |
-| A browser that is known to the account | 5 failures of this browser for this account. None of the others touch it |
+| A browser that is known to the account | 5 failures of this browser for this account, and 20 of all browsers together that are known to it. None of the others touch it |
 | Everybody | 30 right passwords for one account, because each one costs a check |
 
-- A network of 64 bits counts as one IPv6 address, because that is what one connection gets.
+- A network of 64 bits counts as one IPv6 address, because that is what one connection gets. An IPv6 address that carries an IPv4 address (`::ffff:0:0/96`, `64:ff9b::/96`) counts as that IPv4 address.
 - A try holds its place in a limit while it is under way, so many at the same moment get no further. One that is refused only because of others that are under way hears to come again in 2 seconds.
 - A success forgets the failures of that account from that address, or of that browser.
 - Without Redis the answer is 503. Behind a web server `PANEL_TRUSTED_PROXIES` has to be set, or everybody shares one address and its limits; a line in the log says so once.
 
-**Known browsers.** After a sign-in the browser gets the cookie `__Host-known` for 180 days (`src/sessions/known-browser.ts`). It holds a random number for the browser and a mark for each of the last five accounts, made with a key derived from `PANEL_KEY`. A mark fits one browser and one account, says to nobody which account that is, and gives no access: it only decides which limits count. Signing out leaves it. An account with a new email address is known again after the next sign-in. So nobody can lock out an owner who has been here before.
+**Known browsers.** After a sign-in the browser gets the cookie `__Host-known` (`src/sessions/known-browser.ts`). It holds a random number for the browser and, for each of the last five accounts, a day and a mark, made with a key derived from `PANEL_KEY`. A mark fits one browser, one account and one day, says to nobody which account that is, and gives no access: it only decides which limits count. It counts for 180 days, in the browser and on the server, and each sign-in begins them anew. Signing out and a new password leave it; an account with a new email address is known again after the next sign-in. So nobody can lock out an owner who has been here before.
 
 ## Load
 
 A check of a password is slow on purpose, about a quarter of a second, so `src/passwords/queue.ts` keeps them from taking the whole program:
 
-- Two checks run at a time, and a third for known browsers alone. One of Node's four threads stays free for the rest.
-- 12 tries wait for each of these places, so the last one waits about 3 seconds. One more gets 503 `too_busy` with `Retry-After`; nothing is counted, and neither the database nor Redis is asked. Known browsers wait in a line of their own.
-- One address, or one known browser with one account, has 3 tries under way at most.
+- Two checks run at a time, and a third for known browsers alone. One of Node's four threads stays free for the rest. A check that has begun is never stopped.
+- 12 tries wait for each of these places, so the last one waits about 3 seconds. Known browsers wait in a line of their own.
+- **Whoever has done the least goes first**, among equals the one that was refused less often, and then the one that came first. Two things are held against a sender for 15 minutes: a wrong password, and coming again sooner than `Retry-After` said, or going away while waiting. A sender is a network, or all browsers together that are known to one account. For the address of a node a tenth counts. Every fourth turn is for the one that has waited longest, so nobody waits for ever.
+- When the line is full, a newcomer with less held against it takes the place of the one with the most, who gets 503 `too_busy` at once. Otherwise the newcomer gets it. Nothing is counted then, and neither the database nor Redis is asked. So an attack from many addresses mostly waits for itself, and a customer who comes for the first time gets in.
+- What is held against senders is in the memory of the program, for 10,000 of them at most, and only decides who goes first.
+- One network has 3 tries under way at most, the address of a node 10, and all browsers together that are known to one account 3.
+- Whoever closes the page while they wait leaves the line, and no session is started for them.
 - The body of a sign-in is 8 KB at most, and a larger one is refused before it is read.
 
 ## Second steps
@@ -54,7 +58,7 @@ Every way to sign in ends in `startSession` (`src/sessions/session.ts`), after i
 
 ## Settings
 
-They are rows of the table `config`; `database.md` says how to read them. A row that is missing means the default, and so does a number that does not fit, with a line in the log.
+They are rows of the table `config`, made by the migration that makes the table `session`; `database.md` says how to read them. A row that is missing means the default, and so does a number that does not fit, with a line in the log.
 
 | Setting | Meaning | Default |
 | --- | --- | --- |

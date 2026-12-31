@@ -14,3 +14,10 @@ CREATE TABLE IF NOT EXISTS session (
   UNIQUE KEY token_hash (token_hash),
   KEY user_id (user_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Settings that stood in the configuration file of the old panel: when a session ends. The days and the browser have the
+-- values of its example file. The address does not end a session unless the operator wants that.
+INSERT INTO `config` (`item`, `value`, `class`, `is_public`, `type`, `default`, `mark`) VALUES
+  ('rememberMeDuration', '7', 'sign_in', 0, 'int', '7', '勾选“记住我”后保持登录的天数'),
+  ('enable_login_bind_ip', '0', 'sign_in', 0, 'bool', '0', '登录后地址改变时是否需要重新登录'),
+  ('enable_login_bind_device', '1', 'sign_in', 0, 'bool', '1', '登录后浏览器改变时是否需要重新登录');

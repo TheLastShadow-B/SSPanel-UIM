@@ -1,6 +1,7 @@
 import type { Clock } from '@panel/core';
 import type { Database } from '@panel/db';
 import type { Redis } from 'ioredis';
+import type { NodeAddresses } from './access/node-address.ts';
 import type { Authenticate } from './access/principal.ts';
 import type { Config } from './config/config.ts';
 import type { Log } from './log/log.ts';
@@ -23,4 +24,5 @@ export interface Services {
   readonly authenticate: Authenticate;
   /** Every check of a password goes through it. There is one for the whole program. */
   readonly passwordQueue: PasswordQueue;
+  readonly nodeAddresses: NodeAddresses;
 }

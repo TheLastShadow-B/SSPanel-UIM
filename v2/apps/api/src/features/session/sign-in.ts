@@ -4,15 +4,14 @@ import { sql, type Unit } from '@panel/db';
 import { parse } from 'hono/utils/cookie';
 import type { z } from 'zod';
 import { canonicalAddress, networkOf } from '../../access/address.ts';
-import { belongsToNode } from '../../access/node-address.ts';
 import { browserOf } from '../../access/principal.ts';
 import { ProblemError } from '../../errors/problem.ts';
 import { checkPassword, pretendToCheck } from '../../passwords/password.ts';
-import type { Place } from '../../passwords/queue.ts';
+import { comeAgain, OutOfLine, type Place, type Sender } from '../../passwords/queue.ts';
 import type { Call } from '../../routing/route.ts';
 import type { Services } from '../../services.ts';
 import { cookiesFor } from '../../sessions/cookie.ts';
-import { knows, readKnownBrowser } from '../../sessions/known-browser.ts';
+import { dayOf, knows, readKnownBrowser } from '../../sessions/known-browser.ts';
 import { noteSignIn, plainEmail, secondsOf, startSession, type Started } from '../../sessions/session.ts';
 import { startTry, underWay, type Outcome, type Trier } from './limits.ts';
 
@@ -47,20 +46,26 @@ type SignInCall = Call<undefined, undefined, z.output<typeof newSession>, undefi
  * The browser that this try comes from, if it has signed in to the account before. Such a browser has limits and a
  * line of its own, wherever it is, so nobody can use up what the owner of an account may do.
  */
-function knownBrowser({ config }: Services, email: string, cookies: Readonly<Record<string, string>>) {
+function knownBrowser({ config, clock }: Services, email: string, cookies: Readonly<Record<string, string>>) {
   const browser = readKnownBrowser(cookies[cookiesFor(config.baseUrl).known.name]);
-  return browser && knows(config.key, browser, email) ? browser.number : undefined;
+  return browser && knows(config.key, browser, email, dayOf(clock)) ? browser.number : undefined;
 }
+
+const tooBusy = new ProblemError('too_busy', { headers: { 'retry-after': String(comeAgain.full) } });
 
 /**
  * Lets a try into the line for a password check, or refuses it at once. Nothing has been counted by then, and neither
  * the database nor Redis has been asked, so refusing costs next to nothing.
  */
-function takePlace({ passwordQueue }: Services, email: string, network: string, browser: string | undefined): Place {
-  const sender = browser === undefined ? ['network', network] : ['browser', browser, email];
-  const place = passwordQueue.enter(JSON.stringify(sender), browser !== undefined);
-  if (place === 'under way') throw underWay();
-  if (place === 'full') throw new ProblemError('too_busy', { headers: { 'retry-after': '3' } });
+function takePlace({ passwordQueue }: Services, trier: Trier, request: Request): Place {
+  // all known browsers of one account together: its owner can make up as many as they like
+  const sender: Sender =
+    trier.kind === 'known browser'
+      ? { name: JSON.stringify(['account', trier.email]), isKnown: true, isShared: false }
+      : { name: JSON.stringify(['network', trier.network]), isKnown: false, isShared: trier.isNode };
+  const place = passwordQueue.enter(sender, () => request.signal);
+  if (place === 'under way') throw underWay;
+  if (place === 'full') throw tooBusy;
   return place;
 }
 
@@ -85,21 +90,22 @@ export async function signIn(call: SignInCall): Promise<Started> {
   const cookies = parse(request.headers.get('cookie') ?? '');
   const db = database.unit({ newest: true });
 
-  const network = networkOf(address);
   const browser = knownBrowser(services, email, cookies);
-  const place = takePlace(services, email, network, browser);
+  const trier: Trier =
+    browser === undefined
+      ? { kind: 'anybody', email, network: networkOf(address), isNode: await services.nodeAddresses.has(address) }
+      : { kind: 'known browser', email, browser };
+  const place = takePlace(services, trier, request);
+  let outcome: Outcome = 'neither';
   try {
-    const trier: Trier =
-      browser === undefined
-        ? { kind: 'anybody', email, network, isNode: await belongsToNode(db, address) }
-        : { kind: 'known browser', email, browser };
     const finish = await startTry(services, trier);
-    let outcome: Outcome = 'neither';
     try {
       const { account, isRight } = await place.check(() => checkCredentials(call, db, email));
       if (account && isRight) {
         outcome = 'success';
         if (await needsSecondStep(db, account.id)) throw new ProblemError('second_step_required');
+        // nobody would hold this session
+        if (request.signal.aborted) throw tooBusy;
         const sender = { address, browser: browserOf(request.headers) };
         return await startSession({ ...services, log: call.log }, db, {
           account,
@@ -114,7 +120,10 @@ export async function signIn(call: SignInCall): Promise<Started> {
     } finally {
       await finish(outcome);
     }
+  } catch (error) {
+    // its place in the line went to a better one, or nobody waits for the answer any more
+    throw error instanceof OutOfLine ? tooBusy : error;
   } finally {
-    place.leave();
+    place.leave(outcome === 'failure' ? 'wrong password' : 'anything else');
   }
 }

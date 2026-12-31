@@ -1,58 +1,197 @@
+import { fixedClock } from '@panel/core';
 import { describe, expect, test } from 'vitest';
-import { PasswordQueue } from '../../passwords/queue.ts';
+import { PasswordQueue, type Room } from '../../passwords/queue.ts';
 import { baseUrl } from '../../testing/harness.ts';
 import { password, problemOf, Visitor } from '../../testing/visitor.ts';
+import { storedPassword } from '../../testing/stored.ts';
 import { testPanel } from './fixture.ts';
 
-const { redis, start, account } = await testPanel();
+const { redis, db, start, account, sessionsOf } = await testPanel();
 const countKeys = async (): Promise<number> => (await redis.keys(`${redis.options.keyPrefix ?? ''}*`)).length;
 
-/** A panel in which others take every place for a check and in the line, from as many addresses as it needs. */
-function crowded() {
-  const passwordQueue = new PasswordQueue();
+const tooBusy = '503 too_busy after 3';
+const underWay = '429 too_many_requests after 2';
+
+/** What came back, and after how many seconds to come again. */
+async function heard(response: Response): Promise<string> {
+  const after = response.headers.get('retry-after');
+  return `${await problemOf(response)}${after === null ? '' : ` after ${after}`}`;
+}
+
+/** A panel in which others are at work in every place for a check, and as many more wait as the test says. */
+function crowded({ waiting = 0, room = {} }: { readonly waiting?: number; readonly room?: Partial<Room> } = {}) {
+  const realTime = fixedClock(new Date('2027-01-01T00:00:00Z'));
+  const passwordQueue = new PasswordQueue(realTime, room);
   const { app } = start({ passwordQueue });
-  const places = Array.from({ length: 26 }, (_, i) => passwordQueue.enter(`somebody ${i}`, false));
+  const enter = (isKnown: boolean, count: number) =>
+    Array.from({ length: count }, (_, i) =>
+      passwordQueue.enter({ name: `somebody ${String(isKnown)} ${i}`, isKnown, isShared: false }),
+    );
+  const [shared, reserved] = [room.shared ?? 2, room.reserved ?? 1];
+  const places = [...enter(true, reserved), ...enter(false, shared + waiting)];
   expect(places.filter((place) => typeof place === 'string')).toEqual([]);
   return {
-    visitor: () => new Visitor(app),
+    realTime,
+    visitor: (address?: string) => new Visitor(app, address),
+    /** All of them have what they came for, and everybody else can go on. */
     goAway: () => {
-      for (const place of places) if (typeof place !== 'string') place.leave();
+      for (const place of places) if (typeof place !== 'string') place.leave('anything else');
     },
   };
 }
 
+const patience = (ms: number): Promise<undefined> => new Promise((resolve) => void setTimeout(resolve, ms, undefined));
+
+/** These tries wait, all but the first that is refused. Then the others go away, and everybody gets an answer. */
+async function allOf(tries: readonly Promise<Response>[], goAway: () => void): Promise<Record<string, number>> {
+  // nobody but a try that is refused can have an answer while every place is taken
+  await Promise.race([...tries, patience(2000)]);
+  goAway();
+  const kinds = await Promise.all(tries.map(async (one) => heard(await one)));
+  return Object.fromEntries([...Map.groupBy(kinds, (kind) => kind)].map(([kind, all]) => [kind, all.length]));
+}
+
 describe('while too many sign in', () => {
-  test('one more is refused at once with 503, and nothing is counted', async () => {
+  test('a try waits for its turn, and nothing happens before that', async () => {
     const { visitor, goAway } = crowded();
+    const { id, email } = await account();
+    const answer = visitor().signIn(email).then(heard);
+    expect(await Promise.race([answer, patience(1000)])).toBeUndefined();
+    expect(await sessionsOf(id)).toEqual([]);
+    goAway();
+    expect(await answer).toBe('200');
+  });
+
+  test('one more is refused at once with 503, and nothing is counted', async () => {
+    const { visitor, goAway } = crowded({ waiting: 24 });
     const { email } = await account();
     const before = await countKeys();
     const someone = visitor();
-    for (let i = 0; i < 7; i++) {
-      const refused = await someone.signIn(email, { password: 'x' });
-      expect([await problemOf(refused), refused.headers.get('retry-after')]).toEqual(['503 too_busy', '3']);
-    }
+    for (let i = 0; i < 7; i++) expect(await heard(await someone.signIn(email, { password: 'x' }))).toBe(tooBusy);
     expect(await countKeys()).toBe(before);
     goAway();
     expect((await someone.signIn(email)).status).toBe(200);
   });
 
   test('refusing one asks neither the database nor Redis', async () => {
-    const passwordQueue = new PasswordQueue({ shared: 0 });
+    const passwordQueue = new PasswordQueue(fixedClock(new Date(0)), { shared: 0 });
     // neither of them answers here
     const { app } = start({ passwordQueue, database: {} }, 'without Redis');
-    expect(await problemOf(await new Visitor(app).signIn('nobody@example.com'))).toBe('503 too_busy');
+    expect(await heard(await new Visitor(app).signIn('nobody@example.com'))).toBe(tooBusy);
   });
 
   test('a browser that is known to the account does not wait for them', async () => {
     const { email } = await account();
     const owner = new Visitor(start().app);
     await owner.signIn(email);
-    const { visitor } = crowded();
+    const { visitor } = crowded({ waiting: 24, room: { reserved: 0 } });
     const here = visitor();
     here.known = owner.known;
-    expect((await here.signIn(email)).status).toBe(200);
+    // there is no place for known browsers here, so what it hears is that their line is full, and not the other
+    expect(await heard(await here.signIn(email))).toBe(tooBusy);
+    const roomy = crowded({ waiting: 24 });
+    const there = roomy.visitor();
+    there.known = owner.known;
+    const answer = there.signIn(email).then(heard);
+    expect(await Promise.race([answer, patience(300)])).toBeUndefined();
     // for an account that it never signed in to it is like any other
-    expect(await problemOf(await here.signIn((await account()).email))).toBe('503 too_busy');
+    expect(await heard(await there.signIn((await account()).email))).toBe(tooBusy);
+    roomy.goAway();
+    expect(await answer).toBe('200');
+  });
+
+  test('somebody who never failed takes the place of somebody who did, who hears it at once', async () => {
+    const passwordQueue = new PasswordQueue(fixedClock(new Date(0)), { shared: 1, waiting: 1 });
+    const { app } = start({ passwordQueue });
+    const [bad, good] = [new Visitor(app), new Visitor(app)];
+    const [one, other] = [await account(), await account()];
+    expect(await heard(await bad.signIn(one.email, { password: 'x' }))).toBe('401 wrong_email_or_password');
+
+    const atWork = passwordQueue.enter({ name: 'at work', isKnown: false, isShared: false });
+    if (typeof atWork === 'string') throw new Error(atWork);
+    const waits = bad.signIn(one.email).then(heard);
+    expect(await Promise.race([waits, patience(300)])).toBeUndefined();
+    const better = good.signIn(other.email).then(heard);
+    expect(await waits).toBe(tooBusy);
+    // and the other way round nobody loses a place
+    expect(await heard(await bad.signIn(one.email))).toBe(tooBusy);
+    expect(await Promise.race([better, patience(300)])).toBeUndefined();
+    atWork.leave('anything else');
+    expect(await better).toBe('200');
+  });
+});
+
+describe('three tries under way', () => {
+  test('are the most for one address, whatever accounts they are for', async () => {
+    const { visitor, goAway } = crowded();
+    const accounts = await Promise.all(Array.from({ length: 4 }, () => account()));
+    const tries = accounts.map(({ email }) => visitor('192.0.2.70').signIn(email));
+    expect(await allOf(tries, goAway)).toEqual({ '200': 3, [underWay]: 1 });
+  });
+
+  test('are the most for one IPv6 network of 64 bits', async () => {
+    const { visitor, goAway } = crowded();
+    const accounts = await Promise.all(Array.from({ length: 4 }, () => account()));
+    const tries = accounts.map(({ email }, i) => visitor(`2001:db8:70:1:${i + 1}::${i + 1}`).signIn(email));
+    expect(await allOf(tries, goAway)).toEqual({ '200': 3, [underWay]: 1 });
+  });
+
+  test('are the most for all known browsers of one account together', async () => {
+    const { email } = await account();
+    const [one, other] = [new Visitor(start().app), new Visitor(start().app)];
+    for (const browser of [one, other]) expect((await browser.signIn(email)).status).toBe(200);
+    const { visitor, goAway } = crowded();
+    const tries = [one, other, one, other].map(({ known }) => {
+      const browser = visitor();
+      browser.known = known;
+      return browser.signIn(email);
+    });
+    expect(await allOf(tries, goAway)).toEqual({ '200': 3, [underWay]: 1 });
+  });
+
+  test('are ten for the address of a node', async () => {
+    await db.insertInto('node').values({ ipv4: '192.0.2.71', ipv6: '2001:db8:71::1', password: 'node-71' }).execute();
+    for (const address of ['192.0.2.71', '2001:db8:71::1', '::ffff:c000:247']) {
+      const { visitor, goAway } = crowded();
+      const accounts = await Promise.all(Array.from({ length: 11 }, () => account()));
+      const tries = accounts.map(({ email }) => visitor(address).signIn(email));
+      expect([address, await allOf(tries, goAway)]).toEqual([address, { '200': 10, [underWay]: 1 }]);
+    }
+  });
+});
+
+describe('somebody who goes away', () => {
+  test('while they wait leaves the line, and no session is started', async () => {
+    const { visitor, goAway } = crowded({ room: { shared: 1, waiting: 1 } });
+    const [going, next] = [visitor(), visitor()];
+    const [first, second] = [await account(), await account()];
+    const page = new AbortController();
+    going.gone = page.signal;
+    const answer = going.signIn(first.email);
+    await patience(200);
+    expect(await heard(await next.signIn(second.email))).toBe(tooBusy);
+    page.abort();
+    await answer.catch(() => undefined);
+    // there is room again, before anybody's check is over
+    const waits = visitor().signIn(second.email).then(heard);
+    expect(await Promise.race([waits, patience(300)])).toBeUndefined();
+    goAway();
+    expect(await waits).toBe('200');
+    expect(await sessionsOf(first.id)).toEqual([]);
+  });
+
+  test('during the check has no session either', async () => {
+    const { id, email } = await account({ pass: await storedPassword(password, 12) });
+    const someone = new Visitor(start().app);
+    const page = new AbortController();
+    someone.gone = page.signal;
+    const answer = someone.signIn(email);
+    await patience(60);
+    page.abort();
+    await answer.catch(() => undefined);
+    // long enough for the check to end
+    await patience(1500);
+    expect(await sessionsOf(id)).toEqual([]);
   });
 });
 

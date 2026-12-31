@@ -1,3 +1,4 @@
+import { fixedClock } from '@panel/core';
 import { describe, expect, test } from 'vitest';
 import { PasswordQueue } from '../../passwords/queue.ts';
 import { password, problemOf, Visitor } from '../../testing/visitor.ts';
@@ -12,7 +13,7 @@ const wrong = '401 wrong_email_or_password';
 
 /** The panel, with a clock of its own, so that the tests do not move each other's time, and room for many checks. */
 function panel() {
-  const passwordQueue = new PasswordQueue({ shared: 8, waiting: 100 });
+  const passwordQueue = new PasswordQueue(fixedClock(new Date(0)), { shared: 8, waiting: 100 });
   const { app, clock, services } = start({ passwordQueue });
   return { clock, services, visitor: (address?: string) => new Visitor(app, address) };
 }
@@ -75,6 +76,15 @@ describe('one account from one address', () => {
     expect(await heard(await someone.signIn(email))).toBe(`${tooMany} after 600`);
     clock.advance(10 * minute);
     expect((await someone.signIn(email)).status).toBe(200);
+  });
+
+  test('never means more than 15 minutes, also when the clock was set back', async () => {
+    const { visitor, clock } = panel();
+    const { email } = await account();
+    const someone = visitor();
+    await fail(someone, email, 5);
+    clock.advance(-60 * minute);
+    expect(await heard(await someone.signIn(email))).toBe(`${tooMany} after 900`);
   });
 
   test('a success forgets its failures, and no others', async () => {
@@ -238,6 +248,14 @@ describe('a try that is refused only because others are under way', () => {
     const { email } = await account();
     const someone = own.visitor('192.0.2.34');
     for (let i = 0; i < 5; i++) await startTry(own.services, anybody(email, '192.0.2.34'));
+    // Redis lets go of them by itself too, whatever the clock of the panel says
+    const prefix = redis.options.keyPrefix ?? '';
+    const keys = (await redis.keys(`${prefix}*:under-way`)).map((key) => key.slice(prefix.length));
+    expect(keys.length).toBeGreaterThanOrEqual(4);
+    for (const key of keys) {
+      const left = await redis.pttl(key);
+      expect([left > 0, left <= minute]).toEqual([true, true]);
+    }
     expect(await heard(await someone.signIn(email))).toBe(`${tooMany} after 2`);
     own.clock.advance(minute);
     expect((await someone.signIn(email)).status).toBe(200);

@@ -4,6 +4,7 @@ import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { promisify } from 'node:util';
 import { sql } from '@panel/db';
+import { testDatabase } from '@panel/db/testing';
 import { afterEach, describe, expect, test } from 'vitest';
 import { z } from 'zod';
 import { csrfToken } from '../../access/forgery.ts';
@@ -446,6 +447,21 @@ test('a session that ends between two looks at it is a 401, not an error', async
   const between = new Visitor(start({ authenticate, database }).app, someone.address);
   between.cookie = someone.cookie;
   expect(await problemOf(await between.send('GET', '/api/v1/session'))).toBe('401 not_signed_in');
+});
+
+test('the settings of the sessions are there from the start, with the defaults of the code', async () => {
+  const fresh = (await testDatabase()).database.unit();
+  const rows = await fresh
+    .selectFrom('config')
+    .select(['item', 'value', 'default', 'type'])
+    .where('item', 'in', ['rememberMeDuration', 'enable_login_bind_ip', 'enable_login_bind_device'])
+    .orderBy('item')
+    .execute();
+  expect(rows).toEqual([
+    { item: 'enable_login_bind_device', value: '1', default: '1', type: 'bool' },
+    { item: 'enable_login_bind_ip', value: '0', default: '0', type: 'bool' },
+    { item: 'rememberMeDuration', value: '7', default: '7', type: 'int' },
+  ]);
 });
 
 describe('a setting with a text that does not fit', () => {

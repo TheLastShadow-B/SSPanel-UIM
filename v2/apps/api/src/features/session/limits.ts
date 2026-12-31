@@ -4,6 +4,7 @@ import type { Redis } from 'ioredis';
 import type { Config } from '../../config/config.ts';
 import { ProblemError } from '../../errors/problem.ts';
 import type { Log } from '../../log/log.ts';
+import { comeAgain } from '../../passwords/queue.ts';
 
 const windowMs = 15 * 60 * 1000;
 /** After this long a try that never ended, because the program did, is no longer under way. */
@@ -37,7 +38,12 @@ function limitsOf(trier: Trier): readonly Limit[] {
   // each costs a check of a password, so that somebody with an account of their own cannot do it without end
   const successes: Limit = { of: ['successes', trier.email], most: 30, counts: 'success' };
   if (trier.kind === 'known browser') {
-    return [{ of: ['browser', trier.browser, trier.email], most: 5, counts: 'failure' }, successes];
+    return [
+      { of: ['browser', trier.browser, trier.email], most: 5, counts: 'failure' },
+      // one account can have as many browsers as its owner likes to make up
+      { of: ['known browsers', trier.email], most: 20, counts: 'failure' },
+      successes,
+    ];
   }
   return [
     { of: ['both', trier.email, trier.network], most: 5, counts: 'failure' },
@@ -103,7 +109,9 @@ export type Outcome = 'failure' | 'success' | 'neither';
 export type Finish = (outcome: Outcome) => Promise<void>;
 
 /** Refuses a try only because of others that will be over in a moment. */
-export const underWay = (): ProblemError => new ProblemError('too_many_requests', { headers: { 'retry-after': '2' } });
+export const underWay = new ProblemError('too_many_requests', {
+  headers: { 'retry-after': String(comeAgain.underWay) },
+});
 
 /**
  * Lets a try to sign in go on, or refuses it with 429. The email address is the one that was typed, so an account
@@ -136,7 +144,7 @@ export async function startTry(
     log.error({ code: error instanceof Error ? error.name : 'unknown' }, 'sign-in: Redis does not answer');
     throw new ProblemError('unavailable', { headers: { 'retry-after': '5' } });
   }
-  if (wait < 0) throw underWay();
+  if (wait < 0) throw underWay;
   if (wait > 0) {
     // a clock that was set back can make it longer than the window
     const seconds = Math.ceil(Math.min(wait, windowMs) / 1000);

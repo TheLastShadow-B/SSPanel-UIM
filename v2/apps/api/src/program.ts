@@ -1,6 +1,7 @@
 import { setTimeout } from 'node:timers/promises';
 import { systemClock, type Clock } from '@panel/core';
 import { openDatabase, type Database } from '@panel/db';
+import { NodeAddresses } from './access/node-address.ts';
 import { createApp } from './app.ts';
 import { ConfigError, loadConfig, secretsOf, type Config } from './config/config.ts';
 import { features } from './features/index.ts';
@@ -62,7 +63,6 @@ export async function run(clock: Clock): Promise<void> {
   const database = connectDatabase();
   const redis = createRedis(config.redis, log);
   const authenticate = authenticateBySession({ config, clock, database });
-  const passwordQueue = new PasswordQueue();
   const services: Services = {
     config,
     clock,
@@ -71,7 +71,8 @@ export async function run(clock: Clock): Promise<void> {
     redis,
     database,
     authenticate,
-    passwordQueue,
+    passwordQueue: new PasswordQueue(systemClock),
+    nodeAddresses: new NodeAddresses(database, systemClock),
   };
   const web = await readWeb(config.webFolder);
   const server = createHttpServer(createApp(services, { features, ...(web && { web }) }), services);

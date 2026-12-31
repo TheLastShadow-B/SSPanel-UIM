@@ -5,6 +5,7 @@ import { config, testPanel } from './fixture.ts';
 
 const { db, start, account } = await testPanel();
 const minute = 60_000;
+const day = 24 * 60 * minute;
 const tooMany = '429 too_many_requests';
 const wrong = '401 wrong_email_or_password';
 
@@ -31,7 +32,7 @@ describe('a browser that has signed in to the account before', () => {
     const [, line = '', ...more] = response.headers.getSetCookie();
     expect(more).toEqual([]);
     expect(line).toMatch(
-      /^__Host-known=[\w-]{22}\.[\w-]{22}; Max-Age=15552000; Path=\/; Secure; HttpOnly; SameSite=Lax$/,
+      /^__Host-known=[\w-]{22}\.20484\.[\w-]{22}; Max-Age=15552000; Path=\/; Secure; HttpOnly; SameSite=Lax$/,
     );
     expect(line).not.toContain(email);
     expect(someone.known.split(/[=.]/)).not.toContain(id);
@@ -98,6 +99,46 @@ describe('a browser that has signed in to the account before', () => {
     expect((await owner.signIn(email)).status).toBe(200);
   });
 
+  test('is known to an account whose address is stored with capital letters', async () => {
+    const { visitor, fail } = await known();
+    const { email } = await account({ email: 'Big.Letters@Example.com' });
+    const owner = visitor();
+    expect((await owner.signIn('big.letters@example.com')).status).toBe(200);
+    for (let i = 0; i < 4; i++) await fail(visitor(), email, 5);
+    expect((await owner.signIn(email)).status).toBe(200);
+  });
+
+  test('is known for 180 days, counted by the panel, and each sign-in begins them anew', async () => {
+    const { email, owner, visitor, clock, fail } = await known();
+    const lock = async (): Promise<void> => {
+      for (let i = 0; i < 4; i++) await fail(visitor(), email, 5);
+      expect(await problemOf(await visitor().signIn(email))).toBe(tooMany);
+    };
+    const old = owner.known;
+    clock.advance(100 * day);
+    expect((await owner.signIn(email)).status).toBe(200);
+    clock.advance(180 * day);
+    await lock();
+    expect((await owner.signIn(email)).status).toBe(200);
+    // the browser that never came back, although it did not throw the cookie away
+    const copy = visitor();
+    copy.known = old;
+    expect(await problemOf(await copy.signIn(email))).toBe(tooMany);
+  });
+
+  test('has 20 failures in 15 minutes together with all others that are known to the account', async () => {
+    const { email, visitor, clock, fail } = await known();
+    // somebody who makes up as many browsers for an account of their own as they like
+    const browsers = Array.from({ length: 6 }, () => visitor());
+    for (const browser of browsers) expect((await browser.signIn(email)).status).toBe(200);
+    for (const browser of browsers.slice(0, 5)) await fail(browser, email, 4);
+    for (const browser of browsers) expect(await problemOf(await browser.signIn(email))).toBe(tooMany);
+    // nobody else is touched by it
+    expect((await visitor().signIn(email)).status).toBe(200);
+    clock.advance(15 * minute);
+    for (const browser of browsers) expect((await browser.signIn(email)).status).toBe(200);
+  });
+
   test('is known to five accounts, and the one that signed in longest ago is dropped', async () => {
     const { email, owner, visitor, fail } = await known();
     const others = await Promise.all(Array.from({ length: 5 }, () => account()));
@@ -129,15 +170,17 @@ describe('that cookie', () => {
     for (let i = 0; i < 4; i++) await fail(visitor(), email, 5);
 
     const [name = '', own = ''] = owner.known.split('=');
-    const [number = '', mark = ''] = own.split('.');
-    const [mine = '', foreign = ''] = (attacker.known.split('=')[1] ?? '').split('.');
+    const [number = '', day = '', mark = ''] = own.split('.');
+    const [mine = '', , foreign = ''] = (attacker.known.split('=')[1] ?? '').split('.');
     const last = (text: string): string => text.slice(0, -1) + (text.endsWith('A') ? 'Q' : 'A');
     for (const value of [
-      `${mine}.${foreign}`,
-      `${mine}.${mark}`,
-      `${number}.${foreign}`,
-      `${last(number)}.${mark}`,
-      `${number}.${last(mark)}`,
+      `${mine}.${day}.${foreign}`,
+      `${mine}.${day}.${mark}`,
+      `${number}.${day}.${foreign}`,
+      `${last(number)}.${day}.${mark}`,
+      `${number}.${day}.${last(mark)}`,
+      `${number}.${Number(day) + 1}.${mark}`,
+      `${number}.${mark}`,
       elsewhere.known.split('=')[1] ?? '',
       number,
       '',

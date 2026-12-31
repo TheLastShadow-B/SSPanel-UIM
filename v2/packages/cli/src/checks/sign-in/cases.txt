@@ -7,11 +7,15 @@ a browser is known to the accounts that signed in with it, and to no other
 a browser that has signed in to the account before gets a cookie that says so for 180 days, and keeps it when it signs out
 a browser that has signed in to the account before gets in when others have used up what the account and the address may do
 a browser that has signed in to the account before gets in while its neighbours have three tries under way all the time
+a browser that has signed in to the account before has 20 failures in 15 minutes together with all others that are known to the account
 a browser that has signed in to the account before has 5 failures in 15 minutes of its own, wherever it is, and they count for nobody else
+a browser that has signed in to the account before is known for 180 days, counted by the panel, and each sign-in begins them anew
+a browser that has signed in to the account before is known to an account whose address is stored with capital letters
 a browser that has signed in to the account before is known to an account with a new email address after the next sign-in
 a browser that has signed in to the account before is known to five accounts, and the one that signed in longest ago is dropped
 a browser that has signed in to the account before stays known when the password changes, and however the email address is written
 a mark cannot be moved to another browser
+a mark counts for 180 days, to the end of the last one, and its day cannot be changed
 a request from another website and one of the panel itself is let through without Sec-Fetch-Site too
 a request from another website signs nobody in, with a cookie, and the session there is goes on
 a request from another website signs nobody in, without a cookie
@@ -23,6 +27,9 @@ a second step of the kind "fido": no session, and only the right password hears 
 a second step of the kind "something new": no session, and only the right password hears why
 a second step of the kind "totp": no session, and only the right password hears why
 a second step of the kind null: no session, and only the right password hears why
+a sender that goes away before it comes gets no place, and during its check changes nothing
+a sender that goes away while it waits leaves the line, and that is held against it
+a sender that many customers share has ten
 a server for reading that is behind: a ban counts at once
 a server for reading that is behind: a new password counts at once, and the old one no longer
 a server for reading that is behind: a second step counts from the moment it is there
@@ -51,6 +58,7 @@ a wrong password and an unknown account leave the session alone that the browser
 an account signs in, and hears who it is
 an account that does not exist reaches the limit in the same way, with the same answer
 an unknown account, or one whose password cannot be read, takes as long as a wrong password, within a factor of 1.3
+it remembers a bounded number of senders, and forgets first the one that it has known longest
 it remembers five accounts, and drops the one that signed in longest ago
 known browsers take the places of others only while nobody else waits
 no password, hash, token, cookie or address gets into a log or an answer
@@ -60,6 +68,7 @@ one account from everywhere after 20 failures the right password is refused from
 one account from one address 30 requests at the same moment, again and again, get no more than 5 tries
 one account from one address a success forgets its failures, and no others
 one account from one address after 5 failures the right password is refused too, and only there
+one account from one address never means more than 15 minutes, also when the clock was set back
 one account from one address opens again as the failures get older than 15 minutes, one by one
 one address 70 tries at the same moment for 70 accounts get no further than 50
 one address after 50 failures nobody signs in from it, until 15 minutes are over
@@ -68,8 +77,11 @@ one address of a node: 500 failures, because many customers share it
 one sender has three tries under way at most, until they are over and not only checked
 pretending works with the hash of any account, a damaged one, or none
 says of a password what PHP says of it
+signing in again renews the day of that account alone
 signing out cannot be done by another website
 signing out ends this session, takes the cookie away, and is no error the second time
+somebody who goes away during the check has no session either
+somebody who goes away while they wait leaves the line, and no session is started
 successes and so does a right password that lacks the second step, which is no failure
 successes count as well: 30 for one account in 15 minutes, from wherever they come
 that cookie gives no access: without the password it is worth nothing
@@ -88,21 +100,38 @@ the rows of the sessions are written once a minute at most
 the rows of the sessions say when it began, was last used and ends, from where, with what, and whether it is remembered
 the rows of the sessions that are over go away when the account signs in again, and no others
 the salt counts for the kinds that have none of their own, and only for them
+the settings of the sessions are there from the start, with the defaults of the code
 the stored password is not written again
 the stored password of every kind that PHP made can be used, whatever kind the configuration names
 the stored password that is damaged or of an unknown kind refuses like a wrong one, and the log names the account
 the token comes from chance alone: at the same moment of a clock that stands still, two have nothing in common
 the token is not in the database, only its SHA-256
 the token that is made up, one letter off, empty, cut or very long signs nobody in
-two checks at a time for everybody, and the next one when its turn comes
+three tries under way are ten for the address of a node
+three tries under way are the most for all known browsers of one account together
+three tries under way are the most for one IPv6 network of 64 bits
+three tries under way are the most for one address, whatever accounts they are for
+two checks at a time for everybody, and among equals the one that came first is next
 what does not have its form is nothing
 what is damaged, unknown, or would take the server hours cannot be read
 what is written down every try, as the old panel writes it, when the operator wants that
 what is written down no try, when the setting is off or not there
 what is written down the time of the last sign-in, and only of one that worked
+when the line is full a better one takes the place of the worst, who hears it at once
+when the line is full a check that has begun is never stopped
+when the line is full among those that did nothing wrong, one that was never refused is better than one that was
+when the line is full coming again sooner than told is held against a sender, and waiting politely is not
+when the line is full one that is no better is refused, and takes nobody’s place
 while too many sign in a browser that is known to the account does not wait for them
+while too many sign in a try waits for its turn, and nothing happens before that
 while too many sign in one more is refused at once with 503, and nothing is counted
 while too many sign in refusing one asks neither the database nor Redis
+while too many sign in somebody who never failed takes the place of somebody who did, who hears it at once
+who goes first every fourth turn is for the one that has waited longest, so nobody waits for ever
+who goes first of the address that many customers share a tenth is held against it
+who goes first the one with fewer wrong passwords, whenever it came (known browsers: false)
+who goes first the one with fewer wrong passwords, whenever it came (known browsers: true)
+who goes first what is held against a sender is forgotten after 15 minutes
 who may do what, looked up for each request a banned account can sign in, and a banned operator has no module
 who may do what, looked up for each request a customer reaches their own things and no module; an operator reaches every module
 who may do what, looked up for each request an operator who is one no longer has no module from that moment

@@ -42,6 +42,30 @@ test('the same address has one spelling when two are compared', () => {
   expect(canonicalAddress('no address')).toBe('no address');
 });
 
+test('an IPv6 address that carries an IPv4 address is that IPv4 address', () => {
+  for (const text of [
+    '::ffff:192.0.2.203',
+    '::FFFF:C000:2CB',
+    '::ffff:c000:2cb',
+    '0:0:0:0:0:ffff:192.0.2.203',
+    '0000:0000:0000:0000:0000:ffff:c000:02cb',
+    '64:ff9b::192.0.2.203',
+    '64:ff9b::c000:2cb',
+    '0064:ff9b:0:0:0:0:c000:02cb%eth0',
+  ]) {
+    expect([text, canonicalAddress(text), networkOf(canonicalAddress(text))]).toEqual([
+      text,
+      '192.0.2.203',
+      '192.0.2.203',
+    ]);
+  }
+  expect(canonicalAddress('::ffff:0:0')).toBe('0.0.0.0');
+  // nearly the same, and something else
+  for (const text of ['::c000:2cb', '64:ff9b:1::c000:2cb', '::fffe:c000:2cb', '2001:db8::ffff:c000:2cb']) {
+    expect(canonicalAddress(text)).toBe(text);
+  }
+});
+
 test('what one sender can choose addresses from: an IPv4 address, or 64 bits of IPv6', () => {
   for (const [address, network] of [
     ['192.0.2.7', '192.0.2.7'],

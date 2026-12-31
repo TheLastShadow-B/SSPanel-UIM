@@ -14,6 +14,7 @@ import { systemClock } from '@panel/core';
 import { openDatabase } from '@panel/db';
 import { createThrowaway, readMigrations, testServer } from '@panel/db/tools';
 import { z } from 'zod';
+import { NodeAddresses } from '../src/access/node-address.ts';
 import { createApp, type App } from '../src/app.ts';
 import { parseConfig } from '../src/config/config.ts';
 import { session } from '../src/features/session/index.ts';
@@ -51,7 +52,8 @@ const log = createLog(systemClock, 'silent');
 const redis = createRedis(configFor('').redis, log);
 await redis.connect();
 // more at one time than the panel does: the hashes are slow on purpose, and nobody else is waiting
-const passwordQueue = new PasswordQueue({ shared: 8, waiting: hashes.length * 100 });
+const nodeAddresses = new NodeAddresses(database, systemClock);
+const passwordQueue = new PasswordQueue(systemClock, { shared: 8, waiting: hashes.length * 100 });
 
 /** One panel for each salt, since the salt belongs to the configuration. */
 const panels = new Map<string, App>();
@@ -59,7 +61,7 @@ function panelFor(salt: string): App {
   const config = configFor(salt);
   const authenticate = authenticateBySession({ config, clock: systemClock, database });
   const clocks = { clock: systemClock, realTime: systemClock };
-  const services = { config, ...clocks, log, redis, database, authenticate, passwordQueue };
+  const services = { config, ...clocks, log, redis, database, authenticate, passwordQueue, nodeAddresses };
   const app = panels.get(salt) ?? createApp(services, { features: [session] });
   panels.set(salt, app);
   return app;

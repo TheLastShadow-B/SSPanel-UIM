@@ -47,6 +47,8 @@ export class Visitor {
   /** The one that says to which accounts this browser has signed in before. */
   known = '';
   csrf = '';
+  /** Ends when somebody closes the page while they wait. */
+  gone: AbortSignal | undefined;
   /** What the browser says about the page that sent the request. */
   from: Readonly<Record<string, string>> = { 'sec-fetch-site': 'same-origin', origin: baseUrl };
 
@@ -75,6 +77,7 @@ export class Visitor {
         ...headers,
       },
       ...(body !== undefined && { body: JSON.stringify(body) }),
+      ...(this.gone && { signal: this.gone }),
     });
     for (const line of response.headers.getSetCookie()) {
       const [pair = ''] = line.split(';');
