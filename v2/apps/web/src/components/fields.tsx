@@ -175,7 +175,7 @@ export function CheckboxField({
         }}
       />
       <FieldContent>
-        <FieldLabel htmlFor={id} className="py-0.5">
+        <FieldLabel htmlFor={id} className="leading-6">
           {label}
         </FieldLabel>
         {error !== undefined && <FieldError id={errorId}>{error}</FieldError>}

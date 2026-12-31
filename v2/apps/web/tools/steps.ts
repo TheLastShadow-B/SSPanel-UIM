@@ -11,6 +11,8 @@ export interface Step {
   /** Below the address of the app, without a slash at the start. */
   readonly path: string;
   readonly act?: (page: Page) => Promise<void>;
+  /** One of the pages that are judged as a whole: how much of it is in colour, and that it has one main action. */
+  readonly main?: boolean;
   /** Only in this width. */
   readonly only?: 390 | 1440;
   /** Of the whole page, or of what the window shows. After something was done there it is always the window. */
@@ -64,6 +66,85 @@ const windows: readonly Step[] = [
     act: async (page) => {
       await press('更多操作')(page);
       await page.getByRole('menuitem', { name: '编辑' }).waitFor();
+    },
+  },
+  {
+    // a submenu waits before it opens and before it closes, and is not lost on the way to it
+    name: 'submenu',
+    path: 'sample',
+    only: 1440,
+    popUp: true,
+    picture: true,
+    act: async (page) => {
+      await press('更多操作')(page);
+      const item = page.getByRole('menuitem', { name: '移到分组' });
+      const submenu = page.getByRole('menuitem', { name: '测试' });
+      const [parent, below] = [
+        await item.boundingBox(),
+        await page.getByRole('menuitem', { name: '删除' }).boundingBox(),
+      ];
+      if (!parent || !below) throw new Error('the menu is not there');
+      const x = parent.x + parent.width / 2;
+      const middle = parent.y + parent.height / 2;
+      const rests = (time: number): Promise<void> => page.waitForTimeout(time);
+
+      // the delays are measured in the page, so that a slow machine changes nothing
+      const times = await page.evaluateHandle(() => {
+        const seen = { over: 0, opened: 0, away: 0, closed: 0 };
+        let [over, open] = [false, false];
+        document.addEventListener(
+          'pointermove',
+          ({ target }) => {
+            const menuItem = target instanceof Element ? target.closest('[role="menuitem"]') : null;
+            const now = menuItem?.textContent.includes('移到分组') ?? false;
+            if (now !== over) seen[now ? 'over' : 'away'] = performance.now();
+            over = now;
+          },
+          true,
+        );
+        new MutationObserver(() => {
+          const now = document.querySelectorAll('[role="menu"]').length > 1;
+          if (now !== open) seen[now ? 'opened' : 'closed'] = performance.now();
+          open = now;
+        }).observe(document.body, { childList: true, subtree: true });
+        return seen;
+      });
+
+      // passing over it quickly opens nothing
+      await page.mouse.move(x, parent.y - 20);
+      await page.mouse.move(x, below.y + 20, { steps: 4 });
+      await rests(400);
+      expect((await submenu.count()) === 0, 'the submenu opened although the pointer only passed by');
+
+      // resting on it opens it, but not at once
+      await page.mouse.move(x, middle);
+      await submenu.waitFor();
+      const before = await times.evaluate(({ over, opened }) => opened - over);
+      expect(before > 100, `the submenu opened after ${Math.round(before)} ms, too soon`);
+
+      // straight down, away from it: it stays for a moment, then it closes
+      await page.mouse.move(x - 40, below.y + below.height / 2, { steps: 6 });
+      await submenu.waitFor({ state: 'detached' });
+      const after = await times.evaluate(({ away, closed }) => closed - away);
+      expect(after > 200, `the submenu closed after ${Math.round(after)} ms, too soon`);
+
+      // slowly to its last item, over the other items of the menu: it stays, also when the pointer stops on the way
+      await page.mouse.move(x, middle);
+      await submenu.waitFor();
+      const target = await submenu.boundingBox();
+      if (!target) throw new Error('the submenu is not there');
+      const [toX, toY] = [target.x + 20, target.y + target.height / 2];
+      for (let part = 1; part <= 20; part++) {
+        await page.mouse.move(x + ((toX - x) * part) / 20, middle + ((toY - middle) * part) / 20);
+        await rests(part === 10 ? 400 : 20);
+        expect((await submenu.count()) === 1, 'the submenu closed while the pointer was on its way to it');
+      }
+      await rests(400);
+      expect((await submenu.count()) === 1, 'the submenu closed under the pointer');
+      expect(
+        await submenu.evaluate((one) => one.matches(':focus')),
+        'the item under the pointer is not the chosen one',
+      );
     },
   },
   {
@@ -143,7 +224,7 @@ const windows: readonly Step[] = [
 export const steps: Readonly<Record<'customer-sample' | 'admin-sample', readonly Step[]>> = {
   'customer-sample': [
     components,
-    { name: 'home', path: '', picture: true },
+    { name: 'home', path: '', picture: true, main: true },
     {
       name: 'account-menu',
       path: '',
@@ -158,10 +239,10 @@ export const steps: Readonly<Record<'customer-sample' | 'admin-sample', readonly
     components,
     ...windows,
     { name: 'start', path: '' },
-    { name: 'nodes', path: 'nodes/sample', picture: true },
+    { name: 'nodes', path: 'nodes/sample', picture: true, main: true },
     { name: 'nodes-filtered', path: 'nodes/sample?q=hk&sort=-users&state=late,online', picture: true },
     { name: 'nodes-nothing', path: 'nodes/sample?q=nothing' },
-    { name: 'nodes-open', path: 'nodes/sample?open=hk-1', picture: 'window' },
+    { name: 'nodes-open', path: 'nodes/sample?open=hk-1', picture: 'window', main: true },
     {
       name: 'nodes-selected',
       path: 'nodes/sample',

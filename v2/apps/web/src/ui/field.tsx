@@ -48,7 +48,7 @@ function FieldError({ className, children, ...props }: React.ComponentProps<'div
       {...props}
     >
       <Icon of={Alert} className="-ml-1" />
-      <span className="py-0.5">{children}</span>
+      <span className="leading-6">{children}</span>
     </div>
   );
 }
