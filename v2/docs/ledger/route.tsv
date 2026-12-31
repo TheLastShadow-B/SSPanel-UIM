@@ -1,0 +1,262 @@
+kind	key	what	old_code	area	decision	new_code	check	status
+route	DELETE /admin/announcement/{id:[0-9]+}	Deletes an announcement	app/routes.php:203	M9	rebuild			open
+route	DELETE /admin/coupon/{id:[0-9]+}	Deletes a coupon	app/routes.php:239	M7	rebuild			open
+route	DELETE /admin/detect/{id:[0-9]+}	Deletes an audit rule	app/routes.php:218	M9	rebuild			open
+route	DELETE /admin/docs/{id:[0-9]+}	Deletes a help document	app/routes.php:212	M9	rebuild			open
+route	DELETE /admin/giftcard/{id:[0-9]+}	Deletes a gift card	app/routes.php:326	M7	rebuild			open
+route	DELETE /admin/node/probe/groups/{id:[0-9]+}	Deletes a target group	app/routes.php:170	M4	rebuild			open
+route	DELETE /admin/node/probe/targets/{id:[0-9]+}	Deletes a test target	app/routes.php:167	M4	rebuild			open
+route	DELETE /admin/node/{id:[0-9]+}	Deletes a node	app/routes.php:186	M4	rebuild			open
+route	DELETE /admin/order/{id:[0-9]+}	Deletes an order	app/routes.php:347	M7	rebuild			open
+route	DELETE /admin/product/{id:[0-9]+}	Deletes a product	app/routes.php:340	M7	rebuild			open
+route	DELETE /admin/ticket/{id:[0-9]+}	Deletes a ticket	app/routes.php:195	M8	rebuild			open
+route	DELETE /admin/user/mfa/{device_id:[0-9]+}	Removes a customer's second-step device or passkey	app/routes.php:233	M9	rebuild			open
+route	DELETE /admin/user/{id}	Deletes a customer	app/routes.php:231	M9	rebuild			open
+route	DELETE /user/fido/{id:[0-9]+}	Removes a security key	app/routes.php:87	M5	rebuild			open
+route	DELETE /user/totp	Removes the authenticator app	app/routes.php:81	M5	rebuild			open
+route	DELETE /user/webauthn/{id:[0-9]+}	Removes a passkey	app/routes.php:84	M5	rebuild			open
+route	GET /	Landing page	app/routes.php:13	M6	rebuild			open
+route	GET /404	The "not found" page, by its own address	app/routes.php:17	M6	rebuild			open
+route	GET /405	The "method not allowed" page, by its own address	app/routes.php:18	M6	rebuild			open
+route	GET /500	The "server error" page, by its own address	app/routes.php:19	M6	rebuild			open
+route	GET /admin	Operator's overview with income, traffic and sign-up figures	app/routes.php:158	M9	rebuild			open
+route	GET /admin/	Operator's overview, with a slash at the end	app/routes.php:159	M9	rebuild			open
+route	GET /admin/announcement	List of announcements, operator's view	app/routes.php:198	M9	rebuild			open
+route	GET /admin/announcement/create	Page to write an announcement	app/routes.php:199	M9	rebuild			open
+route	GET /admin/announcement/{id:[0-9]+}/edit	Page to change an announcement	app/routes.php:201	M9	rebuild			open
+route	GET /admin/coupon	List of coupons	app/routes.php:236	M7	rebuild			open
+route	GET /admin/detect	List of audit rules, operator's view	app/routes.php:215	M9	rebuild			open
+route	GET /admin/detect/ban	List of bans made by the audit	app/routes.php:224	M9	rebuild			open
+route	GET /admin/detect/create	Address set aside for a page to add an audit rule; the form is on the list page	app/routes.php:216	M9	rebuild			open
+route	GET /admin/detect/log	List of audit hits of all customers	app/routes.php:221	M9	rebuild			open
+route	GET /admin/docs	List of help documents, operator's view	app/routes.php:206	M9	rebuild			open
+route	GET /admin/docs/create	Page to write a help document	app/routes.php:207	M9	rebuild			open
+route	GET /admin/docs/{id:[0-9]+}/edit	Page to change a help document	app/routes.php:210	M9	rebuild			open
+route	GET /admin/gateway	List of gateway payments, including those of gateways no longer in use	app/routes.php:257	M9	rebuild			open
+route	GET /admin/giftcard	List of gift cards	app/routes.php:323	M7	rebuild			open
+route	GET /admin/invoice	List of invoices	app/routes.php:350	M7	rebuild			open
+route	GET /admin/invoice/{id:[0-9]+}/view	One invoice, operator's view	app/routes.php:351	M7	rebuild			open
+route	GET /admin/login	List of sign-in attempts	app/routes.php:242	M9	rebuild			open
+route	GET /admin/money	List of balance changes	app/routes.php:254	M9	rebuild			open
+route	GET /admin/node	List of nodes	app/routes.php:172	M4	rebuild			open
+route	GET /admin/node/create	Page to add a node	app/routes.php:173	M4	rebuild			open
+route	GET /admin/node/probe	Page of the carrier tests: targets, groups and nodes	app/routes.php:161	M4	rebuild			open
+route	GET /admin/node/{id:[0-9]+}/edit	Page to change a node	app/routes.php:175	M4	rebuild			open
+route	GET /admin/online	List of addresses customers are online from	app/routes.php:245	M9	rebuild			open
+route	GET /admin/order	List of orders	app/routes.php:343	M7	rebuild			open
+route	GET /admin/order/{id:[0-9]+}/view	One order, operator's view	app/routes.php:345	M7	rebuild			open
+route	GET /admin/payback	List of referral rebates	app/routes.php:251	M9	rebuild			open
+route	GET /admin/product	List of products	app/routes.php:334	M7	rebuild			open
+route	GET /admin/product/create	Page to add a product	app/routes.php:335	M7	rebuild			open
+route	GET /admin/product/{id:[0-9]+}/edit	Page to change a product	app/routes.php:337	M7	rebuild			open
+route	GET /admin/setting/billing	Payment settings page	app/routes.php:267	M9	rebuild			open
+route	GET /admin/setting/captcha	Captcha settings page	app/routes.php:277	M9	rebuild			open
+route	GET /admin/setting/cron	Scheduled job settings page	app/routes.php:279	M9	rebuild			open
+route	GET /admin/setting/email	Mail settings page	app/routes.php:281	M9	rebuild			open
+route	GET /admin/setting/feature	Page of the settings for logs, documents and other features	app/routes.php:283	M9	rebuild			open
+route	GET /admin/setting/im	Chat service settings page	app/routes.php:285	M9	rebuild			open
+route	GET /admin/setting/llm	AI service settings page	app/routes.php:295	M9	rebuild			open
+route	GET /admin/setting/ref	Referral settings page	app/routes.php:297	M9	rebuild			open
+route	GET /admin/setting/reg	Registration settings page	app/routes.php:299	M9	rebuild			open
+route	GET /admin/setting/sub	Subscription settings page	app/routes.php:301	M9	rebuild			open
+route	GET /admin/setting/support	Support settings page	app/routes.php:303	M9	rebuild			open
+route	GET /admin/subscribe	List of subscription fetches	app/routes.php:248	M9	rebuild			open
+route	GET /admin/subscription	List of subscriptions	app/routes.php:328	M7	rebuild			open
+route	GET /admin/subscription/{id:[0-9]+}/edit	Page to change a subscription	app/routes.php:329	M7	rebuild			open
+route	GET /admin/syslog	List of system log entries	app/routes.php:260	M9	rebuild			open
+route	GET /admin/syslog/{id:[0-9]+}/view	One system log entry	app/routes.php:261	M9	rebuild			open
+route	GET /admin/system	Page with the version, the database version and the last daily job	app/routes.php:264	M9	rebuild			open
+route	GET /admin/ticket	List of all tickets	app/routes.php:189	M8	rebuild			open
+route	GET /admin/ticket/{id:[0-9]+}/view	One ticket, operator's view	app/routes.php:191	M8	rebuild			open
+route	GET /admin/user	List of customers	app/routes.php:227	M9	rebuild			open
+route	GET /admin/user/{id:[0-9]+}/edit	Page to change a customer	app/routes.php:228	M9	rebuild			open
+route	GET /admin/user/{id:[0-9]+}/switch	Shows the panel as one customer sees it	app/routes.php:234	M9	rebuild			open
+route	GET /auth/fido	Starts the second step with a security key	app/routes.php:146	M2	rebuild			open
+route	GET /auth/login	Sign-in page	app/routes.php:136	M2	rebuild			open
+route	GET /auth/logout	Sign-out address for visitors	app/routes.php:141	M2	rebuild			open
+route	GET /auth/mfa	Page for the second step of a sign-in	app/routes.php:144	M2	rebuild			open
+route	GET /auth/register	Registration page; keeps the invite code from the address	app/routes.php:138	M5	rebuild			open
+route	GET /auth/webauthn	Starts a sign-in with a passkey	app/routes.php:142	M2	rebuild			open
+route	GET /mod_mu/func/detect_rules	Audit rules, for the nodes	app/routes.php:367	M1	rebuild			open
+route	GET /mod_mu/func/ping	Answers whether the interface is there	app/routes.php:368	M1	rebuild			open
+route	GET /mod_mu/nodes/{id:[0-9]+}/info	Settings of one node, for the node itself	app/routes.php:358	M1	rebuild			open
+route	GET /mod_mu/nodes/{id:[0-9]+}/tcp-probe	Test targets for one node	app/routes.php:359	M1	rebuild			open
+route	GET /mod_mu/users	Customers a node may serve	app/routes.php:362	M1	rebuild			open
+route	GET /node/api/v1/detect_rule	Node API, first version, audit rules: commented out, not reachable	app/routes.php:386	M1	not applicable		ledger	closed
+route	GET /node/api/v1/info	Node API, first version, node settings: commented out, not reachable	app/routes.php:384	M1	not applicable		ledger	closed
+route	GET /node/api/v1/user	Node API, first version, customers: commented out, not reachable	app/routes.php:385	M1	not applicable		ledger	closed
+route	GET /oauth/{type}	Starts and finishes binding a Slack or Discord account	app/routes.php:24	M5	rebuild			open
+route	GET /password/reset	Page to ask for a password reset	app/routes.php:151	M5	rebuild			open
+route	GET /password/token/{token}	Page to choose a new password, opened from the mail	app/routes.php:153	M5	rebuild			open
+route	GET /payment/notify/{type}	Payment notice of a gateway, sent as GET	app/routes.php:131	M7	rebuild			open
+route	GET /staff	About page with credits; 404 for a visitor who is not signed in	app/routes.php:15	M6	rebuild			open
+route	GET /sub/{token}/{subtype}	The subscription file for one client format	app/routes.php:26	M1	rebuild			open
+route	GET /tos	Terms of service page	app/routes.php:14	M6	rebuild			open
+route	GET /user	Customer home page	app/routes.php:29	M6	rebuild			open
+route	GET /user/	Customer home page, with a slash at the end	app/routes.php:30	M6	rebuild			open
+route	GET /user/announcement	List of announcements	app/routes.php:32	M6	rebuild			open
+route	GET /user/banned	Page a banned customer sees, with the reason	app/routes.php:42	M5	rebuild			open
+route	GET /user/clients/{name}	Sends the browser to a short-lived download address of a client program	app/routes.php:123	M6	rebuild			open
+route	GET /user/detect	List of audit rules	app/routes.php:52	M6	rebuild			open
+route	GET /user/detect/log	The customer's own audit hits	app/routes.php:53	M6	rebuild			open
+route	GET /user/docs	List of help documents	app/routes.php:34	M6	rebuild			open
+route	GET /user/docs/{id:[0-9]+}/view	One help document	app/routes.php:35	M6	rebuild			open
+route	GET /user/edit	Settings page of the customer	app/routes.php:62	M5	rebuild			open
+route	GET /user/fido	Starts adding a security key	app/routes.php:85	M5	rebuild			open
+route	GET /user/invite	Referral page with the invite link and rebates	app/routes.php:39	M5	rebuild			open
+route	GET /user/invoice	List of the customer's invoices	app/routes.php:111	M7	rebuild			open
+route	GET /user/invoice/{id:[0-9]+}/status	Whether an invoice is paid; the invoice page asks repeatedly	app/routes.php:113	M7	rebuild			open
+route	GET /user/invoice/{id:[0-9]+}/view	One invoice with the ways to pay it	app/routes.php:112	M7	rebuild			open
+route	GET /user/logout	Signs the customer out and goes to the landing page	app/routes.php:125	M2	rebuild			open
+route	GET /user/money	Balance page with its history	app/routes.php:89	M7	rebuild			open
+route	GET /user/order	List of the customer's orders	app/routes.php:105	M7	rebuild			open
+route	GET /user/order/create	Page to confirm an order or a top-up	app/routes.php:106	M7	rebuild			open
+route	GET /user/order/{id:[0-9]+}/view	One order	app/routes.php:108	M7	rebuild			open
+route	GET /user/payment-method	Page with the saved card	app/routes.php:96	M7	rebuild			open
+route	GET /user/payment/purchase/{type}	Starts a payment with one gateway, opened as a link	app/routes.php:120	M7	rebuild			open
+route	GET /user/payment/return/{type}	Return address of a gateway	app/routes.php:121	M7	rebuild			open
+route	GET /user/product	Shop page	app/routes.php:103	M7	rebuild			open
+route	GET /user/profile	Account information page with recent sign-ins, online addresses and subscription fetches	app/routes.php:37	M5	rebuild			open
+route	GET /user/rate	Page with the traffic rate of each node by hour	app/routes.php:49	M6	rebuild			open
+route	GET /user/server	List of nodes the customer can use, with their state	app/routes.php:44	M2	rebuild			open
+route	GET /user/server/status	Carrier test results of all visible nodes, as JSON	app/routes.php:45	M2	rebuild			open
+route	GET /user/server/{id:[0-9]+}	Page of one node with its carrier tests	app/routes.php:46	M2	rebuild			open
+route	GET /user/server/{id:[0-9]+}/status	Carrier test results of one node, as a piece of the page	app/routes.php:47	M2	rebuild			open
+route	GET /user/subscription	Subscription page with traffic use and renewal state	app/routes.php:92	M7	rebuild			open
+route	GET /user/switch_back_admin	Returns an operator from a customer's view to their own account	app/routes.php:127	M9	rebuild			open
+route	GET /user/ticket	List of the customer's tickets	app/routes.php:55	M8	rebuild			open
+route	GET /user/ticket/create	Address set aside for a page to open a ticket; the form is on the list page	app/routes.php:56	M8	rebuild			open
+route	GET /user/ticket/{id:[0-9]+}/view	One ticket with its messages	app/routes.php:59	M8	rebuild			open
+route	GET /user/totp	Starts adding an authenticator app	app/routes.php:79	M5	rebuild			open
+route	GET /user/webauthn	Starts adding a passkey	app/routes.php:82	M5	rebuild			open
+route	POST /admin/announcement	Publishes an announcement, by mail too if chosen	app/routes.php:200	M9	rebuild			open
+route	POST /admin/announcement/ajax	Announcements, as data for the table	app/routes.php:204	M9	rebuild			open
+route	POST /admin/api/v1/{action}	Operator API, first version: commented out, not reachable	app/routes.php:373	M9	not applicable		ledger	closed
+route	POST /admin/coupon	Creates a coupon	app/routes.php:237	M7	rebuild			open
+route	POST /admin/coupon/ajax	Coupons, as data for the table	app/routes.php:238	M7	rebuild			open
+route	POST /admin/coupon/{id:[0-9]+}/disable	Switches a coupon off	app/routes.php:240	M7	rebuild			open
+route	POST /admin/detect/add	Adds an audit rule	app/routes.php:217	M9	rebuild			open
+route	POST /admin/detect/ajax	Audit rules, as data for the table	app/routes.php:219	M9	rebuild			open
+route	POST /admin/detect/ban/ajax	Audit bans, as data for the table	app/routes.php:225	M9	rebuild			open
+route	POST /admin/detect/log/ajax	Audit hits, as data for the table	app/routes.php:222	M9	rebuild			open
+route	POST /admin/docs	Adds a help document	app/routes.php:208	M9	rebuild			open
+route	POST /admin/docs/ajax	Help documents, as data for the table	app/routes.php:213	M9	rebuild			open
+route	POST /admin/docs/generate	Lets the AI service write the text of a help document	app/routes.php:209	M9	rebuild			open
+route	POST /admin/gateway/ajax	Gateway payments, as data for the table	app/routes.php:258	M9	rebuild			open
+route	POST /admin/giftcard	Creates gift cards	app/routes.php:324	M7	rebuild			open
+route	POST /admin/giftcard/ajax	Gift cards, as data for the table	app/routes.php:325	M7	rebuild			open
+route	POST /admin/invoice/ajax	Invoices, as data for the table	app/routes.php:353	M7	rebuild			open
+route	POST /admin/invoice/{id:[0-9]+}/mark_paid	Marks an invoice as paid	app/routes.php:352	M7	rebuild			open
+route	POST /admin/login/ajax	Sign-in attempts, as data for the table	app/routes.php:243	M9	rebuild			open
+route	POST /admin/money/ajax	Balance changes, as data for the table	app/routes.php:255	M9	rebuild			open
+route	POST /admin/node	Adds a node	app/routes.php:174	M4	rebuild			open
+route	POST /admin/node/ajax	Nodes, as data for the table	app/routes.php:187	M4	rebuild			open
+route	POST /admin/node/probe/groups	Adds a target group	app/routes.php:168	M4	rebuild			open
+route	POST /admin/node/probe/groups/{id:[0-9]+}	Changes a target group	app/routes.php:169	M4	rebuild			open
+route	POST /admin/node/probe/groups/{id:[0-9]+}/sync	Fetches the targets of one group now	app/routes.php:171	M4	rebuild			open
+route	POST /admin/node/probe/nodes	Saves which nodes are tested, with threshold and group	app/routes.php:164	M4	rebuild			open
+route	POST /admin/node/probe/source	Saves the settings of the automatic target source	app/routes.php:162	M4	rebuild			open
+route	POST /admin/node/probe/source/sync	Fetches the automatic targets now	app/routes.php:163	M4	rebuild			open
+route	POST /admin/node/probe/targets	Adds a test target	app/routes.php:165	M4	rebuild			open
+route	POST /admin/node/probe/targets/{id:[0-9]+}	Changes a test target	app/routes.php:166	M4	rebuild			open
+route	POST /admin/node/{id:[0-9]+}/copy	Copies a node	app/routes.php:184	M4	rebuild			open
+route	POST /admin/node/{id:[0-9]+}/reset_bandwidth	Sets a node's used traffic to zero	app/routes.php:180	M4	rebuild			open
+route	POST /admin/node/{id:[0-9]+}/reset_password	Gives a node a new password	app/routes.php:176	M4	rebuild			open
+route	POST /admin/online/ajax	Online addresses, as data for the table	app/routes.php:246	M9	rebuild			open
+route	POST /admin/order/ajax	Orders, as data for the table	app/routes.php:348	M7	rebuild			open
+route	POST /admin/order/search	Finds the order behind a gateway payment number and opens it	app/routes.php:344	M7	rebuild			open
+route	POST /admin/order/{id:[0-9]+}/cancel	Cancels an order and returns what was paid to the balance	app/routes.php:346	M7	rebuild			open
+route	POST /admin/payback/ajax	Referral rebates, as data for the table	app/routes.php:252	M9	rebuild			open
+route	POST /admin/product	Adds a product	app/routes.php:336	M7	rebuild			open
+route	POST /admin/product/ajax	Products, as data for the table	app/routes.php:341	M7	rebuild			open
+route	POST /admin/product/{id:[0-9]+}/copy	Copies a product	app/routes.php:338	M7	rebuild			open
+route	POST /admin/setting/billing	Saves the payment settings	app/routes.php:268	M9	rebuild			open
+route	POST /admin/setting/billing/set_paypal_webhook	Registers the webhook at PayPal	app/routes.php:273	M9	drop			open
+route	POST /admin/setting/billing/set_stripe_webhook	Registers the webhook at Stripe	app/routes.php:269	M9	rebuild			open
+route	POST /admin/setting/captcha	Saves the captcha settings	app/routes.php:278	M9	rebuild			open
+route	POST /admin/setting/cron	Saves the scheduled job settings	app/routes.php:280	M9	rebuild			open
+route	POST /admin/setting/email	Saves the mail settings	app/routes.php:282	M9	rebuild			open
+route	POST /admin/setting/feature	Saves the settings for logs, documents and other features	app/routes.php:284	M9	rebuild			open
+route	POST /admin/setting/im	Saves the chat service settings	app/routes.php:286	M9	rebuild			open
+route	POST /admin/setting/im/reset_webhook_token/{type}	Makes a new secret for the bot's webhook address	app/routes.php:287	M9	rebuild			open
+route	POST /admin/setting/im/set_webhook/{type}	Registers the bot's webhook	app/routes.php:291	M9	rebuild			open
+route	POST /admin/setting/llm	Saves the AI service settings	app/routes.php:296	M9	rebuild			open
+route	POST /admin/setting/ref	Saves the referral settings	app/routes.php:298	M9	rebuild			open
+route	POST /admin/setting/reg	Saves the registration settings	app/routes.php:300	M9	rebuild			open
+route	POST /admin/setting/sub	Saves the subscription settings	app/routes.php:302	M9	rebuild			open
+route	POST /admin/setting/support	Saves the support settings	app/routes.php:304	M9	rebuild			open
+route	POST /admin/setting/test/discord	Sends a test message to Discord	app/routes.php:314	M9	rebuild			open
+route	POST /admin/setting/test/email	Sends a test mail	app/routes.php:306	M9	rebuild			open
+route	POST /admin/setting/test/slack	Sends a test message to Slack	app/routes.php:318	M9	rebuild			open
+route	POST /admin/setting/test/telegram	Sends a test message to Telegram	app/routes.php:310	M9	rebuild			open
+route	POST /admin/subscribe/ajax	Subscription fetches, as data for the table	app/routes.php:249	M9	rebuild			open
+route	POST /admin/subscription/ajax	Subscriptions, as data for the table	app/routes.php:332	M7	rebuild			open
+route	POST /admin/subscription/{id:[0-9]+}/cancel	Cancels a subscription	app/routes.php:331	M7	rebuild			open
+route	POST /admin/syslog/ajax	System log entries, as data for the table	app/routes.php:262	M9	rebuild			open
+route	POST /admin/system/check_update	Asks whether a newer version exists	app/routes.php:265	M9	rebuild			open
+route	POST /admin/ticket	Address set aside for opening a ticket as an operator	app/routes.php:190	M8	rebuild			open
+route	POST /admin/ticket/ajax	Tickets, as data for the table	app/routes.php:196	M8	rebuild			open
+route	POST /admin/ticket/{id:[0-9]+}	Replies to a ticket as an operator	app/routes.php:193	M8	rebuild			open
+route	POST /admin/ticket/{id:[0-9]+}/llm_reply	Lets the AI service write a reply to a ticket	app/routes.php:194	M8	rebuild			open
+route	POST /admin/user/ajax	Customers, as data for the table	app/routes.php:232	M9	rebuild			open
+route	POST /admin/user/create	Creates a customer	app/routes.php:230	M9	rebuild			open
+route	POST /auth/fido	Finishes the second step with a security key	app/routes.php:147	M2	rebuild			open
+route	POST /auth/login	Signs in with email and password	app/routes.php:137	M2	rebuild			open
+route	POST /auth/register	Registers an account	app/routes.php:139	M5	rebuild			open
+route	POST /auth/send	Sends the code that confirms an email address	app/routes.php:140	M5	rebuild			open
+route	POST /auth/totp	Finishes the second step with an authenticator code	app/routes.php:145	M2	rebuild			open
+route	POST /auth/webauthn	Finishes a sign-in with a passkey	app/routes.php:143	M2	rebuild			open
+route	POST /callback/{type}	Receives updates from the Telegram bot; other types answer 404	app/routes.php:21	M10	rebuild			open
+route	POST /mod_mu/nodes/{id:[0-9]+}/tcp-probe	A node reports its carrier test results	app/routes.php:360	M1	rebuild			open
+route	POST /mod_mu/users/aliveip	A node reports which addresses are online	app/routes.php:364	M1	rebuild			open
+route	POST /mod_mu/users/detectlog	A node reports audit hits	app/routes.php:365	M1	rebuild			open
+route	POST /mod_mu/users/traffic	A node reports traffic	app/routes.php:363	M1	rebuild			open
+route	POST /node/api/v1/user/detect_log	Node API, first version, audit hits: commented out, not reachable	app/routes.php:389	M1	not applicable		ledger	closed
+route	POST /node/api/v1/user/online_ip	Node API, first version, online addresses: commented out, not reachable	app/routes.php:388	M1	not applicable		ledger	closed
+route	POST /node/api/v1/user/traffic	Node API, first version, traffic report: commented out, not reachable	app/routes.php:387	M1	not applicable		ledger	closed
+route	POST /oauth/{type}	Finishes binding a Telegram account from the login widget	app/routes.php:23	M5	rebuild			open
+route	POST /password/reset	Sends the password reset link	app/routes.php:152	M5	rebuild			open
+route	POST /password/token	Saves the new password	app/routes.php:154	M5	rebuild			open
+route	POST /payment/notify/{type}	Payment notice of a gateway, sent as POST; also the Stripe webhook	app/routes.php:132	M7	rebuild			open
+route	POST /user/api/v1/{action}	Customer API, first version: commented out, not reachable	app/routes.php:378	M6	not applicable		ledger	closed
+route	POST /user/coupon	Checks a coupon and shows the new price	app/routes.php:117	M7	rebuild			open
+route	POST /user/edit/apitoken_reset	Gives a new API token	app/routes.php:68	M5	rebuild			open
+route	POST /user/edit/contact_method	Chooses whether notices go by mail or by bot	app/routes.php:72	M5	rebuild			open
+route	POST /user/edit/daily_mail	Chooses how the daily traffic report arrives: not at all, by mail or by bot	app/routes.php:71	M5	rebuild			open
+route	POST /user/edit/email	Changes the email address	app/routes.php:63	M5	rebuild			open
+route	POST /user/edit/kill	Deletes the customer's own account	app/routes.php:75	M5	rebuild			open
+route	POST /user/edit/method	Changes the Shadowsocks cipher	app/routes.php:69	M5	rebuild			open
+route	POST /user/edit/passwd_reset	Gives a new connection password and UUID	app/routes.php:67	M5	rebuild			open
+route	POST /user/edit/password	Changes the sign-in password	app/routes.php:66	M5	rebuild			open
+route	POST /user/edit/send	Sends a code to a new email address before it is changed	app/routes.php:77	M5	rebuild			open
+route	POST /user/edit/theme	Changes the page theme	app/routes.php:73	M5	rebuild			open
+route	POST /user/edit/theme_mode	Changes light, dark or automatic mode	app/routes.php:74	M5	rebuild			open
+route	POST /user/edit/unbind_im	Removes the bound chat account	app/routes.php:65	M5	rebuild			open
+route	POST /user/edit/url_reset	Replaces the subscription link	app/routes.php:70	M5	rebuild			open
+route	POST /user/edit/username	Changes the display name	app/routes.php:64	M5	rebuild			open
+route	POST /user/fido	Finishes adding a security key	app/routes.php:86	M5	rebuild			open
+route	POST /user/giftcard	Redeems a gift card	app/routes.php:90	M7	rebuild			open
+route	POST /user/invite/reset	Replaces the invite code	app/routes.php:40	M5	rebuild			open
+route	POST /user/invoice/ajax	The customer's invoices, as data for the table	app/routes.php:115	M7	rebuild			open
+route	POST /user/invoice/pay_balance	Pays an invoice from the balance	app/routes.php:114	M7	rebuild			open
+route	POST /user/order/ajax	The customer's orders, as data for the table	app/routes.php:109	M7	rebuild			open
+route	POST /user/order/create	Places an order or a top-up	app/routes.php:107	M7	rebuild			open
+route	POST /user/payment-method/detach	Removes the saved card	app/routes.php:101	M7	rebuild			open
+route	POST /user/payment-method/setup-intent	Starts saving a card at Stripe	app/routes.php:97	M7	rebuild			open
+route	POST /user/payment/purchase/{type}	Starts a payment with one gateway	app/routes.php:119	M7	rebuild			open
+route	POST /user/rate	Hourly traffic rates of one node, for the chart	app/routes.php:50	M6	rebuild			open
+route	POST /user/subscription/cancel	Turns automatic renewal off	app/routes.php:93	M7	rebuild			open
+route	POST /user/subscription/enable	Turns automatic renewal on	app/routes.php:94	M7	rebuild			open
+route	POST /user/ticket	Opens a ticket	app/routes.php:57	M8	rebuild			open
+route	POST /user/ticket/upload	Uploads an image for a ticket	app/routes.php:58	M8	rebuild			open
+route	POST /user/ticket/{id:[0-9]+}	Adds a customer's reply to a ticket	app/routes.php:60	M8	rebuild			open
+route	POST /user/totp	Finishes adding an authenticator app	app/routes.php:80	M5	rebuild			open
+route	POST /user/webauthn	Finishes adding a passkey	app/routes.php:83	M5	rebuild			open
+route	PUT /admin/announcement/{id:[0-9]+}	Changes an announcement	app/routes.php:202	M9	rebuild			open
+route	PUT /admin/docs/{id:[0-9]+}	Changes a help document	app/routes.php:211	M9	rebuild			open
+route	PUT /admin/node/{id:[0-9]+}	Changes a node	app/routes.php:185	M4	rebuild			open
+route	PUT /admin/product/{id:[0-9]+}	Changes a product	app/routes.php:339	M7	rebuild			open
+route	PUT /admin/subscription/{id:[0-9]+}/price	Changes a subscription's renewal price or end date	app/routes.php:330	M7	rebuild			open
+route	PUT /admin/ticket/{id:[0-9]+}/close	Closes a ticket	app/routes.php:192	M8	rebuild			open
+route	PUT /admin/user/{id:[0-9]+}	Changes a customer	app/routes.php:229	M9	rebuild			open
+route	PUT /node/api/v1/heartbeat	Node API, first version, sign of life: commented out, not reachable	app/routes.php:383	M1	not applicable		ledger	closed

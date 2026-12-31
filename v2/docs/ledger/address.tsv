@@ -1,0 +1,39 @@
+kind	key	what	old_code	area	decision	new_code	check	status
+address	browser_storage	The browser remembers open menus, column widths and folded regions under names that start with cafe. [also public/theme/cafe/js/column-resize.js:72 and node-probe.js:50]	resources/views/cafe/shell/admin_header.tpl:65	M6	rebuild			open
+address	client_download_local	Client downloads at /clients/{file} [enable_r2_client_download off]	src/Services/Config/ClientConfig.php:40	M6	rebuild			open
+address	client_download_r2	Client downloads at /user/clients/{name}, which redirect to a short-lived R2 link [enable_r2_client_download; fixed name list; r2_client_download_timeout minutes]	src/Controllers/User/ClientController.php:48	M6	rebuild			open
+address	client_import_schemes	One-tap import links using clash://, stash:// and surge:///install-config [Templates in config/client_display.json]	src/Services/Config/ClientConfig.php:54	M6	rebuild			open
+address	cryptomus_return	Cryptomus sends the payer back to the invoice page	src/Services/Gateway/Cryptomus.php:91	M7	drop			open
+address	entry_domains	Relay entry domains written into subscriptions in place of the shared one [entry_shared_domain, entry_group_domains]	src/Services/Subscribe/EntryGroup.php:129	M1	rebuild			open
+address	epay_return	EPay sends the payer back to the invoice page	src/Services/Gateway/Epay.php:106	M7	drop			open
+address	invite_link	Invite link: {baseUrl}/auth/register?code={code} [Also in the bot, Callback.php:843]	src/Controllers/User/InviteController.php:44	M5	rebuild			open
+address	invoice_link	Invoice link in renewal, reminder and failed-renewal mails: {baseUrl}/user/invoice/{id}/view [Also lines 440 and 758]	src/Services/SubscriptionService.php:373	M7	rebuild			open
+address	mail_button_product	Mail button to {baseUrl}/user/product	resources/email/subscription_expired.tpl:10	M7	rebuild			open
+address	mail_button_subscription	Mail button to {baseUrl}/user/subscription [Also subscription_renewed.tpl:12]	resources/email/subscription_activated.tpl:11	M7	rebuild			open
+address	mail_button_user	Mail button to {baseUrl}/user [Also traffic_report.tpl:28]	resources/email/new_user.tpl:9	M6	rebuild			open
+address	mail_footer_edit	Mail footer link to {baseUrl}/user/edit for mail preferences [Every mail using the shared footer]	resources/email/components/footer.tpl:8	M5	rebuild			open
+address	mail_logo	Logo image loaded by mails: {baseUrl}/images/uim-logo-round_192x192.png [Old mails keep loading it]	resources/email/components/header.tpl:26	M6	rebuild			open
+address	node_api	Nodes call {webAPIUrl}/mod_mu/...?key={muKey} [webAPI, muKey; the Host must be the one of webAPIUrl; checkNodeIp]	src/Middleware/NodeToken.php:45	M1	rebuild			open
+address	oauth_discord	Discord OAuth return address: {baseUrl}/oauth/discord [Registered in the Discord app]	src/Controllers/OAuthController.php:135	M5	rebuild			open
+address	oauth_slack	Slack OAuth return address: {baseUrl}/oauth/slack [Registered in the Slack app]	src/Controllers/OAuthController.php:63	M5	rebuild			open
+address	oauth_telegram	The Telegram sign-in widget sends its result to /oauth/telegram [the site's host name is registered with the bot at Telegram]	resources/views/cafe/user/edit.tpl:519	M5	rebuild			open
+address	order_link	Order link /user/order/create?product_id={id} still opens the order after a sign-in [kept in the redir cookie for an hour]	src/Middleware/User.php:26	M2	rebuild			open
+address	passkey_domain	Passkeys and security keys belong to the host name of baseUrl and work only there	src/Utils/Tools.php:453	M2	rebuild			open
+address	password_reset_link	Reset link sent by mail: {baseUrl}/password/token/{token} [Valid for email_password_reset_ttl seconds, once]	src/Services/Password.php:26	M5	rebuild			open
+address	payment_notify_f2f_custom	Replacement callback address for Alipay F2F [f2f_pay_notify_url not empty]	src/Services/Gateway/AlipayF2F.php:95	M7	drop			open
+address	payment_notify_other	Payment notices of EPay, Alipay face to face, Smogate, Cryptomus and PayPal arrive at {baseUrl}/payment/notify/{gateway}	src/Services/Gateway/Base.php:184	M7	drop			open
+address	payment_return	Return address {baseUrl}/user/payment/return/{gateway}, which answers "ok"	src/Services/Gateway/Base.php:189	M7	rebuild			open
+address	paypal_webhook	Webhook registered at PayPal: {baseUrl}/payment/notify/paypal [PAYMENT.CAPTURE.COMPLETED]	src/Controllers/Admin/Setting/BillingController.php:156	M7	drop			open
+address	static_files	Files the pages load from the site itself: /favicon.ico, /images/, /theme/cafe/ [styles and own scripts carry ?v= so that browsers load a new version]	resources/views/cafe/shell/header.tpl:11	M6	rebuild			open
+address	stripe_cancel	Stripe cancel address: {baseUrl}/user/invoice/{id}/view?canceled=1	src/Services/Gateway/Stripe.php:186	M7	rebuild			open
+address	stripe_card_return	Return address after saving a card: {baseUrl}/user/payment-method [Only when the card needs a redirect]	resources/views/cafe/user/payment_method.tpl:78	M7	rebuild			open
+address	stripe_success	Stripe sends the payer back to {baseUrl}/user/invoice/{id}/view?session_id=...&paid=1 [after a payment with the saved card without session_id, Stripe.php:146]	src/Services/Gateway/Stripe.php:185	M7	rebuild			open
+address	stripe_webhook	Webhook registered at Stripe: {baseUrl}/payment/notify/stripe [Events payment_intent.succeeded and setup_intent.succeeded; replaces old ones; saves stripe_endpoint_secret]	src/Controllers/Admin/Setting/BillingController.php:91	M7	rebuild			open
+address	subscription_headers	Headers clients read: Subscription-Userinfo, Content-Disposition, Profile-Update-Interval, Profile-Web-Page-Url	src/Controllers/SubController.php:82	M1	rebuild			open
+address	subscription_link	Subscription link: {subUrl}/sub/{token}/{clash|cmfa|calsh-hako|stash|surge} [Subscribe on; Host must equal subUrl; "calsh-hako" is spelled this way in live links]	src/Controllers/SubController.php:33	M1	rebuild			open
+address	surge_managed_config	Surge files carry their own update address: {subUrl}/sub/{token}/surge [Every 43200 s, strict]	src/Services/Subscribe/Surge.php:71	M1	rebuild			open
+address	telegram_webhook	Telegram calls {baseUrl}/callback/telegram?token={telegram_webhook_token} [a new token needs the webhook to be registered again]	src/Controllers/Admin/Setting/ImController.php:93	M10	rebuild			open
+address	ticket_image	Images in tickets at /uploads/ticket/{YYYYMM}/{random}.{ext} [old tickets keep the path in their text, Tools.php:276]	src/Controllers/User/TicketController.php:200	M8	rebuild			open
+address	ticket_link_admin	Ticket link in operator notices: {baseUrl}/admin/ticket/{id}/view [mail_ticket]	src/Controllers/User/TicketController.php:146	M8	rebuild			open
+address	ticket_link_user	Ticket link in customer notices: {baseUrl}/user/ticket/{id}/view [Also line 156]	src/Controllers/Admin/TicketController.php:89	M8	rebuild			open
+address	totp_uri	Authenticator app entry otpauth://totp/{appName}:{email}	src/Services/MFA/TOTP.php:56	M5	rebuild			open

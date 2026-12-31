@@ -1,0 +1,6 @@
+kind	key	what	old_code	area	decision	new_code	check	status
+email-part	button.tpl	Button with a link	resources/email/components/button.tpl	M10	rebuild			open
+email-part	card.tpl	Box with labelled values	resources/email/components/card.tpl	M10	rebuild			open
+email-part	footer.tpl	End of every mail, with links to the site and to the mail settings	resources/email/components/footer.tpl	M10	rebuild			open
+email-part	header.tpl	Start of every mail, with the logo	resources/email/components/header.tpl	M10	rebuild			open
+email-part	hero.tpl	Large heading	resources/email/components/hero.tpl	M10	rebuild			open

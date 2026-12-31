@@ -1,0 +1,112 @@
+kind	key	what	old_code	area	decision	new_code	check	status
+page	404.tpl	Page for an address that does not exist	resources/views/cafe/404.tpl	M6	rebuild			open
+page	405.tpl	Page for a request sent in the wrong way	resources/views/cafe/405.tpl	M6	rebuild			open
+page	500.tpl	Page for an error of the server	resources/views/cafe/500.tpl	M6	rebuild			open
+page	admin/announcement/create.tpl	Write an announcement	resources/views/cafe/admin/announcement/create.tpl	M9	rebuild			open
+page	admin/announcement/edit.tpl	Change an announcement	resources/views/cafe/admin/announcement/edit.tpl	M9	rebuild			open
+page	admin/announcement/index.tpl	Announcements	resources/views/cafe/admin/announcement/index.tpl	M9	rebuild			open
+page	admin/coupon.tpl	Coupons	resources/views/cafe/admin/coupon.tpl	M7	rebuild			open
+page	admin/detect.tpl	Audit rules	resources/views/cafe/admin/detect.tpl	M9	rebuild			open
+page	admin/docs/create.tpl	Write a help document	resources/views/cafe/admin/docs/create.tpl	M9	rebuild			open
+page	admin/docs/edit.tpl	Change a help document	resources/views/cafe/admin/docs/edit.tpl	M9	rebuild			open
+page	admin/docs/index.tpl	Help documents	resources/views/cafe/admin/docs/index.tpl	M9	rebuild			open
+page	admin/giftcard.tpl	Gift cards	resources/views/cafe/admin/giftcard.tpl	M7	rebuild			open
+page	admin/index.tpl	Overview with charts	resources/views/cafe/admin/index.tpl	M9	rebuild			open
+page	admin/invoice/index.tpl	Invoices	resources/views/cafe/admin/invoice/index.tpl	M7	rebuild			open
+page	admin/invoice/view.tpl	One invoice	resources/views/cafe/admin/invoice/view.tpl	M7	rebuild			open
+page	admin/log/detect.tpl	Audit hits	resources/views/cafe/admin/log/detect.tpl	M9	rebuild			open
+page	admin/log/detect_ban.tpl	Audit bans	resources/views/cafe/admin/log/detect_ban.tpl	M9	rebuild			open
+page	admin/log/gateway.tpl	Gateway payments	resources/views/cafe/admin/log/gateway.tpl	M9	rebuild			open
+page	admin/log/login.tpl	Sign-in attempts	resources/views/cafe/admin/log/login.tpl	M9	rebuild			open
+page	admin/log/money.tpl	Balance changes	resources/views/cafe/admin/log/money.tpl	M9	rebuild			open
+page	admin/log/online.tpl	Online addresses	resources/views/cafe/admin/log/online.tpl	M9	rebuild			open
+page	admin/log/payback.tpl	Referral rebates	resources/views/cafe/admin/log/payback.tpl	M9	rebuild			open
+page	admin/log/sub.tpl	Subscription fetches	resources/views/cafe/admin/log/sub.tpl	M9	rebuild			open
+page	admin/node/create.tpl	Add a node	resources/views/cafe/admin/node/create.tpl	M4	rebuild			open
+page	admin/node/edit.tpl	Change a node	resources/views/cafe/admin/node/edit.tpl	M4	rebuild			open
+page	admin/node/index.tpl	Nodes	resources/views/cafe/admin/node/index.tpl	M4	rebuild			open
+page	admin/node/probe.tpl	Carrier tests	resources/views/cafe/admin/node/probe.tpl	M4	rebuild			open
+page	admin/node/probe_target_fields.tpl	Fields of a test target	resources/views/cafe/admin/node/probe_target_fields.tpl	M4	rebuild			open
+page	admin/order/index.tpl	Orders	resources/views/cafe/admin/order/index.tpl	M7	rebuild			open
+page	admin/order/view.tpl	One order	resources/views/cafe/admin/order/view.tpl	M7	rebuild			open
+page	admin/product/create.tpl	Add a product	resources/views/cafe/admin/product/create.tpl	M7	rebuild			open
+page	admin/product/edit.tpl	Change a product	resources/views/cafe/admin/product/edit.tpl	M7	rebuild			open
+page	admin/product/index.tpl	Products	resources/views/cafe/admin/product/index.tpl	M7	rebuild			open
+page	admin/setting/billing.tpl	Payment settings	resources/views/cafe/admin/setting/billing.tpl	M9	rebuild			open
+page	admin/setting/captcha.tpl	Captcha settings	resources/views/cafe/admin/setting/captcha.tpl	M9	rebuild			open
+page	admin/setting/cron.tpl	Scheduled job settings	resources/views/cafe/admin/setting/cron.tpl	M9	rebuild			open
+page	admin/setting/email.tpl	Mail settings	resources/views/cafe/admin/setting/email.tpl	M9	rebuild			open
+page	admin/setting/feature.tpl	Settings for logs, documents and other features	resources/views/cafe/admin/setting/feature.tpl	M9	rebuild			open
+page	admin/setting/im.tpl	Chat service settings	resources/views/cafe/admin/setting/im.tpl	M9	rebuild			open
+page	admin/setting/llm.tpl	AI service settings	resources/views/cafe/admin/setting/llm.tpl	M9	rebuild			open
+page	admin/setting/ref.tpl	Referral settings	resources/views/cafe/admin/setting/ref.tpl	M9	rebuild			open
+page	admin/setting/reg.tpl	Registration settings	resources/views/cafe/admin/setting/reg.tpl	M9	rebuild			open
+page	admin/setting/sub.tpl	Subscription settings	resources/views/cafe/admin/setting/sub.tpl	M9	rebuild			open
+page	admin/setting/support.tpl	Support settings	resources/views/cafe/admin/setting/support.tpl	M9	rebuild			open
+page	admin/subscription/edit.tpl	Change a subscription	resources/views/cafe/admin/subscription/edit.tpl	M7	rebuild			open
+page	admin/subscription/index.tpl	Subscriptions	resources/views/cafe/admin/subscription/index.tpl	M7	rebuild			open
+page	admin/syslog/index.tpl	System log	resources/views/cafe/admin/syslog/index.tpl	M9	rebuild			open
+page	admin/syslog/view.tpl	One system log entry	resources/views/cafe/admin/syslog/view.tpl	M9	rebuild			open
+page	admin/system.tpl	Version and system information	resources/views/cafe/admin/system.tpl	M9	rebuild			open
+page	admin/ticket/index.tpl	Tickets, operator's view	resources/views/cafe/admin/ticket/index.tpl	M8	rebuild			open
+page	admin/ticket/view.tpl	One ticket, operator's view	resources/views/cafe/admin/ticket/view.tpl	M8	rebuild			open
+page	admin/user/edit.tpl	Change a customer	resources/views/cafe/admin/user/edit.tpl	M9	rebuild			open
+page	admin/user/index.tpl	Customers	resources/views/cafe/admin/user/index.tpl	M9	rebuild			open
+page	auth/login.tpl	Sign-in	resources/views/cafe/auth/login.tpl	M2	rebuild			open
+page	auth/mfa.tpl	Second step of a sign-in	resources/views/cafe/auth/mfa.tpl	M2	rebuild			open
+page	auth/register.tpl	Registration, or a notice that it is closed	resources/views/cafe/auth/register.tpl	M5	rebuild			open
+page	captcha/ajax.tpl	Captcha: adds the answer to a request	resources/views/cafe/captcha/ajax.tpl	M2	rebuild			open
+page	captcha/div.tpl	Captcha: place where it appears	resources/views/cafe/captcha/div.tpl	M2	rebuild			open
+page	captcha/js.tpl	Captcha: loads the service's script	resources/views/cafe/captcha/js.tpl	M2	rebuild			open
+page	gateway/cryptomus.tpl	Pay with Cryptomus	resources/views/cafe/gateway/cryptomus.tpl	M7	drop			open
+page	gateway/epay.tpl	Pay with EPay	resources/views/cafe/gateway/epay.tpl	M7	drop			open
+page	gateway/f2f.tpl	Pay with Alipay face to face	resources/views/cafe/gateway/f2f.tpl	M7	drop			open
+page	gateway/paypal.tpl	Pay with PayPal	resources/views/cafe/gateway/paypal.tpl	M7	drop			open
+page	gateway/smogate.tpl	Pay with Smogate	resources/views/cafe/gateway/smogate.tpl	M7	drop			open
+page	gateway/stripe.tpl	Pay with Stripe	resources/views/cafe/gateway/stripe.tpl	M7	rebuild			open
+page	index.tpl	Landing page	resources/views/cafe/index.tpl	M6	rebuild			open
+page	password/reset.tpl	Ask for a password reset	resources/views/cafe/password/reset.tpl	M5	rebuild			open
+page	password/token.tpl	Choose a new password	resources/views/cafe/password/token.tpl	M5	rebuild			open
+page	shell/admin_footer.tpl	End of every operator page	resources/views/cafe/shell/admin_footer.tpl	M9	rebuild			open
+page	shell/admin_header.tpl	Start of every operator page, with the menu	resources/views/cafe/shell/admin_header.tpl	M9	rebuild			open
+page	shell/admin_setting_tabs.tpl	Tabs of the settings pages	resources/views/cafe/shell/admin_setting_tabs.tpl	M9	rebuild			open
+page	shell/auth_bottom.tpl	End of the sign-in pages	resources/views/cafe/shell/auth_bottom.tpl	M2	rebuild			open
+page	shell/auth_top.tpl	Start of the sign-in pages	resources/views/cafe/shell/auth_top.tpl	M2	rebuild			open
+page	shell/client_import.tpl	Buttons that put the subscription into a client program	resources/views/cafe/shell/client_import.tpl	M6	rebuild			open
+page	shell/confirm.tpl	Question before an action	resources/views/cafe/shell/confirm.tpl	M6	rebuild			open
+page	shell/datatable.tpl	Table with search and paging	resources/views/cafe/shell/datatable.tpl	M6	rebuild			open
+page	shell/footer.tpl	End of every customer page	resources/views/cafe/shell/footer.tpl	M6	rebuild			open
+page	shell/header.tpl	Start of every customer page, with the menu	resources/views/cafe/shell/header.tpl	M6	rebuild			open
+page	shell/motion_backdrop.tpl	Movement of the background behind a window	resources/views/cafe/shell/motion_backdrop.tpl	M6	rebuild			open
+page	shell/motion_dropdown.tpl	Movement of a menu	resources/views/cafe/shell/motion_dropdown.tpl	M6	rebuild			open
+page	shell/motion_modal.tpl	Movement of a window	resources/views/cafe/shell/motion_modal.tpl	M6	rebuild			open
+page	shell/ticket_chat.tpl	Messages of a ticket	resources/views/cafe/shell/ticket_chat.tpl	M8	rebuild			open
+page	shell/toast.tpl	Short message on the page	resources/views/cafe/shell/toast.tpl	M6	rebuild			open
+page	staff.tpl	About page with credits and licence	resources/views/cafe/staff.tpl	M6	rebuild			open
+page	tinymce.tpl	Text editor for announcements and documents	resources/views/cafe/tinymce.tpl	M9	rebuild			open
+page	tos.tpl	Terms of service	resources/views/cafe/tos.tpl	M6	rebuild			open
+page	user/announcement.tpl	Announcements	resources/views/cafe/user/announcement.tpl	M6	rebuild			open
+page	user/banned.tpl	Notice that the account is banned	resources/views/cafe/user/banned.tpl	M5	rebuild			open
+page	user/detect/index.tpl	Audit rules	resources/views/cafe/user/detect/index.tpl	M6	rebuild			open
+page	user/detect/log.tpl	Own audit hits	resources/views/cafe/user/detect/log.tpl	M6	rebuild			open
+page	user/docs/index.tpl	Help documents	resources/views/cafe/user/docs/index.tpl	M6	rebuild			open
+page	user/docs/view.tpl	One help document	resources/views/cafe/user/docs/view.tpl	M6	rebuild			open
+page	user/edit.tpl	Own settings	resources/views/cafe/user/edit.tpl	M5	rebuild			open
+page	user/index.tpl	Home page of the customer	resources/views/cafe/user/index.tpl	M6	rebuild			open
+page	user/invite.tpl	Invite link and rebates	resources/views/cafe/user/invite.tpl	M5	rebuild			open
+page	user/invoice/index.tpl	Own invoices	resources/views/cafe/user/invoice/index.tpl	M7	rebuild			open
+page	user/invoice/view.tpl	One invoice and the ways to pay it	resources/views/cafe/user/invoice/view.tpl	M7	rebuild			open
+page	user/money.tpl	Balance and gift cards	resources/views/cafe/user/money.tpl	M7	rebuild			open
+page	user/order/create.tpl	Confirm an order	resources/views/cafe/user/order/create.tpl	M7	rebuild			open
+page	user/order/index.tpl	Own orders	resources/views/cafe/user/order/index.tpl	M7	rebuild			open
+page	user/order/view.tpl	One order	resources/views/cafe/user/order/view.tpl	M7	rebuild			open
+page	user/payment_method.tpl	Saved card	resources/views/cafe/user/payment_method.tpl	M7	rebuild			open
+page	user/product.tpl	Shop	resources/views/cafe/user/product.tpl	M7	rebuild			open
+page	user/profile.tpl	Account information	resources/views/cafe/user/profile.tpl	M5	rebuild			open
+page	user/rate.tpl	Traffic rate by hour	resources/views/cafe/user/rate.tpl	M6	rebuild			open
+page	user/server.tpl	Nodes and their state	resources/views/cafe/user/server.tpl	M2	rebuild			open
+page	user/server_detail.tpl	One node	resources/views/cafe/user/server_detail.tpl	M2	rebuild			open
+page	user/server_probe.tpl	Carrier test results of one node	resources/views/cafe/user/server_probe.tpl	M2	rebuild			open
+page	user/subscription.tpl	Subscription, renewal state and traffic use	resources/views/cafe/user/subscription.tpl	M7	rebuild			open
+page	user/ticket/index.tpl	Own tickets	resources/views/cafe/user/ticket/index.tpl	M8	rebuild			open
+page	user/ticket/view.tpl	One own ticket	resources/views/cafe/user/ticket/view.tpl	M8	rebuild			open

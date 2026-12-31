@@ -1,0 +1,19 @@
+kind	key	what	old_code	area	decision	new_code	check	status
+subcommand	Test generateSysLog	Writes one test entry to the system log	src/Command/Test.php:62	M9	rebuild			open
+subcommand	Test sendFinanceMail	Sends the daily, weekly or monthly finance report now	src/Command/Test.php:37	M10	rebuild			open
+subcommand	Tool clearSubToken	Deletes every subscription link	src/Command/Tool.php:246	M9	rebuild			open
+subcommand	Tool createAdmin	Creates an operator account	src/Command/Tool.php:322	M9	rebuild			open
+subcommand	Tool generateApiToken	Gives every customer a new API token	src/Command/Tool.php:271	M9	rebuild			open
+subcommand	Tool generateUUID	Gives every customer a new UUID	src/Command/Tool.php:256	M9	rebuild			open
+subcommand	Tool importSetting	Adds new settings to the database and removes old ones	src/Command/Tool.php:80	M9	rebuild			open
+subcommand	Tool resetBandwidth	Sets the used traffic of every customer who is not banned to zero	src/Command/Tool.php:192	M9	rebuild			open
+subcommand	Tool resetNodeBandwidth	Sets the used traffic of every node to zero	src/Command/Tool.php:153	M4	rebuild			open
+subcommand	Tool resetNodePassword	Gives every node a new password	src/Command/Tool.php:141	M4	rebuild			open
+subcommand	Tool resetPasswd	Gives every customer a new connection password	src/Command/Tool.php:231	M9	rebuild			open
+subcommand	Tool resetPassword	Gives every customer a random sign-in password	src/Command/Tool.php:216	M9	rebuild			open
+subcommand	Tool resetPort	Gives every customer a new port	src/Command/Tool.php:168	M9	rebuild			open
+subcommand	Tool resetSetting	Puts every setting back to its default	src/Command/Tool.php:68	M9	rebuild			open
+subcommand	Tool resetTodayBandwidth	Sets every customer's traffic of today to zero	src/Command/Tool.php:206	M9	rebuild			open
+subcommand	Tool setLocale	Sets the language of every customer	src/Command/Tool.php:303	M9	rebuild			open
+subcommand	Tool setTheme	Sets the page theme of every customer	src/Command/Tool.php:286	M9	rebuild			open
+subcommand	Tool updateGeoIP2	Fetches new files for finding the place of an IP address	src/Command/Tool.php:379	M9	rebuild			open

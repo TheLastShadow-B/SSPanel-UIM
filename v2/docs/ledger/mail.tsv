@@ -1,0 +1,32 @@
+kind	key	what	old_code	area	decision	new_code	check	status
+mail	announcement	Queues a new announcement to customers at or above a chosen level [warn.tpl; email_notify ticked, class >= email_notify_class, not banned]	src/Controllers/Admin/AnnController.php:112	M9	rebuild			open
+mail	class_expired	Tells the customer their paid level has expired [warn.tpl; class > 0, class_expire past, no live subscription]	src/Services/Cron.php:184	M10	rebuild			open
+mail	daily_traffic_report	Queues the daily traffic report with the top announcement [traffic_report.tpl; daily job; daily_mail_enable = 1]	src/Models/User.php:302	M10	rebuild			open
+mail	finance_daily	Sends operators yesterday's payments in a table [finance.tpl; enable_daily_finance_mail; cron run at exactly 00:00; skipped if no payments]	src/Services/Cron.php:525	M10	rebuild			open
+mail	finance_monthly	Sends operators last month's payment count and total [finance.tpl; enable_monthly_finance_mail; day 01 at 00:00]	src/Services/Cron.php:574	M10	rebuild			open
+mail	finance_weekly	Sends operators last week's payment count and total [finance.tpl; enable_weekly_finance_mail; Monday 00:00]	src/Services/Cron.php:551	M10	rebuild			open
+mail	free_traffic_reset	Tells a free customer their traffic was reset [warn.tpl; class 0 and auto_reset_day is today]	src/Services/Cron.php:473	M10	rebuild			open
+mail	low_traffic	Tells a paid customer their remaining traffic is low, once per crossing [warn.tpl; notify_limit_mode, notify_limit_value; flag traffic_notified]	src/Services/Cron.php:609	M10	rebuild			open
+mail	new_login	Tells the customer about a login attempt from an IP not seen before [warn.tpl; login_log and notify_new_login; also on failed passwords; bot instead if contact_method is not 1 and im_type is not 0]	src/Models/LoginIp.php:65	M10	rebuild			open
+mail	new_subscribe	Tells the customer their subscription was fetched from a new IP [warn.tpl; subscribe_log and notify_new_subscribe; mail or bot by contact_method]	src/Models/SubscribeLog.php:68	M10	rebuild			open
+mail	node_gfwed_admin	Tells every operator a node is blocked by the GFW [warn.tpl; enable_detect_gfw, hourly]	src/Services/Detect.php:64	M10	rebuild			open
+mail	node_offline_admin	Tells every operator a node went offline [warn.tpl; enable_detect_offline; heartbeat older than 600 s]	src/Services/Cron.php:90	M10	rebuild			open
+mail	node_online_admin	Tells every operator a node came back [warn.tpl; enable_detect_offline]	src/Services/Cron.php:122	M10	rebuild			open
+mail	node_ungfwed_admin	Tells every operator a node is no longer blocked [warn.tpl; enable_detect_gfw, hourly]	src/Services/Detect.php:97	M10	rebuild			open
+mail	password_reset	Sends a reset link to the account's registered address [password_reset.tpl; sent at once; on POST /password/reset when the account exists]	src/Services/Password.php:28	M5	rebuild			open
+mail	smtp_bcc	Sends a blind copy of every SMTP mail to a fixed address [smtp_bbc not empty; SMTP driver only]	src/Services/Mail/Smtp.php:36	M10	rebuild			open
+mail	subscription_activated	Confirms a new subscription to its buyer [subscription_activated.tpl]	src/Services/OrderActivation.php:79	M7	rebuild			open
+mail	subscription_expired	Tells the customer the subscription ended unpaid [subscription_expired.tpl]	src/Services/SubscriptionService.php:983	M7	rebuild			open
+mail	subscription_lapsed	Tells the customer the grace period ended unpaid [subscription_expired.tpl with a different text]	src/Services/SubscriptionService.php:1066	M7	rebuild			open
+mail	subscription_reminder	Reminds the customer the renewal invoice is still unpaid [subscription_reminder.tpl; at half of subscription_renewal_days, rounded up; skipped if same day as first notice]	src/Services/SubscriptionService.php:428	M7	rebuild			open
+mail	subscription_renewal	Tells the customer a renewal order and invoice were made [subscription_renewal.tpl; subscription_renewal_days before end_date]	src/Services/SubscriptionService.php:362	M7	rebuild			open
+mail	subscription_renewal_failed	Tells the customer automatic renewal failed and gives the grace deadline [subscription_renewal_failed.tpl; stripe_grace_days]	src/Services/SubscriptionService.php:769	M7	rebuild			open
+mail	subscription_renewed_auto	Confirms a renewal charged to balance or saved card [subscription_renewed.tpl; daily job]	src/Services/SubscriptionService.php:892	M7	rebuild			open
+mail	subscription_renewed_manual	Confirms a renewal the customer or an operator paid for [subscription_renewed.tpl]	src/Services/OrderActivation.php:260	M7	rebuild			open
+mail	test	Sends a test mail to the address an operator types [test.tpl; sent at once]	src/Controllers/Admin/Setting/EmailController.php:63	M9	rebuild			open
+mail	ticket_llm_reply_user	Tells the ticket owner the AI assistant replied, with a link [warn.tpl; always; mail or bot by contact_method]	src/Controllers/Admin/TicketController.php:153	M8	rebuild			open
+mail	ticket_new_admin	Tells every operator a ticket was opened [warn.tpl; mail_ticket; mail or bot by contact_method]	src/Controllers/User/TicketController.php:95	M8	rebuild			open
+mail	ticket_reply_admin	Tells every operator a customer replied, with a link [warn.tpl; mail_ticket; mail or bot by contact_method]	src/Controllers/User/TicketController.php:143	M8	rebuild			open
+mail	ticket_reply_user	Tells the ticket owner an operator replied, with a link [warn.tpl; always; mail or bot by contact_method]	src/Controllers/Admin/TicketController.php:86	M8	rebuild			open
+mail	verify_code	Sends a 6-character code to the address typed on register or on change of email [verify_code.tpl; sent at once; reg_email_verify; only for addresses not registered yet]	src/Controllers/AuthController.php:197	M5	rebuild			open
+mail	welcome	Queues a welcome mail to a newly registered customer [new_user.tpl; not for customers an operator creates]	src/Controllers/AuthController.php:308	M5	rebuild			open

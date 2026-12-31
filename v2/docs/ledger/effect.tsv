@@ -1,0 +1,132 @@
+kind	key	what	old_code	area	decision	new_code	check	status
+effect	account_delete	Deletes the customer with links, invite code, logs and second-step devices; orders, invoices and tickets stay [customers themselves only with enable_kill; operators always]	src/Models/User.php:255	M5	rebuild			open
+effect	admin_balance_change	Writes a line to the balance history when an operator changes a customer's balance	src/Controllers/Admin/UserController.php:198	M7	rebuild			open
+effect	admin_impersonate	Shows the panel as one customer sees it, for an hour, and keeps the operator's own sign-in to switch back [/admin/user/{id}/switch]	src/Controllers/Admin/UserController.php:316	M9	rebuild			open
+effect	admin_mark_paid	Marks an invoice as paid by hand; its order starts on the next run of the jobs [refused if the order is cancelled]	src/Controllers/Admin/InvoiceController.php:97	M7	rebuild			open
+effect	admin_node_traffic_reset	Sets one node's used traffic to zero [operator's button]	src/Controllers/Admin/NodeController.php:286	M4	rebuild			open
+effect	admin_order_cancel_refund	Cancels an order and refunds a paid invoice to the balance [Refused if partially paid, active, expired or cancelled; refund at src/Models/Invoice.php:68]	src/Controllers/Admin/OrderController.php:142	M7	rebuild			open
+effect	admin_order_delete	Deletes an order and its invoice [operator's button]	src/Controllers/Admin/OrderController.php:175	M7	rebuild			open
+effect	admin_subscription_cancel	Cancels a subscription and its open orders and sets the customer's level, group, quota, used traffic and limits to zero [operator's button; no notice, no refund]	src/Controllers/Admin/SubscriptionController.php:179	M7	rebuild			open
+effect	admin_subscription_edit	Changes the renewal price or end date and updates the customer's expiry and unpaid renewal bill [End date not before today]	src/Controllers/Admin/SubscriptionController.php:101	M7	rebuild			open
+effect	admin_switch_back	Returns an operator from a customer's view to /admin/user, or to /auth/login when their own sign-in is over	src/Controllers/Admin/UserController.php:357	M9	rebuild			open
+effect	auto_renew_toggle	Turns the caller's automatic renewal off or on [/user/subscription/cancel and /enable]	src/Controllers/User/SubscriptionController.php:130	M7	rebuild			open
+effect	avatar	Gives each customer one of the pictures in /images/avatars, chosen from the email address	src/Models/User.php:103	M5	rebuild			open
+effect	bandwidth_activate	Adds a bought traffic pack to the customer's quota [One per customer per run]	src/Services/Cron.php:322	M7	rebuild			open
+effect	banned_sub	Makes a banned customer's subscription link invalid [is_banned = 1]	src/Models/Link.php:28	M1	rebuild			open
+effect	banned_user	Sends a banned customer to /user/banned from every other customer page [is_banned; /user/logout still works]	src/Middleware/User.php:35	M2	rebuild			open
+effect	card_detach	Removes the customer's default saved card at Stripe [customer's button]	src/Controllers/User/PaymentMethodController.php:121	M7	rebuild			open
+effect	class_expire	Drops an expired paid customer to level 0 and clears used traffic [Every 5 min; skipped with an active or live Stripe subscription; class_expire_reset_traffic sets the new quota when >= 0]	src/Services/Cron.php:157	M10	rebuild			open
+effect	clean_detect_log	Deletes audit hits older than 3 days [Daily job]	src/Services/Cron.php:49	M10	rebuild			open
+effect	clean_email_queue	Deletes mails that have waited longer than 1 day [daily job]	src/Services/Cron.php:50	M10	rebuild			open
+effect	clean_hourly_usage	Deletes old hourly traffic rows [traffic_log_retention_days]	src/Services/Cron.php:44	M10	rebuild			open
+effect	clean_online_log	Deletes online-IP rows older than 1 day [Daily job]	src/Services/Cron.php:51	M10	rebuild			open
+effect	clean_subscribe_log	Deletes old subscription log rows [subscribe_log_retention_days]	src/Services/Cron.php:39	M10	rebuild			open
+effect	clean_tcp_probe	Deletes probe rounds older than 7 days [Every cron run]	src/Services/TcpProbe.php:373	M4	rebuild			open
+effect	coupon_rules	Accepts a coupon only while it is valid, for its products, for new customers if it says so, and up to its number of uses	src/Services/Coupon.php:43	M7	rebuild			open
+effect	credential_reset	Gives the customer a new connection password and UUID, breaking current clients [customer's button]	src/Controllers/User/InfoController.php:183	M5	rebuild			open
+effect	csrf_token	Accepts changes on the carrier test pages only with the header X-CSRF-Token of the page, else answers 403	src/Middleware/CSRF.php:53	M4	rebuild			open
+effect	detect_ban	Bans a customer who hit audit rules too often and logs the ban [enable_detect_ban, hourly; auto_detect_ban_number; exempt: auto_detect_ban_allow_admin, auto_detect_ban_allow_users]	src/Services/Detect.php:160	M10	rebuild			open
+effect	detect_log	Records audit rule hits reported by nodes [POST /mod_mu/users/detectlog]	src/Controllers/WebAPI/UserController.php:300	M1	rebuild			open
+effect	detect_unban	Lifts an audit ban when its time is over [enable_detect_ban; auto_detect_ban_time minutes; only banned_reason = DetectBan]	src/Services/Detect.php:184	M10	rebuild			open
+effect	discord_guild_join	Adds a customer to the Discord server when they bind Discord [discord_guild_id not 0]	src/Controllers/OAuthController.php:204	M5	rebuild			open
+effect	email_filter	Accepts or refuses email addresses by their provider [mail_filter, mail_filter_list; at registration and on a change of address]	src/Services/Filter.php:24	M5	rebuild			open
+effect	email_queue_send	Sends the mails that are waiting, each one once, for up to 299 s per run [every cron run]	src/Services/Cron.php:209	M10	rebuild			open
+effect	enter_grace	Keeps the service running for some days after an automatic renewal failed [stripe_grace_days; no second attempt in that time]	src/Services/SubscriptionService.php:721	M7	rebuild			open
+effect	error_pages	Answers 404, 405 and 500 with a page of its own [with debug on, 500 shows details; errors go to Sentry when sentry_dsn is set]	src/Middleware/ErrorHandler.php:45	M6	rebuild			open
+effect	forced_link_reset	Deletes the subscription link when the password changes [enable_forced_replacement; also InfoController.php:173 and Admin/UserController.php:193]	src/Controllers/PasswordController.php:145	M5	rebuild			open
+effect	free_order	Treats an order priced at zero as paid [Price 0 after coupon]	src/Controllers/User/OrderController.php:232	M7	rebuild			open
+effect	free_traffic_reset	Resets a free customer's used traffic and quota [Daily job; auto_reset_day = today; auto_reset_bandwidth]	src/Services/Cron.php:468	M10	rebuild			open
+effect	gateway_overpay_credit	Credits anything paid above the invoice price to the balance	src/Services/Gateway/Base.php:103	M7	rebuild			open
+effect	gateway_settle	Marks the invoice paid by gateway and activates its order, once per payment [Repeated gateway calls change nothing]	src/Services/Gateway/Base.php:58	M7	rebuild			open
+effect	gateway_unmatched_credit	Credits the full payment to the balance when the invoice cannot be settled [Invoice paid, cancelled or being charged, or amount too small]	src/Services/Gateway/Base.php:86	M7	rebuild			open
+effect	giftcard_redeem	Adds a gift card's value to the balance and marks it used [Card unused; customer not shadow-banned]	src/Controllers/User/MoneyController.php:62	M7	rebuild			open
+effect	hourly_usage	Stores each customer's traffic per hour [traffic_log]	src/Controllers/WebAPI/UserController.php:207	M1	rebuild			open
+effect	im_unbind	Removes the bound chat account; telegram_unbind_kick_member is there to remove the member from the Telegram group as well	src/Models/User.php:271	M5	rebuild			open
+effect	inactive_cleanup	Deletes inactive customers' subscription links and invite codes [remove_inactive_user_link_and_invite]	src/Services/Cron.php:442	M10	rebuild			open
+effect	invite_reset	Replaces the invite code, so old invite links stop working [customer's button]	src/Controllers/User/InviteController.php:60	M5	rebuild			open
+effect	invoice_pay_balance	Pays an invoice from the balance, in part if the balance is short [Not for top-ups or coupons with no_balance_pay]	src/Controllers/User/InvoiceController.php:170	M7	rebuild			open
+effect	invoice_pay_saved_card	Pays an invoice at once with the card saved at Stripe	src/Services/Gateway/Stripe.php:109	M7	rebuild			open
+effect	keep_connect	Slows out-of-traffic customers to 1 Mbps instead of cutting them off [keep_connect]	src/Controllers/WebAPI/UserController.php:104	M1	rebuild			open
+effect	llm_none	Answers "No LLM backend configured" when no AI service is set up	src/Services/LLM.php:34	M8	rebuild			open
+effect	llm_reply	Adds a reply written by the AI service to a ticket	src/Controllers/Admin/TicketController.php:98	M8	rebuild			open
+effect	login_binding	Logs the customer out when their IP or browser changes [enable_login_bind_ip, enable_login_bind_device; node IPs exempt]	src/Services/Auth/Cookie.php:56	M2	rebuild			open
+effect	login_log	Records each login attempt with its IP [login_log]	src/Models/LoginIp.php:54	M2	rebuild			open
+effect	low_traffic_flag	Clears the low-traffic flag once traffic is back above the limit [Lets the notice go out again]	src/Services/Cron.php:622	M10	rebuild			open
+effect	mark_inactive	Marks customers inactive, or active again, by last login and last use [enable_detect_inactive_user; detect_inactive_user_login_days, detect_inactive_user_use_days]	src/Services/Cron.php:61	M10	rebuild			open
+effect	mfa_devices	Adds and removes authenticator apps, passkeys and security keys of an account [an operator can remove them too]	src/Controllers/User/MFAController.php:61	M5	rebuild			open
+effect	node_etag	Gives node settings, customers and audit rules an ETag and answers 304 when nothing changed	src/Utils/ResponseHelper.php:46	M1	rebuild			open
+effect	node_heartbeat	Marks a node as alive when it asks for its customers [online if younger than 600 s]	src/Controllers/WebAPI/UserController.php:44	M1	rebuild			open
+effect	node_info_defaults	Adds the switches XrayR needs to the settings of a VLESS node: enable_vless, and for REALITY enable_reality and min_client_ver [an operator's own min_client_ver is kept]	src/Controllers/WebAPI/NodeController.php:99	M1	rebuild			open
+effect	node_info_version	Tells nodes the panel's version with a year of four digits	src/Controllers/WebAPI/NodeController.php:125	M1	rebuild			open
+effect	node_ip_refresh	Looks up each visible node's address and stores its IPs [Every cron run; these IPs decide checkNodeIp]	src/Services/Cron.php:693	M4	rebuild			open
+effect	node_online_users	Stores how many customers a node reported traffic for	src/Controllers/WebAPI/UserController.php:216	M1	rebuild			open
+effect	node_out_of_bandwidth	Refuses the customer list to a node over its traffic cap [node_bandwidth_limit not 0]	src/Controllers/WebAPI/UserController.php:46	M1	rebuild			open
+effect	node_out_of_bandwidth_sub	Drops a node over its traffic cap from subscriptions [node_bandwidth_limit not 0]	src/Services/Subscribe.php:50	M1	rebuild			open
+effect	node_probe_answers	Answers the carrier test calls of nodes with Cache-Control: no-store, and with 404, 413 or 422 when the node is unknown, the report too large or not valid	src/Controllers/WebAPI/TcpProbeController.php:29	M1	rebuild			open
+effect	node_refused	Answers a node call with status 401 and JSON when the key is missing or wrong, the interface is off, the Host is another one, the limit per minute is reached, or the IP address belongs to no node	src/Middleware/NodeToken.php:26	M1	rebuild			open
+effect	node_ss2022_keys	Gives Shadowsocks 2022 nodes a key made from the customer's connection password [the same key is in the subscription]	src/Controllers/WebAPI/UserController.php:120	M1	rebuild			open
+effect	node_state_flags	Updates a node's online and blocked flags [Blocked flag at Detect.php:86]	src/Services/Cron.php:112	M10	rebuild			open
+effect	node_traffic_reset	Sets a node's used traffic to zero on its reset day [Daily job; bandwidthlimit_resetday = today]	src/Services/Cron.php:454	M4	rebuild			open
+effect	node_user_fields	Gives each kind of node only the customer fields it needs	src/Controllers/WebAPI/UserController.php:82	M1	rebuild			open
+effect	node_user_list	Gives a node the customers of its level and group who are not banned, not expired, have traffic left and are within their limit of IP addresses at once; operators are listed whatever their level, group, ban or expiry [addresses count for 90 s; iplimit_ignore_ips]	src/Controllers/WebAPI/UserController.php:50	M1	rebuild			open
+effect	online_ip	Records which IPs each customer is online from [POST /mod_mu/users/aliveip]	src/Controllers/WebAPI/UserController.php:257	M1	rebuild			open
+effect	order_auto_balance	Pays a new subscription order from the balance at once when it covers the price [Not with a no_balance_pay coupon]	src/Controllers/User/OrderController.php:468	M7	rebuild			open
+effect	order_counters	Lowers stock, raises the sale count and raises coupon use when an order is made [Cancelling does not give stock or coupon use back; subscriptions at line 451]	src/Controllers/User/OrderController.php:264	M7	rebuild			open
+effect	order_one_subscription	Sells a subscription only to customers without a running subscription or package	src/Controllers/User/OrderController.php:305	M7	rebuild			open
+effect	order_paid_to_pending	Moves a paid order to waiting for activation [Invoice paid_gateway, paid_balance or paid_admin]	src/Services/Cron.php:411	M7	rebuild			open
+effect	order_product_limits	Sells a product only to the level, group or new customers it is meant for [class_required, node_group_required, new_user_required; subscriptions from line 366]	src/Controllers/User/OrderController.php:199	M7	rebuild			open
+effect	order_timeout_cancel	Cancels an order and its invoice unpaid after 24 hours [Not if partially paid or a subscription renewal]	src/Services/Cron.php:422	M7	rebuild			open
+effect	order_traffic_pack_rule	Sells traffic packs only to customers with an active subscription	src/Controllers/User/OrderController.php:167	M7	rebuild			open
+effect	page_actions_headers	Actions on a page answer with the headers HX-Redirect, HX-Refresh or HX-Trigger, which make the page move on, load again or update itself	src/Controllers/User/TicketController.php:151	M6	rebuild			open
+effect	probe_report	Stores a node's probe round and updates carrier status [POST /mod_mu/nodes/{id}/tcp-probe; node probe enabled]	src/Services/TcpProbe.php:132	M4	rebuild			open
+effect	probe_taier_sync	Replaces the automatic probe targets from the Taier service [Probe source enabled; every 6, 12 or 24 h, retry after 15 min]	src/Services/TaierProbeSource.php:187	M4	rebuild			open
+effect	probe_url_sync	Replaces a probe group's targets from its list address [Group has a URL; interval 5-1440 min, retry after 15 min]	src/Services/UrlProbeSource.php:110	M4	rebuild			open
+effect	rate_by_hour	Counts traffic at the rate of the hour in which a node reports it, for nodes with a rate that changes by hour	src/Services/DynamicRate.php:29	M1	rebuild			open
+effect	redirect_admin	Sends anyone who is not an operator away from every address containing /admin: to /user when signed in, else to /auth/login [before the address is looked up; again in Middleware/Admin.php:20]	src/Middleware/ErrorHandler.php:32	M9	rebuild			open
+effect	redirect_after_sign_in	Opens the page the customer first wanted after a sign-in, else the home page [redir cookie; the same after registration, a second step or a passkey]	src/Controllers/AuthController.php:120	M2	rebuild			open
+effect	redirect_feature_off	Sends a customer home from the pages of help documents, tickets and audit hits when these are switched off [display_docs, display_docs_only_for_paid_user, enable_ticket, display_detect_log]	src/Controllers/User/DocsController.php:24	M6	rebuild			open
+effect	redirect_product_missing	Sends a customer from the order page to the shop when the address names no product	src/Controllers/User/OrderController.php:69	M7	rebuild			open
+effect	redirect_reset_link_old	Sends a visitor with a used or old reset link to /password/reset	src/Controllers/PasswordController.php:96	M5	rebuild			open
+effect	redirect_second_step	Asks for a second step at sign-in when the customer has an authenticator app or a security key [the first step is remembered for 300 s; without it /auth/mfa goes to /auth/login]	src/Controllers/AuthController.php:105	M2	rebuild			open
+effect	redirect_sign_out	Goes to the landing page after signing out [/auth/logout goes to /auth/login, AuthController.php:406]	src/Controllers/UserController.php:113	M2	rebuild			open
+effect	redirect_signed_in	Sends a signed-in customer from every /auth and /password page to /user	src/Middleware/Guest.php:20	M2	rebuild			open
+effect	redirect_signed_out	Sends a visitor who is not signed in from every customer page to /auth/login	src/Middleware/User.php:30	M2	rebuild			open
+effect	referral_rebate	Pays the inviter a share of the invited customer's gateway payment, once per invoice [invite_mode = reward; invite_reward_mode, invite_reward_rate, invite_reward_count_limit, invite_reward_total_limit; not to a banned or shadow-banned inviter]	src/Services/Reward.php:18	M7	rebuild			open
+effect	referral_signup_money	Gives the invited customer a starting balance [invite_reg_money_reward not 0; inviter not banned or shadow-banned]	src/Services/Reward.php:100	M5	rebuild			open
+effect	referral_signup_traffic	Gives the inviter extra traffic for each sign-up [invite_reg_traffic_reward not 0; inviter not banned or shadow-banned]	src/Services/Reward.php:114	M5	rebuild			open
+effect	register_defaults	Gives a new customer the default level, traffic, limits, group and reset day and logs them in for an hour [reg_* settings, random_group, free_user_reset_day, free_user_reset_bandwidth]	src/Controllers/AuthController.php:233	M5	rebuild			open
+effect	remember_me	Keeps a sign-in for an hour, or for rememberMeDuration days when the customer asks for it	src/Controllers/AuthController.php:112	M2	rebuild			open
+effect	renew_from_balance	Pays a due renewal from the balance and extends the period [balance_auto_renew_enabled; auto_renew = 1; balance covers the full price]	src/Services/SubscriptionService.php:483	M7	rebuild			open
+effect	renew_from_card	Charges the saved Stripe card for a due renewal and extends the period [stripe_auto_billing_enabled; tried after balance]	src/Services/SubscriptionService.php:555	M7	rebuild			open
+effect	renewal_activate	Moves a paid renewal to the next period without resetting traffic [Manual payment of a renewal invoice]	src/Services/OrderActivation.php:229	M7	rebuild			open
+effect	renewal_order_create	Creates the renewal order and invoice and sets the subscription to pending renewal [Daily job; subscription_renewal_days before end_date]	src/Services/SubscriptionService.php:296	M7	rebuild			open
+effect	session_invalidate	Signs every device out when the password or the email address changes	src/Services/Auth/Cookie.php:81	M2	rebuild			open
+effect	shadow_ban	Answers a shadow-banned customer's orders, gift cards, balance payments, new tickets and profile changes with a general error [is_shadow_banned; also OrderController:295, MoneyController:55, InvoiceController:138, TicketController:66, InfoController:63 and 116]	src/Controllers/User/OrderController.php:160	M5	rebuild			open
+effect	staff_page_signed_in	Shows the about page to signed-in customers only and answers 404 to others	src/Controllers/HomeController.php:39	M6	rebuild			open
+effect	stripe_amount_limits	Refuses a Stripe payment below or above the set amounts [stripe_min_recharge, stripe_max_recharge]	src/Services/Gateway/Stripe.php:69	M7	rebuild			open
+effect	stripe_card_saved	Makes a newly saved card the one for renewals [setup_intent.succeeded; the page does it too, PaymentMethodController.php:42]	src/Services/Stripe/WebhookHandler.php:110	M7	rebuild			open
+effect	stripe_checkout_card_saved	Saves the card used for a first subscription payment as the default [Subscription orders only]	src/Services/Gateway/Stripe.php:280	M7	rebuild			open
+effect	stripe_customer_create	Registers the customer at Stripe when first needed [also by opening /user/payment-method]	src/Services/Stripe/StripeService.php:67	M7	rebuild			open
+effect	stripe_event_once	Handles each message from Stripe once and keeps its number	src/Services/Stripe/WebhookHandler.php:41	M7	rebuild			open
+effect	stripe_legacy_deleted	Cancels an old native Stripe subscription and removes access [customer.subscription.deleted]	src/Services/Stripe/WebhookHandler.php:232	M7	rebuild			open
+effect	stripe_legacy_failed	Expires an old native Stripe subscription and removes access [invoice.payment_failed or invoice.payment_action_required; kept if another subscription is active]	src/Services/Stripe/WebhookHandler.php:197	M7	rebuild			open
+effect	stripe_legacy_paid	Extends an old native Stripe subscription and resets traffic [invoice.paid with subscription_cycle; billing_provider = stripe]	src/Services/Stripe/WebhookHandler.php:134	M7	rebuild			open
+effect	sub_content_type	Sends subscription files as application/yaml, the one for Surge as text/plain	src/Controllers/SubController.php:60	M1	rebuild			open
+effect	sub_link_create	Creates a subscription token the first time one is needed [sub_token_len]	src/Services/Subscribe.php:26	M1	rebuild			open
+effect	sub_node_choice	Puts into a subscription the visible nodes of the customer's level and group; operators get those of every group	src/Services/Subscribe.php:36	M1	rebuild			open
+effect	sub_refused	Answers a subscription address that is wrong, off, banned or asked for too often with JSON and status 200, not with a file	src/Controllers/SubController.php:37	M1	rebuild			open
+effect	subscribe_log	Records each subscription fetch with IP and client [subscribe_log]	src/Controllers/SubController.php:74	M1	rebuild			open
+effect	subscription_activate	Creates the subscription with auto-renew on and gives the customer the plan's level, quota and limits [At once after payment; waits if another subscription is active]	src/Services/OrderActivation.php:140	M7	rebuild			open
+effect	subscription_expire	Ends a due unpaid subscription, cancels its order and invoice, and sets the customer's level, group, quota, used traffic and limits to zero [auto_renew = 0, or any when both automatic payment switches are off]	src/Services/SubscriptionService.php:930	M7	rebuild			open
+effect	subscription_lapse	Ends a subscription still unpaid after the days of grace, cancels its bill, and sets the customer's level, group, quota, used traffic and limits to zero [money already put towards the bill is not returned]	src/Services/SubscriptionService.php:1013	M7	rebuild			open
+effect	subscription_traffic_reset	Resets a subscriber's traffic and quota on the monthly reset day [Daily job; active only; day clipped to month end; once per month]	src/Services/SubscriptionService.php:272	M7	rebuild			open
+effect	syslog_write	Writes an entry to the system log table [by the test command; src/Services/SysLog/DBHandler.php:16]	src/Command/Test.php:71	M9	rebuild			open
+effect	tabp_activate	Activates the next waiting time-and-traffic package and replaces quota, level, expiry, group and limits [Only when no other package is active]	src/Services/Cron.php:282	M7	rebuild			open
+effect	tabp_expire	Expires an active time-and-traffic package when its days are over [product_type tabp]	src/Services/Cron.php:273	M7	rebuild			open
+effect	theme_fallback	Shows the theme "cafe" to customers whose chosen theme does not exist	src/Services/View.php:50	M6	rebuild			open
+effect	ticket_reply	Adds a customer's reply to the ticket and sets it to waiting for an operator	src/Controllers/User/TicketController.php:139	M8	rebuild			open
+effect	ticket_status	Sets a ticket to waiting for the customer, or for an operator, after each reply [customer's side at User/TicketController.php:139]	src/Controllers/Admin/TicketController.php:82	M8	rebuild			open
+effect	time_activate	Extends the customer's level expiry with a time pack [Waits if a paid customer's level differs from the pack's]	src/Services/Cron.php:354	M7	rebuild			open
+effect	today_traffic_reset	Sets every customer's traffic for today to zero [Daily job]	src/Services/Cron.php:461	M10	rebuild			open
+effect	topup_activate	Adds a paid top-up to the balance and logs it [At once after payment; cron as fallback]	src/Services/OrderActivation.php:107	M7	rebuild			open
+effect	traffic_billing	Adds reported traffic, times the node's rate, to the customer and the plain sum to the node [POST /mod_mu/users/traffic; the rate can change by hour; also last use, today's and total traffic]	src/Controllers/WebAPI/UserController.php:198	M1	rebuild			open
