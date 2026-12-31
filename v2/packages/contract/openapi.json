@@ -6,7 +6,7 @@
       "session": {
         "type": "apiKey",
         "in": "cookie",
-        "name": "session",
+        "name": "__Host-session",
         "description": "The login of the panel. What changes something needs its token in X-CSRF-Token too."
       },
       "key": { "type": "http", "scheme": "bearer" }
@@ -34,6 +34,9 @@
               "invalid_json",
               "invalid_idempotency_key",
               "not_signed_in",
+              "wrong_email_or_password",
+              "second_step_required",
+              "account_banned",
               "insufficient_scope",
               "customers_only",
               "cross_site_request",
@@ -96,6 +99,36 @@
           "request_id": { "type": "string", "description": "The same as in the log of the server" }
         },
         "required": ["type", "title", "status", "code", "request_id"]
+      },
+      "Session": {
+        "type": "object",
+        "properties": {
+          "account": {
+            "type": "object",
+            "properties": {
+              "id": { "type": "integer" },
+              "name": { "type": "string" },
+              "email": { "type": "string" },
+              "operator": { "type": "boolean", "description": "Whether the account runs the panel" },
+              "banned": {
+                "type": "boolean",
+                "description": "A banned account gets account_banned from every other address"
+              },
+              "banned_reason": { "type": ["string", "null"], "description": "Null when there is none" }
+            },
+            "required": ["id", "name", "email", "operator", "banned", "banned_reason"]
+          },
+          "ends_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When the session ends if it is not used until then"
+          },
+          "csrf_token": {
+            "type": "string",
+            "description": "Goes into X-CSRF-Token of every request that changes something"
+          }
+        },
+        "required": ["account", "ends_at", "csrf_token"]
       }
     },
     "parameters": {}
@@ -118,6 +151,112 @@
                 }
               }
             }
+          },
+          "default": {
+            "description": "Any other failure",
+            "content": { "application/problem+json": { "schema": { "$ref": "#/components/schemas/Problem" } } }
+          }
+        }
+      }
+    },
+    "/api/v1/session": {
+      "post": {
+        "summary": "Sign in with an email address and a password",
+        "x-access": "public",
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "email": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 255,
+                    "description": "Capital and small letters are the same"
+                  },
+                  "password": { "type": "string" },
+                  "remember": {
+                    "type": "boolean",
+                    "default": false,
+                    "description": "Whether to stay signed in for days, also when the browser was closed"
+                  }
+                },
+                "required": ["email", "password"],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Signed in; the session is in the cookie",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": { "data": { "$ref": "#/components/schemas/Session" } },
+                  "required": ["data"]
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Some fields are not valid",
+            "content": { "application/problem+json": { "schema": { "$ref": "#/components/schemas/Problem" } } }
+          },
+          "default": {
+            "description": "Any other failure",
+            "content": { "application/problem+json": { "schema": { "$ref": "#/components/schemas/Problem" } } }
+          }
+        }
+      },
+      "get": {
+        "summary": "Who is signed in, until when, and the token for X-CSRF-Token",
+        "x-access": "session",
+        "security": [{ "session": [] }],
+        "responses": {
+          "200": {
+            "description": "The session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": { "data": { "$ref": "#/components/schemas/Session" } },
+                  "required": ["data"]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": { "application/problem+json": { "schema": { "$ref": "#/components/schemas/Problem" } } }
+          },
+          "403": {
+            "description": "Signed in, but not allowed",
+            "content": { "application/problem+json": { "schema": { "$ref": "#/components/schemas/Problem" } } }
+          },
+          "default": {
+            "description": "Any other failure",
+            "content": { "application/problem+json": { "schema": { "$ref": "#/components/schemas/Problem" } } }
+          }
+        }
+      },
+      "delete": {
+        "summary": "Sign out. It is no error when nobody is signed in",
+        "x-access": "session",
+        "security": [{ "session": [] }],
+        "responses": {
+          "204": { "description": "Nobody is signed in in this browser any more" },
+          "401": {
+            "description": "Not signed in",
+            "content": { "application/problem+json": { "schema": { "$ref": "#/components/schemas/Problem" } } }
+          },
+          "403": {
+            "description": "Signed in, but not allowed",
+            "content": { "application/problem+json": { "schema": { "$ref": "#/components/schemas/Problem" } } }
           },
           "default": {
             "description": "Any other failure",

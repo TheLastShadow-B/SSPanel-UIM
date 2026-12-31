@@ -9,14 +9,14 @@
 | `packages/core` | business rules: no HTTP, no SQL, no system time | started: the clock and exact money |
 | `packages/cli` | the `panel` command and the checks | started |
 | `packages/db` | table types, queries, migrations | started: the baseline, connections, migrations, test databases; see `database.md` |
-| `packages/contract` | schemas shared by the server and the web apps, and the published description of the API (`openapi.json`) | started: modules, failures, health |
+| `packages/contract` | schemas shared by the server and the web apps, and the published description of the API (`openapi.json`) | started: modules, failures, health, the session |
 | `packages/legacy` | JSON, ETags, YAML and times whose text is the same as the old panel's, byte for byte | complete; see `legacy.md` |
-| `apps/api` | the HTTP server: the API, `/mod_mu`, `/sub`, incoming messages from other services | started: the foundation and the health answer; see `api.md` |
+| `apps/api` | the HTTP server: the API, `/mod_mu`, `/sub`, incoming messages from other services | started: the foundation, the health answer and the sign-in; see `api.md` and `sign-in.md` |
 | `apps/worker` | scheduled jobs and queues | not created yet |
 | `apps/web` | the customers' app and the operator's app | started: the frame, the components and sample pages |
 | `recordings/` | recorded answers of the old panel, which the new one is compared with | started: `/mod_mu`; see `recordings.md` |
 | `tools/` | what runs beside the panel: the test machine's scripts, the reference panel and its recorder (`reference`), the generator of made-up data (`dataset`), the comparison with PHP (`legacy`), the local copy (`copy`) and the stand-in node (`node`), see `local-copy.md`. A tool written in TypeScript is a package like the others; only `legacy` is not, because it reaches into the tests of `packages/legacy` | started |
-| `docs/` | this file, `api.md`, `configuration.md`, `database.md`, `differences.md`, `legacy.md`, `local-copy.md`, `recordings.md`, `web.md`, and the ledger | started |
+| `docs/` | this file, `api.md`, `configuration.md`, `database.md`, `differences.md`, `legacy.md`, `local-copy.md`, `recordings.md`, `sign-in.md`, `web.md`, and the ledger | started |
 
 A package is created by the task that has something to put in it, never ahead of time.
 
@@ -65,6 +65,7 @@ What the present ones make sure of is printed by `panel check --list`. Some thin
 - **api** runs the tests of the features and counts the answers they got: every status that a route describes, at least once.
 - **database** makes databases of its own on the server for tests. When the table types differ, the new ones are in `v2/.out/database/tables.ts`.
 - **legacy** compares with what PHP printed once. The comparison with PHP itself is `v2/bin/panel host v2/tools/legacy/compare.sh`; run it after every change to `packages/legacy`.
+- **sign-in** tries the passwords of `checks/sign-in/hashes.txt`, which PHP made, and then runs the tests of the sign-in, each of which is one case. `cases.txt` names those that must be there, so a case that is lost is noticed; add a line for a new one.
 
 The tests of `apps/api` need a Redis, and those of `packages/db` and `apps/api` a MariaDB on which they can make databases. In a slot, the addresses are in the environment (`PANEL_REDIS_*`, `PANEL_DB_*`).
 

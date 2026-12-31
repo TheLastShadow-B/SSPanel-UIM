@@ -4,7 +4,7 @@ import { defineRoute } from '../routing/route.ts';
 import { createHttpServer, listen, stop } from '../server.ts';
 import { testApp, testConfig } from '../testing/harness.ts';
 import { z } from 'zod';
-import { addressFinder, isRange } from './address.ts';
+import { addressFinder, canonicalAddress, isRange } from './address.ts';
 
 test('without a trusted server the other end of the connection counts, whatever the header says', () => {
   const addressOf = addressFinder([]);
@@ -31,6 +31,15 @@ test('an address is returned as it was written, and what is none ends the search
   for (const text of ['', 'unknown', '198.51.100.1, unknown', '198.51.100.1:1234', '198.51.100.1,']) {
     expect(addressOf('127.0.0.1', text)).toBe('127.0.0.1');
   }
+});
+
+test('the same address has one spelling when two are compared', () => {
+  for (const text of ['2001:0DB8:0000::0010', '2001:db8::10', '2001:db8:0:0::0:10', '2001:db8::10%eth0']) {
+    expect(canonicalAddress(text)).toBe('2001:db8::10');
+  }
+  expect(canonicalAddress('::ffff:192.0.2.7')).toBe('192.0.2.7');
+  expect(canonicalAddress('192.0.2.7')).toBe('192.0.2.7');
+  expect(canonicalAddress('no address')).toBe('no address');
 });
 
 test('a range is an address with or without a length, and never everything', () => {

@@ -4,8 +4,9 @@ import { DatabaseError } from '@panel/db';
 import { Hono, type Context } from 'hono';
 import { matchedRoutes } from 'hono/route';
 import { addressFinder } from './access/address.ts';
-import { changesState, isForPrograms, refuseForgedRequest } from './access/forgery.ts';
+import { changesState, isForPrograms, refuseForeignPage, refuseForgedRequest } from './access/forgery.ts';
 import { admit } from './access/gate.ts';
+import { secretsOf } from './config/config.ts';
 import { ProblemError, problemResponse } from './errors/problem.ts';
 import { once, type StoredAnswer } from './idempotency/idempotency.ts';
 import { describeFailure, valuesOf } from './log/failure.ts';
@@ -50,15 +51,9 @@ const defaultBodyLimit = 1024 * 1024;
 const isForApi = (path: string): boolean => path === '/api' || path.startsWith('/api/');
 const honoPath = (path: string): string => path.replaceAll(/\{([^}]*)\}/g, ':$1');
 
-/** The secrets that the installation itself holds. */
-const ownSecrets = ({ config }: Services): string[] =>
-  [config.key, config.nodeApi.key, config.database.password, config.redis.login?.password].filter(
-    (value) => value !== undefined,
-  );
-
 function logFailure(context: Context<Env>, services: Services, error: unknown): void {
   const body = context.var.body && new TextDecoder().decode(context.var.body);
-  const secrets = [...ownSecrets(services), ...valuesOf(context.req.raw, body, context.var.route)];
+  const secrets = [...secretsOf(services.config), ...valuesOf(context.req.raw, body, context.var.route)];
   context.var.log.error({ route: context.var.route, error: describeFailure(error, secrets) }, 'unexpected error');
 }
 
@@ -79,7 +74,8 @@ function mountRoute(app: App, route: Route, services: Services, onAnswer: AppOpt
     const { requestId, log } = context.var;
     const { raw } = context.req;
     context.set('route', route.path);
-    const principal = await admit(route.access, context, services);
+    if (route.onlyFromOwnPages) refuseForeignPage(raw.headers, services.config.baseUrl);
+    const principal = await admit(route.access, context, services, context.var.address);
 
     let bytes: Uint8Array = new Uint8Array();
     if (changesState(route.method.toUpperCase())) {

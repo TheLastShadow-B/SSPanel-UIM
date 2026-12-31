@@ -3,6 +3,7 @@ import { problem } from '@panel/contract';
 import { z } from 'zod';
 import type { Feature } from './routing/feature.ts';
 import type { Access, Route } from './routing/route.ts';
+import { secureCookie as sessionCookie } from './sessions/cookie.ts';
 
 const failures: Readonly<Record<number, string>> = {
   401: 'Not signed in',
@@ -49,7 +50,11 @@ function describeRoute(route: Route): ReturnType<typeof createRoute> {
     summary: route.summary,
     ...accessFields(route.access),
     security:
-      route.access === 'public' ? [] : route.access === 'customer' ? [{ session: [] }] : [{ session: [] }, { key: [] }],
+      route.access === 'public'
+        ? []
+        : typeof route.access === 'string'
+          ? [{ session: [] }]
+          : [{ session: [] }, { key: [] }],
     request: {
       ...(route.method === 'post' && route.access !== 'public' && { headers: repeatable }),
       ...(route.params && { params: route.params }),
@@ -66,7 +71,7 @@ export function describeApi(features: readonly Feature[]): object {
   openAPIRegistry.registerComponent('securitySchemes', 'session', {
     type: 'apiKey',
     in: 'cookie',
-    name: 'session',
+    name: sessionCookie.name,
     description: 'The login of the panel. What changes something needs its token in X-CSRF-Token too.',
   });
   openAPIRegistry.registerComponent('securitySchemes', 'key', { type: 'http', scheme: 'bearer' });

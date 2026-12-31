@@ -10,6 +10,12 @@ export const problems = {
   invalid_json: { status: 400, title: 'The body is not valid JSON' },
   invalid_idempotency_key: { status: 400, title: 'The Idempotency-Key header must be 1 to 255 visible characters' },
   not_signed_in: { status: 401, title: 'Not signed in, or the session ended' },
+  wrong_email_or_password: { status: 401, title: 'The email address or the password is wrong' },
+  second_step_required: {
+    status: 403,
+    title: 'This account needs a second step to sign in, and that cannot be done here yet',
+  },
+  account_banned: { status: 403, title: 'This account is banned. Its session says why' },
   insufficient_scope: { status: 403, title: 'This access does not include the module and level that are needed' },
   customers_only: { status: 403, title: 'Only a signed-in customer can do this' },
   cross_site_request: { status: 403, title: 'The request did not come from the panel' },

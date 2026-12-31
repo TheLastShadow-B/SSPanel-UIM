@@ -41,7 +41,7 @@ There are `yesOrNo`, `number` (whole numbers), `text` and `list`. An empty text 
 
 ## Adding a migration
 
-1. Add a file `v2/packages/db/migrations/0001-add-passkeys.sql` with the next free number.
+1. Add a file such as `v2/packages/db/migrations/0002-add-passkeys.sql` with the next free number.
 2. Write `CREATE TABLE`, `CREATE INDEX`, `ALTER TABLE ... ADD` or `INSERT INTO`, with `IF NOT EXISTS` in the first three and one addition in each `ALTER TABLE`.
 3. Run `v2/bin/panel db types` and copy the result, as it says.
 

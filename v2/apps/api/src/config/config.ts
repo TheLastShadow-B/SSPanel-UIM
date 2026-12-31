@@ -76,6 +76,8 @@ const settings = z.object({
   PANEL_KEY: secretKey,
   PANEL_BASE_URL: origin,
   PANEL_TIME_ZONE: timeZone.default('Asia/Shanghai'),
+  PANEL_PASSWORD_METHOD: oneOf('bcrypt', 'argon2i', 'argon2id', 'sha256', 'sha3').default('bcrypt'),
+  PANEL_PASSWORD_SALT: z.string().default(''),
 
   PANEL_NODE_API: yesOrNo.default(true),
   PANEL_NODE_API_URL: origin.optional(),
@@ -125,6 +127,12 @@ export interface Config {
   readonly key: string;
   readonly baseUrl: string;
   readonly timeZone: string;
+  readonly passwords: {
+    /** The kind of hash that is written. It never decides how one that is stored is read. */
+    readonly method: 'bcrypt' | 'argon2i' | 'argon2id' | 'sha256' | 'sha3';
+    /** What the last two kinds mix in. The other kinds carry a salt of their own. */
+    readonly salt: string;
+  };
   readonly nodeApi: { readonly enabled: boolean; readonly url: string; readonly key: string | undefined };
   readonly subUrl: string;
   readonly database: {
@@ -148,6 +156,10 @@ export interface Config {
     readonly tls: { readonly caFile: string | undefined } | undefined;
   };
 }
+
+/** The secrets that the installation itself holds, for keeping them out of the log. */
+export const secretsOf = ({ key, nodeApi, database, redis, passwords }: Config): string[] =>
+  [key, nodeApi.key, database.password, redis.login?.password, passwords.salt].filter((one) => one !== undefined);
 
 type Values = Readonly<Record<string, string | undefined>>;
 
@@ -195,6 +207,7 @@ export function parseConfig(values: Values): Config {
     key: value.PANEL_KEY,
     baseUrl: value.PANEL_BASE_URL,
     timeZone: value.PANEL_TIME_ZONE,
+    passwords: { method: value.PANEL_PASSWORD_METHOD, salt: value.PANEL_PASSWORD_SALT },
     nodeApi: {
       enabled: value.PANEL_NODE_API,
       url: value.PANEL_NODE_API_URL ?? value.PANEL_BASE_URL,

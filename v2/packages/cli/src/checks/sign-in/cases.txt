@@ -1,0 +1,73 @@
+Redis holds neither the email address nor the network address, and forgets by itself
+X-CSRF-Token missing or wrong: nothing is changed; the right one is in the session
+a body that lacks something or has too much is refused by the names of the fields
+a request from another website and one of the panel itself is let through without Sec-Fetch-Site too
+a request from another website signs nobody in, with a cookie, and the session there is goes on
+a request from another website signs nobody in, without a cookie
+a right password that lacks the second step is no failure
+a second step is not what a passkey is
+a second step of the kind "": no session, and only the right password hears why
+a second step of the kind "Passkey": no session, and only the right password hears why
+a second step of the kind "TOTP": no session, and only the right password hears why
+a second step of the kind "fido": no session, and only the right password hears why
+a second step of the kind "something new": no session, and only the right password hears why
+a second step of the kind "totp": no session, and only the right password hears why
+a second step of the kind null: no session, and only the right password hears why
+a session ends 24 hours after the sign-in, however much it is used
+a session ends an hour after its last use
+a session ends before it begins, when the password changes while somebody signs in
+a session ends when its browser signs in again, also to another account
+a session ends when the account is deleted, which the session does not prevent
+a session ends when the email address changes
+a session ends when the password changes
+a session ends when the same password is stored again, because the stored text is another one
+a session ends with "remember": 7 days after the sign-in, used or not
+a session ends with "remember": after as many days as the operator says
+a session that ends between two looks at it is a 401, not an error
+a setting that cannot be read is an error in the log, by its name
+a wrong password and an unknown account get the same answer, byte for byte
+a wrong password and an unknown account leave the session alone that the browser has
+an account signs in, and hears who it is
+an account that does not exist reaches the limit in the same way, with the same answer
+an unknown account takes as long as a wrong password
+no password, hash, token, cookie or address gets into a log or an answer
+one account from everywhere 30 requests at the same moment from 30 addresses get no more than 20 tries
+one account from everywhere after 20 failures the right password is refused from a new address too, until 15 minutes are over
+one account from one address 30 requests at the same moment get no more than 5 tries
+one account from one address a success forgets its failures, and no others
+one account from one address after 5 failures the right password is refused too, and only there
+one account from one address opens again as the failures get older than 15 minutes, one by one
+one address 70 requests at the same moment for 70 accounts get no more than 50 tries
+one address after 50 failures nobody signs in from it, until 15 minutes are over
+pretending works with the hash of any account, a damaged one, or none
+says of a password what PHP says of it
+signing out cannot be done by another website
+signing out ends this session, takes the cookie away, and is no error the second time
+the address and the browser another address changes nothing when nobody asked for that
+the address and the browser another address ends the session for good when the setting is on
+the address and the browser another browser ends the session for good, unless the setting is off
+the address and the browser the same address in another spelling, or the one of a node, does not end it
+the cookie on http, for the local copy: another name, and not Secure
+the cookie on https: it goes away with the browser, and only the panel itself can have set it
+the cookie with "remember": it says for how many seconds, and never until when
+the email address an accent makes it another one, typed or stored
+the email address capital letters and spaces around it make no difference, typed or stored
+the rows of the sessions are written once a minute at most
+the rows of the sessions say when it began, was last used and ends, from where, with what, and whether it is remembered
+the rows of the sessions that are over go away when the account signs in again, and no others
+the salt counts for the kinds that have none of their own, and only for them
+the stored password is not written again
+the stored password of every kind that PHP made can be used, whatever kind the configuration names
+the stored password that is damaged or of an unknown kind refuses like a wrong one, and the log names the account
+the token is not in the database, only its SHA-256
+the token that is made up, one letter off, empty, cut or very long signs nobody in
+what is damaged, unknown, or would take the server hours cannot be read
+what is written down every try, as the old panel writes it, when the operator wants that
+what is written down no try, when the setting is off or not there
+what is written down the time of the last sign-in, and only of one that worked
+who may do what, looked up for each request a banned account can sign in, and a banned operator has no module
+who may do what, looked up for each request a customer reaches their own things and no module; an operator reaches every module
+who may do what, looked up for each request an operator who is one no longer has no module from that moment
+who may do what, looked up for each request whoever is banned may ask why and sign out, and nothing else
+without Redis nobody signs in, and whoever is signed in goes on
+without the database it is a 503 for everybody, and no try is counted

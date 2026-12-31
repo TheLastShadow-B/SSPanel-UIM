@@ -1,13 +1,14 @@
 import type { Clock } from '@panel/core';
 import { openDatabase, type Database } from '@panel/db';
 import { createApp } from './app.ts';
-import { ConfigError, loadConfig, type Config } from './config/config.ts';
+import { ConfigError, loadConfig, secretsOf, type Config } from './config/config.ts';
 import { features } from './features/index.ts';
 import { describeFailure } from './log/failure.ts';
 import { createLog } from './log/log.ts';
 import { createRedis } from './redis/client.ts';
 import { createHttpServer, listen, stop } from './server.ts';
 import type { Services } from './services.ts';
+import { authenticateBySession } from './sessions/authenticate.ts';
 import { createWeb, WebFolderError, type Web } from './web/web.ts';
 
 function refuseConfig(message: string): never {
@@ -40,16 +41,7 @@ export async function run(clock: Clock): Promise<void> {
   const log = createLog(clock, config.logLevel);
 
   function fail(error: unknown, message: string): never {
-    const secrets = [config.key, config.nodeApi.key, config.database.password, config.redis.login?.password];
-    log.fatal(
-      {
-        error: describeFailure(
-          error,
-          secrets.filter((one) => one !== undefined),
-        ),
-      },
-      message,
-    );
+    log.fatal({ error: describeFailure(error, secretsOf(config)) }, message);
     process.exit(1);
   }
   process.on('uncaughtException', (error) => fail(error, 'an error that nothing caught'));
@@ -64,7 +56,8 @@ export async function run(clock: Clock): Promise<void> {
 
   const database = connectDatabase();
   const redis = createRedis(config.redis, log);
-  const services: Services = { config, clock, log, redis, database };
+  const authenticate = authenticateBySession({ config, clock, database });
+  const services: Services = { config, clock, log, redis, database, authenticate };
   const web = await readWeb(config.webFolder);
   const server = createHttpServer(createApp(services, { features, ...(web && { web }) }), services);
 

@@ -9,7 +9,7 @@ const list = defineRoute(
   {
     method: 'get',
     path: '/api/v1/admin/nodes/{id}',
-    access: { module: 'nodes', level: 'read' }, // or 'customer', or 'public'
+    access: { module: 'nodes', level: 'read' }, // or 'customer', 'public' or 'session'
     summary: 'One node',
     params: z.object({ id: z.coerce.number().int() }),
     answers: { 200: { description: 'The node', schema: single(node) } },
@@ -20,9 +20,10 @@ export const nodes: Feature = { name: 'nodes', routes: [list] };
 ```
 
 - **Schemas** that the web apps use too belong in `packages/contract`. A schema of an answer only describes: no defaults and no transformations.
-- **Access** is one entry. The permission check, the description (`x-module`, `x-level`, `x-access`) and later the tools of agents read it. `edit` includes `read`. The modules are in `packages/contract/src/modules.ts`.
+- **Access** is one entry. The permission check, the description (`x-module`, `x-level`, `x-access`) and later the tools of agents read it. `edit` includes `read`. The modules are in `packages/contract/src/modules.ts`. `session` is only for the session itself: it lets in a banned account, and somebody who is not signed in, without a `principal`.
+- **A route that signs somebody in** needs `onlyFromOwnPages: true`, so that another website cannot sign a visitor in to an account of its own.
 - **Input** is checked before the handler runs, and every wrong field is reported at once. Use `z.strictObject` for a body, so that a misspelt field is refused instead of ignored.
-- **The database** is `db` in the call, one unit for each request; see `database.md`. Do not open others from `services.database`. When the database cannot be reached, the answer is 503 `unavailable`.
+- **The database** is `db` in the call, one unit for each request; see `database.md`. Open another from `services.database` only for what must be the newest state (`{ newest: true }`). When the database cannot be reached, the answer is 503 `unavailable`.
 - **Failures**: `throw new ProblemError('not_found')`. The codes are in `packages/contract/src/problems.ts`; a new one is one line there. Any other exception becomes a 500 that says nothing about its cause, and a line in the log.
 - **Order**: list an address without parameters before one that would match it too, such as `/things/new` before `/things/{id}`.
 - **Tests** go next to the feature, use `testApp` from `src/testing/harness.ts`, and get every answer that the route describes at least once: `panel check api` counts them.
@@ -31,8 +32,8 @@ export const nodes: Feature = { name: 'nodes', routes: [list] };
 ## What happens to every request
 
 1. It gets a request id, made here. It is in the log, in `X-Request-Id`, and in `request_id` of a failure. The address of the sender is worked out (`src/access/address.ts`); handlers find it in `address`, and must not read the header themselves.
-2. A request that changes something and carries a cookie must come from the panel's own pages: `Sec-Fetch-Site` says so, or, when it is missing or `same-site`, `Origin` is `PANEL_BASE_URL`. This holds for every address except `/mod_mu`, `/sub`, `/payment/notify` and `/callback`. A request with `Authorization: Bearer …` is judged by the key alone, and its cookies are not looked at.
-3. The caller is identified (`Authenticate` in `src/access/principal.ts`): 401. A login that changes something also needs its token in `X-CSRF-Token`: 403. Then the module and level: 403 `insufficient_scope`, which names both.
+2. A request that changes something and carries a cookie must come from the panel's own pages: `Sec-Fetch-Site` says so, or, when it is missing or `same-site`, `Origin` is `PANEL_BASE_URL`. This holds for every address except `/mod_mu`, `/sub`, `/payment/notify` and `/callback`. A request with `Authorization: Bearer …` is judged by the key alone, and its cookies are not looked at. A route with `onlyFromOwnPages` asks this of every request.
+3. The caller is identified (`Authenticate` in `src/access/principal.ts`; `sign-in.md` says how a session does it): 401. A login that changes something also needs its token in `X-CSRF-Token`: 403. An account that is banned: 403 `account_banned`. Then the module and level: 403 `insufficient_scope`, which names both.
 4. The body must be JSON (415), not too large (413; 1 MiB unless the route says otherwise) and readable (400). Then the input is checked (422).
 5. A `POST` by a known caller with an `Idempotency-Key` runs once. For 24 hours the same request gets the first answer again, with `Idempotency-Replayed: true`; the same key with another request gets 422; while the first is still running, 409. Only a success is kept. Without Redis such a request gets 503 and does not run.
 6. The answer is compared with its schema. Outside production a mismatch is a 500. In production it is logged, and only what the schema describes is sent.

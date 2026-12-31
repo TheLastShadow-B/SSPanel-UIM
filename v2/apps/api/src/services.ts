@@ -12,8 +12,7 @@ export interface Services {
   readonly log: Log;
   /** Adds the configured prefix to every key by itself. */
   readonly redis: Redis;
-  /** A handler does not open units of its own: `db` in its call is the one of the request. */
+  /** A handler uses `db` of its call, unless it needs the newest state: `database.unit({ newest: true })`. */
   readonly database: Database;
-  /** Without it nobody is signed in, and every route that is not public answers 401. */
-  readonly authenticate?: Authenticate;
+  readonly authenticate: Authenticate;
 }

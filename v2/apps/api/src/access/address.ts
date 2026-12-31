@@ -5,6 +5,13 @@ const familyOf = (address: string): 'ipv4' | 'ipv6' => (isIP(address) === 6 ? 'i
 /** An IPv4 address that arrived on a socket for both kinds is written ::ffff:192.0.2.1 there. */
 const plain = (address: string): string => /^::ffff:(\d+\.\d+\.\d+\.\d+)$/i.exec(address)?.[1] ?? address;
 
+/** The one way to write an address, so that two can be compared: 2001:DB8:0::1 and 2001:db8::1 are the same. */
+export function canonicalAddress(address: string): string {
+  // the network card that some systems add to an address is not a part of it
+  const [bare = ''] = plain(address).split('%');
+  return isIP(bare) === 6 ? new URL(`http://[${bare}]`).hostname.slice(1, -1) : bare;
+}
+
 /** An address, or a range such as 192.0.2.0/24. Undefined when it is neither. A range that holds everything is not one. */
 function parseRange(text: string): { readonly address: string; readonly bits: number } | undefined {
   const [address = '', bits, ...more] = text.split('/');
