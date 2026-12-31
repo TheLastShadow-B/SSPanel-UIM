@@ -15,12 +15,12 @@
 | `apps/worker` | scheduled jobs and queues | not created yet |
 | `apps/web` | the customers' app and the operator's app | started: the frame, the components and sample pages |
 | `recordings/` | recorded answers of the old panel, which the new one is compared with | not created yet |
-| `tools/` | what runs beside the panel: the test machine's scripts, the reference panel, stand-ins | started |
-| `docs/` | this file, `api.md`, `configuration.md`, `database.md`, `differences.md`, `web.md`, and the ledger | started |
+| `tools/` | what runs beside the panel: the test machine's scripts, the reference panel, the local copy (`copy`) and the stand-in node (`node`), see `local-copy.md`. A tool written in TypeScript is a package like the others | started |
+| `docs/` | this file, `api.md`, `configuration.md`, `database.md`, `differences.md`, `local-copy.md`, `web.md`, and the ledger | started |
 
 A package is created by the task that has something to put in it, never ahead of time.
 
-`apps` may import from `packages`; `packages` never import from `apps`, and `core` imports from no other package.
+`apps` may import from `packages`; `packages` never import from `apps`, and `core` imports from no other package. `apps/api` takes one thing from `apps/web`: the function in `server/static.ts` that serves the built apps. `tools` may import from both, and only the `panel` command imports from `tools`.
 
 ## Adding a package
 
@@ -92,6 +92,8 @@ To close a row, fill in `new_code` and `check` and write `closed`. A row that is
 A command is one line in `packages/cli/src/main.ts` and one file in `packages/cli/src/commands/`. The program starts before anything is installed, so `main.ts` and what it imports directly use only Node's own modules.
 
 `panel db` looks after a database: `db status`, `db migrate` and more; `database.md` describes them.
+
+`panel up`, `down`, `clock` and `now` are for the local copy. The runner starts `tools/copy/copy.sh` for them, because containers cannot be started from inside one; `commands/up.ts` is the part of `up` that runs in a container.
 
 `panel status` shows the rows of `packages/cli/src/scoreboard/rows.ts`. A row without a source says "not built yet"; the task that builds the source adds the line that reads it.
 
