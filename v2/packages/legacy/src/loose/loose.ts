@@ -77,15 +77,15 @@ const largest = 2n ** 63n - 1n;
 const smallest = -(2n ** 63n);
 const asInt = (value: bigint): number | bigint => (Number.isSafeInteger(Number(value)) ? Number(value) : value);
 
-/** What is too large for an int ends at the largest one when it was a text, and is cut to 64 bits when it was a float. */
+/**
+ * What is too large for an int ends at the largest one when it was a text, and is cut to 64 bits when it was a float.
+ * A text that is too large even for a float is 0.
+ */
 const textToInt = (digits: string): bigint => {
-  if (/^[+-]?\d+$/.test(digits)) {
-    const value = BigInt(digits);
-    return value > largest ? largest : value < smallest ? smallest : value;
-  }
   const value = Number(digits);
-  if (value >= Number(largest)) return largest;
-  return value < Number(smallest) ? smallest : BigInt(Math.trunc(value));
+  if (!Number.isFinite(value)) return 0n;
+  const whole = /^[+-]?\d+$/.test(digits) ? BigInt(digits) : BigInt(Math.trunc(value));
+  return whole > largest ? largest : whole < smallest ? smallest : whole;
 };
 
 const textOf = (value: string | Uint8Array): string =>
