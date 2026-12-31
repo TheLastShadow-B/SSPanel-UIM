@@ -12,7 +12,7 @@ effect	admin_switch_back	Returns an operator from a customer's view to /admin/us
 effect	auto_renew_toggle	Turns the caller's automatic renewal off or on [/user/subscription/cancel and /enable]	src/Controllers/User/SubscriptionController.php:130	M7	rebuild			open
 effect	avatar	Gives each customer one of the pictures in /images/avatars, chosen from the email address	src/Models/User.php:103	M5	rebuild			open
 effect	bandwidth_activate	Adds a bought traffic pack to the customer's quota [One per customer per run]	src/Services/Cron.php:322	M7	rebuild			open
-effect	banned_sub	Makes a banned customer's subscription link invalid [is_banned = 1]	src/Models/Link.php:28	M1	rebuild			open
+effect	banned_sub	Makes a banned customer's subscription link invalid [is_banned = 1]	src/Models/Link.php:28	M1	rebuild	v2/apps/api/src/features/subscription/customer.ts	recordings	closed
 effect	banned_user	Sends a banned customer to /user/banned from every other customer page [is_banned; /user/logout still works]	src/Middleware/User.php:35	M2	rebuild			open
 effect	card_detach	Removes the customer's default saved card at Stripe [customer's button]	src/Controllers/User/PaymentMethodController.php:121	M7	rebuild			open
 effect	class_expire	Drops an expired paid customer to level 0 and clears used traffic [Every 5 min; skipped with an active or live Stripe subscription; class_expire_reset_traffic sets the new quota when >= 0]	src/Services/Cron.php:157	M10	rebuild			open
@@ -61,7 +61,7 @@ effect	node_info_version	Tells nodes the panel's version with a year of four dig
 effect	node_ip_refresh	Looks up each visible node's address and stores its IPs [Every cron run; these IPs decide checkNodeIp]	src/Services/Cron.php:693	M4	rebuild			open
 effect	node_online_users	Stores how many customers a node reported traffic for	src/Controllers/WebAPI/UserController.php:216	M1	rebuild			open
 effect	node_out_of_bandwidth	Refuses the customer list to a node over its traffic cap [node_bandwidth_limit not 0]	src/Controllers/WebAPI/UserController.php:46	M1	rebuild			open
-effect	node_out_of_bandwidth_sub	Drops a node over its traffic cap from subscriptions [node_bandwidth_limit not 0]	src/Services/Subscribe.php:50	M1	rebuild			open
+effect	node_out_of_bandwidth_sub	Drops a node over its traffic cap from subscriptions [node_bandwidth_limit not 0]	src/Services/Subscribe.php:50	M1	rebuild	v2/apps/api/src/features/subscription/nodes.ts	recordings	closed
 effect	node_probe_answers	Answers the carrier test calls of nodes with Cache-Control: no-store, and with 404, 413 or 422 when the node is unknown, the report too large or not valid	src/Controllers/WebAPI/TcpProbeController.php:29	M1	rebuild			open
 effect	node_refused	Answers a node call with status 401 and JSON when the key is missing or wrong, the interface is off, the Host is another one, the limit per minute is reached, or the IP address belongs to no node	src/Middleware/NodeToken.php:26	M1	rebuild			open
 effect	node_ss2022_keys	Gives Shadowsocks 2022 nodes a key made from the customer's connection password [the same key is in the subscription]	src/Controllers/WebAPI/UserController.php:120	M1	rebuild			open
@@ -111,11 +111,11 @@ effect	stripe_event_once	Handles each message from Stripe once and keeps its num
 effect	stripe_legacy_deleted	Cancels an old native Stripe subscription and removes access [customer.subscription.deleted]	src/Services/Stripe/WebhookHandler.php:232	M7	rebuild			open
 effect	stripe_legacy_failed	Expires an old native Stripe subscription and removes access [invoice.payment_failed or invoice.payment_action_required; kept if another subscription is active]	src/Services/Stripe/WebhookHandler.php:197	M7	rebuild			open
 effect	stripe_legacy_paid	Extends an old native Stripe subscription and resets traffic [invoice.paid with subscription_cycle; billing_provider = stripe]	src/Services/Stripe/WebhookHandler.php:134	M7	rebuild			open
-effect	sub_content_type	Sends subscription files as application/yaml, the one for Surge as text/plain	src/Controllers/SubController.php:60	M1	rebuild			open
-effect	sub_link_create	Creates a subscription token the first time one is needed [sub_token_len]	src/Services/Subscribe.php:26	M1	rebuild			open
-effect	sub_node_choice	Puts into a subscription the visible nodes of the customer's level and group; operators get those of every group	src/Services/Subscribe.php:36	M1	rebuild			open
-effect	sub_refused	Answers a subscription address that is wrong, off, banned or asked for too often with JSON and status 200, not with a file	src/Controllers/SubController.php:37	M1	rebuild			open
-effect	subscribe_log	Records each subscription fetch with IP and client [subscribe_log]	src/Controllers/SubController.php:74	M1	rebuild			open
+effect	sub_content_type	Sends subscription files as application/yaml, the one for Surge as text/plain	src/Controllers/SubController.php:60	M1	rebuild	v2/apps/api/src/features/subscription/mount.ts	recordings	closed
+effect	sub_link_create	Creates a subscription token the first time one is needed [sub_token_len]	src/Services/Subscribe.php:26	M6	rebuild			open
+effect	sub_node_choice	Puts into a subscription the visible nodes of the customer's level and group; operators get those of every group	src/Services/Subscribe.php:36	M1	rebuild	v2/apps/api/src/features/subscription/nodes.ts	recordings	closed
+effect	sub_refused	Answers a subscription address that is wrong, off, banned or asked for too often with JSON and status 200, not with a file	src/Controllers/SubController.php:37	M1	rebuild	v2/apps/api/src/features/subscription/mount.ts	recordings	closed
+effect	subscribe_log	Records each subscription fetch with IP and client [subscribe_log]	src/Controllers/SubController.php:74	M1	rebuild	v2/apps/api/src/features/subscription/log.ts	recordings	closed
 effect	subscription_activate	Creates the subscription with auto-renew on and gives the customer the plan's level, quota and limits [At once after payment; waits if another subscription is active]	src/Services/OrderActivation.php:140	M7	rebuild			open
 effect	subscription_expire	Ends a due unpaid subscription, cancels its order and invoice, and sets the customer's level, group, quota, used traffic and limits to zero [auto_renew = 0, or any when both automatic payment switches are off]	src/Services/SubscriptionService.php:930	M7	rebuild			open
 effect	subscription_lapse	Ends a subscription still unpaid after the days of grace, cancels its bill, and sets the customer's level, group, quota, used traffic and limits to zero [money already put towards the bill is not returned]	src/Services/SubscriptionService.php:1013	M7	rebuild			open

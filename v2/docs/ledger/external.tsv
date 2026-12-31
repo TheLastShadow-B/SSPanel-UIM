@@ -11,11 +11,11 @@ external	browser_text_editor	The pages to write announcements and documents load
 external	captcha_api	Checks captcha answers at Turnstile, Geetest, hCaptcha or reCAPTCHA Enterprise [captcha_provider]	src/Services/Captcha.php:42	M5	rebuild			open
 external	client_config_files	Reads config/client_display.json for the download page and config/clients.json for the download command [ClientDownload.php:44]	src/Services/Config/ClientConfig.php:14	M6	rebuild			open
 external	client_files	Writes downloaded client programs to public/clients/ [Removed after upload when R2 is on]	src/Command/ClientDownload.php:82	M6	rebuild			open
-external	client_rule_sources	Subscription files make client programs download rule lists and place files from other servers; the addresses are part of the file [also config/appprofile.php, config/clash-verge.php:19, config/cmfa.php:20, config/hako.php:184]	src/Services/Subscribe/Surge.php:55	M1	rebuild			open
+external	client_rule_sources	Subscription files make client programs download rule lists and place files from other servers; the addresses are part of the file [also config/appprofile.php, config/clash-verge.php:19, config/cmfa.php:20, config/hako.php:184]	src/Services/Subscribe/Surge.php:55	M1	rebuild	v2/apps/api/src/features/subscription/profiles/clash.json	recordings	closed
 external	client_version_file	Remembers downloaded client versions in storage/LocalClientVersion.json [ClientDownload]	src/Command/ClientDownload.php:142	M6	rebuild			open
 external	config_file_rewrite	Rewrites config/.config.php and keeps a copy in .config.php.bak [xcat Update]	src/Command/Update.php:29	M9	rebuild			open
 external	cryptomus_api	Creates payments at Cryptomus [cryptomus_*]	src/Services/Gateway/Cryptomus/RequestBuilder.php:9	M7	drop			open
-external	default_profile_dns	Subscription files tell client programs which DNS servers to use	config/clash-verge.php:55	M1	rebuild			open
+external	default_profile_dns	Subscription files tell client programs which DNS servers to use	config/clash-verge.php:55	M1	rebuild	v2/apps/api/src/features/subscription/profiles/clash.json	recordings	closed
 external	discord_api	Sends messages through the Discord API [discord_bot_token; OAuth calls at OAuthController.php:153]	src/Services/IM/Discord.php:36	M10	rebuild			open
 external	dns	Looks up node host names [Every cron run]	src/Models/Node.php:158	M4	rebuild			open
 external	epay_api	Creates payments at the EPay server [{epay_url}mapi.php]	src/Services/Gateway/Epay.php:122	M7	drop			open
@@ -31,8 +31,8 @@ external	maxmind	Downloads new GeoLite2 files into storage/ [Tool updateGeoIP2; 
 external	paypal_api	Creates orders and checks webhooks at PayPal [paypal_*]	src/Services/Gateway/PayPal.php:123	M7	drop			open
 external	php_session	Starts a PHP session, with its cookie, for the form token of the carrier test pages	src/Middleware/CSRF.php:69	M4	rebuild			open
 external	probe_list_url	Reads probe target lists from addresses an operator enters [1 MiB and 100 targets at most]	src/Services/UrlProbeSource.php:79	M4	rebuild			open
-external	profile_files	Reads config/cmfa.php and config/hako.php as subscription templates [Hako.php:28]	src/Services/Subscribe/Cmfa.php:23	M1	rebuild			open
-external	profile_files_clash_stash	Reads config/appprofile.php and config/clash-verge.php as the Clash and Stash subscription templates [Loaded on every web request at public/index.php:14]	config/appprofile.php:5	M1	rebuild			open
+external	profile_files	Reads config/cmfa.php and config/hako.php as subscription templates [Hako.php:28]	src/Services/Subscribe/Cmfa.php:23	M1	rebuild	v2/apps/api/src/features/subscription/profile.ts	recordings	closed
+external	profile_files_clash_stash	Reads config/appprofile.php and config/clash-verge.php as the Clash and Stash subscription templates [Loaded on every web request at public/index.php:14]	config/appprofile.php:5	M1	rebuild	v2/apps/api/src/features/subscription/profile.ts	recordings	closed
 external	r2	Uploads client files to Cloudflare R2 and signs download links [enable_r2_client_download, r2_*]	src/Services/Cloudflare.php:13	M6	rebuild			open
 external	redis:email_verify	Key email_verify:{code} holds the address a code was sent to [email_verify_code_ttl]	src/Controllers/AuthController.php:194	M5	rebuild			open
 external	redis:exchange_rate	Key exchange_rate:{from}_{to} caches a currency rate [3600 s]	src/Services/Exchange.php:54	M7	rebuild			open
@@ -42,7 +42,7 @@ external	redis:oauth_state	Keys slack_state:{user} and discord_state:{user} prot
 external	redis:password_reset	Key password_reset:{token} holds the account's address [email_password_reset_ttl]	src/Services/Password.php:23	M5	rebuild			open
 external	redis:rate_api_v1	Keys sspanel_user_api_*, sspanel_admin_api_* and sspanel_node_api_* are set aside for the first version of the APIs, which is commented out	src/Services/RateLimit.php:95	M1	rebuild			open
 external	redis:rate_email	Keys sspanel_email_request_ip: and sspanel_email_request_address: limit code and reset mails per hour [email_request_ip_limit, email_request_address_limit; not switched by enable_rate_limit]	src/Services/RateLimit.php:149	M5	rebuild			open
-external	redis:rate_sub	Keys sspanel_sub_ip: and sspanel_sub_token: limit subscription fetches per minute [enable_rate_limit; rate_limit_sub_ip, rate_limit_sub]	src/Services/RateLimit.php:59	M1	rebuild			open
+external	redis:rate_sub	Keys sspanel_sub_ip: and sspanel_sub_token: limit subscription fetches per minute [enable_rate_limit; rate_limit_sub_ip, rate_limit_sub]	src/Services/RateLimit.php:59	M1	rebuild	v2/apps/api/src/features/subscription/customer.ts	recordings	closed
 external	redis:rate_ticket	Key sspanel_ticket: limits new tickets per customer per 30 days [ticket_limit]	src/Services/RateLimit.php:167	M8	rebuild			open
 external	redis:rate_webapi	Keys sspanel_webapi_ip: and sspanel_webapi_key: limit node calls per minute [enable_rate_limit; rate_limit_webapi_ip, rate_limit_webapi]	src/Services/RateLimit.php:77	M1	rebuild			open
 external	redis:totp_register	Keys totp_register_* hold the secret of an authenticator that is being added [300 s]	src/Services/MFA/TOTP.php:39	M5	rebuild			open

@@ -185,7 +185,7 @@ setting	stripe_max_recharge	Stripe: largest amount per payment [billing, whole n
 setting	stripe_min_recharge	Stripe: smallest amount per payment [billing, whole number]	config/settings.json:84	M7	rebuild			open
 setting	stripe_publishable_key	Stripe: key used in the browser [billing, text]	config/settings.json:102	M7	rebuild			open
 setting	stripe_wechat	Stripe: offer WeChat Pay [billing, yes or no]	config/settings.json:156	M7	rebuild			open
-setting	subscribe_log	Keep a log of subscription fetches [feature, yes or no]	config/settings.json:1407	M1	rebuild			open
+setting	subscribe_log	Keep a log of subscription fetches [feature, yes or no]	config/settings.json:1407	M1	rebuild	v2/apps/api/src/features/subscription/log.ts	recordings	closed
 setting	subscribe_log_retention_days	Days the log of subscription fetches is kept [feature, whole number]	config/settings.json:1416	M10	rebuild			open
 setting	subscription_renewal_days	Days before the end of a subscription that its renewal bill is made [cron, whole number]	config/settings.json:1605	M7	rebuild			open
 setting	telegram_bot	Telegram: bot's user name [im, text]	config/settings.json:912	M10	rebuild			open
