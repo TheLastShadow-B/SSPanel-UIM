@@ -10,8 +10,10 @@
   "dependencies": {
     "@panel/api": "workspace:*",
     "@panel/core": "workspace:*",
+    "@panel/dataset": "workspace:*",
     "@panel/db": "workspace:*",
     "@panel/node": "workspace:*",
+    "@panel/recorder": "workspace:*",
     "playwright": "catalog:",
     "zod": "catalog:"
   }

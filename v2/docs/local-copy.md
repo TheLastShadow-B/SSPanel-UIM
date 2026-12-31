@@ -3,7 +3,7 @@
 `v2/bin/panel up` starts the whole new panel in your worktree's slot on the test machine, with made-up data, a mailbox and a clock of its own. It takes about ten seconds and runs until `down`.
 
 ```sh
-v2/bin/panel up                                    # with the real time
+v2/bin/panel up                                    # the clock starts at the moment of the data and runs
 v2/bin/panel up --clock 2026-03-01T09:30:00+08:00  # the clock stands still there
 v2/bin/panel up --data path/to/dataset.json        # other data; database.md describes the format
 v2/bin/panel clock 2026-03-31T23:59:58 --running   # move the clock; without --running it stands still
@@ -13,7 +13,10 @@ v2/bin/panel down                                  # remove it all
 
 - `up` replaces the copy that is there and takes the code as it is at that moment. Later changes are seen after the next `up`.
 - `panel doctor` says whether a copy is running and whether it answers. `panel slot clean` removes it too.
-- Nobody can sign in with the small dataset: its customers have no password.
+- The data is the small dataset of `v2/tools/dataset`, the same one that the recordings start from. `nodes.ts` and `customers.ts` there say what each number stands for, and so do `node.name` and `user.remark`.
+- The data is about one moment, `moment` in `v2/tools/dataset/src/moment.ts`: 1 March 2026, 09:30 in Shanghai. The clock therefore starts there; with the real time, plans would have ended and measurements would be old. Other data (`--data`) has the real time, unless `--clock` says otherwise.
+- The data is loaded into the tables of the old panel, and the migrations run after that, as they will with real data.
+- Nobody can sign in with this data: its customers have no password that is known.
 
 ## Opening it
 

@@ -10,6 +10,7 @@ A recording says what the old panel did with one request: what it answered, byte
 | `tools/dataset` | the made-up data that every recording starts from, made from a seed. `nodes.ts` and `customers.ts` say what each number stands for; the database says it too, in `node.name` and `user.remark` |
 | `tools/dataset/src/canaries.json` | what every made-up password, key and token looks like, so that a scan finds one that got out |
 | `tools/reference/recorder` | the recorder. Its cases are in `src/groups/`, its seed is in `seed` |
+| `tools/replay` | the replay: sends the recorded requests to the new panel and compares |
 
 ## A recording
 
@@ -49,6 +50,67 @@ changed user id=2
 
 Read them in code with `readFile` from `@panel/recorder`.
 
+## The replay
+
+```sh
+v2/bin/panel check recordings mod_mu-read              # a group
+v2/bin/panel check recordings mod_mu-read/node-info    # a file, a recording, or whatever begins with these letters
+v2/bin/panel check recordings all
+```
+
+Each recorded request goes over a socket to the real server of `apps/api`, on a database of its own with the same data. The clock, the time zone, the settings, the address of the client and what the limits have counted are as the recording says. Then these have to be the same, byte for byte:
+
+- the status and the body;
+- every header, with its spelling. One that is missing counts, and so does one too many. Only those in `headers-left-out.json` are not looked at. The order of different headers is not in the recordings, so it is not compared;
+- every changed row in every table, also in tables that the recording does not name. A table or column that only the new panel has counts too.
+
+It takes a few seconds for all of them. The result counts recordings: one is identical or it is not.
+
+### Building a group
+
+1. Build an address, run the part that is about it, read the first differences, repeat.
+2. When the group is complete, add a line to `tools/replay/src/must-pass.ts`. From then on `panel check` replays it and is red when one of its recordings is different.
+3. A setting of the old configuration that the feature reads gets its new name in the last table of `configuration.md`: a key such as `PANEL_NODE_API`, or the name of the database setting. The replay reads that table. Until the name is there, recordings that change the setting "cannot be set up". For a key that the table does not have, add its place in `tools/replay/src/new-panel.ts`.
+
+`panel status` shows how many recordings were identical when each whole group was last sent at this commit.
+
+### Reading its output
+
+```
+mod_mu-read/users/node-3: node 3, one of each kind
+  body at data[2].node_speedlimit (byte 250)
+    same until  …0-0000-4000-8000-000000000002"},{"id":3,"node_speedlimit":10
+    old panel   0,"passwd":"canary-passwd-3","uuid":"ca9a4700-0000-4000-8000…
+    new panel   1,"passwd":"canary-passwd-3","uuid":"ca9a4700-0000-4000-8000…
+```
+
+First the name of the recording and what it is about, then the first place where the two are different. `=== users/node-3` in `recordings/mod_mu-read/users.txt` has the request and the whole answer. All differences of all recordings are in `v2/.out/recordings.txt`.
+
+- **`row user id=2, column u`**: both changed the row, but not to the same value. "The new panel added it, the old one did not" is a row that should not be there.
+- **`cannot be set up`**: the new panel has no such setting or program yet, so nothing was sent.
+- **`the panel's log`**: what the new panel wrote about an error of its own while it answered.
+- **`it starts from what … leaves`**: the recording before it in the same chain is different already. Look at that one first.
+
+### What is compared less strictly
+
+`tools/replay/src/less-strict.ts` is the only place where that can be said, with a reason for each entry. The result says how many recordings it was about. An entry that no recording needs makes `panel check recordings` fail. Do not add one to get a pass: it is a decision of whoever gave you the task.
+
+### Is the replay itself right?
+
+```sh
+v2/bin/panel check recordings all --test-server            # every one must be identical
+v2/bin/panel check recordings all --test-server=body-byte  # finds that one byte; a wrong name prints all faults
+```
+
+The test server answers straight from the recordings and makes the recorded changes in the database. It is a program like the panel and is started in the same way. It is not told which recording is meant: it finds it from the request, the clock, the settings and the rows it sees, so a state that is not as recorded is noticed. `src/test-server/faults.ts` lists what it can do wrong, one thing at a time. `panel check unit` tries every fault, and a sample of the recordings without one.
+
+After a change to the replay, run the first command.
+
+### Good to know
+
+- What the panel does after it has answered is not part of that recording. A row written later shows up at the next recording, or at the end, when the whole database is compared with the data it started from.
+- A panel that remembers settings or rows in its memory: the replay changes them in the database while the server runs. An answer from its memory is then a difference.
+
 ## Recording
 
 ```sh
@@ -63,7 +125,7 @@ Take over a `coverage.txt` only from `reference coverage`. `reference record --r
 
 Two checks look after the files:
 
-- `v2/bin/panel check recordings` runs without the old panel. It reads every file, compares it with the cases and the generator, and looks for names and addresses of the real world.
+- `v2/bin/panel check recordings`, without a name behind it, runs without the old panel. It reads every file, compares it with the cases and the generator, and looks for names and addresses of the real world.
 - `v2/bin/panel host v2/tools/reference/check-recordings.sh` records everything twice from nothing and compares every byte. With a seed behind it, it does the same for other data. Run it after a change to the recorder, the generator or the reference panel.
 
 ## Reading a difference

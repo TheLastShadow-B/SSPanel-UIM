@@ -504,6 +504,9 @@ importers:
       '@panel/recorder':
         specifier: workspace:*
         version: link:../../tools/reference/recorder
+      '@panel/replay':
+        specifier: workspace:*
+        version: link:../../tools/replay
       prettier:
         specifier: 'catalog:'
         version: 3.10.3
@@ -542,12 +545,18 @@ importers:
       '@panel/core':
         specifier: workspace:*
         version: link:../../packages/core
+      '@panel/dataset':
+        specifier: workspace:*
+        version: link:../dataset
       '@panel/db':
         specifier: workspace:*
         version: link:../../packages/db
       '@panel/node':
         specifier: workspace:*
         version: link:../node
+      '@panel/recorder':
+        specifier: workspace:*
+        version: link:../reference/recorder
       playwright:
         specifier: 'catalog:'
         version: 1.66.1
@@ -575,6 +584,27 @@ importers:
       '@panel/db':
         specifier: workspace:*
         version: link:../../../packages/db
+      ioredis:
+        specifier: 'catalog:'
+        version: 6.2.0
+
+  tools/replay:
+    dependencies:
+      '@panel/api':
+        specifier: workspace:*
+        version: link:../../apps/api
+      '@panel/core':
+        specifier: workspace:*
+        version: link:../../packages/core
+      '@panel/dataset':
+        specifier: workspace:*
+        version: link:../dataset
+      '@panel/db':
+        specifier: workspace:*
+        version: link:../../packages/db
+      '@panel/recorder':
+        specifier: workspace:*
+        version: link:../reference/recorder
       ioredis:
         specifier: 'catalog:'
         version: 6.2.0

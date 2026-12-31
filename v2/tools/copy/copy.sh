@@ -21,9 +21,10 @@ usage() {
   cat <<TXT
 Usage: panel <command>
 
-  up [--clock <time>] [--data <file>]   start a new copy in place of the one that is there. The clock then stands still
-                                        at that time; without it, it is the real time. The file is a dataset
-                                        (v2/docs/database.md), named from the root of the worktree
+  up [--clock <time>] [--data <file>]   start a new copy in place of the one that is there. With --clock, the clock stands
+                                        still at that time; without it, it starts at the moment of the made-up data and
+                                        runs. The file is a dataset (v2/docs/database.md), named from the root of the
+                                        worktree; with it, the clock has the real time unless --clock says otherwise
   down                                  remove the copy and everything that belongs to it
   clock <time> [--running]              move the clock: it stands still there, or goes on from there
   now                                   what time it is for the panel
