@@ -78,32 +78,30 @@ remote_attached() {
   return $status
 }
 
+# The test machine fetches the code from the repository itself. Only what the
+# repository does not have yet, usually a few edited files, travels from here.
 sync_up() {
-  local list dir
+  local dir best='' best_n='' ref mb n url
   dir=$(mktemp -d)
-  list=$dir/files
-  # tracked files and new files that are not ignored; a tracked file deleted here is left out
-  (cd "$root" && git ls-files -co --exclude-standard | LC_ALL=C sort -u | while IFS= read -r f; do
-    if [ -e "$f" ] || [ -L "$f" ]; then printf '%s\n' "$f"; fi
-  done) >"$list"
+  # the newest commit of this worktree that the repository already has
+  while read -r ref; do
+    mb=$(git -C "$root" merge-base HEAD "$ref" 2>/dev/null) || continue
+    n=$(git -C "$root" rev-list --count "$mb..HEAD")
+    if [ -z "$best" ] || [ "$n" -lt "$best_n" ]; then best=$mb best_n=$n; fi
+  done < <(git -C "$root" for-each-ref --format='%(refname)' refs/remotes/origin)
+  [ -n "$best" ] || die "no commit of this worktree is in the repository yet; push a branch first"
+  url=${PANEL_REPO:-$(git -C "$root" remote get-url origin | sed -E 's#^(ssh://)?git@([^:/]+)[:/]#https://\2/#')}
+
+  # what differs from that commit here: changed and new files to send, deleted files to remove
+  (cd "$root" && { git diff --name-only --no-renames --diff-filter=d "$best"; git ls-files -o --exclude-standard; } | LC_ALL=C sort -u) >"$dir/send"
+  (cd "$root" && git diff --name-only --no-renames --diff-filter=D "$best" | LC_ALL=C sort -u) >"$dir/gone"
+  { echo "SEND"; cat "$dir/send"; echo "GONE"; cat "$dir/gone"; } >"$dir/plan"
   # shellcheck disable=SC2086
-  ssh $ssh_opts "$host" "cd / && $as_panel bash -s -- $slot" <<'SEED'
-set -eu
-cd /srv/panel/slots
-[ ! -e "$1/files" ] || exit 0
-mkdir -p "$1/src"
-# a new slot starts as a copy of the files another slot was sent, so that only differences travel
-newest=$(ls -t ./*/files 2>/dev/null | head -1)
-[ -n "$newest" ] || exit 0
-other=$(dirname "$newest")
-cp "$newest" "$1/files.seed"
-rsync -lptW --ignore-missing-args --files-from="$1/files.seed" "$other/src/" "$1/src/"
-mv "$1/files.seed" "$1/files"
-SEED
-  rsync -lptz --files-from="$list" -e "ssh $ssh_opts" --rsync-path="$as_panel rsync" "$root/" "$host:$base/slots/$slot/src/" </dev/null
-  # files that an earlier run sent and that no longer exist here
-  # shellcheck disable=SC2086
-  ssh $ssh_opts "$host" "cd / && $as_panel sh -c 'cd $base/slots/$slot && cat > files.new && { [ ! -e files ] || LC_ALL=C comm -23 files files.new | while IFS= read -r f; do rm -f \"src/\$f\"; done; } && mv files.new files'" <"$list"
+  { cat "$root/v2/tools/server/checkout.sh"; echo "#PLAN"; cat "$dir/plan"; } |
+    ssh $ssh_opts "$host" "cd / && $as_panel bash -c 'f=\$(mktemp); cat >\$f; bash \$f $slot $best $(printf '%q' "$url"); r=\$?; rm -f \$f; exit \$r'"
+  if [ -s "$dir/send" ]; then
+    rsync -lptz --files-from="$dir/send" -e "ssh $ssh_opts" --rsync-path="$as_panel rsync" "$root/" "$host:$base/slots/$slot/src/" </dev/null
+  fi
   rm -rf "$dir"
 }
 
