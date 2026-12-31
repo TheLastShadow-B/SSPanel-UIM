@@ -112,9 +112,10 @@ const paths: readonly Case[] = [
   path('path-capitals', 'the path in capitals', `/SUB/${token}/clash`),
   path('trailing-slash', 'a slash at the end', `/sub/${token}/clash/`, 'GET', 'sub-trailing-slash'),
   path('head', 'HEAD', ok.target, 'HEAD', 'sub-head'),
-  ...['POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS', 'PROBE'].map((method) =>
+  ...['POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'].map((method) =>
     path(`method-${method.toLowerCase()}`, `the method ${method}`, ok.target, method, 'sub-methods'),
   ),
+  path('method-probe', 'the method PROBE', ok.target, 'PROBE', 'method-unknown'),
 ];
 
 const asToken = (name: string, about: string, written: number | string, shows: string): Case => ({

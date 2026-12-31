@@ -69,8 +69,8 @@ test('every rule belongs to a name, and the names without one are known', () => 
     customer-exactly-at-traffic customer-over-ip-limit customer-at-ip-limit customer-administrator
     customer-speed-limit online-90-seconds online-ipv4 online-ipv6 address-kinds sub-host-right sub-address
     sub-address-in-profile sub-token-other-marks sub-token-spelling sub-token-cleaned sub-token-odd sub-path
-    sub-limit-usual sub-limit-address sub-limit-token sub-limit-what-counts sub-limit-order sub-limit-zero
-    sub-panel-name-quotes sub-panel-name-spaces sub-panel-name-chinese sub-panel-name-emoji
+    sub-limit-usual sub-limit-address sub-limit-token sub-limit-what-counts sub-limit-order sub-limit-opens
+    sub-limit-zero sub-panel-name-quotes sub-panel-name-spaces sub-panel-name-chinese sub-panel-name-emoji
     sub-panel-name-signs sub-panel-name-mixed sub-panel-name-empty sub-panel-name-long sub-panel-page
     sub-customer-expired sub-customer-expires-now sub-customer-out-of-traffic sub-customer-at-traffic
     sub-expire-extremes sub-traffic-largest sub-log-agent sub-log-agent-empty sub-log-agent-long
