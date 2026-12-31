@@ -16,7 +16,7 @@
 | `apps/web` | the customers' app and the operator's app | not created yet |
 | `recordings/` | recorded answers of the old panel, which the new one is compared with | not created yet |
 | `tools/` | what runs beside the panel: the test machine's scripts, the reference panel, stand-ins | started |
-| `docs/` | this file, and `differences.md` | started |
+| `docs/` | this file, `differences.md`, and the ledger | started |
 
 A package is created by the task that has something to put in it, never ahead of time.
 
@@ -60,6 +60,26 @@ What the present ones make sure of is printed by `panel check --list`. Three thi
 - **lint**: comments that switch a rule off have no effect. An exception is made in `eslint.config.ts`, with its reason.
 - **clock** looks at `packages/core`, `apps/api` and `apps/worker`. Only `core/src/clock/system-clock.ts` may read the system's time.
 - **money** goes by names. A value whose name ends in a word such as price, amount, balance, fee or refund must not have the type `number`. It cannot recognise money under another name.
+
+## The ledger
+
+`docs/ledger/` lists everything the old panel does that someone or something outside its code can notice. The new panel replaces the old one when every row is closed. There is one file for each kind of row and one line for each row, with these columns, separated by tabs:
+
+| Column | What it says |
+| --- | --- |
+| `kind` | the name of the file |
+| `key` | the name of the thing; the rows are sorted by it, capital letters first |
+| `what` | what it is for, in plain English; more details stand in square brackets |
+| `old_code` | where it is in the old panel |
+| `area` | the milestone that builds it: M1 node and subscription interfaces, M2 sign-in and node list, M4 nodes, M5 accounts, M6 customer home, M7 money, M8 tickets, M9 operator pages, M10 background work |
+| `decision` | `rebuild`, `rebuild changed`, `drop` (only when the operator agreed) or `not applicable` (it was not in use) |
+| `new_code` | the files in `v2/` that do it now, separated by a comma and a space |
+| `check` | the checks that prove it, written the same way; a name may be followed by the part it looks at |
+| `status` | `open` or `closed` |
+
+To close a row, fill in `new_code` and `check` and write `closed`. A row that is dropped or not applicable has no `new_code`, but it still needs a check.
+
+`panel check ledger` reads the old code by itself and names every route, setting, configuration key, template, command, sub-command and job that has no row, and every row that leads nowhere. The kinds `address`, `effect`, `external`, `bot`, `mail` and `notice` were found by reading. For those it checks the form and that the old line exists, but it cannot tell that a row is missing: add one whenever you find something.
 
 ## Commands and the scoreboard
 

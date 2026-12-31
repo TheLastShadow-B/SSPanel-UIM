@@ -1,0 +1,32 @@
+kind	key	what	old_code	area	decision	new_code	check	status
+bot	callback:not-bound-alert	Warns a group member with no bound account that they cannot use the buttons [Group chats only]	src/Services/Bot/Telegram/Callback.php:196	M10	rebuild			open
+bot	callback:user.center	Shows traffic figures and the four log buttons	src/Services/Bot/Telegram/Callback.php:221	M10	rebuild			open
+bot	callback:user.center.login_log	Lists the last 10 successful login IPs with location [Rows exist only if login_log is on]	src/Services/Bot/Telegram/Callback.php:307	M10	rebuild			open
+bot	callback:user.center.rebate_log	Lists the last 10 referral rebates	src/Services/Bot/Telegram/Callback.php:361	M10	rebuild			open
+bot	callback:user.center.subscribe_log	Lists the last 10 subscription fetches, or says the log is off [subscribe_log]	src/Services/Bot/Telegram/Callback.php:385	M10	rebuild			open
+bot	callback:user.center.usage_log	Lists IPs online in the last 90 seconds with location	src/Services/Bot/Telegram/Callback.php:335	M10	rebuild			open
+bot	callback:user.edit	Shows port, connection password, cipher and the edit buttons [private chat]	src/Services/Bot/Telegram/Callback.php:209	M10	rebuild			open
+bot	callback:user.edit.encrypt	Lists the ciphers the customer can pick	src/Services/Bot/Telegram/Callback.php:568	M10	rebuild			open
+bot	callback:user.edit.encrypt|<method>	Changes the customer's cipher	src/Services/Bot/Telegram/Callback.php:575	M10	rebuild			open
+bot	callback:user.edit.unban	Shows a warning and a button to ask for a group unban	src/Services/Bot/Telegram/Callback.php:631	M10	rebuild			open
+bot	callback:user.edit.unban_update	Lifts the customer's ban in the Telegram group [telegram_chatid]	src/Services/Bot/Telegram/Callback.php:653	M10	rebuild			open
+bot	callback:user.edit.unbind	Tells the customer to send /unbind with their email [Mentions removal from the group when telegram_unbind_kick_member is on]	src/Services/Bot/Telegram/Callback.php:616	M10	rebuild			open
+bot	callback:user.edit.update_link	Deletes the subscription link so a new one is made	src/Services/Bot/Telegram/Callback.php:516	M10	rebuild			open
+bot	callback:user.edit.update_passwd	Gives the customer a new connection password [Does not change the UUID, unlike the web reset]	src/Services/Bot/Telegram/Callback.php:539	M10	rebuild			open
+bot	callback:user.index	Shows the main menu; any unknown user.* action also lands here [All callbacks ignored in groups when telegram_group_quiet is on]	src/Services/Bot/Telegram/Callback.php:225	M10	rebuild			open
+bot	callback:user.invite	Shows the referral terms and total rebate earned	src/Services/Bot/Telegram/Callback.php:217	M10	rebuild			open
+bot	callback:user.invite.get	Sends the customer's invite link, creating a code if none exists	src/Services/Bot/Telegram/Callback.php:835	M10	rebuild			open
+bot	callback:user.subscribe	Lists the subscription formats offered in the bot (Clash only)	src/Services/Bot/Telegram/Callback.php:213	M10	rebuild			open
+bot	callback:user.subscribe|clash	Sends the customer's Clash subscription address [Other values answer "unknown parameter"]	src/Services/Bot/Telegram/Callback.php:745	M10	rebuild			open
+bot	command:/dc	Tells the customer which Telegram data centre their account is in [Private chat only; needs a public username and photo]	src/Services/Bot/Telegram/Commands/DcCommand.php:21	M10	rebuild			open
+bot	command:/help	Lists every bot command with its description [Groups silent when telegram_group_quiet is on; help_any_command, telegram_bot]	src/Services/Bot/Telegram/Commands/HelpCommand.php:22	M10	rebuild			open
+bot	command:/menu	Opens the account menu with balance, speed limit, last use, expiry and buttons [Private chat only; an unbound customer gets "Hi!"]	src/Services/Bot/Telegram/Commands/MenuCommand.php:21	M10	rebuild			open
+bot	command:/my	Opens the menu in private, or replies with the customer's traffic figures in the group [Group answer only in telegram_chatid and when telegram_group_quiet is off; unbound customers get bot.user_not_bind]	src/Services/Bot/Telegram/Commands/MyCommand.php:24	M10	rebuild			open
+bot	command:/ping	Replies Pong with the customer's Telegram ID in private, or the user ID and group ID in a group [Groups silent when telegram_group_quiet is on]	src/Services/Bot/Telegram/Commands/PingCommand.php:22	M10	rebuild			open
+bot	command:/start	Replies "send /help" in private and "?" in a group [Groups silent when telegram_group_quiet is on]	src/Services/Bot/Telegram/Commands/StartCommand.php:20	M10	rebuild			open
+bot	command:/unbind	Unbinds Telegram when followed by the account's email, otherwise explains the format [Private chat only; form is /unbind <email>]	src/Services/Bot/Telegram/Commands/UnbindCommand.php:26	M10	rebuild			open
+bot	message:bot-joins-group	Greets a group the bot is added to, or leaves it [Leaves unless allow_to_join_new_groups is on or the chat is in group_id_allowed_to_join]	src/Services/Bot/Telegram/Message.php:91	M10	rebuild			open
+bot	message:unbound-member-joins	Announces and bans a new member who has no bound account [telegram_group_bound_user; only in telegram_chatid; bots exempt]	src/Services/Bot/Telegram/Message.php:113	M10	rebuild			open
+bot	message:welcome	Greets a new group member, with one text for paying and one for free customers [enable_welcome_message]	src/Services/Bot/Telegram/Message.php:137	M10	rebuild			open
+bot	webhook:other	Discord, Slack and any other type get a 404 page; they have no commands	src/Controllers/CallbackController.php:28	M10	rebuild			open
+bot	webhook:telegram	Accepts Telegram updates and answers 204, or 400 when the token is wrong [telegram_token set and ?token= equals telegram_webhook_token]	src/Controllers/CallbackController.php:40	M10	rebuild			open

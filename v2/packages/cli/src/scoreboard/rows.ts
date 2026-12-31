@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
+import { closedRows } from '../checks/ledger/ledger.ts';
 import { v2 } from '../lib/paths.ts';
 import { tableRows } from './table.ts';
 
@@ -11,7 +12,7 @@ export interface Row {
 
 // One line per row. The task that builds a source adds its `read`.
 export const rows: readonly Row[] = [
-  { title: 'ledger rows closed' },
+  { title: 'ledger rows closed', read: () => closedRows() },
   { title: 'recordings identical' },
   { title: 'old code covered by recordings' },
   {

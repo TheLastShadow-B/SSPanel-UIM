@@ -1,0 +1,14 @@
+kind	key	what	old_code	area	decision	new_code	check	status
+email	finance.tpl	Finance report for operators	resources/email/finance.tpl	M10	rebuild			open
+email	new_user.tpl	Welcome after registration	resources/email/new_user.tpl	M5	rebuild			open
+email	password_reset.tpl	Password reset link	resources/email/password_reset.tpl	M5	rebuild			open
+email	subscription_activated.tpl	A subscription started	resources/email/subscription_activated.tpl	M7	rebuild			open
+email	subscription_expired.tpl	A subscription ended	resources/email/subscription_expired.tpl	M7	rebuild			open
+email	subscription_reminder.tpl	A renewal bill is still unpaid	resources/email/subscription_reminder.tpl	M7	rebuild			open
+email	subscription_renewal.tpl	A renewal bill was made	resources/email/subscription_renewal.tpl	M7	rebuild			open
+email	subscription_renewal_failed.tpl	An automatic renewal failed	resources/email/subscription_renewal_failed.tpl	M7	rebuild			open
+email	subscription_renewed.tpl	A subscription was renewed	resources/email/subscription_renewed.tpl	M7	rebuild			open
+email	test.tpl	Test mail	resources/email/test.tpl	M9	rebuild			open
+email	traffic_report.tpl	Daily traffic report	resources/email/traffic_report.tpl	M10	rebuild			open
+email	verify_code.tpl	Code that confirms an email address	resources/email/verify_code.tpl	M5	rebuild			open
+email	warn.tpl	General notice with a free text	resources/email/warn.tpl	M10	rebuild			open
