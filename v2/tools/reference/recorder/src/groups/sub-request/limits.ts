@@ -91,5 +91,8 @@ export const limits: CaseFile = {
       ['three requests with GET are allowed after it', { times: 3, request: ok }],
       ['HEAD counts too', { request: request('HEAD', ok.target) }],
     ]),
+    ...story('nodes', 'sub-limit-what-counts', profile, [
+      ['nothing of this counts for the limits of /mod_mu', { times: 5, counts: true, request: ok }],
+    ]),
   ],
 };

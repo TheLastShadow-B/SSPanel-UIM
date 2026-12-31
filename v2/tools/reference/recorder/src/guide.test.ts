@@ -6,7 +6,7 @@ import { plannedOf } from './record.ts';
 
 test('every recording that the guide names is there', () => {
   const guide = readFileSync(new URL('../../../../docs/recordings.md', import.meta.url), 'utf8');
-  const named = [...guide.matchAll(/`((mod_mu-\w+)\/[\w-]+\/[\w-]+)`/g)].map(([, name = '', group = '']) => ({
+  const named = [...guide.matchAll(/`((mod_mu-\w+|sub-\w+)\/[\w-]+\/[\w-]+)`/g)].map(([, name = '', group = '']) => ({
     name,
     group,
   }));

@@ -356,15 +356,14 @@ ba692240a66dc02e mod_mu-read/limits/key-3
 e83b2747ea852c58 mod_mu-read/limits/wrong-key-4
 274ca0c917495d74 mod_mu-read/limits/wrong-key-5
 063ebc09fbd05247 mod_mu-read/limits/key-cleaned-1
-0f6faf2898ac10a9 mod_mu-read/limits/key-cleaned-2
+0e2b8ba8eeabbf1f mod_mu-read/limits/key-cleaned-2
 c2b6a01cbdf4ba45 mod_mu-read/limits/not-counted-1
 83d70201e347fa0f mod_mu-read/limits/not-counted-2
 962c7fe6bb83f2a4 mod_mu-read/limits/not-counted-3
-f5eef9ad0cea5ea8 mod_mu-read/limits/not-counted-4
-05b31f14653670be mod_mu-read/limits/not-counted-5
+8ab525b2d4b148a1 mod_mu-read/limits/not-counted-4
 5d90a6083e211b87 mod_mu-read/limits/counted-1
 3441558057465239 mod_mu-read/limits/counted-2
-601aa4de3d711ec6 mod_mu-read/limits/counted-3
+3509e9a274ad7fe0 mod_mu-read/limits/counted-3
 827ad184f434da43 mod_mu-read/limits/counted-4
 89e80b9b357bd8e2 mod_mu-read/limits/other-host-1
 96b022c5e32b3f09 mod_mu-read/limits/other-host-2
@@ -1000,6 +999,10 @@ bc0776303143fef0 mod_mu-write/probe-report/body-map
 010f183591e1e086 mod_mu-write/probe-report/body-longest
 a3c994520dca63d5 mod_mu-write/probe-report/body-too-long
 fc043e4fdc0b3e75 mod_mu-write/probe-report/body-too-long-off
+37dbacc41b8126d1 mod_mu-write/limits/report-1
+7aae55d58580be9b mod_mu-write/limits/report-2
+db60e9cc923922cb mod_mu-write/limits/report-3
+8621d7ccc26b6801 mod_mu-write/limits/report-4
 faeeee1e3d549c5b mod_mu-targets/probe-report/config-3
 2c497ffb6d09c22e mod_mu-targets/probe-report/longest
 bb5306528c1df89f mod_mu-targets/probe-report/too-long
@@ -1414,6 +1417,7 @@ e4f07f9a16e05c7a sub-request/limits/off-1
 9caa79d62ca11f1a sub-request/limits/method-1
 7409c42e3cfca977 sub-request/limits/method-2
 52d5ba552c1e735e sub-request/limits/method-3
+1689994fce1f9750 sub-request/limits/nodes-1
 6455242608e7314b sub-request/headers/name-quotes
 f0772f915fc2416d sub-request/headers/name-spaces
 b8956d0fc51a609d sub-request/headers/name-chinese

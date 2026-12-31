@@ -199,6 +199,7 @@ function Rows<Row extends object>({
     count: rows.length,
     rowHeight: phone ? phoneRowHeight : tableRowHeight,
     offset: top + (phone ? 0 : headerHeight),
+    keep: rows.findIndex((row) => row.id === reachable),
     keyOf: (index) => rows[index]?.id ?? String(index),
   });
 
@@ -250,12 +251,11 @@ function Rows<Row extends object>({
 
   const parts: RowParts<Row> = {
     columns: phone ? columns : columns.filter((column) => column.fromWidth === undefined || width >= column.fromWidth),
-    rows: view.rows.flatMap(({ index, key }) => {
+    rows: view.rows.flatMap(({ index, key, gap }) => {
       const row = rows[index];
       if (!row) return [];
-      return [{ index, key, id: row.id, item: row.original, selected: selection[row.id] === true }];
+      return [{ index, key, gap, id: row.id, item: row.original, selected: selection[row.id] === true }];
     }),
-    before: view.before,
     after: view.after,
     measure: view.measure,
     reachable,
@@ -351,11 +351,11 @@ interface RowParts<Row extends object> {
   readonly rows: readonly {
     readonly index: number;
     readonly key: string;
+    readonly gap: number;
     readonly id: string;
     readonly item: Row;
     readonly selected: boolean;
   }[];
-  readonly before: number;
   readonly after: number;
   readonly measure: (element: Element | null) => void;
   readonly reachable: string | null;
@@ -378,7 +378,6 @@ function TableRows<Row extends object>({
   total,
   columns,
   rows,
-  before,
   after,
   measure,
   reachable,
@@ -447,10 +446,9 @@ function TableRows<Row extends object>({
         </tr>
       </thead>
       <tbody>
-        {before > 0 && <Gap height={before} span={span} />}
-        {rows.map(({ index, key, id, item, selected }) => {
+        {rows.flatMap(({ index, key, gap, id, item, selected }) => {
           const reach = id === reachable ? 0 : -1;
-          return (
+          const line = (
             <tr
               key={key}
               ref={measure}
@@ -541,6 +539,7 @@ function TableRows<Row extends object>({
               )}
             </tr>
           );
+          return gap > 0 ? [<Gap key={`${key}:gap`} height={gap} span={span} />, line] : [line];
         })}
         {after > 0 && <Gap height={after} span={span} />}
       </tbody>
@@ -627,7 +626,6 @@ function PhoneRows<Row extends object>({
   name,
   columns,
   rows,
-  before,
   after,
   measure,
   reachable,
@@ -643,8 +641,8 @@ function PhoneRows<Row extends object>({
   const state = columns.find((column) => column.phone === 'state');
   const detail = columns.find((column) => column.phone === 'detail');
   return (
-    <ul aria-label={name} style={{ paddingTop: before, paddingBottom: after }}>
-      {rows.map(({ index, key, id, item, selected }) => {
+    <ul aria-label={name} style={{ paddingBottom: after }}>
+      {rows.map(({ index, key, gap, id, item, selected }) => {
         const reach = id === reachable ? 0 : -1;
         const parts = (
           <>
@@ -668,6 +666,7 @@ function PhoneRows<Row extends object>({
             onFocus={() => {
               onReach(id);
             }}
+            style={{ marginTop: gap }}
             className="flex min-h-14 items-center gap-2"
           >
             {onSelect && showBoxes && (

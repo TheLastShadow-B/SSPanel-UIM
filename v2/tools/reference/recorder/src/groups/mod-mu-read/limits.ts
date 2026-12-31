@@ -1,5 +1,5 @@
 import { moment } from '@panel/dataset';
-import { ask, key, report, request, subscribe, type Case, type CaseFile } from '../../case.ts';
+import { ask, key, report, request, type Case, type CaseFile } from '../../case.ts';
 import { story as storyOf } from '../story.ts';
 
 // Both addresses are those of a node, so what is refused here is refused by a limit or for what the story says.
@@ -44,16 +44,12 @@ export const limits: CaseFile = {
         'a tag behind the key makes it wrong, but is taken away before it is counted: it counts for the right key',
         { times: 3, request: withKey(`${key}%3Cscript%3E`) },
       ],
-      ['so the right key is at its limit', { request: ping }],
+      ['so the right key is at its limit', { shows: ['limit', 'key-with-markup'], request: ping }],
     ]),
     ...story('not-counted', onlyAddress, [
       ['a request without a key does not count', { times: 5, request: request('GET', '/mod_mu/func/ping') }],
       ['nor does one for an address that is not there', { times: 5, request: ask('/func/pong') }],
       ['nor one with a method that is not allowed', { times: 5, request: report('/func/ping', '', '') }],
-      [
-        'nor one for a subscription, which has limits of its own',
-        { times: 5, request: subscribe('canary-sub-token-0', 'clash') },
-      ],
       ['so as many as an address is allowed come through', { times: 3, request: ping }],
     ]),
     ...story('counted', onlyAddress, [
@@ -62,7 +58,7 @@ export const limits: CaseFile = {
         'one to another route counts together with it, though there is no such node',
         { request: ask('/nodes/999/info') },
       ],
-      ['a report counts as well', { request: report('/users/aliveip', 'node_id=7', { data: [] }) }],
+      ['one for the list of customers counts as well', { request: ask('/users', 'node_id=7') }],
       ['so this one is over the limit', { request: ping }],
     ]),
     ...story('other-host', onlyAddress, [

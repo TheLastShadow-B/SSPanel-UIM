@@ -58,12 +58,12 @@ Every key of `config/.config.example.php`, in its order. A test compares this ta
 | `pwdMethod` | later task | Signing in: which kind of password hash is written. The kinds that are in the database must all still be read |
 | `salt` | later task | Signing in: needed only to check passwords stored as `sha256` or `sha3` |
 | `debug` | `PANEL_ENV` | Details of an error go to the log, never into an answer; `PANEL_LOG_LEVEL` sets how much is logged |
-| `appName` | database setting | The name shown to customers, also in subscriptions and mails |
+| `appName` | database setting `app_name` | The name shown to customers, also in subscriptions and mails |
 | `baseUrl` | `PANEL_BASE_URL` | A `/` at the end or a path is refused |
 | `webAPI` | `PANEL_NODE_API` | |
 | `webAPIUrl` | `PANEL_NODE_API_URL` | Not given: the same as `PANEL_BASE_URL` |
 | `muKey` | `PANEL_NODE_KEY` | The value `ChangeMe` is refused |
-| `checkNodeIp` | later task | The interface for nodes: whether a request must come from the address of a node |
+| `checkNodeIp` | database setting `check_node_ip` | The interface for nodes: whether a request must come from the address of a node. The machine itself is always let in, so behind a web server `PANEL_TRUSTED_PROXIES` has to be set for this to have any effect |
 | `db_host` | `PANEL_DB_HOST` | |
 | `db_socket` | `PANEL_DB_SOCKET` | If given, the host is not used |
 | `db_database` | `PANEL_DB_NAME` | |
@@ -85,11 +85,11 @@ Every key of `config/.config.example.php`, in its order. A test compares this ta
 | `redis_password` | `PANEL_REDIS_PASSWORD` | |
 | `redis_ssl` | `PANEL_REDIS_TLS` | |
 | `redis_ssl_context` | `PANEL_REDIS_TLS_CA_FILE` | Of its options only the certificate file; the server's certificate is always checked |
-| `enable_rate_limit` | database setting | Limits of requests |
+| `enable_rate_limit` | database setting `enable_rate_limit` | Limits of requests |
 | `rate_limit_sub_ip` | database setting | Limits of requests: subscriptions, for each address |
 | `rate_limit_sub` | database setting | Limits of requests: subscriptions, for each customer |
-| `rate_limit_webapi_ip` | database setting | Limits of requests: nodes, for each address |
-| `rate_limit_webapi` | database setting | Limits of requests: nodes, for the node key |
+| `rate_limit_webapi_ip` | database setting `rate_limit_webapi_ip` | Limits of requests: nodes, for each address. At least 1 |
+| `rate_limit_webapi` | database setting `rate_limit_webapi` | Limits of requests: nodes, for the node key. At least 1 |
 | `rate_limit_user_api_ip` | database setting | Limits of requests: customers, for each address |
 | `rate_limit_user_api` | database setting | Limits of requests: customers, for each account |
 | `rate_limit_admin_api_ip` | database setting | Limits of requests: the operator and agents, for each address |
@@ -120,8 +120,8 @@ Every key of `config/.config.example.php`, in its order. A test compares this ta
 | `theme` | no longer needed | There is one interface, and it is part of the program |
 | `locale` | database setting | The language of new accounts and of messages to the operator's groups |
 | `jump_delay` | no longer needed | The new pages do not wait before they change to another page |
-| `keep_connect` | database setting | Whether an account without traffic is slowed down instead of cut off |
-| `iplimit_ignore_ips` | database setting | Addresses that do not count as a customer's device |
+| `keep_connect` | database setting `keep_connect` | Whether an account without traffic is slowed down instead of cut off |
+| `iplimit_ignore_ips` | database setting `iplimit_ignore_ips` | Addresses that do not count as a customer's device |
 | `entry_shared_domain` | database setting | Entry groups in subscriptions |
 | `entry_group_domains` | database setting | Entry groups in subscriptions |
 | `jsdelivr_url` | no longer needed | The new pages bring their own files and load none from another server |

@@ -1,5 +1,6 @@
 import type { Feature } from '../routing/feature.ts';
 import { health } from './health/index.ts';
+import { nodeApi } from './node-api/index.ts';
 
 /** Everything the server can do: one folder and one line for each feature. */
-export const features: readonly Feature[] = [health];
+export const features: readonly Feature[] = [health, nodeApi];

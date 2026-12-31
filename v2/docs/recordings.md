@@ -69,7 +69,7 @@ Each recorded request goes over a socket to the real server of `apps/api`, on a 
 - every header, with its spelling. One that is missing counts, and so does one too many. Only those in `headers-left-out.json` are not looked at. The order of different headers is not in the recordings, so it is not compared;
 - every changed row in every table, also in tables that the recording does not name. A table or column that only the new panel has counts too.
 
-It takes a few seconds for all of them. The result counts recordings: one is identical or it is not.
+It takes a few seconds for all of them, except where a recording waits: about a minute with `limit-window`. The result counts recordings: one is identical or it is not.
 
 ### Building a group
 
@@ -126,17 +126,17 @@ Two limits hold for a minute: `rate_limit_webapi_ip` is how many requests an add
 | Each address has a count of its own, and all of them share the count of the key | `mod_mu-read/limits/address-4`, `mod_mu-read/access/limit-other-address` |
 | Then the key is looked at. A request that is over the limit of the key has counted for its address already, and does not count for the key | `mod_mu-read/limits/key-2`, `mod_mu-read/limits/key-3` |
 | A wrong key is counted like the right one, for the address and under what was sent as the key. So the right key loses nothing by it | `mod_mu-read/limits/wrong-key-1`, `mod_mu-read/limits/wrong-key-3`, `mod_mu-read/limits/wrong-key-4` |
-| Markup is taken out of the key before it is counted, and not before it is compared | `mod_mu-read/limits/key-cleaned-1`, `mod_mu-read/limits/key-cleaned-2` |
-| All routes share the counts, GET, HEAD and POST | `mod_mu-read/limits/counted-1`, `mod_mu-read/limits/counted-2`, `mod_mu-read/limits/counted-3` |
+| Markup is taken out of the key before it is counted, and not before it is compared. The new panel leaves it in, see `differences.md` | `mod_mu-read/limits/key-cleaned-1`, `mod_mu-read/limits/key-cleaned-2` |
+| All routes share the counts, GET, HEAD and POST | `mod_mu-read/limits/counted-1`, `mod_mu-read/limits/counted-2`, `mod_mu-read/limits/counted-3`, `mod_mu-write/limits/report-2` |
 | Both limits come before every other question. So these count too: a request to another Host, one from an address that no node has, and one while `webAPI` is off | `mod_mu-read/limits/other-host-1`, `mod_mu-read/limits/unknown-address-1`, `mod_mu-read/limits/switched-off-1` |
-| These do not count: a request without a key, one to a path that is not there (404), one with a method that the path does not have (405), and everything outside `/mod_mu`; `/sub` has limits of its own | `mod_mu-read/limits/not-counted-1`, `mod_mu-read/limits/not-counted-2`, `mod_mu-read/limits/not-counted-3`, `mod_mu-read/limits/not-counted-4` |
+| These do not count: a request without a key, one to a path that is not there (404), one with a method that the path does not have (405), and everything outside `/mod_mu`; `/sub` has limits of its own | `mod_mu-read/limits/not-counted-1`, `mod_mu-read/limits/not-counted-2`, `mod_mu-read/limits/not-counted-3`, `sub-request/limits/nodes-1` |
 | The minute of a count begins with its first request and ends 60 seconds later. Then everything in it is forgotten at once, however new it is | `mod_mu-read/limit-window/minute-1`, `mod_mu-read/limit-window/minute-5` |
 | Nothing makes that minute longer: no request that counts, and none that is refused | `mod_mu-read/limit-window/minute-2`, `mod_mu-read/limit-window/minute-4`, `mod_mu-read/limit-window/minute-5` |
 | Each count has a minute of its own | `mod_mu-read/limit-window/minute-3`, `mod_mu-read/limit-window/minute-7` |
 | With `enable_rate_limit` off nothing is counted | `mod_mu-read/access/limit-off` |
 | A limit of 0 does not switch it off: every request with a key fails | `mod_mu-read/limits/zero-1` |
 
-`mod_mu-read/limit-window` waits for 61 seconds in all, while it is recorded. The replay does not read `waits` yet and sends one request right after the other, so a new panel that counts by the real time is different there until it does.
+`mod_mu-read/limit-window` waits for 61 seconds in all, when it is recorded and when the new panel is asked. The replay sends the others beside it, so the group `mod_mu-read` takes about that long. The test server does not count, and gets everything at once.
 
 ## The size of a probe report
 

@@ -102,6 +102,11 @@ const rules: Readonly<Record<string, Rule>> = {
 
   'key-right': both(status(200), (one) => inQuery(one, 'key') === key),
   'key-wrong': both(status(401), (one) => ![undefined, key].includes(inQuery(one, 'key'))),
+  'key-with-markup': both(
+    status(401),
+    (one) => inQuery(one, 'key') === key,
+    ({ counts = [] }) => counts.some(({ of, value }) => of === 'key' && value === key),
+  ),
   'key-missing': both(status(401), (one) => !/[?&]key[=[]/.test(queryOf(one))),
   'key-list': (one) => queryOf(one).includes('key[]='),
   'host-wrong': both(status(401), (one) => headerOf(one, 'Host') !== host),

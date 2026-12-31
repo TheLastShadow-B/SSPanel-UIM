@@ -29,6 +29,7 @@ export const required = {
 
   'key-right': 'the right key',
   'key-wrong': 'a wrong key',
+  'key-with-markup': 'the right key after requests with markup behind it, which counted for it',
   'key-missing': 'no key',
   'key-list': 'the key as a list',
   'host-wrong': 'another Host',

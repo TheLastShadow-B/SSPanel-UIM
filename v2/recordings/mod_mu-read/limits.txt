@@ -265,7 +265,7 @@ changes nothing
 
 === limits/key-cleaned-2
 about so the right key is at its limit
-shows limit
+shows limit key-with-markup
 clock 1772328600 = 2026-03-01T09:30:00+08:00
 zone Asia/Shanghai
 config rate_limit_webapi_ip = 100
@@ -387,31 +387,13 @@ counted nothing
 changes nothing
 
 === limits/not-counted-4
-about nor one for a subscription, which has limits of its own
-shows limit
-clock 1772328600 = 2026-03-01T09:30:00+08:00
-zone Asia/Shanghai
-config rate_limit_webapi_ip = 3
-config rate_limit_webapi = 100
-start after limits/not-counted-3
-client 192.0.2.10
-times 5
-request GET /sub/canary-sub-token-0/clash
-header Host: panel.example.com
-answer 200
-header Content-Type: application/json
-> {"ret":0,"msg":"\u8ba2\u9605\u94fe\u63a5\u65e0\u6548"}
-counted nothing
-changes nothing
-
-=== limits/not-counted-5
 about so as many as an address is allowed come through
 shows limit
 clock 1772328600 = 2026-03-01T09:30:00+08:00
 zone Asia/Shanghai
 config rate_limit_webapi_ip = 3
 config rate_limit_webapi = 100
-start after limits/not-counted-4
+start after limits/not-counted-3
 client 192.0.2.10
 times 3
 request GET /mod_mu/func/ping?key=reference-node-key
@@ -459,7 +441,7 @@ counted key reference-node-key = 2
 changes nothing
 
 === limits/counted-3
-about a report counts as well
+about one for the list of customers counts as well
 shows limit
 clock 1772328600 = 2026-03-01T09:30:00+08:00
 zone Asia/Shanghai
@@ -467,16 +449,69 @@ config rate_limit_webapi_ip = 3
 config rate_limit_webapi = 100
 start after limits/counted-2
 client 192.0.2.10
-request POST /mod_mu/users/aliveip?key=reference-node-key&node_id=7
+request GET /mod_mu/users?key=reference-node-key&node_id=7
 header Host: panel.example.com
-header Content-Type: application/json
-> {"data":[]}
 answer 200
 header Content-Type: application/json
-> {"ret":1,"msg":"ok"}
+header ETag: W/"06510c2761b3a42c"
+> {
+> "ret":1,
+> "data":[
+> {"id":1,"node_speedlimit":0,"uuid":"ca9a4700-0000-4000-8000-000000000001"},
+> {"id":2,"node_speedlimit":0,"uuid":"ca9a4700-0000-4000-8000-000000000002"},
+> {"id":3,"node_speedlimit":100,"uuid":"ca9a4700-0000-4000-8000-000000000003"},
+> {"id":4,"node_speedlimit":65535,"uuid":"ca9a4700-0000-4000-8000-000000000004"},
+> {"id":6,"node_speedlimit":0,"uuid":"ca9a4700-0000-4000-8000-000000000006"},
+> {"id":8,"node_speedlimit":0,"uuid":"ca9a4700-0000-4000-8000-000000000008"},
+> {"id":10,"node_speedlimit":0,"uuid":"ca9a4700-0000-4000-8000-000000000010"},
+> {"id":15,"node_speedlimit":0,"uuid":"ca9a4700-0000-4000-8000-000000000015"},
+> {"id":20,"node_speedlimit":0,"uuid":"ca9a4700-0000-4000-8000-000000000020"},
+> {"id":24,"node_speedlimit":0,"uuid":"ca9a4700-0000-4000-8000-000000000024"},
+> {"id":26,"node_speedlimit":0,"uuid":"ca9a4700-0000-4000-8000-000000000026"},
+> {"id":27,"node_speedlimit":0,"uuid":"ca9a4700-0000-4000-8000-000000000027"},
+> {"id":28,"node_speedlimit":0,"uuid":"ca9a4700-0000-4000-8000-000000000028"},
+> {"id":29,"node_speedlimit":0,"uuid":"ca9a4700-0000-4000-8000-000000000029"},
+> {"id":30,"node_speedlimit":0,"uuid":"ca9a4700-0000-4000-8000-000000000030"},
+> {"id":31,"node_speedlimit":0,"uuid":"ca9a4700-0000-4000-8000-000000000031"},
+> {"id":32,"node_speedlimit":0,"uuid":"ca9a4700-0000-4000-8000-000000000032"},
+> {"id":33,"node_speedlimit":0,"uuid":"ca9a4700-0000-4000-8000-000000000033"},
+> {"id":34,"node_speedlimit":0,"uuid":"ca9a4700-0000-4000-8000-000000000034"},
+> {"id":35,"node_speedlimit":0,"uuid":"ca9a4700-0000-4000-8000-000000000035"},
+> {"id":36,"node_speedlimit":0,"uuid":"ca9a4700-0000-4000-8000-000000000036"},
+> {"id":37,"node_speedlimit":0,"uuid":"ca9a4700-0000-4000-8000-000000000037"},
+> {"id":38,"node_speedlimit":0,"uuid":"ca9a4700-0000-4000-8000-000000000038"},
+> {"id":41,"node_speedlimit":0,"uuid":"ca9a4700-0000-4000-8000-000000000041"},
+> {"id":43,"node_speedlimit":0,"uuid":"ca9a4700-0000-4000-8000-000000000043"},
+> {"id":45,"node_speedlimit":0,"uuid":"ca9a4700-0000-4000-8000-000000000045"},
+> {"id":46,"node_speedlimit":0,"uuid":"ca9a4700-0000-4000-8000-000000000046"},
+> {"id":49,"node_speedlimit":0,"uuid":"ca9a4700-0000-4000-8000-000000000049"},
+> {"id":51,"node_speedlimit":0,"uuid":"ca9a4700-0000-4000-8000-000000000051"},
+> {"id":57,"node_speedlimit":0,"uuid":"ca9a4700-0000-4000-8000-000000000057"},
+> {"id":58,"node_speedlimit":0,"uuid":"ca9a4700-0000-4000-8000-000000000058"},
+> {"id":61,"node_speedlimit":0,"uuid":"ca9a4700-0000-4000-8000-000000000061"},
+> {"id":62,"node_speedlimit":0,"uuid":"ca9a4700-0000-4000-8000-000000000062"},
+> {"id":63,"node_speedlimit":0,"uuid":"ca9a4700-0000-4000-8000-000000000063"},
+> {"id":64,"node_speedlimit":0,"uuid":"ca9a4700-0000-4000-8000-000000000064"},
+> {"id":65,"node_speedlimit":0,"uuid":"ca9a4700-0000-4000-8000-000000000065"},
+> {"id":66,"node_speedlimit":0,"uuid":"ca9a4700-0000-4000-8000-000000000066"},
+> {"id":67,"node_speedlimit":0,"uuid":"ca9a4700-0000-4000-8000-000000000067"},
+> {"id":303,"node_speedlimit":0,"uuid":"ca9a4700-0000-4000-8000-000000000303"},
+> {"id":306,"node_speedlimit":0,"uuid":"ca9a4700-0000-4000-8000-000000000306"},
+> {"id":308,"node_speedlimit":623,"uuid":"ca9a4700-0000-4000-8000-000000000308"},
+> {"id":309,"node_speedlimit":0,"uuid":"ca9a4700-0000-4000-8000-000000000309"},
+> {"id":313,"node_speedlimit":0,"uuid":"ca9a4700-0000-4000-8000-000000000313"},
+> {"id":316,"node_speedlimit":0,"uuid":"ca9a4700-0000-4000-8000-000000000316"},
+> {"id":317,"node_speedlimit":0,"uuid":"ca9a4700-0000-4000-8000-000000000317"},
+> {"id":318,"node_speedlimit":871,"uuid":"ca9a4700-0000-4000-8000-000000000318"},
+> {"id":323,"node_speedlimit":0,"uuid":"ca9a4700-0000-4000-8000-000000000323"},
+> {"id":324,"node_speedlimit":0,"uuid":"ca9a4700-0000-4000-8000-000000000324"}
+> ]
+> }
 counted address 192.0.2.10 = 3
 counted key reference-node-key = 3
-changes nothing
+changed node id=7
+- node_heartbeat = 0
++ node_heartbeat = 1772328600
 
 === limits/counted-4
 about so this one is over the limit
