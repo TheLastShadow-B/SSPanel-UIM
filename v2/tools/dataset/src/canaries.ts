@@ -28,6 +28,12 @@ export const secret = {
       .replaceAll('+', '-')
       .replaceAll('/', '_')
       .replace(/=+$/, ''),
+  /** The same with the four characters that the two alphabets of base64 write in their own way: here `-` and `_`. */
+  realityKeyWithSigns: (id: number) =>
+    base64(`canary-reality->>>???private-${String(id).padStart(3, '0')}`)
+      .replaceAll('+', '-')
+      .replaceAll('/', '_')
+      .replace(/=+$/, ''),
   /** As long as the method wants it: 16 or 32 bytes. */
   serverKey: (id: number, length: 16 | 32) =>
     base64(`canary-ss-${length}-`.padEnd(length - 3, '.') + String(id).padStart(3, '0')),
