@@ -27,7 +27,7 @@ The last part of a page's address has no dot in it: the server takes such an add
 `Design.md` at the root of the repository decides it, and `web-design` measures it in the browser. Every value it names stands once, in `src/theme.css`: colours, sizes of type, corners, the shadow. Tailwind's own values are switched off, so a class such as `text-xs` or `bg-red-500` makes nothing. `tools/design-spec.ts` holds what the check permits; the two change together.
 
 - **Colour.** Everything is grey but one accent, for the main action, the chosen item, links, the focus and the key figure. A page has one main action. While an item is open beside its list, saving it is the main action, and that of the list becomes `secondary`.
-- **States** have no colour. `StateBadge` gives each a word, an icon and a weight. What needs attention stands first.
+- **States.** `StateBadge` gives each a word, an icon and a weight. Only what is offline has a colour, red, and nothing else is red, not even an error or a delete button: the operator allowed this one exception to the single accent on 31 December 2026. What needs attention stands first.
 - **Type** is Geist in 18, 16 and 14 px; 18 is a heading or the key figure and is bold. Chinese letters come from the device. The sample pages load a Chinese font of their own, because the test machine has none with a bold weight; the apps never do.
 - **Space** separates things, in multiples of 4 px: no lines between rows or sections, no box inside a box. A field has a fill, and an outline instead of it when something is wrong.
 - **Words.** A title has no line below it and a field no hint. A second fact about a row is a column. An empty or failed part is one sentence and one action.

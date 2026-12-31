@@ -11,7 +11,11 @@ export interface Spec {
   readonly grid: number;
   readonly radius: { readonly least: number; readonly most: number };
   readonly icon: { readonly glyph: number; readonly frame: number; readonly stroke: number };
-  readonly colours: Readonly<Record<'light' | 'dark', { readonly text: readonly string[]; readonly accent: string }>>;
+  readonly colours: Readonly<
+    Record<'light' | 'dark', { readonly text: readonly string[]; readonly accent: string; readonly offline: string }>
+  >;
+  /** What is offline. It has the colour for that, and nothing else has. */
+  readonly offline: string;
   /** The largest part of the picture that may be in colour, on the pages that are looked at for it. */
   readonly inColour: number;
   /** What floats above the page. Only this has a shadow, and it is a layer of its own. */
@@ -38,9 +42,10 @@ export const spec: Spec = {
   icon: { glyph: 18, frame: 24, stroke: 1.5 },
   colours: {
     // main text, second text, the accent, and text on the accent
-    light: { text: ['#181818', '#6a6a6a', '#2c5fa8', '#ffffff'], accent: '#2c5fa8' },
-    dark: { text: ['#f2f2f2', '#a3a3a3', '#8db1e6', '#181818'], accent: '#8db1e6' },
+    light: { text: ['#181818', '#6a6a6a', '#2c5fa8', '#ffffff'], accent: '#2c5fa8', offline: '#b3261e' },
+    dark: { text: ['#f2f2f2', '#a3a3a3', '#8db1e6', '#181818'], accent: '#8db1e6', offline: '#f28b82' },
   },
+  offline: '[data-slot="state"][data-look="down"]',
   inColour: 0.1,
   floating: [
     '[role="dialog"]',

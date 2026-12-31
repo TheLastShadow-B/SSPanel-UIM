@@ -67,6 +67,9 @@ export function measure({ spec, scheme, width, main }: Question): Fault[] {
   };
   const isAccent = (text: string): boolean => near(colourOf(text), colourOf(permitted.accent), 3);
 
+  const isOffline = (element: Element, text: string): boolean =>
+    element.closest(spec.offline) !== null && near(colourOf(text), colourOf(permitted.offline), 0);
+
   const isDrawn = (element: Element): boolean => {
     if (!element.checkVisibility({ visibilityProperty: true })) return false;
     const box = element.getBoundingClientRect();
@@ -131,8 +134,11 @@ export function measure({ spec, scheme, width, main }: Question): Fault[] {
       if (!element.matches(controls)) say('border', `${style[`border${side}Width`]} ${side.toLowerCase()}`);
     }
     for (const [property, colour] of sources) {
-      if (!isClear(colour) && !isNeutral(colour) && !isAccent(colour)) say(property, colour);
+      if (isClear(colour) || isNeutral(colour) || isAccent(colour)) continue;
+      if (property === 'color' && isOffline(element, colour)) continue;
+      say(property, colour);
     }
+    if (element.matches(spec.offline) && !isOffline(element, style.color)) say('color of what is offline', style.color);
   };
 
   const spacing = [
@@ -190,7 +196,10 @@ export function measure({ spec, scheme, width, main }: Question): Fault[] {
     const texts = ownText(element);
     if (texts.length > 0 || isField) {
       if (
-        !permitted.text.some((colour) => near(colourOf(style.color), colourOf(colour), 0)) ||
+        !(
+          isOffline(element, style.color) ||
+          permitted.text.some((colour) => near(colourOf(style.color), colourOf(colour), 0))
+        ) ||
         !colourOf(style.color)[3]
       )
         fault(element, 'color', style.color);
