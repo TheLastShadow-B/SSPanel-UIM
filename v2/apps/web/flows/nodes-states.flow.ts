@@ -54,7 +54,7 @@ export default flow({
     await expectAllNodes(page, stage);
     const inOrder = ['节点十一', '节点 3', '节点 10', '节点 9', '节点 7', '节点 8', '节点 6', '节点 5'];
     // one that is hidden stands below all others, whatever is wrong with it
-    expect(await namesNow(page)).toEqual([...inOrder, '节点 0', '节点 4', '节点 1', '节点 2']);
+    await expect.poll(() => namesNow(page)).toEqual([...inOrder, '节点 0', '节点 4', '节点 1', '节点 2']);
     await picture(page, 'nodes');
 
     // red is for what is offline and for nothing else

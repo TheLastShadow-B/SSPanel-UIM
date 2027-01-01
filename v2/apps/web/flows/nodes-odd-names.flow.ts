@@ -16,27 +16,30 @@ export default flow({
       { id: 5, name: '   ' },
     ]);
     named('GB', 'ms', 'K', 'J', markup);
-    const { page } = await atTheNodes(stage);
+    const { operator, page } = await atTheNodes(stage);
     await expectAllNodes(page, stage);
     await expect(opener(page, 3)).toHaveText(size.isPhone ? /^同名 #3/ : '同名 #3');
     await expect(opener(page, 4)).toHaveText(size.isPhone ? /^同名 #4/ : '同名 #4');
     await expect(opener(page, 5)).toHaveText(size.isPhone ? /^#5/ : '#5');
     expect(await page.locator('main img, main b').count()).toBe(0);
     // nothing makes the page wider than the window
-    expect(await page.evaluate('document.documentElement.scrollWidth - innerWidth')).toBeLessThanOrEqual(0);
+    await operator.hasFiles();
+    const tooWide = () => page.evaluate('document.documentElement.scrollWidth - innerWidth');
+    await expect.poll(tooWide).toBeLessThanOrEqual(0);
     await picture(page, 'nodes-odd-names');
 
     // what is cut off in the list can be read in full where the node is open
     await opener(page, 2).click();
     const name = openNode(page).getByRole('heading');
     await expect(name).toHaveText(long);
-    expect(await name.evaluate((one) => one.scrollWidth <= one.clientWidth + 1)).toBe(true);
+    await expect.poll(() => name.evaluate((one) => one.scrollWidth - one.clientWidth)).toBeLessThanOrEqual(1);
     // it has the whole width, and no room is kept free beside it for what only a pointer brings up
-    const margin = await name.evaluate((one) => {
-      const panel = one.closest('[data-slot="side-panel"]');
-      return (panel?.getBoundingClientRect().right ?? 0) - one.getBoundingClientRect().right;
-    });
-    expect(margin).toBe(size.isPhone ? 24 : 32);
+    const margin = (): Promise<number> =>
+      name.evaluate((one) => {
+        const panel = one.closest('[data-slot="side-panel"]');
+        return (panel?.getBoundingClientRect().right ?? 0) - one.getBoundingClientRect().right;
+      });
+    await expect.poll(margin).toBe(size.isPhone ? 24 : 32);
     await picture(page, 'nodes-long-name');
     await page.goBack();
     await opener(page, 1).click();

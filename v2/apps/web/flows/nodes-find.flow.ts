@@ -17,10 +17,14 @@ const nodes: readonly MadeUp[] = [
 /** The third one of Hong Kong is hidden, so it stands below the others. */
 const all = ['没有名字的地方', '东京一号', '香港二号', '香港一号', '香港三号'];
 
-/** Opens the menu of a filter and presses these choices. On a phone, all filters are behind one button. */
-async function choose(page: Page, filter: string, ...choices: readonly string[]): Promise<void> {
+/** On a phone, all filters are behind one button. */
+async function showFilters(page: Page): Promise<void> {
   const tools = toolsButton(page);
-  if ((await tools.isVisible()) && (await tools.getAttribute('aria-expanded')) === 'false') await tools.click();
+  if ((await tools.getAttribute('aria-expanded')) === 'false') await tools.click();
+}
+
+/** Opens the menu of a filter and presses these choices. */
+async function choose(page: Page, filter: string, ...choices: readonly string[]): Promise<void> {
   await page.getByRole('button', { name: new RegExp(`^${filter}.*筛选$`) }).click();
   for (const choice of choices) await page.getByRole('menuitemcheckbox', { name: choice, exact: true }).click();
   await page.keyboard.press('Escape');
@@ -69,6 +73,7 @@ export default flow({
       ['分组', '所有分组', 'group=0', ['香港二号', '香港三号']],
       ['可见', '已隐藏', 'visible=false', ['香港三号']],
     ] as const) {
+      if (size.isPhone) await showFilters(page);
       await choose(page, filter, choice);
       await shows(...names);
       await expect(page).toHaveURL(new RegExp(`/admin/nodes\\?${parameter}$`));

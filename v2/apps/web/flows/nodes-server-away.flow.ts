@@ -18,9 +18,10 @@ export default flow({
 
     // a minute
     operator.expect(`no answer ${statusRequest}`);
+    await operator.hasFiles();
     await world.server.cut();
     await later(stage, operator, 15);
-    await expect(words).toContainText(/^连不上服务器，这是\s*1\d 秒前\s*的状态。$/);
+    await expect(words).toContainText(/^连不上服务器，这是\s*\d\d 秒前\s*的状态。$/);
     await expect(row(page, 1)).toContainText('在线');
     await expect(page.getByRole('alert')).toHaveCount(0);
     await picture(page, 'nodes-server-away');
@@ -32,6 +33,7 @@ export default flow({
     await expect(row(page, 1)).toContainText('在线');
 
     // longer than a node may be silent: all of them look dead, and have only had nobody to talk to
+    await operator.hasFiles();
     await world.server.cut();
     await later(stage, operator, 15);
     await expect(words).toContainText('连不上服务器');

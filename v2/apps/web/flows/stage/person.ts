@@ -102,6 +102,23 @@ export class Person {
   }
 
   /**
+   * Waits until the panel has answered everything that the pages asked it, or cannot, and the pages know. A page that
+   * asks again and again counts the time to its next question from there.
+   */
+  async hasAnswers(): Promise<void> {
+    const left = (): string[] => [...this.#underWay].map(nameOf).filter((request) => request.includes('/api/'));
+    const asked = async (): Promise<string[]> => {
+      if (left().length > 0) return left();
+      // the browser tells of an answer a moment before its page has read it, and may ask for more because of it
+      const moment = 'new Promise((done) => setTimeout(() => setTimeout(() => done(null))))';
+      await Promise.all(this.browser.pages().map((page) => page.evaluate(moment)));
+      return left();
+    };
+    const message = 'questions that have no answer yet';
+    await expect.poll(asked, { message, intervals: [20, 50, 100] }).toEqual([]);
+  }
+
+  /**
    * A refusal that belongs to the flow, such as "401 POST /api/v1/session", or "no answer GET /api/v1/session". Any
    * other is a fault, and so is one that never comes.
    */

@@ -16,8 +16,10 @@ export default flow({
     const { world, size } = stage;
     const nodes = Array.from({ length: 200 }, (_, index) => ({ id: index + 1, name: `节点 ${index + 1}` }));
     await onlyNodes(world, [...nodes, { id: 300, name: '坏节点', secondsAgo: 3600 }]);
-    const { page } = await atTheNodes(stage);
+    const { operator, page } = await atTheNodes(stage);
     await expect(opener(page, 1)).toBeVisible();
+    // a letter of another shape could still move the rows
+    await operator.hasFiles();
     await page.evaluate('scrollTo(0, 4000)');
     await expect.poll(() => page.evaluate('scrollY')).toBe(4000);
     await expect(opener(page, 76)).toBeInViewport({ ratio: 1 });

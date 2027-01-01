@@ -14,7 +14,7 @@ function expect(holds: boolean, what: string): void {
 export const patienceMs = 20_000;
 
 /** Asks until it holds. For what comes a moment after something else: how long that is depends on the machine. */
-async function until(holds: () => Promise<boolean>, what: string): Promise<void> {
+export async function until(holds: () => Promise<boolean>, what: string): Promise<void> {
   for (const end = performance.now() + patienceMs; !(await holds());) {
     expect(performance.now() < end, what);
     await new Promise((done) => setTimeout(done, 20));

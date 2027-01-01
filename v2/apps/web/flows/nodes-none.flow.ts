@@ -25,9 +25,11 @@ export default flow({
     await expect(heading(page, '节点')).toBeVisible();
     await expect(page.getByText('加载中…')).toBeAttached();
     await expect(page.getByText('还没有节点。')).toHaveCount(0);
+    await operator.hasFiles();
     await world.server.cut();
     question.release();
-    for (let second = 0; second < 4; second++) await later(stage, operator, 2);
+    // it tries twice more by itself, after one second and after two
+    for (let time = 0; time < 2; time++) await later(stage, operator, 2);
     await expect(page.getByRole('alert')).toContainText('节点没有加载成功：连不上服务器，请检查网络。');
     await world.server.mend();
     await page.getByRole('button', { name: '重试', exact: true }).click();

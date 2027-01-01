@@ -325,10 +325,29 @@ export async function atTheNodes(
   return { operator, page, login };
 }
 
-/** So many seconds later, for the panel and for this browser. A timer that is due goes off once. */
-export async function later({ world }: Stage, { browser }: Person, seconds: number): Promise<void> {
+/**
+ * So many seconds later, for the panel and for this browser. A timer that is due goes off once. The page counts the time
+ * to its next question from the last answer, so that one has to be there before, and this ends when the next one is.
+ */
+export async function later(
+  { world }: Stage,
+  person: Person,
+  seconds: number,
+  {
+    meanwhile,
+    isKept = false,
+  }: {
+    /** What happens in that time, before the page asks. */
+    readonly meanwhile?: () => Promise<void>;
+    /** The flow keeps a question of the page, so no answer can come. */
+    readonly isKept?: boolean;
+  } = {},
+): Promise<void> {
+  if (!isKept) await person.hasAnswers();
   world.pass(seconds * 1000);
-  await browser.clock.fastForward(seconds * 1000);
+  await meanwhile?.();
+  await person.browser.clock.fastForward(seconds * 1000);
+  if (!isKept) await person.hasAnswers();
 }
 
 /** Somebody looks at something else, or comes back to this page. */

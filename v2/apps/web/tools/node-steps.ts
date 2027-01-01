@@ -1,5 +1,5 @@
 import type { Page } from 'playwright';
-import type { Step } from './steps.ts';
+import { until, type Step } from './steps.ts';
 
 function expect(holds: boolean, what: string): void {
   if (!holds) throw new Error(what);
@@ -48,7 +48,10 @@ export const nodeSteps: readonly Step[] = [
     act: async (page) => {
       await page.getByRole('button', { name: /^有问题/ }).click();
       await page.getByText('共 7 项').waitFor({ state: 'attached' });
-      expect(page.url().endsWith('/nodes?state=problem'), `the address is ${page.url()}`);
+      await until(
+        () => Promise.resolve(page.url().endsWith('/nodes?state=problem')),
+        'the address does not say what is shown',
+      );
     },
   },
   {
@@ -172,7 +175,10 @@ export const nodeSteps: readonly Step[] = [
       await listIsThere(page);
       await comeBack(page);
       await page.getByText('正在等待节点上报。').waitFor();
-      expect((await page.locator('[data-row]').getByText('等待上报').count()) > 5, 'the nodes are not waited for');
+      await until(
+        async () => (await page.locator('[data-row]').getByText('等待上报').count()) > 5,
+        'the nodes are not waited for',
+      );
     },
   },
   {

@@ -11,7 +11,7 @@ import {
   openNode,
   opener,
 } from './stage/nodes.ts';
-import { count } from './stage/steps.ts';
+import { count, hearAll } from './stage/steps.ts';
 
 export default flow({
   goal: 'A node is deleted while it is open: its place says so and the list stays. A new one appears by itself.',
@@ -44,6 +44,7 @@ export default flow({
     await later(stage, operator, 15);
     await expect.poll(() => namesNow(page)).toEqual(['节点 1', '节点 3']);
 
+    await hearAll(page);
     const asked = count(operator, listRequest);
     await addNodes(world, [{ id: 4, name: '节点 4' }]);
     await later(stage, operator, 15);
@@ -51,6 +52,7 @@ export default flow({
     // and the list is not read each time
     await later(stage, operator, 15);
     await later(stage, operator, 15);
+    await hearAll(page);
     expect(count(operator, listRequest)).toBe(asked + 1);
   },
 });

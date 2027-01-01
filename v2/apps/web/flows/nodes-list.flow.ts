@@ -30,6 +30,7 @@ export default flow({
     await opener(page, Number(wanted[0]?.id)).click();
     await expect(openNode(page).getByRole('heading')).toHaveText(wanted[0]?.name ?? '');
     await page.goBack();
+    await expect(openNode(page)).toHaveCount(0);
     await page.getByRole('searchbox').fill('<b>');
     await opener(page, Number(marked?.id)).click();
     await expect(openNode(page).getByRole('heading')).toHaveText(marked?.name ?? '');
@@ -39,6 +40,8 @@ export default flow({
       page.waitForResponse((response) => response.url().endsWith('/nodes/status')),
       later(stage, operator, 15),
     ]);
+    // what an answer said cannot be read any more once the page is left
+    await Promise.all(answers);
     await page.reload();
     await expect(opener(page, Number(marked?.id))).toBeAttached();
     const texts = await Promise.all(answers);

@@ -1,6 +1,18 @@
 import { expect } from './stage/expect.ts';
 import { flow } from './stage/flow.ts';
-import { addNodes, atTheNodes, checkIn, later, namesNow, onlyNodes, openNode, opener, row } from './stage/nodes.ts';
+import {
+  addNodes,
+  atTheNodes,
+  checkIn,
+  later,
+  namesNow,
+  onlyNodes,
+  openNode,
+  opener,
+  row,
+  statusRequest,
+} from './stage/nodes.ts';
+import { hold } from './stage/steps.ts';
 
 export default flow({
   goal: 'A node goes offline while somebody points at it: its row says so where it is, and moves when nobody is there.',
@@ -25,11 +37,12 @@ export default flow({
       if (size.isPhone) await page.getByRole('searchbox').focus();
       else await page.mouse.move(5, 5);
     };
+    // a letter of another shape could still move the rows
+    await operator.hasFiles();
     await arrive();
     const box = await row(page, 3).boundingBox();
-    await later(stage, operator, 11 * 60 - 15);
-    await checkIn(world, 1, 2, 4);
-    await later(stage, operator, 15);
+    // the others check in before the page asks: when all fall silent together, it waits for them instead
+    await later(stage, operator, 11 * 60, { meanwhile: () => checkIn(world, 1, 2, 4) });
     await expect(row(page, 3)).toContainText('离线');
     await expect(page.getByRole('button', { name: '离线 1', exact: true })).toBeVisible();
     expect(await namesNow(page)).toEqual(inOrder);
@@ -43,9 +56,11 @@ export default flow({
     await expect.poll(() => namesNow(page)).toEqual([...inOrder, '更坏的节点']);
     expect(await row(page, 3).boundingBox()).toEqual(box);
 
-    // that somebody leaves moves nothing by itself; the next answer does
+    // that somebody leaves moves nothing by itself; the next answer does, which is kept until that was seen
+    const question = await hold(page, statusRequest);
     await leave();
     expect(await namesNow(page)).toEqual([...inOrder, '更坏的节点']);
+    question.release();
     await later(stage, operator, 15);
     // both of these are offline, so they stand first, by name
     await expect.poll(() => namesNow(page)).toEqual(['更坏的节点', '节点 3', '节点 2', '节点 4']);
