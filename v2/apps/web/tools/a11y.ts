@@ -13,7 +13,7 @@ import { excusedAddresses, isExcused } from './first-page.ts';
 import { look, lookAtAll, openScenes, showWholePage, watch, type Look } from './look.ts';
 import { openBrowser, serve } from './open.ts';
 import { readReport, type Part } from './report.ts';
-import type { Step } from './steps.ts';
+import { patienceMs, type Step } from './steps.ts';
 
 const [folder, reportFile] = process.argv.slice(2);
 if (!folder || !reportFile) throw new Error('usage: a11y.ts <folder of the builds> <report>');
@@ -60,7 +60,7 @@ const kilobytes = (bytes: number): string => `${(bytes / 1000).toFixed(1)} KB`;
  */
 async function firstPage(browser: Browser, address: string, target: 'customer' | 'admin'): Promise<Look> {
   const context = await browser.newContext({ locale: 'zh-CN' });
-  context.setDefaultTimeout(8000);
+  context.setDefaultTimeout(patienceMs);
   const page = await context.newPage();
   const problems = watch(page, new URL(address).origin);
   const asked: Request[] = [];

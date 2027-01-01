@@ -2,7 +2,7 @@
 import { availableParallelism } from 'node:os';
 import type { Browser, Page } from 'playwright';
 import { serve, type Site } from './open.ts';
-import { steps, type Step } from './steps.ts';
+import { patienceMs, steps, type Step } from './steps.ts';
 
 export interface Look {
   readonly name: string;
@@ -24,6 +24,9 @@ export const devices: readonly Device[] = [
   { width: 1440, height: 900, phone: false },
 ].flatMap((size) => (['light', 'dark'] as const).map((colorScheme) => ({ ...size, colorScheme })));
 
+/** How long the whole of a page may take. Only for one that hangs. */
+const longestMs = 60_000;
+
 /** Everything the page says or does that it should not. */
 export function watch(page: Page, origin: string): string[] {
   const problems: string[] = [];
@@ -38,13 +41,13 @@ export function watch(page: Page, origin: string): string[] {
 }
 
 /**
- * Waits until nothing moves any more and every letter has its shape, so that a half faded window is not judged. Gives
- * up after two seconds. The result is thrown away in the browser: an animation leads to the whole page, and copying
- * that out never ends.
+ * Waits until nothing moves any more and every letter has its shape, so that a half faded window is not judged. It is a
+ * fault when that does not come. The result is thrown away in the browser: an animation leads to the whole page, and
+ * copying that out never ends.
  */
 export async function settle(page: Page): Promise<void> {
   await page.evaluate(`Promise.race([
-    new Promise((done) => setTimeout(done, 2000)),
+    new Promise((_, late) => setTimeout(() => late(new Error('something on the page never stops moving')), ${patienceMs})),
     Promise.all([
       document.fonts.ready,
       ...document
@@ -80,16 +83,15 @@ export async function look(
     hasTouch: phone,
     reducedMotion: calm ? 'reduce' : 'no-preference',
   });
-  // everything here is on this machine; what is not there after this long will not come
-  context.setDefaultTimeout(8000);
+  context.setDefaultTimeout(patienceMs);
   const page = await context.newPage();
   const problems = watch(page, new URL(address).origin);
   let late = false;
   const limit = setTimeout(() => {
     late = problems.length === 0;
-    problems.push('it was not done after 20 seconds');
+    problems.push(`it was not done after ${longestMs / 1000} seconds`);
     void context.close();
-  }, 20_000);
+  }, longestMs);
   try {
     await page.goto(new URL(step.path, address).href);
     // not by its role: an open item covers the page on a phone, and the heading is then hidden from everybody
