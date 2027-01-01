@@ -25,6 +25,8 @@ test('a cell is good when four fifths of it were measured and good', () => {
   const cellOf = (rounds: readonly TimedReading[]) => historyOf(rounds, quarter + 60, 'gray').cells[94];
   const before = quarter - 900;
   expect(cellOf(minutes(before, 12))).toEqual({ state: 'ok', success: 120, attempts: 120, coveragePercent: 80 });
+  // one round is enough when it stands for that long
+  expect(cellOf([round(before, 'green', { seconds: 720 })])).toMatchObject({ state: 'ok', coveragePercent: 80 });
   expect(cellOf(minutes(before, 11))).toMatchObject({ state: 'unknown', coveragePercent: 73 });
   expect(cellOf([...minutes(before, 14), round(before + 840, 'gray')])).toMatchObject({ state: 'unknown' });
 });
@@ -49,6 +51,20 @@ test('the last cell shows how it is now, unless something worse was confirmed in
   expect(last('green')).toBe('ok');
   expect(last('gray', round(quarter, 'green'))).toBe('unknown');
   expect(last('green', round(quarter, 'yellow'))).toBe('slow');
+  expect(last('green', round(quarter, 'red'))).toBe('down');
+});
+
+test('a round that ends with a quarter of an hour does not count in the next one', () => {
+  const { cells } = historyOf(minutes(quarter - 900, 15), quarter + 60, 'green');
+  expect(cells[94]).toEqual({ state: 'ok', success: 150, attempts: 150, coveragePercent: 100 });
+  expect(cells[95]).toEqual({ state: 'ok', success: 0, attempts: 0, coveragePercent: 0 });
+});
+
+test('a day without a round is unknown from end to end', () => {
+  const { cells, availabilityPercent, coveragePercent } = historyOf([], quarter + 300, 'gray');
+  const unknown = { state: 'unknown', success: 0, attempts: 0, coveragePercent: 0 };
+  expect(cells).toEqual(Array<typeof unknown>(96).fill(unknown));
+  expect([availabilityPercent, coveragePercent]).toEqual([undefined, 0]);
 });
 
 test('a long round counts in both cells that it reaches into, and ends where the next one begins', () => {
@@ -64,6 +80,30 @@ test('the shares of the whole day', () => {
   expect(history.coveragePercent).toBe(0.2);
   const nothing = historyOf([round(quarter - 60, 'gray', { success: 0, attempts: 0 })], quarter, 'gray');
   expect([nothing.availabilityPercent, nothing.coveragePercent]).toEqual([undefined, 0]);
+});
+
+test('a round of which one connection worked is one in which it was available', () => {
+  const rounds = [round(quarter, 'yellow', { success: 1 })];
+  expect(historyOf(rounds, quarter + 30, 'yellow').availabilityPercent).toBe(100);
+});
+
+test('the last cell is measured against the minutes that have begun in it, and is never covered for more than 100 %', () => {
+  const coverage = (now: number, count: number) =>
+    historyOf(minutes(quarter, count), now, 'green').cells[95]?.coveragePercent;
+  expect(coverage(quarter, 0)).toBe(0);
+  expect(coverage(quarter + 30, 1)).toBe(100);
+  // the second round has just come, and its minute counts already
+  expect(coverage(quarter + 60, 2)).toBe(100);
+});
+
+test('the share of the day that was measured, which is never more than 100 %', () => {
+  const coverage = (now: number, count: number) => {
+    const at = (index: number) => historyStart(now) + index * 900;
+    const rounds = Array.from({ length: count }, (_, index) => round(at(index), 'green', { seconds: 900 }));
+    return historyOf(rounds, now, 'green').coveragePercent;
+  };
+  expect(coverage(quarter + 899, 48)).toBe(50);
+  expect(coverage(quarter + 840, 96)).toBe(100);
 });
 
 test('rounds that say the same are one trouble until something else comes', () => {
@@ -92,6 +132,21 @@ test('a round that is stamped a little ahead of the clock counts as the others d
   expect(cells[95]).toEqual({ state: 'down', success: 10, attempts: 20, coveragePercent: 100 });
   expect(availabilityPercent).toBe(50);
   expect(troublesOf(two, quarter + 50, true)).toEqual([{ state: 'down', from: quarter + 60, to: undefined }]);
+});
+
+test('the newest round counts for its whole minute, even if that has not begun here', () => {
+  const last = (now: number, ...rounds: readonly TimedReading[]) => historyOf(rounds, now, 'green').cells[95];
+  // one of the two minutes up to this round
+  expect(last(quarter + 50, round(quarter + 70, 'green'))).toMatchObject({ attempts: 10, coveragePercent: 50 });
+  // the first and the third of three
+  const two = [round(quarter, 'green'), round(quarter + 130, 'green')];
+  expect(last(quarter + 110, ...two)).toMatchObject({ attempts: 20, coveragePercent: 67 });
+});
+
+test('a minute of the next quarter of an hour is not measured time of this day', () => {
+  const rounds = [...minutes(quarter - 120, 2), round(quarter + 10, 'green')];
+  // 2 of 1,440 minutes; 3 would be 0.2 %
+  expect(historyOf(rounds, quarter - 10, 'green').coveragePercent).toBe(0.1);
 });
 
 test('one that belongs to the next quarter of an hour has no cell yet, and a trouble goes on with it', () => {
