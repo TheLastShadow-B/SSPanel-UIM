@@ -12,6 +12,7 @@ import {
   opener,
   row,
   slow,
+  toolsButton,
   type MadeUp,
 } from './stage/nodes.ts';
 
@@ -46,13 +47,14 @@ const nodes: readonly MadeUp[] = [
 export default flow({
   goal: 'An operator sees at once which nodes need somebody, the worst first, and each number above the list shows those nodes.',
   run: async (stage) => {
-    const { world, picture, named } = stage;
+    const { world, size, picture, named } = stage;
     await onlyNodes(world, nodes);
     named('GB', 'TB', 'ms');
     const { page } = await atTheNodes(stage);
     await expectAllNodes(page, stage);
-    const inOrder = ['节点十一', '节点 10', '节点 9', '节点 7', '节点 8', '节点 6', '节点 5'];
-    expect((await namesNow(page)).slice(0, 7)).toEqual(inOrder);
+    const inOrder = ['节点十一', '节点 3', '节点 10', '节点 9', '节点 7', '节点 8', '节点 6', '节点 5'];
+    // one that is hidden stands below all others, whatever is wrong with it
+    expect(await namesNow(page)).toEqual([...inOrder, '节点 0', '节点 4', '节点 1', '节点 2']);
     await picture(page, 'nodes');
 
     // red is for what is offline and for nothing else
@@ -61,18 +63,23 @@ export default flow({
     await expect(row(page, 1).locator('[data-look="down"]')).toHaveCount(1);
 
     const counts = page.getByRole('list', { name: '节点概况' });
-    await expect(counts.getByRole('listitem')).toHaveText(['在线 7', '有问题 7', '离线 1', '已隐藏 2']);
+    await expect(counts.getByRole('listitem')).toHaveText(['在线 7', '有问题 8', '离线 1', '已隐藏 2']);
+    // the filters come up when a pointer is near, but one that is in use is seen wherever it is
+    const filter = (name: string) => page.getByRole('button', { name: new RegExp(`^${name}.*筛选$`) });
+    if (!size.isPhone) await expect(filter('状态')).toHaveCSS('opacity', '0');
     for (const [count, parameter, names] of [
-      ['有问题 7', 'state=problem', inOrder],
+      ['有问题 8', 'state=problem', inOrder],
       ['离线 1', 'state=offline', ['节点十一']],
       ['已隐藏 2', 'visible=false', ['节点 1', '节点 2']],
-      ['在线 7', 'state=online', [...inOrder.slice(2), '节点 0', '节点 4']],
+      ['在线 7', 'state=online', [...inOrder.slice(3), '节点 0', '节点 4']],
     ] as const) {
       const button = counts.getByRole('button', { name: count, exact: true });
       await button.click();
       await expect.poll(() => namesNow(page), count).toEqual(names);
       await expect(page).toHaveURL(new RegExp(`/admin/nodes\\?${parameter}$`));
       await expect(button).toHaveAttribute('aria-pressed', 'true');
+      if (size.isPhone) await expect(toolsButton(page)).toHaveText('筛选和排序1 项');
+      else await expect(filter(parameter.startsWith('state') ? '状态' : '可见')).toHaveCSS('opacity', '1');
       await expect(page.getByText(`另有 ${nodes.length - names.length} 项被筛选隐藏。`)).toBeVisible();
     }
     await counts.getByRole('button', { name: '在线 7', exact: true }).click();

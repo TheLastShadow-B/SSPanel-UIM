@@ -161,9 +161,10 @@ export interface Seen {
   readonly id: string;
   readonly name: string;
   readonly state: string;
-  /** Only on a wide screen: the three carriers, and the traffic with its limit. */
+  /** Only on a wide screen: the three carriers, the traffic, and its limit. */
   readonly lines?: readonly string[];
   readonly traffic?: string;
+  readonly limit?: string;
   readonly users: string;
 }
 
@@ -178,8 +179,8 @@ function amount(bytes: bigint): string {
 }
 
 /**
- * All nodes as the list has to show them, in its order: the worst first, then by name. It reads the tables itself and
- * uses nothing of the panel, so that a wrong answer of the API is seen too.
+ * All nodes as the list has to show them, in its order: the worst first and the hidden ones last, then by name. It reads
+ * the tables itself and uses nothing of the panel, so that a wrong answer of the API is seen too.
  */
 export async function nodesToSee(world: World, { isPhone }: Stage['size']): Promise<readonly Seen[]> {
   const now = nowIn(world);
@@ -196,9 +197,11 @@ export async function nodesToSee(world: World, { isPhone }: Stage['size']): Prom
   const found = rows.map((row) => {
     const name = plain(row['name'] ?? '');
     const isShared = rows.filter((other) => plain(other['name'] ?? '') === name).length > 1;
+    const isHidden = row['type'] === '0';
     const isMeasuring = row['enabled'] === '1' && row['targets'] !== null;
     const states: unknown = JSON.parse(row['states'] ?? '{}');
     const lines = carriers.map((carrier) => {
+      if (isHidden) return '–';
       if (!isMeasuring || !(row['targets'] ?? '').split(',').includes(carrier)) return '未测';
       const line = fieldOf(states, carrier);
       const status = fieldOf(line, 'status');
@@ -214,23 +217,23 @@ export async function nodesToSee(world: World, { isPhone }: Stage['size']): Prom
     };
     // the first that holds, with its place in the order
     const judgements: readonly (readonly [holds: boolean, rank: number, word: string])[] = [
-      [row['type'] === '0', 6, '已隐藏'],
-      [row['heartbeat'] === '0', 6, '从未上线'],
+      [isHidden, 8, '已隐藏'],
+      [row['heartbeat'] === '0', 1, '从未上线'],
       [silence >= 600, 0, '离线'],
-      [silence >= 180, 1, '上报中断'],
-      [most > 0n && used >= most, 2, '流量用尽'],
-      [lines.includes('中断'), 3, about('中断')],
-      [lines.some((line) => line.startsWith('缓慢')), 4, about('缓慢')],
-      [isMeasuring && row['states'] === null, 5, '暂无测量'],
+      [silence >= 180, 2, '上报中断'],
+      [most > 0n && used >= most, 3, '流量用尽'],
+      [lines.includes('中断'), 4, about('中断')],
+      [lines.some((line) => line.startsWith('缓慢')), 5, about('缓慢')],
+      [isMeasuring && row['states'] === null, 6, '暂无测量'],
     ];
-    const [, rank, state] = judgements.find(([holds]) => holds) ?? [true, 6, '在线'];
+    const [, rank, state] = judgements.find(([holds]) => holds) ?? [true, 7, '在线'];
     const id = row['id'] ?? '';
     const seen: Seen = {
       id,
       name: name === '' || isShared ? `${name} #${id}`.trim() : name,
       state,
       users: isPhone ? `${row['users'] ?? ''} 人` : (row['users'] ?? ''),
-      ...(!isPhone && { lines, traffic: `${amount(used)}/${most === 0n ? '不限' : amount(most)}` }),
+      ...(!isPhone && { lines, traffic: amount(used), limit: most === 0n ? '不限' : amount(most) }),
     };
     return { rank, seen };
   });
@@ -255,13 +258,13 @@ export async function nodesSeen(page: Page): Promise<readonly Seen[]> {
         const name = plain(row.querySelector('bdi'));
         const state = plain(row.querySelector('[data-slot="state"]'));
         const cells = [...row.querySelectorAll('td')].map(plain);
-        const [, telecom, unicom, mobile, users, traffic] = cells;
+        const [, telecom, unicom, mobile, users, traffic, limit] = cells;
         rows.set(Number(row.dataset.index), {
           id: row.dataset.row,
           name,
           state,
           ...(cells.length > 0
-            ? { users, lines: [telecom, unicom, mobile], traffic }
+            ? { users, lines: [telecom, unicom, mobile], traffic, limit }
             : { users: plain(row.querySelector('button').lastElementChild) }),
         });
       }
@@ -287,7 +290,7 @@ export async function expectAllNodes(page: Page, { world, size }: Pick<Stage, 'w
     .toBe('as in the database');
 }
 /** The same fields in the same order, so that two texts can be compared. */
-const keys = ['id', 'name', 'state', 'lines', 'traffic', 'users'];
+const keys = ['id', 'name', 'state', 'lines', 'traffic', 'limit', 'users'];
 /** The first rows that are not the same in the other list. */
 const differing = (rows: readonly Seen[], others: readonly Seen[]): readonly string[] =>
   rows
@@ -299,6 +302,8 @@ const differing = (rows: readonly Seen[], others: readonly Seen[]): readonly str
 export const namesNow = (page: Page): Promise<string[]> => page.locator('[data-row] bdi').allTextContents();
 export const row = (page: Page, id: number) => page.locator(`[data-row="${id}"]`);
 export const opener = (page: Page, id: number) => row(page, id).locator('[data-control="open"]');
+/** On a phone the filters and the order are behind this button. It says how many of them are in use. */
+export const toolsButton = (page: Page) => page.getByRole('button', { name: /^筛选和排序/ });
 /** What is open beside the list, or over it on a phone. */
 export const openNode = (page: Page) => page.locator('[data-slot="side-panel"]');
 

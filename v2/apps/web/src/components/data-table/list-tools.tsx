@@ -1,5 +1,7 @@
-import { useEffect, useRef, type ReactNode } from 'react';
+import { cn } from 'cn';
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import ChevronDown from 'reicon-react/icons/ChevronDown';
+import ChevronUp from 'reicon-react/icons/ChevronUp';
 import Search from 'reicon-react/icons/Search';
 import { Button } from '../../ui/button.tsx';
 import {
@@ -20,7 +22,8 @@ const usual = 'usual';
 
 /**
  * What stands above a list: the search, a menu for each filter, and on a phone the order. The filters come up when
- * somebody is at work here, and stay while one of them is in use.
+ * somebody is at work here, and stay while one of them is in use. A phone has no room for them: there they and the
+ * order are behind one button, which says how many of them are in use.
  */
 export function ListTools<Row extends object>({
   columns,
@@ -37,6 +40,8 @@ export function ListTools<Row extends object>({
 }) {
   const wording = useComponentWording();
   const search = useRef<HTMLInputElement>(null);
+  const menusId = useId();
+  const [isOpen, setIsOpen] = useState(false);
 
   // "/" goes to the search from anywhere on the page, unless somebody is typing
   useEffect(() => {
@@ -56,10 +61,12 @@ export function ListTools<Row extends object>({
 
   const sortable = columns.filter((column) => column.sortable);
   const order = list.sort ? `${list.sort.descending ? '-' : ''}${list.sort.column}` : usual;
+  const sorted = sortable.find((column) => column.id === list.sort?.column);
+  const inUse = filters.filter(({ id }) => (list.filters[id] ?? []).length > 0).length + (sorted ? 1 : 0);
 
   return (
     <div className="reveal-area flex flex-wrap items-center gap-2" data-busy={isFiltered(list) || undefined}>
-      <div className="relative flex basis-full items-center @min-[600px]:max-w-72 @min-[600px]:min-w-40 @min-[600px]:flex-1 @min-[600px]:basis-0">
+      <div className="relative flex min-w-32 flex-1 items-center @min-[600px]:max-w-72 @min-[600px]:min-w-40">
         <Icon of={Search} className="absolute left-3 text-muted-foreground" />
         <Input
           ref={search}
@@ -74,7 +81,29 @@ export function ListTools<Row extends object>({
           }}
         />
       </div>
-      <div className="-ml-3 flex min-w-0 grow basis-full flex-wrap items-center @min-[600px]:ml-0 @min-[600px]:basis-auto">
+      {filters.length > 0 && (
+        <Button
+          variant="ghost"
+          aria-expanded={isOpen}
+          aria-controls={menusId}
+          // what is in use is always seen, also where a pointer has to come near for the rest
+          className={cn('pr-1 pl-3 @min-[600px]:hidden', inUse === 0 && 'reveal')}
+          onClick={() => {
+            setIsOpen(!isOpen);
+          }}
+        >
+          {wording.table.filterAndSort}
+          {inUse > 0 && <span className="text-primary">{wording.table.chosen(inUse)}</span>}
+          <Icon of={isOpen ? ChevronUp : ChevronDown} className="text-muted-foreground" />
+        </Button>
+      )}
+      <div
+        id={menusId}
+        className={cn(
+          'order-last -ml-3 min-w-0 grow basis-full flex-wrap items-center @min-[600px]:order-none @min-[600px]:ml-0 @min-[600px]:flex @min-[600px]:basis-auto',
+          isOpen || filters.length === 0 ? 'flex' : 'hidden',
+        )}
+      >
         {filters.map((filter) => {
           const chosen = list.filters[filter.id] ?? [];
           const words = filter.options.filter(({ value }) => chosen.includes(value)).map(({ label }) => label);
@@ -113,7 +142,12 @@ export function ListTools<Row extends object>({
         {sortable.length > 0 && (
           <DropdownMenu>
             <DropdownMenuTrigger render={<Button variant="ghost" className="reveal pr-1 pl-3 @min-[600px]:hidden" />}>
-              <span>{wording.table.sortBy}</span>
+              {wording.table.sortBy}
+              {sorted && (
+                <span className="text-primary">
+                  {wording.table[list.sort?.descending ? 'descending' : 'ascending'](sorted.header)}
+                </span>
+              )}
               <Icon of={ChevronDown} className="text-muted-foreground" />
             </DropdownMenuTrigger>
             <DropdownMenuContent>
@@ -140,8 +174,8 @@ export function ListTools<Row extends object>({
             </DropdownMenuContent>
           </DropdownMenu>
         )}
-        {children}
       </div>
+      {children}
     </div>
   );
 }

@@ -52,7 +52,7 @@ describe('the answers', () => {
 });
 
 describe('the order', () => {
-  it('has what needs somebody first, the worst at the top, and the others by name', () => {
+  it('has what needs somebody first, the worst at the top, then the others by name, and the hidden ones last', () => {
     const rows = [
       row(1, { name: 'HK 10' }),
       row(2, { name: 'HK 2' }),
@@ -65,8 +65,9 @@ describe('the order', () => {
       row(9, { name: 'A', state: 'offline' }),
       row(10, { name: 'AA', state: 'never' }),
       row(11, { name: 'AB', state: 'offline', visible: false }),
+      row(12, { name: 'AC', state: 'never', visible: false }),
     ];
-    expect(first(rows).nodes.map(({ id }) => id)).toEqual([9, 8, 7, 6, 5, 4, 3, 10, 11, 2, 1]);
+    expect(first(rows).nodes.map(({ id }) => id)).toEqual([9, 8, 10, 7, 6, 5, 4, 3, 2, 1, 11, 12]);
   });
 
   it('tells nodes apart that have the same name, or none', () => {
@@ -77,6 +78,14 @@ describe('the order', () => {
       3: '#3',
       4: 'Node 4',
     });
+  });
+});
+
+describe('a node that has never checked in', () => {
+  it('has a problem when customers can see it', () => {
+    const { nodes } = first([row(1, { state: 'never' }), row(2, { state: 'never', visible: false }), row(3)]);
+    expect(nodes.map(statesOf)).toEqual([['never', 'problem'], ['online'], []]);
+    expect(countOf(nodes)).toEqual({ online: 1, problem: 1, offline: 0, hidden: 1 });
   });
 });
 

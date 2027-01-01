@@ -46,8 +46,9 @@ function Amount({ bytes }: { readonly bytes: number }) {
 const carrier = (name: CarrierName, words: Words): Column<Node> => ({
   id: name,
   header: words.columns[name],
-  value: (node) => delayOf(node.carriers[name]),
-  cell: (node) => <CarrierCell carrier={node.carriers[name]} words={words} />,
+  // what was measured before a node was hidden is no alarm
+  value: (node) => (node.visible ? delayOf(node.carriers[name]) : null),
+  cell: (node) => (node.visible ? <CarrierCell carrier={node.carriers[name]} words={words} /> : '–'),
   sortable: true,
   numeric: true,
   width: '5.5rem',
@@ -90,18 +91,19 @@ export const columnsOf = (words: Words): readonly Column<Node>[] => [
     id: 'traffic',
     header: words.columns.traffic,
     value: (node) => node.traffic.used_bytes,
-    cell: ({ traffic: { used_bytes: used, limit_bytes: limit } }) => (
-      <span className="inline-grid grid-cols-[auto_1rem_minmax(5rem,auto)]">
-        <span>
-          <Amount bytes={used} />
-        </span>
-        <span className="text-center">/</span>
-        <span>{limit === null ? words.noLimit : <Amount bytes={limit} />}</span>
-      </span>
-    ),
+    cell: (node) => <Amount bytes={node.traffic.used_bytes} />,
     sortable: true,
     numeric: true,
-    width: '15rem',
+    width: '7rem',
+    fromWidth: 880,
+  },
+  {
+    id: 'limit',
+    header: words.columns.limit,
+    value: (node) => node.traffic.limit_bytes,
+    cell: ({ traffic: { limit_bytes: limit } }) => (limit === null ? words.noLimit : <Amount bytes={limit} />),
+    numeric: true,
+    width: '7rem',
     fromWidth: 880,
   },
 ];

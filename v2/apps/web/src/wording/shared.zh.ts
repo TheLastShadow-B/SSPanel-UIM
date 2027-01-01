@@ -57,6 +57,7 @@ export const componentsZh: ComponentWording = {
     ascending: (column) => `${column}，从低到高`,
     descending: (column) => `${column}，从高到低`,
     filter: '筛选',
+    filterAndSort: '筛选和排序',
     chosen: (count) => `${count} 项`,
     count: (shown) => `共 ${shown} 项`,
     hidden: (hidden) => `另有 ${hidden} 项被筛选隐藏。`,

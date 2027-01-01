@@ -68,6 +68,8 @@ export interface ComponentWording {
     readonly descending: (column: string) => string;
     /** Said after the name of a filter: "State, late: filter". */
     readonly filter: string;
+    /** The button for the filters and the order, where there is no room for them. */
+    readonly filterAndSort: string;
     /** Instead of what is chosen in a filter, when that is a lot. */
     readonly chosen: (count: number) => string;
     readonly count: (shown: number) => string;

@@ -73,28 +73,40 @@ export function SidePanel({
             data-slot="side-panel"
             className="reveal-area fixed inset-0 z-40 flex flex-col bg-background text-sm outline-none lg:inset-y-4 lg:right-4 lg:left-auto lg:w-108 lg:rounded-xl lg:bg-popover lg:shadow-float"
           >
-            <div className="flex min-h-16 items-start gap-2 py-3 pr-6 pl-3 lg:pt-7 lg:pr-5 lg:pl-8">
+            <div className="flex min-h-16 items-start gap-2 py-3 pr-6 pl-3 lg:px-8 lg:pt-7">
               <Dialog.Close render={<Button variant="ghost" size="icon" className="lg:hidden" />}>
                 <Icon of={ArrowLeft} />
                 <span className="sr-only">{wording.back}</span>
               </Dialog.Close>
-              <div className="flex min-h-10 min-w-0 flex-1 flex-wrap content-center items-center gap-x-4 gap-y-1">
+              {/*
+                The buttons stay in their corner, so that one can be pressed again and again. They float, because a name
+                that does not fit beside them then begins below them and has the whole width, and a state that does not
+                fit beside the name goes below the name.
+              */}
+              <div className="min-w-0 flex-1">
+                <div className="float-right -mr-3 ml-2 flex max-lg:hidden">
+                  {neighbours && (
+                    <div className="reveal flex">
+                      <Step to={neighbours.previous} name={wording.previous} keys="K" glyph={ChevronUp} />
+                      <Step to={neighbours.next} name={wording.next} keys="J" glyph={ChevronDown} />
+                    </div>
+                  )}
+                  <Dialog.Close render={<Button variant="ghost" size="icon" />}>
+                    <Icon of={X} />
+                    <span className="sr-only">{wording.close}</span>
+                  </Dialog.Close>
+                </div>
                 {/* read out each time when another item takes the place of the one before */}
-                <Dialog.Title aria-live="polite" className="text-lg font-bold wrap-anywhere">
+                <Dialog.Title
+                  aria-live="polite"
+                  className="float-left mr-4 flex min-h-10 w-max max-w-full items-center text-lg font-bold wrap-anywhere pointer-coarse:min-h-11"
+                >
                   {title}
                 </Dialog.Title>
-                {status}
+                {status !== undefined && (
+                  <div className="float-left flex min-h-10 items-center pointer-coarse:min-h-11">{status}</div>
+                )}
               </div>
-              {neighbours && (
-                <div className="reveal flex max-lg:hidden">
-                  <Step to={neighbours.previous} name={wording.previous} keys="K" glyph={ChevronUp} />
-                  <Step to={neighbours.next} name={wording.next} keys="J" glyph={ChevronDown} />
-                </div>
-              )}
-              <Dialog.Close render={<Button variant="ghost" size="icon" className="max-lg:hidden" />}>
-                <Icon of={X} />
-                <span className="sr-only">{wording.close}</span>
-              </Dialog.Close>
             </div>
             <div className="min-h-0 flex-1 overflow-y-auto px-6 pt-3 pb-8 lg:px-8">{children}</div>
             {footer !== undefined && (

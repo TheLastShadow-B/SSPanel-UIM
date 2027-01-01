@@ -4,13 +4,13 @@ import { carriersWith, conditionOf, type Condition, type Node } from './conditio
 
 const looks: Record<Condition, State> = {
   offline: 'down',
+  never: 'trouble',
   late: 'slow',
   out_of_traffic: 'trouble',
   carrier_down: 'trouble',
   carrier_slow: 'trouble',
   not_measured: 'trouble',
   online: 'normal',
-  never: 'unknown',
   awaited: 'waiting',
   hidden: 'hidden',
   gone: 'unknown',

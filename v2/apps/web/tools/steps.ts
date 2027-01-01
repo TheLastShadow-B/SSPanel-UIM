@@ -1,5 +1,5 @@
 import type { Page } from 'playwright';
-import { nodeSteps } from './node-steps.ts';
+import { nodeSteps, showFilters } from './node-steps.ts';
 
 /** Says what is not as it should be. */
 function expect(holds: boolean, what: string): void {
@@ -405,6 +405,7 @@ export const steps: Readonly<Record<'customer-sample' | 'admin-sample', readonly
       path: 'nodes/sample',
       popUp: true,
       act: async (page) => {
+        await showFilters(page);
         await press('状态 筛选')(page);
         await page.getByRole('menuitemcheckbox', { name: '离线' }).waitFor();
       },

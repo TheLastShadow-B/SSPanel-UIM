@@ -65,6 +65,7 @@ const special: Readonly<Record<number, Partial<NodeRow>>> = {
   6: { name: '香港 01' },
   8: silent('offline', 47 * 60),
   9: {
+    name: '洛杉矶 精品专线 02',
     traffic: { used_bytes: 1000 * gigabyte, limit_bytes: 1000 * gigabyte, reset_day: 1 },
     problem: 'out_of_traffic',
   },

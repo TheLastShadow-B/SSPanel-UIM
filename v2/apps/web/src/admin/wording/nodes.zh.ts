@@ -33,7 +33,7 @@ export const nodesZh = {
   none: '还没有节点。',
   failed: '节点没有加载成功',
   busy: '服务器正忙，正在重试。',
-  columns: { name: '名称', state: '状态', ...carriers, users: '人数', traffic: '流量' },
+  columns: { name: '名称', state: '状态', ...carriers, users: '人数', traffic: '流量', limit: '限额' },
   conditions,
   carriers,
   carrierDown: '中断',

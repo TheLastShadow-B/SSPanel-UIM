@@ -1,7 +1,7 @@
 import type { Page } from 'playwright';
 import { expect } from './stage/expect.ts';
 import { flow } from './stage/flow.ts';
-import { atTheNodes, namesNow, onlyNodes, opener, openNode } from './stage/nodes.ts';
+import { atTheNodes, namesNow, onlyNodes, opener, openNode, toolsButton } from './stage/nodes.ts';
 
 /** Presses a key until this has the keyboard, as somebody does who cannot use a pointer. */
 async function goTo(page: Page, wanted: ReturnType<Page['locator']>, key = 'Tab'): Promise<void> {
@@ -39,6 +39,10 @@ export default flow({
     await expect(page.getByRole('searchbox')).toBeFocused();
     await keys.type('3');
     await shows('节点 3', '节点 13', '节点 23');
+    if (stage.size.isPhone) {
+      await goTo(page, toolsButton(page));
+      await keys.press('Enter');
+    }
     await goTo(page, page.getByRole('button', { name: '状态 筛选', exact: true }));
     await keys.press('Enter');
     await expect(page.getByRole('menuitemcheckbox', { name: '有问题', exact: true })).toBeFocused();

@@ -13,6 +13,13 @@ const comeBack = (page: Page) =>
 
 const listIsThere = (page: Page) => page.locator('[data-row]').first().waitFor();
 
+/** A phone has the filters and the order behind one button. */
+export async function showFilters(page: Page): Promise<void> {
+  const button = page.getByRole('button', { name: /^筛选和排序/ });
+  await page.getByRole('searchbox').waitFor();
+  if (await button.isVisible()) await button.click();
+}
+
 /** The operator's list of nodes, with the made-up ones of sample/admin/fake-nodes.ts. */
 export const nodeSteps: readonly Step[] = [
   { name: 'nodes', path: 'nodes', picture: true, main: true, act: listIsThere },
@@ -25,12 +32,22 @@ export const nodeSteps: readonly Step[] = [
     },
   },
   {
+    name: 'nodes-filters-shown',
+    path: 'nodes?sort=-users&state=online,problem&country=HK,JP,TW&level=0',
+    only: 390,
+    picture: true,
+    act: async (page) => {
+      await showFilters(page);
+      await page.getByRole('button', { name: /^排序\s*人数，从高到低$/ }).waitFor();
+    },
+  },
+  {
     name: 'nodes-problems',
     path: 'nodes',
     picture: true,
     act: async (page) => {
       await page.getByRole('button', { name: /^有问题/ }).click();
-      await page.getByText('共 6 项').waitFor({ state: 'attached' });
+      await page.getByText('共 7 项').waitFor({ state: 'attached' });
       expect(page.url().endsWith('/nodes?state=problem'), `the address is ${page.url()}`);
     },
   },
@@ -40,6 +57,7 @@ export const nodeSteps: readonly Step[] = [
     popUp: true,
     picture: true,
     act: async (page) => {
+      await showFilters(page);
       await page.getByRole('button', { name: '协议 筛选', exact: true }).click();
       await page.getByRole('menuitemcheckbox', { name: 'Hysteria2' }).waitFor();
     },
@@ -59,7 +77,17 @@ export const nodeSteps: readonly Step[] = [
     path: 'nodes?open=12',
     picture: true,
     act: async (page) => {
-      await page.getByRole('dialog', { name: '很长的名字' }).waitFor();
+      // the pointer brings up the buttons that lead to the next node, which must not be in the way of the name
+      await page.getByRole('dialog', { name: '很长的名字' }).hover();
+    },
+  },
+  {
+    // the name fits beside the buttons, but not together with the state
+    name: 'nodes-open-medium',
+    path: 'nodes?open=9',
+    picture: true,
+    act: async (page) => {
+      await page.getByRole('dialog', { name: '洛杉矶 精品专线 02' }).hover();
     },
   },
   {

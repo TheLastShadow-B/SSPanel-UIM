@@ -12,6 +12,7 @@ export interface Node extends NodeRow {
 
 /** The one thing that is said about a node. */
 export type Condition = NodeProblem | NodeState | 'awaited' | 'hidden' | 'gone';
+type Problem = NodeProblem | 'never';
 
 /** A hidden node cannot check in, so its state says nothing about it. */
 export function conditionOf(node: Node): Condition {
@@ -21,21 +22,27 @@ export function conditionOf(node: Node): Condition {
   return node.problem ?? node.status.state;
 }
 
-/** What needs somebody, the worst first. */
+/**
+ * What needs somebody, the worst first. The API gives no problem for a node that has never checked in. Here it has one
+ * when customers can see it: they find a node that does not work, and somebody has to finish setting it up.
+ */
 const problems: readonly Condition[] = [
   'offline',
+  'never',
   'late',
   'out_of_traffic',
   'carrier_down',
   'carrier_slow',
   'not_measured',
-] satisfies readonly NodeProblem[];
+] satisfies readonly Problem[];
 
 export const hasProblem = (node: Node): boolean => problems.includes(conditionOf(node));
 
-/** How much a node needs somebody: 0 is the worst, and all that need nobody are the same. */
+/** How much a node needs somebody: 0 is the worst. All that need nobody are the same, but the hidden ones come last. */
 export const rankOf = (node: Node): number => {
-  const place = problems.indexOf(conditionOf(node));
+  const condition = conditionOf(node);
+  if (condition === 'hidden') return problems.length + 1;
+  const place = problems.indexOf(condition);
   return place < 0 ? problems.length : place;
 };
 

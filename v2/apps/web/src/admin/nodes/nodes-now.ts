@@ -3,7 +3,7 @@ import { rankOf, type Node } from './condition.ts';
 
 /** All nodes as they are now, as far as this page knows. */
 export interface NodesNow {
-  /** Those that need somebody first, the worst at the top, then by name. */
+  /** Those that need somebody first, the worst at the top, and the hidden ones last; then by name. */
   readonly nodes: readonly Node[];
   /** When everything about them was read, and not only what changes all the time. */
   readonly listAt: number;

@@ -1,7 +1,7 @@
 import type { Page } from 'playwright';
 import { expect } from './stage/expect.ts';
 import { flow } from './stage/flow.ts';
-import { atTheNodes, namesNow, onlyNodes, type MadeUp } from './stage/nodes.ts';
+import { atTheNodes, namesNow, onlyNodes, toolsButton, type MadeUp } from './stage/nodes.ts';
 
 const nodes: readonly MadeUp[] = [
   {
@@ -14,10 +14,13 @@ const nodes: readonly MadeUp[] = [
   { id: 4, name: '没有名字的地方', secondsAgo: 3600, row: { server: '192.0.2.7', node_class: 2, node_group: 2 } },
   { id: 5, name: '香港三号', row: { server: 'FIFTH.example.com', country: 'HK', type: 0, sort: 14 } },
 ];
-const all = ['没有名字的地方', '东京一号', '香港二号', '香港三号', '香港一号'];
+/** The third one of Hong Kong is hidden, so it stands below the others. */
+const all = ['没有名字的地方', '东京一号', '香港二号', '香港一号', '香港三号'];
 
-/** Opens the menu of a filter and presses these choices. */
+/** Opens the menu of a filter and presses these choices. On a phone, all filters are behind one button. */
 async function choose(page: Page, filter: string, ...choices: readonly string[]): Promise<void> {
+  const tools = toolsButton(page);
+  if ((await tools.isVisible()) && (await tools.getAttribute('aria-expanded')) === 'false') await tools.click();
   await page.getByRole('button', { name: new RegExp(`^${filter}.*筛选$`) }).click();
   for (const choice of choices) await page.getByRole('menuitemcheckbox', { name: choice, exact: true }).click();
   await page.keyboard.press('Escape');
@@ -27,7 +30,8 @@ async function choose(page: Page, filter: string, ...choices: readonly string[])
 export default flow({
   goal: 'An operator finds nodes by a few letters and by each filter, and comes back to the same list by its address.',
   run: async (stage) => {
-    await onlyNodes(stage.world, nodes);
+    const { world, size, picture, named } = stage;
+    await onlyNodes(world, nodes);
     const { page } = await atTheNodes(stage);
     const shows = (...names: readonly string[]) => expect.poll(() => namesNow(page)).toEqual(names);
     const clear = async (): Promise<void> => {
@@ -40,7 +44,7 @@ export default flow({
     // while typing: a part of a name, a part of an address, and two parts of both
     const search = page.getByRole('searchbox', { name: '搜索', exact: true });
     await search.pressSequentially('香港');
-    await shows('香港二号', '香港三号', '香港一号');
+    await shows('香港二号', '香港一号', '香港三号');
     await search.fill('fifth');
     await shows('香港三号');
     await search.fill('一号 THIRD');
@@ -57,7 +61,7 @@ export default flow({
 
     for (const [filter, choice, parameter, names] of [
       ['状态', '离线', 'state=offline', ['没有名字的地方']],
-      ['协议', 'Trojan', 'protocol=trojan', ['香港三号', '香港一号']],
+      ['协议', 'Trojan', 'protocol=trojan', ['香港一号', '香港三号']],
       ['地区', '日本', 'country=JP', ['东京一号']],
       ['地区', '未标明', 'country=none', ['没有名字的地方']],
       ['等级', '等级 2', 'level=2', ['没有名字的地方', '香港二号']],
@@ -78,6 +82,19 @@ export default flow({
     await shows('东京一号', '香港一号');
     await page.goto('/admin/nodes?country=HK,JP&level=1&sort=-name');
     await shows('香港一号', '东京一号');
+    if (size.isPhone) {
+      // what is in use is counted while it is out of sight, and named when somebody looks
+      await expect(toolsButton(page)).toHaveText('筛选和排序3 项');
+      const level = page.getByRole('button', { name: /^等级/ });
+      await expect(level).toBeHidden();
+      await toolsButton(page).click();
+      await expect(level).toHaveText('等级等级 1筛选');
+      await expect(page.getByRole('button', { name: /^排序/ })).toHaveText('排序名称，从高到低');
+      named('GB', 'ms');
+      await picture(page, 'nodes-filters');
+      await toolsButton(page).click();
+      await expect(level).toBeHidden();
+    }
 
     // an address that somebody has kept for too long, or has changed
     await page.goto('/admin/nodes?state=broken,offline&visible=maybe&sort=price&level=x&group=-1&country=hk&what=this');
@@ -88,6 +105,7 @@ export default flow({
     await page.goto('/admin/nodes?country=KR');
     await shows();
     await expect(page.getByText('没有符合条件的内容。')).toBeVisible();
+    if (size.isPhone) await toolsButton(page).click();
     await expect(page.getByRole('button', { name: /^地区\s*韩国\s*筛选$/ })).toBeVisible();
     await clear();
   },
