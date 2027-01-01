@@ -1,6 +1,6 @@
 import type { HttpBindings } from '@hono/node-server';
 import { RESPONSE_ALREADY_SENT } from '@hono/node-server/utils/response';
-import { DatabaseError } from '@panel/db';
+import { DatabaseError, inSecondLine } from '@panel/db';
 import { Hono, type Context } from 'hono';
 import { matchedRoutes } from 'hono/route';
 import { addressFinder } from './access/address.ts';
@@ -9,6 +9,7 @@ import { admit } from './access/gate.ts';
 import { secretsOf } from './config/config.ts';
 import { ProblemError, problemResponse } from './errors/problem.ts';
 import { once, type StoredAnswer } from './idempotency/idempotency.ts';
+import { LateError } from './load/late.ts';
 import { describeFailure, valuesOf } from './log/failure.ts';
 import type { Log } from './log/log.ts';
 import { newRequestId } from './log/request-id.ts';
@@ -20,6 +21,8 @@ import type { RawCall, RawMount, RawReply } from './routing/raw.ts';
 import type { Answer, Route } from './routing/route.ts';
 import type { Services } from './services.ts';
 import type { Web } from './web/web.ts';
+
+const healthPath = '/api/v1/health';
 
 interface Env {
   Bindings: Partial<HttpBindings>;
@@ -239,6 +242,10 @@ export function createApp(services: Services, { features, web, onAnswer }: AppOp
     refuseForgedRequest(context.req.raw, context.req.path, config.baseUrl);
     await next();
   });
+  // pages must never hold up the nodes and the customers' apps, however many are open and however slow the database is.
+  // This holds for all that such a request asks, and for the question who sends it. Busy pages are no reason to say that
+  // the database does not answer, so the health address stays out of it
+  app.use('/api/v1/*', (context, next) => (context.req.path === healthPath ? next() : inSecondLine(next)));
 
   const mounts = features.flatMap((feature) => feature.raw ?? []);
   for (const mount of mounts) mountRaw(app, mount, services);
@@ -261,9 +268,9 @@ export function createApp(services: Services, { features, web, onAnswer }: AppOp
   app.onError((error, context) => {
     if (error instanceof ProblemError) return problemResponse(error, context.var.requestId);
     logFailure(context, services, error);
-    // nothing is wrong with the request, and it can succeed when the database is back
-    const away = error instanceof DatabaseError && error.isAway;
-    const answer = away
+    // nothing is wrong with the request, and it can succeed when the database is back, or less slow
+    const isForNow = (error instanceof DatabaseError && error.isAway) || error instanceof LateError;
+    const answer = isForNow
       ? new ProblemError('unavailable', { headers: { 'retry-after': '5' } })
       : new ProblemError('internal_error');
     return problemResponse(answer, context.var.requestId);

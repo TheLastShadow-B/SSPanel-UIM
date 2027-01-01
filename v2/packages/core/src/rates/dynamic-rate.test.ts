@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { rateAt, type DynamicRate } from './dynamic-rate.ts';
+import { isUsableRate, rateAt, type DynamicRate } from './dynamic-rate.ts';
 
 const rate = (
   curve: DynamicRate['curve'],
@@ -47,6 +47,7 @@ test.each<[string, DynamicRate, readonly number[]]>([
   ['both at the same hour', rate('linear', 1.7, 14, 0, 14), Array<number>(24).fill(1.7)],
 ])('%s', (_, of, rates) => {
   expect(day(of)).toEqual(rates);
+  expect(isUsableRate(of)).toBe(true);
 });
 
 test.each<[string, DynamicRate]>([
@@ -58,4 +59,5 @@ test.each<[string, DynamicRate]>([
   ['what is no number', rate('linear', Number.NaN, 20, 1, 4)],
 ])('%s counts as 1', (_, of) => {
   expect(new Set(day(of))).toEqual(new Set([1]));
+  expect(isUsableRate(of)).toBe(false);
 });

@@ -1,3 +1,5 @@
+import { LateError } from './late.ts';
+
 /**
  * How long shared work may take. Everybody who asks later waits for it, so it gets less time than a question to the
  * database, which costs only the one who asked. A reading of 10,000 customers takes well under a second, also on a busy
@@ -13,7 +15,7 @@ const patienceMs = 10_000;
  * they wait for the next one. A change in the database therefore counts for everybody who asks after it, as if each
  * had done the work alone. One runs and one waits at most, however many ask, and nothing is kept for later.
  *
- * Work that is not done in time is abandoned: those who share it get an error, its signal is aborted, and the next one
+ * Work that is not done in time is abandoned: those who share it get a `LateError`, its signal is aborted, and the next one
  * begins. What it still brings is thrown away. It ends with the question it is at, which has a limit too: 20 seconds
  * unless the configuration says otherwise. So two or three that were abandoned can be open at a time, never more and
  * more.
@@ -27,7 +29,7 @@ export function shared<T>(work: (signal: AbortSignal) => Promise<T>): () => Prom
     const leaving = new AbortController();
     const late = Promise.withResolvers<never>();
     const timer = setTimeout(() => {
-      const error = new Error(`the shared work was not done after ${patienceMs / 1000} s`);
+      const error = new LateError(`the shared work was not done after ${patienceMs / 1000} s`);
       leaving.abort(error);
       late.reject(error);
     }, patienceMs);

@@ -26,6 +26,7 @@ await db.selectFrom('user').select(['id', 'money']).where('email', '=', email).e
 - **Transactions.** Use `transaction(db, work)`. It runs at READ COMMITTED: lock the row with `.forUpdate()`, then read, then decide. `{ retryDeadlocks: 2 }` starts the work again after a deadlock; allow it only when the work does nothing outside the database.
 - **The binary log** of the server, if it writes one, has to have the format ROW or MIXED (`binlog_format`). With STATEMENT the server refuses every change in a transaction at READ COMMITTED.
 - **Separate servers for reading.** A unit reads from one of them until its first write, then from the server it wrote to. Raw SQL, locks and transactions go to that server as well, and count as a write. `database.unit({ newest: true })` reads from that server from the start: for what must count at once, such as a ban.
+- **The second line.** A unit takes a connection for each question or transaction. There are ten to each server, and whoever finds none waits. What must not hold up anybody else runs in `inSecondLine(work)` (`src/connection/second-line.ts`): all of it together has at most five of the ten, and what is over that waits in a line of its own until one of the five comes back. It goes by who began the work, so it holds for everything that the work calls, also after a wait. The server of the panel puts all requests under `/api/v1` there, except for the health address. Those who are not in it can use all ten, and the database never sees more than ten from one program: it is one pool with a gate, because a pool for each side would either open more connections or leave half of them idle.
 - **Failures** are a `DatabaseError` with a `code` such as `ER_DUP_ENTRY` and, where the server names one, the key or column in `about`. They hold no values and no SQL. The stack shows which query it was. `isAway` says that the server could not be reached, or gave no answer; the API then answers 503.
 
 ## Limits
@@ -34,7 +35,7 @@ Nothing that a feature asks of the database waits without end, whatever happens 
 
 | What takes too long | Limit | What happens then |
 | --- | --- | --- |
-| Waiting for a connection: until one of the ten is free, or a new one is open | 10 s, `PANEL_DB_CONNECT_TIMEOUT` | `ENOTFREE`, or `ENOANSWER` when the server takes a connection and says nothing |
+| Waiting for a connection: until one of the ten is free, or a new one is open. In the second line, the wait for one of the five is part of it | 10 s, `PANEL_DB_CONNECT_TIMEOUT` | `ENOTFREE`, or `ENOANSWER` when the server takes a connection and says nothing |
 | Waiting for a row or a table that somebody else has locked | half the limit of a question, 10 s | The server refuses with `ER_LOCK_WAIT_TIMEOUT`, and the connection goes on |
 | A question that the server is working on | nine tenths of it, 18 s | The server stops it and undoes its change: `ER_STATEMENT_TIMEOUT` |
 | A question without an answer | 20 s, `PANEL_DB_READ_TIMEOUT` | `ENOANSWER` |

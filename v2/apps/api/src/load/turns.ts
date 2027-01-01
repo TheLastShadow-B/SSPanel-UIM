@@ -1,4 +1,5 @@
 import { setImmediate } from 'node:timers/promises';
+import { LateError } from './late.ts';
 
 /** Whoever asked for the work has closed the connection, so the work was not begun, or not finished. */
 export class HungUp extends Error {
@@ -34,6 +35,11 @@ export interface TurnOptions {
    * nothing. With one round, each new connection waits for a whole piece, so a few dozen of them wait for seconds.
    */
   readonly rounds?: number;
+  /**
+   * Whoever has waited that long for a turn gets a `LateError`. It is for those who ask again by themselves: without
+   * it, they would be more and more while the database is slow.
+   */
+  readonly patienceMs?: number;
 }
 
 /**
@@ -46,25 +52,37 @@ export interface TurnOptions {
  */
 export function turns(
   most: number,
-  { mostWaiting = Number.POSITIVE_INFINITY, rounds = 1 }: TurnOptions = {},
+  { mostWaiting = Number.POSITIVE_INFINITY, rounds = 1, patienceMs }: TurnOptions = {},
 ): TakeTurn {
   let running = 0;
   const waiting = new Set<() => void>();
   const isFull = (): boolean => running >= most && waiting.size >= mostWaiting;
 
-  const itsTurn = (signal: AbortSignal | undefined): Promise<void> =>
-    new Promise((resolve, reject) => {
-      const go = (): void => {
-        signal?.removeEventListener('abort', leave);
-        resolve();
-      };
-      const leave = (): void => {
-        waiting.delete(go);
-        reject(new HungUp());
-      };
-      waiting.add(go);
-      signal?.addEventListener('abort', leave, { once: true });
-    });
+  async function itsTurn(signal: AbortSignal | undefined): Promise<void> {
+    const turn = Promise.withResolvers<undefined>();
+    const go = (): void => {
+      turn.resolve(undefined);
+    };
+    const leave = (error: Error): void => {
+      waiting.delete(go);
+      turn.reject(error);
+    };
+    const hangUp = (): void => {
+      leave(new HungUp());
+    };
+    waiting.add(go);
+    signal?.addEventListener('abort', hangUp, { once: true });
+    const timer =
+      patienceMs === undefined
+        ? undefined
+        : setTimeout(leave, patienceMs, new LateError('it was not its turn in time'));
+    try {
+      await turn.promise;
+    } finally {
+      clearTimeout(timer);
+      signal?.removeEventListener('abort', hangUp);
+    }
+  }
 
   const takeTurn = async <T>(work: () => Promise<T>, signal?: AbortSignal): Promise<T> => {
     if (signal) refuseHungUp(signal);
