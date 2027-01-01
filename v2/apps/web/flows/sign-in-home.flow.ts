@@ -5,6 +5,7 @@ import {
   count,
   expectPage,
   expectSignInScreen,
+  heading,
   sessionRequest,
   signIn,
   signInForm,
@@ -36,6 +37,9 @@ export default flow({
     await expectPage(page, '首页');
     expect(new URL(page.url()).pathname).toBe('/');
     await expect(page).toHaveTitle('首页 · Example Panel');
+    // the form had the keyboard and is gone; the name of the page has it, so that a screen reader says where one is
+    await expect(heading(page, '首页')).toBeFocused();
+    await expect(heading(page, '首页')).toHaveCSS('outline-style', 'none');
     expect([count(someone, sessionRequest), count(someone, signInRequest)]).toEqual([1, 1]);
   },
 });

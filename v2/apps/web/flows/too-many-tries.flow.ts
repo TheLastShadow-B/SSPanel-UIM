@@ -1,6 +1,6 @@
 import { expect } from './stage/expect.ts';
 import { flow } from './stage/flow.ts';
-import { count, expectPage, signIn, signInForm, signInRequest } from './stage/steps.ts';
+import { count, expectPage, hearAll, signIn, signInForm, signInRequest } from './stage/steps.ts';
 
 export default flow({
   goal: 'After five wrong passwords somebody is told how many minutes to wait, and signs in when they are over.',
@@ -22,11 +22,16 @@ export default flow({
     await expect(form.button).toBeVisible();
     await picture(page, 'too-many-tries');
     expect(count(someone, signInRequest)).toBe(6);
+    // the answer is known, so asking again does not reach the server, which would hold it against them
+    await form.button.click();
+    await expect(page.getByText('尝试次数太多，请在 11 分钟后再试。')).toBeVisible();
 
     // The last minute is a minute too. 54 seconds are left of it, more than this flow may take
     await pass(10.1);
     await form.button.click();
     await expect(page.getByText('尝试次数太多，请在 1 分钟后再试。')).toBeVisible();
+    await hearAll(page);
+    expect(count(someone, signInRequest)).toBe(6);
     await pass(0.9);
     await form.button.click();
     await expectPage(page, '首页');

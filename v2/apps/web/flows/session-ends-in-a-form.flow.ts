@@ -1,11 +1,11 @@
 import { expect } from './stage/expect.ts';
 import { flow } from './stage/flow.ts';
-import { count, expectPage, signIn, signInForm } from './stage/steps.ts';
+import { count, expectInMemory, expectPage, signIn, signInForm } from './stage/steps.ts';
 
 export default flow({
   goal: 'The session ends while somebody fills in a form. They sign in again in a window over it, and it is sent as typed.',
   example: true,
-  run: async ({ person, account, password, picture, pass }) => {
+  run: async ({ person, account, password, picture, pass, size }) => {
     const [someone, own] = [await person(), await account()];
     const page = await someone.open('/example');
     await signIn(page, own);
@@ -23,6 +23,11 @@ export default flow({
     await expect(form.email).toHaveAttribute('readonly');
     // it was not remembered before
     await expect(form.remember).not.toBeChecked();
+    if (size.isPhone) {
+      // the keyboard of a phone leaves about 500 of its 844 pixels
+      const box = await form.button.boundingBox();
+      expect((box?.y ?? 844) + (box?.height ?? 0)).toBeLessThan(500);
+    } else await expect(form.password).toBeFocused();
     const wrong = password();
     await form.password.fill(wrong);
     await form.button.click();
@@ -35,6 +40,9 @@ export default flow({
     await expect(window).toHaveCount(0);
     await expect(page.getByText(`${own.email}：下午三点再联系我。`)).toBeVisible();
     await expect(page.getByLabel('新留言')).toHaveValue('下午三点再联系我。');
+    // the keyboard is back at the button that was pressed, which says by now how it went
+    await expect(page.getByRole('button', { name: '已保存', exact: true })).toBeFocused();
+    await expectInMemory(page, { email: own.email, password: own.password, 'wrong password': wrong }, ['email']);
     // refused once, and sent once more
     expect(count(someone, 'POST /api/v1/example')).toBe(2);
   },

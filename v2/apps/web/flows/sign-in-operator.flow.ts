@@ -5,7 +5,9 @@ import { accountMenu, expectPage, expectSignInScreen, signIn } from './stage/ste
 export default flow({
   goal: 'An operator opens "/admin/nodes", signs in and is there, and goes to the customers\' app and back.',
   run: async ({ person, account, picture }) => {
-    const [someone, own] = [await person(), await account({ operator: true })];
+    // what people call themselves is text, also when it looks like a part of the page
+    const markup = '<img src="/x" onerror="alert(1)"><b>店长</b> &amp;';
+    const [someone, own] = [await person(), await account({ operator: true, name: markup })];
     const page = await someone.open('/admin/nodes');
     await expectSignInScreen(page);
     await expect(page).toHaveTitle('登录 · Example Panel');

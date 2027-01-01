@@ -154,16 +154,23 @@ export class Person {
     });
   }
 
-  /** Places where a password is and must not be. It names the place and never the password. */
+  /**
+   * Places where a password is and must not be, and what the pages keep in the browser although they keep nothing there:
+   * who is signed in is in their memory only. It names the place and never what is in it.
+   */
   async #leaks(): Promise<string[]> {
-    const kept = JSON.stringify(await this.browser.storageState({ indexedDB: true }));
+    const storage = await this.browser.storageState({ indexedDB: true });
+    const kept = JSON.stringify(storage);
+    // it names an address only when something of it is there: in the local storage, or a database
+    const names = storage.origins.map(({ localStorage }) => localStorage.map(({ name }) => name).join(', '));
     const pages = await Promise.all(
       this.browser.pages().map(async (page) => {
-        const [text, state] = await Promise.all([
+        const [text, state, keys] = await Promise.all([
           page.evaluate<string>('document.body.innerText'),
           page.evaluate<string>('JSON.stringify([history.state, name, { ...sessionStorage }, location.href])'),
+          page.evaluate<string[]>('Object.keys(sessionStorage)'),
         ]);
-        return { text, state };
+        return { text, state, keys };
       }),
     );
     const places: Readonly<Record<string, string>> = {
@@ -180,9 +187,17 @@ export class Person {
     };
     const isIn = (text: string): boolean =>
       [...this.#secrets].some((secret) => formsOf(secret).some((form) => text.includes(form)));
-    return Object.entries(places)
-      .filter(([, text]) => isIn(text))
-      .map(([place]) => `a password is in ${place}`);
+    // where each page was scrolled to, which the router keeps
+    const isKnown = (key: string): boolean => key.startsWith('tsr-scroll-restoration');
+    return [
+      ...Object.entries(places)
+        .filter(([, text]) => isIn(text))
+        .map(([place]) => `a password is in ${place}`),
+      ...names.map((name) => `a page keeps ${name || 'a database'} in the storage of the browser`),
+      ...pages
+        .flatMap(({ keys }) => keys.filter((key) => !isKnown(key)))
+        .map((key) => `a page keeps "${key}" in the storage of its tab`),
+    ];
   }
 }
 

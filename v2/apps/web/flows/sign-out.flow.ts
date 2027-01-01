@@ -1,54 +1,61 @@
-import type { Locator, Page } from 'playwright';
 import { expect } from './stage/expect.ts';
 import { flow } from './stage/flow.ts';
-import { accountMenu, expectInMemory, expectPage, expectSignInScreen, signIn, signOut } from './stage/steps.ts';
+import {
+  accountMenu,
+  count,
+  expectInMemory,
+  expectPage,
+  expectSignInScreen,
+  fillIn,
+  hold,
+  signOut,
+} from './stage/steps.ts';
 
-/** Pushes a message up and out of the window, as one does with a finger. */
-async function pushAway(page: Page, message: Locator): Promise<void> {
-  const box = await message.boundingBox();
-  if (!box) throw new Error('the message is not there');
-  const middle = box.x + box.width / 2;
-  await page.mouse.move(middle, box.y + box.height - 2);
-  await page.mouse.down();
-  await page.mouse.move(middle, 2, { steps: 5 });
-  await page.mouse.up();
-  await expect(message).toHaveCount(0);
-}
+const request = 'DELETE /api/v1/session';
 
 export default flow({
   goal: 'Signing out ends in the sign-in screen with nothing of the account in memory. When it fails, it says so and changes nothing.',
   example: true,
-  run: async ({ person, account, world, picture, size }) => {
+  run: async ({ person, account, world, picture }) => {
     const [someone, own] = [await person(), await account()];
+    const { email, name, password } = own;
     const page = await someone.open('/example');
-    await signIn(page, own);
+    await fillIn(page, own);
+    await page.keyboard.press('Enter');
     await expectPage(page, '留言');
+    // Nobody has touched anything since, and the field had the keyboard when it went: the password is gone all the same.
+    // The search is a real one, because it finds who is signed in
+    await expectInMemory(page, { email, password }, ['email']);
+
     await page.getByLabel('新留言').fill('不给别人看的话');
     await page.getByRole('button', { name: '保存', exact: true }).click();
-    await expect(page.getByText(`${own.email}：不给别人看的话`)).toBeVisible();
-    // the search is a real one: while somebody is signed in, it finds them. Their password is gone already
-    const { email, name, password } = own;
+    await expect(page.getByText(`${email}：不给别人看的话`)).toBeVisible();
     await expectInMemory(page, { email, note: '不给别人看的话', password }, ['email', 'note']);
 
     // what comes after the page is there too
     await someone.hasFiles('account-menu', 'sign-in-window');
     await world.server.cut();
-    someone.expect('no answer DELETE /api/v1/session');
+    someone.expect(`no answer ${request}`);
     await signOut(page);
-    const message = page.getByRole('listitem').filter({ hasText: '没有退出登录' });
+    // it stands in the menu, below what was pressed, and the page is as it was
+    const item = page.getByRole('menuitem', { name: '退出登录', exact: true });
+    const message = item.getByText('没有退出登录：');
     await expect(message).toBeVisible();
-    // it stays for as long as the pointer is on it
-    await message.hover();
-    await expectPage(page, '留言');
-    await expect(page.getByText(`${own.email}：不给别人看的话`)).toBeVisible();
+    await expect(item).toContainText('没有退出登录：连不上服务器，请检查网络。');
+    await expect(page.getByText(`${email}：不给别人看的话`)).toBeVisible();
     await picture(page, 'sign-out-failed');
     await world.server.mend();
-    // on a phone it lies over the button of the account menu, and would be in the way until it goes by itself
-    if (size.isPhone) await pushAway(page, message);
-    await expect(accountMenu(page)).toBeEnabled();
 
-    await signOut(page);
+    // the next try begins where the message is, and the message goes with it
+    const again = await hold(page, request);
+    await item.click();
+    await again.asked;
+    await expect(page.getByRole('menuitem', { name: '正在退出', exact: true })).toBeVisible();
+    await expect(message).toHaveCount(0);
+    again.release();
     await expectSignInScreen(page);
+    await expect(accountMenu(page)).toHaveCount(0);
+    expect(count(someone, request)).toBe(2);
     await expectInMemory(page, { email, name, note: '不给别人看的话' }, []);
     expect(new URL(page.url()).pathname).toBe('/');
     expect((await someone.browser.cookies()).map((cookie) => cookie.name)).toEqual(['known']);

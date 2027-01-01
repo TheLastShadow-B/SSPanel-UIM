@@ -18,7 +18,7 @@ export async function addAccount(
   more: NonNullable<Parameters<Stage['account']>[0]> = {},
 ): Promise<Account> {
   const mark = randomBytes(5).toString('hex');
-  const name = `示例用户 ${mark}`;
+  const name = `${more.name ?? '示例用户'} ${mark}`;
   const email = `${mark}@example.com`;
   const { insertId } = await database
     .unit()

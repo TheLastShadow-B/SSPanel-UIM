@@ -4,6 +4,7 @@ import type { Browser, Page } from 'playwright';
 import { settle } from '../../tools/look.ts';
 import { addAccount } from './accounts.ts';
 import type { Flow, Size, Stage } from './flow.ts';
+import { withChineseLetters } from './letters.ts';
 import { Person } from './person.ts';
 import { panelName, type World } from './world.ts';
 
@@ -62,11 +63,13 @@ export async function perform(
     picture: async (page: Page, what: string) => {
       const words = foreignWords(await page.evaluate<string>(readAll), names);
       if (words.length > 0) problems.push(`${what}: not Chinese: ${words.join(', ')}`);
-      for (const colorScheme of ['light', 'dark'] as const) {
-        await page.emulateMedia({ colorScheme });
-        await settle(page);
-        await page.screenshot({ path: `${pictures}/${what}-${size.width}-${colorScheme}.png` });
-      }
+      await withChineseLetters(page, async () => {
+        for (const colorScheme of ['light', 'dark'] as const) {
+          await page.emulateMedia({ colorScheme });
+          await settle(page);
+          await page.screenshot({ path: `${pictures}/${what}-${size.width}-${colorScheme}.png` });
+        }
+      });
       await page.emulateMedia({ colorScheme: null });
     },
   };

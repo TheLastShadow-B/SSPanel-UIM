@@ -24,6 +24,8 @@ export interface Stage {
   /** Another person, with another browser. */
   readonly person: () => Promise<Person>;
   readonly account: (more?: {
+    /** A few letters follow it, so that no two accounts have the same. */
+    readonly name?: string;
     readonly operator?: boolean;
     /** Why it is banned. An empty text is no reason. */
     readonly banned?: string;
@@ -35,7 +37,8 @@ export interface Stage {
   readonly pass: (minutes: number) => Promise<void>;
   /**
    * Takes a picture of what the window shows, in light and in dark, and makes sure that every word in it is Chinese,
-   * but for names. The name says what is to be seen.
+   * but for names. The name says what is to be seen. Only for the picture the page has the Chinese letters that the
+   * sample pages have: the test machine has one weight of its own, and headings would look as light as the text.
    */
   readonly picture: (page: Page, name: string) => Promise<void>;
 }

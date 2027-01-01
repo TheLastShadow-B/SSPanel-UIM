@@ -4,13 +4,15 @@ import { expectPage, heading, signIn } from './stage/steps.ts';
 import { setSetting } from './stage/world.ts';
 
 export default flow({
-  goal: 'The operator gives the panel another name, and both apps have it as soon as a page is loaded.',
-  run: async ({ person, account, world }) => {
+  goal: 'The operator gives the panel another name, and a moment later both apps have it when a page is loaded.',
+  run: async ({ person, account, world, pass }) => {
     const name = '点心 & <b>铺子</b>';
     const [someone, own] = [await person(), await account({ operator: true })];
     const page = await someone.open('/');
     await expect(heading(page, 'Example Panel')).toBeVisible();
     await setSetting(world.database, 'app_name', name);
+    // the server reads it every ten seconds at most
+    await pass(0.2);
     await page.reload();
     await expect(heading(page, name)).toBeVisible();
     await expect(page).toHaveTitle(`登录 · ${name}`);

@@ -38,12 +38,12 @@ async function expectRefusal(page: Page, press: () => Promise<void>): Promise<nu
 }
 
 export default flow({
-  goal: 'The server asks to come back in 2 seconds: the page waits that long and signs in by itself, unless something is changed.',
+  goal: 'The server asks to come back in 2 seconds: the page waits that long and signs in by itself. Whoever changes something and presses again waits as long.',
   run: async (stage) => {
     const own = await stage.account();
 
-    // Somebody who changes a field while it waits is asked for nothing more, and nothing is sent. For this page time
-    // passes only when it is told, so the wait is not over before the field is changed.
+    // Somebody who changes a field while it waits is asked for nothing more, and nothing is sent by itself. For this
+    // page time passes only when it is told, so the wait is not over before the field is changed.
     const hasty = await stage.person();
     hasty.expect(refusal);
     const { clock } = hasty.browser;
@@ -52,25 +52,44 @@ export default flow({
     const changed = await hasty.open('/');
     await fillIn(changed, own);
     await clock.pauseAt(now + 60 * 60 * 1000);
-    const letThemIn = await takeAllPlaces(stage, hasty);
     const form = signInForm(changed);
-    const seconds = await expectRefusal(changed, async () => {
-      await form.button.click();
-      // what the form itself leaves to a timer
-      await clock.runFor(10);
-    });
-    expect(seconds).toBe(2);
-    await clock.runFor(1900);
-    await hearAll(changed);
-    expect(count(hasty, signInRequest)).toBe(1);
-    await expect(form.working).toBeVisible();
-    await form.email.press('End');
-    await form.email.press('Backspace');
-    await expect(form.button).toBeVisible();
-    expect(await letThemIn()).toEqual(all);
+    const sent = async (): Promise<number> => {
+      await hearAll(changed);
+      return count(hasty, signInRequest);
+    };
+    /** Sends the form while all places are taken, lets most of the 2 seconds pass, and takes the last letter away. */
+    const waitAndChange = async (before: number): Promise<void> => {
+      const letThemIn = await takeAllPlaces(stage, hasty);
+      const seconds = await expectRefusal(changed, async () => {
+        await form.button.click();
+        // what the form itself leaves to a timer
+        await clock.runFor(10);
+      });
+      expect(seconds).toBe(2);
+      await clock.runFor(1500);
+      expect(await sent()).toBe(before + 1);
+      await expect(form.working).toBeVisible();
+      await form.email.press('End');
+      await form.email.press('Backspace');
+      await expect(form.button).toBeVisible();
+      expect(await letThemIn()).toEqual(all);
+    };
+    await waitAndChange(0);
     await clock.runFor(60_000);
-    await hearAll(changed);
-    expect(count(hasty, signInRequest)).toBe(1);
+    expect(await sent()).toBe(1);
+
+    // Pressing again does not make it sooner: what they typed by then goes out when the time is over
+    await fillIn(changed, { ...own, email: `${own.email}x` });
+    await waitAndChange(1);
+    await form.email.press('Enter');
+    await clock.runFor(10);
+    await expect(form.working).toBeVisible();
+    await clock.runFor(400);
+    expect(await sent()).toBe(2);
+    await clock.runFor(200);
+    expect(await sent()).toBe(3);
+    await clock.resume();
+    await expectPage(changed, '首页');
 
     // and somebody who does nothing is signed in, with the time that passes for everybody
     const patient = await stage.person();

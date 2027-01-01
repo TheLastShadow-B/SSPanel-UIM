@@ -27,8 +27,16 @@ export default flow({
         expect(parts()).toEqual([]);
         expect(await page.evaluate(seen)).toBe(0);
         if (path === '/lines' && isSignedIn) await picture(page, 'not-known-yet');
-        question.release();
-        if (!isSignedIn) {
+        if (isSignedIn) question.release();
+        else {
+          // the code of the screen takes a while too. That is the same wait, said once: nothing is put in its place
+          await page.evaluate(`document.querySelector('[role=status]').id = 'first'`);
+          const screen = await hold(page, 'GET /assets/sign-in-screen-*.js');
+          question.release();
+          await screen.asked;
+          await hearAll(page);
+          await expect(page.locator('#first')).toBeVisible();
+          screen.release();
           await expectSignInScreen(page);
           await signIn(page, own);
         }

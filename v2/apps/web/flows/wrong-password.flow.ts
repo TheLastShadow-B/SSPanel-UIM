@@ -17,6 +17,8 @@ export default flow({
 
     // the words of an ended session, which has the same status, would be wrong here
     await expect(form.password).toHaveAccessibleDescription('邮箱或密码不正确。请重新输入。');
+    // it is told with the field, which gets the keyboard, and not a second time by itself
+    await expect(page.getByRole('alert')).toHaveCount(0);
     await expect(page.getByText('登录已失效')).toHaveCount(0);
     await expect(form.email).toHaveValue(own.email);
     await expect(form.password).toHaveValue(wrong);
@@ -29,9 +31,13 @@ export default flow({
     expect(await form.password.boundingBox()).toEqual(passwordBefore);
     await picture(page, 'wrong-password');
 
-    // it is selected, so typing replaces it
-    await page.keyboard.type(own.password);
+    // it is selected, so typing replaces it. The keyboard is in the field when it is wrong again: now the message speaks
+    await page.keyboard.type(password());
     await expect(page.getByText('邮箱或密码不正确')).toHaveCount(0);
+    await page.keyboard.press('Enter');
+    await expect(page.getByRole('alert')).toHaveText('邮箱或密码不正确。请重新输入。');
+    await expect(form.password).toHaveAccessibleDescription('');
+    await page.keyboard.type(own.password);
     await page.keyboard.press('Enter');
     await expectPage(page, '首页');
   },
