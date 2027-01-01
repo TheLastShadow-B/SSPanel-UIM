@@ -71,6 +71,9 @@ function program({ answered, write }: Options = {}) {
 }
 const gone = { status: 499, headers: [], body: '' };
 const busy = { status: 503, headers: [['retry-after', '5']], body: '' };
+/** Somebody whom nobody knows never takes a place, and hears the same as everybody else once the line is full. */
+const untilFull = (panel: ReturnType<typeof program>): Promise<void> =>
+  expect.poll(() => panel.ask('/sub/token-of-nobody/plain'), { timeout: 10_000 }).toEqual(busy);
 
 test.each(['Select config', 'Select link', 'Select node'])(
   'an app that hangs up while the database answers costs nothing more: %s',
@@ -125,10 +128,10 @@ test('when 300 wait, the next one is sent away at once, whoever it is', async ()
   const panel = program({ answered: (what) => (what === 'Select node' ? nodes.pass() : undefined) });
   const last = new AbortController();
   const all = Array.from({ length: 301 }, () => panel.ask());
+  // all of them are in the line before the one that is going to leave it
   await expect.poll(() => panel.times('Select link'), { timeout: 10_000 }).toBe(301);
   const leaves = panel.ask(undefined, { signal: last.signal });
-  await expect.poll(() => panel.times('Select link')).toBe(302);
-  for (let i = 0; i < 5; i++) await setImmediate();
+  await untilFull(panel);
 
   const before = panel.asked.length;
   expect(await panel.ask()).toEqual(busy);
@@ -144,8 +147,7 @@ test('when 300 wait, the next one is sent away at once, whoever it is', async ()
   last.abort();
   expect(await leaves).toEqual(gone);
   all.push(panel.ask());
-  await expect.poll(() => panel.times('Select link')).toBe(303);
-  for (let i = 0; i < 5; i++) await setImmediate();
+  await untilFull(panel);
   expect(await panel.ask()).toEqual(busy);
   nodes.open();
   expect(new Set((await Promise.all(all)).map(({ status }) => status))).toEqual(new Set([200]));

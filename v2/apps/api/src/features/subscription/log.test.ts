@@ -8,10 +8,11 @@ import { addCustomer, plainSubscription, setSetting } from './testing.ts';
 
 const { database } = await testDatabase();
 const db = database.unit();
-/** What goes wrong when the database has answered, such as `Select subscribe_log`. */
+/** What goes wrong when the database has answered, such as `Select subscribe_log`, and what the error says more. */
 let broken: string | undefined;
+let detail = '';
 const answered = (what: string): void => {
-  if (what === broken) throw new Error(`broken: ${what}`);
+  if (what === broken) throw new Error(`broken: ${what}${detail}`);
 };
 const panel = testApp({
   features: [plainSubscription],
@@ -38,6 +39,7 @@ await addCustomer(db, 11, {
 
 beforeEach(async () => {
   broken = undefined;
+  detail = '';
   await db.deleteFrom('subscribe_log').execute();
   await db.deleteFrom('email_queue').execute();
   await set('enable_rate_limit', '0');
@@ -231,6 +233,18 @@ test.each([
       msg: 'the notice about a new address failed',
       error: expect.objectContaining({ message: `broken: ${what}` }) as unknown,
     }),
+  ]);
+});
+
+test('the log hides what an error of the notice repeats of the customer', async () => {
+  await set('notify_new_subscribe', '1');
+  broken = 'Insert email_queue';
+  detail = ' for token-7, passwd-7, 00000000-0000-4000-8000-000000000007 at 192.0.2.10 with SecretApp/1.0';
+  const lines = await loggedWhile(async () => {
+    expect(await (await fetchAs('SecretApp/1.0')).text()).toBe(file(7));
+  });
+  expect(lines).toMatchObject([
+    { error: { message: `broken: ${broken} for [hidden], [hidden], [hidden] at [hidden] with [hidden]` } },
   ]);
 });
 
