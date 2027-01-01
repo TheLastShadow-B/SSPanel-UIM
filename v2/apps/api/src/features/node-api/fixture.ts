@@ -1,10 +1,15 @@
 import { setTimeout } from 'node:timers/promises';
 import { openDatabase, sql, transaction, type Database, type Unit } from '@panel/db';
 import { testDatabase } from '@panel/db/testing';
-import { afterAll } from 'vitest';
-import type { Feature } from '../../routing/feature.ts';
+import { afterAll, expect } from 'vitest';
 import { testApp, testRedis, type TestApp } from '../../testing/harness.ts';
 import { nodeApi } from './index.ts';
+
+/** The clock of the tests stands at 20:00 in Shanghai on 31 January 2026. */
+export const today = '2026-01-31';
+export const now = Date.parse('2026-01-31T12:00:00Z') / 1000;
+/** A day in the log of the hours with so many bytes in this hour. */
+export const at20 = (bytes: number): string => `[${'0,'.repeat(20)}${bytes},0,0,0]`;
 
 /** How a node hears that its report was taken. */
 export const ok = '200 {"ret":1,"msg":"ok"}';
@@ -35,13 +40,11 @@ export async function reportBench() {
   return {
     db,
     database,
+    options,
 
     /** One program. Each has a line of its own for reports, as if it ran by itself. */
-    program: ({
-      feature = nodeApi,
-      on = database,
-    }: { readonly feature?: Feature; readonly on?: Database } = {}): TestApp =>
-      testApp({ features: [feature], redis, database: on }),
+    program: ({ on = database }: { readonly on?: Database } = {}): TestApp =>
+      testApp({ features: [nodeApi], redis, database: on }),
 
     /** What a node sends to /mod_mu/users/<what>, and the answer as one line. */
     send: async (
@@ -78,6 +81,29 @@ export async function reportBench() {
         ])
         .execute();
     },
+
+    /** Each customer: id, u, d, total, today. Whoever used something did it at the time of the tests. */
+    booked: async (): Promise<string[]> =>
+      (
+        await db
+          .selectFrom('user')
+          .select(['id', 'u', 'd', 'transfer_total', 'transfer_today', 'last_use_time'])
+          .orderBy('id')
+          .execute()
+      ).map((row) => {
+        expect(row.last_use_time).toBe(row.transfer_total === '0' ? 0 : now);
+        return [row.id, row.u, row.d, row.transfer_total, row.transfer_today].join(' ');
+      }),
+
+    /** Each node: its total, and its customers online. */
+    nodes: async (): Promise<string[]> =>
+      (await db.selectFrom('node').select(['node_bandwidth', 'online_user']).orderBy('id').execute()).map(
+        (row) => `${row.node_bandwidth} ${row.online_user}`,
+      ),
+
+    /** The log of the hours. */
+    hours: (): Promise<{ user_id: string; date: string; usage: string }[]> =>
+      db.selectFrom('hourly_usage').select(['user_id', 'date', 'usage']).orderBy('id').execute(),
 
     /** Customers with the ids from 1 on. */
     people: async (count: number, more: object = {}): Promise<void> => {

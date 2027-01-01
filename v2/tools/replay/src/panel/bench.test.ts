@@ -50,4 +50,5 @@ test('the profiles are set and taken away, and are no change that a panel made',
 
     await expect(bench.setSettings({ nothing: '1' })).rejects.toThrow(PlaceError);
   });
-});
+  // it fills the database four times, which takes long on a busy machine
+}, 60_000);

@@ -1,7 +1,7 @@
 import { baselineTables } from '@panel/db/tools';
 import { expect, test } from 'vitest';
 import { readRecordings } from './choose.ts';
-import { lessStrict, lessStrictFor } from './less-strict.ts';
+import { lessStrict, lessStrictFor, type Instead } from './less-strict.ts';
 import { faultsOfLists } from './lists.ts';
 import { onlyNewTables } from './only-new.ts';
 
@@ -78,18 +78,38 @@ const demanded = new Map(
   ),
 );
 
-test('where an entry demands another answer, it says in full which one: the refusal or the file', () => {
+test('where an entry demands another answer, it says in full which one: the refusal, the file, or ok', () => {
   const kinds = [...demanded].map(([name, { answer, changes }]) => {
     const body = answer.body.toString();
     const kind = body.startsWith('{"ret":0,')
       ? 'the refusal'
       : body.startsWith('---\n')
         ? 'the file'
-        : 'something else';
+        : body === '{"ret":1,"msg":"ok"}'
+          ? 'ok'
+          : 'something else';
     const rows = changes.map(({ table, key }) => `${table} ${key['id'] ?? ''}`).join(', ');
     return `${name}: ${answer.status}, ${kind}, ${rows === '' ? 'no row' : rows}`;
   });
   expect(kinds.sort()).toEqual([
+    'mod_mu-write/traffic/customer-fraction: 200, ok, node 7',
+    'mod_mu-write/traffic/customer-list-of-two: 200, ok, node 7',
+    'mod_mu-write/traffic/customer-list: 200, ok, node 7',
+    'mod_mu-write/traffic/customer-map: 200, ok, node 7',
+    'mod_mu-write/traffic/customer-missing: 200, ok, node 7',
+    'mod_mu-write/traffic/customer-negative: 200, ok, node 7',
+    'mod_mu-write/traffic/customer-text-word: 200, ok, node 7',
+    'mod_mu-write/traffic/download-text-empty: 200, ok, no row',
+    'mod_mu-write/traffic/download-text-word: 200, ok, no row',
+    'mod_mu-write/traffic/log-customer-65: 200, ok, node 7, user 65',
+    'mod_mu-write/traffic/log-unknown-customer: 200, ok, node 7',
+    'mod_mu-write/traffic/unknown-in-the-middle: 200, ok, node 7, user 2, user 3',
+    'mod_mu-write/traffic/upload-huge: 200, ok, no row',
+    'mod_mu-write/traffic/upload-list: 200, ok, no row',
+    'mod_mu-write/traffic/upload-map: 200, ok, no row',
+    'mod_mu-write/traffic/upload-negative-too-much: 200, ok, no row',
+    'mod_mu-write/traffic/upload-text-empty: 200, ok, no row',
+    'mod_mu-write/traffic/upload-text-word: 200, ok, no row',
     'sub-request/access/token-cleaned-bold: 200, the refusal, no row',
     'sub-request/access/token-cleaned-image: 200, the refusal, no row',
     'sub-request/access/token-cleaned-inside: 200, the refusal, no row',
@@ -105,6 +125,30 @@ test('where an entry demands another answer, it says in full which one: the refu
     'sub-request/log/notify-messenger-again: 200, the file, subscribe_log 2',
     'sub-request/log/notify-messenger: 200, the file, email_queue 1, subscribe_log 1',
   ]);
+});
+
+/** What the old panel did in a recording of traffic that it took. */
+const recorded = (name: string): Instead => {
+  const step = all.flatMap(({ steps }) => steps).find((one) => one.name === `mod_mu-write/traffic/${name}`);
+  if (!step || !('answer' in step.recording) || step.recording.answer.status !== 200) throw new Error(name);
+  const { answer, changes } = step.recording;
+  return { answer, changes };
+};
+const demandedOfTraffic = (name: string): Instead | undefined => demanded.get(`mod_mu-write/traffic/${name}`);
+
+test('a report with an entry for nobody is demanded as the old panel took one without a customer', () => {
+  const names = ['text-word', 'fraction', 'negative', 'list', 'list-of-two', 'map', 'missing'];
+  for (const name of names) expect(demandedOfTraffic(`customer-${name}`)).toEqual(recorded('customer-zero'));
+  expect(demandedOfTraffic('log-unknown-customer')).toEqual(recorded('no-customer'));
+});
+
+test('a customer whose day is damaged is demanded to be billed as the old panel billed the one before, without the day', () => {
+  const { answer, changes } = recorded('log-customer-64');
+  const expected = changes.flatMap((change) =>
+    change.table === 'hourly_usage' ? [] : [{ ...change, key: { id: change.key['id'] === '64' ? '65' : '7' } }],
+  );
+  expect(expected.map(({ table }) => table)).toEqual(['node', 'user']);
+  expect(demandedOfTraffic('log-customer-65')).toEqual({ answer, changes: expected });
 });
 
 test('the name of a client program is demanded as it was sent, with its markup as text', () => {

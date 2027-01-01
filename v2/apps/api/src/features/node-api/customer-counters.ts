@@ -3,6 +3,7 @@ import { isTrue, numberText, PhpFloat, type PhpValue } from '@panel/legacy';
 import { z } from 'zod';
 import { int64 } from './node.ts';
 import { batches } from './reports.ts';
+import type { Reason } from './set-aside.ts';
 import { withTraffic, type Counters, type Traffic } from './traffic-sums.ts';
 
 const row = z.object({ id: int64, u: int64, d: int64, transfer_total: int64, transfer_today: int64 });
@@ -59,16 +60,17 @@ export class CustomerCounters {
     return new CustomerCounters(ids, rows);
   }
 
-  /** Says whether there is such a customer. */
-  add(customer: PhpValue, traffic: Traffic, rate: number): boolean {
+  /** Bills the customer, or says why that is not possible. Then the row stays as it was. */
+  add(customer: PhpValue, traffic: Traffic, rate: number): Reason | undefined {
     const text = idText(customer);
-    if (text === undefined) throw new TypeError('a report names a customer by a list or an object');
-    const id = this.#ids.get(text);
+    const id = text === undefined ? undefined : this.#ids.get(text);
     const before = id === undefined ? undefined : this.#rows.get(id);
-    if (id === undefined || !before) return false;
-    this.#rows.set(id, withTraffic(before, traffic, rate));
+    if (id === undefined || !before) return 'customer-unknown';
+    const after = withTraffic(before, traffic, rate);
+    if (!after) return 'amount-out-of-range';
+    this.#rows.set(id, after);
     this.#changed.add(id);
-    return true;
+    return undefined;
   }
 
   async save(trx: Unit, seconds: number): Promise<void> {

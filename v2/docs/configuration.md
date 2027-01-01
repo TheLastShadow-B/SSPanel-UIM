@@ -58,6 +58,25 @@ At the start the panel asks every database server once whether it can be used, a
 
 `panel check connections` proves every key that begins with `PANEL_DB_` or `PANEL_REDIS_` on real servers.
 
+### When a part of a report of traffic is set aside
+
+A node reports once a minute how much each customer used. When one entry of such a report cannot be booked, all others are, and the log of the program has one warning for the report:
+
+```json
+{"level":40,"time":"2026-03-01T01:30:00.000Z","requestId":"…","node":7,"count":1,"notBilled":1,"entries":[{"customer":"999","u":"1000","d":"2000","reason":"customer-unknown"}],"msg":"a part of a report of traffic was set aside"}
+```
+
+`node` is the number of the node, `count` says how many entries it is about, and `notBilled` how many of them no customer is billed for. At most 20 entries are named, with the number of the customer, the bytes up (`u`) and down (`d`) as the node sent them, and a reason:
+
+- **`customer-unknown`**: there is no such customer, or the entry names none. Nobody is billed, and the node counts the traffic. If the customer was deleted a moment ago, there is nothing to do: the node forgets them when it next asks for its customers. If it goes on, restart the program on the node, and see whether it asks this panel.
+- **`amount-unreadable`**: the bytes are no number. Nobody is billed, and the node does not count them. Look after the program on the node: it sends something wrong.
+- **`amount-out-of-range`**: a number of the customer would fall below 0 or become larger than the database can hold. The customer is not billed, and the numbers stay. If `u` or `d` is below 0 or absurdly large, look after the program on the node. If not, a number of the customer is at its limit: correct `u`, `d`, `transfer_today` or `transfer_total` in the table `user`.
+- **`day-damaged`**: the customer **is billed**. Only the log of the hours lacks it, because the record of today cannot be read or continued, and it stays as it is. Delete the row of this customer and day in the table `hourly_usage`, and the next report begins a new one. Left alone, it is over at midnight.
+
+With `"nodeTotal":"out-of-range"` the total of the node could not take the traffic and stayed as it was, while the customers were billed. If no entry has absurd bytes, set the used traffic of the node (`node_bandwidth` in the table `node`) back.
+
+What is no number is not repeated, only what it was: `a text`, `a list` or `an object`. A report that is sent again because its answer was lost makes no second warning.
+
 ### A web server in front
 
 The panel speaks HTTP and leaves TLS to a web server in front of it. That server has to do two things, because the panel decides by them who may ask:
