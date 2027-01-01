@@ -8,7 +8,7 @@ v2/bin/panel run --pull v2/.out/mutation -- node v2/tools/mutation/src/main.ts l
 v2/bin/panel run --pull v2/.out/mutation -- node v2/tools/mutation/src/main.ts legacy --fresh  # forget the last run
 ```
 
-It is not part of `panel check`, because it takes minutes: `core` half a one, `legacy` about four, on four cores. For a part that takes longer, give the run more time with `--timeout`.
+It is not part of `panel check`, because it takes minutes: `core` half a one, `legacy` and `passwords` about four, `sessions` and `sign-in` ten to fifteen, on four cores. For a part that takes longer, give the run more time with `--timeout`.
 
 ## What it does
 
@@ -63,3 +63,7 @@ export default part;
 Tests are never changed themselves. The second check runs once for each change that is left, four at the same time, each in a copy of its own. So give it arguments that make it short: `legacy` takes a fifth of a second, and the recordings of `mod_mu-read` about a minute. What it said is remembered after each change, so a run that was stopped goes on where it was.
 
 A change is not seen by a test that starts the code as another program. The second check does see it there.
+
+What runs inside Redis or the database is a text for Stryker, which it can only empty as a whole. So for the two scripts that count in `features/session/limits.ts` and `access/limits.ts` the tests have to be looked at by hand when the scripts change.
+
+Leave out a test that can fail by itself, such as one that measures real time: it would make changes look noticed that are not. Before a list is made, run the unchanged code some times, four runs at a time.

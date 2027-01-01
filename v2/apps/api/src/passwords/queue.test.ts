@@ -192,6 +192,15 @@ describe('who goes first', () => {
     expect(await running()).toEqual(['was bad']);
   });
 
+  test('and not any sooner', async () => {
+    const { enter, running, end, fail, clock } = lab({ shared: 1, longestEvery });
+    await fail('was bad', 1);
+    clock.advance(15 * minute - 1);
+    for (const name of ['busy', 'was bad', 'new']) enter(name);
+    await end('busy');
+    expect(await running()).toEqual(['new']);
+  });
+
   test('every fourth turn is for the one that has waited longest, so nobody waits for ever', async () => {
     const { enter, running, end, fail } = lab({ shared: 1, waiting: 24 });
     await fail('patient', 5);
@@ -205,7 +214,8 @@ describe('who goes first', () => {
       order.push(name);
       await end(name);
     }
-    expect(order).toContain('patient');
+    // the five failures and the first two here were turns as well, so the next one is the eighth
+    expect(order).toEqual(['busy', 'better 0', 'patient', 'better 1', 'better 2', 'better 3']);
   });
 });
 
