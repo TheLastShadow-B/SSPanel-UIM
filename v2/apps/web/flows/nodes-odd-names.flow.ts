@@ -31,6 +31,12 @@ export default flow({
     const name = openNode(page).getByRole('heading');
     await expect(name).toHaveText(long);
     expect(await name.evaluate((one) => one.scrollWidth <= one.clientWidth + 1)).toBe(true);
+    // it has the whole width, and no room is kept free beside it for what only a pointer brings up
+    const margin = await name.evaluate((one) => {
+      const panel = one.closest('[data-slot="side-panel"]');
+      return (panel?.getBoundingClientRect().right ?? 0) - one.getBoundingClientRect().right;
+    });
+    expect(margin).toBe(size.isPhone ? 24 : 32);
     await picture(page, 'nodes-long-name');
     await page.goBack();
     await opener(page, 1).click();
