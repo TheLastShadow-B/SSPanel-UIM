@@ -120,8 +120,101 @@ const rowOfMessenger = (id: '1' | '2'): Change => ({
   },
 });
 
+/** What a node hears whose report was taken. */
+const taken: Answer = {
+  status: 200,
+  headers: [header('Content-Type', 'application/json')],
+  body: Buffer.from('{"ret":1,"msg":"ok"}'),
+};
+/** Node 7, to which the reports of traffic are sent, with a total of 536870912000 and nobody online. */
+const node7 = (total: string, online?: string): Change => ({
+  table: 'node',
+  key: { id: '7' },
+  before: { node_bandwidth: '536870912000', ...(online !== undefined && { online_user: '0' }) },
+  after: { node_bandwidth: total, ...(online !== undefined && { online_user: online }) },
+});
+/** An ordinary customer of the dataset, who has these numbers after the report. */
+const billed = (id: string, after: Readonly<Record<'u' | 'd' | 'today' | 'total', string>>): Change => ({
+  table: 'user',
+  key: { id },
+  before: {
+    u: '2147483648',
+    d: '8589934592',
+    transfer_today: '1073741824',
+    transfer_total: '75161927680',
+    last_use_time: '1772325000',
+  },
+  after: {
+    u: after.u,
+    d: after.d,
+    transfer_today: after.today,
+    transfer_total: after.total,
+    last_use_time: '1772328600',
+  },
+});
+
+/** Recordings of a report of traffic which the old panel gave up, and which the new one takes with these changes. */
+const takenTraffic = (reason: string, recordings: Readonly<Record<string, readonly Change[]>>): readonly LessStrict[] =>
+  Object.entries(recordings).map(([name, changes]) => ({
+    shows: 'error-500',
+    answered: 500,
+    name: `traffic/${name}`,
+    instead: () => ({ answer: taken, changes }),
+    reason,
+  }));
+
+const reportsOfTraffic: readonly LessStrict[] = [
+  ...takenTraffic(
+    'The report names a customer who is not there. The old panel gave up at that customer, and forgot the node and everybody behind them. In the new panel nobody is billed for this entry, everybody else is, and the node counts all of it. Decided by the operator, 1 January 2027.',
+    {
+      // 10 and 20 bytes
+      'customer-text-word': [node7('536870912030')],
+      'customer-fraction': [node7('536870912030')],
+      'customer-negative': [node7('536870912030')],
+      'customer-list': [node7('536870912030')],
+      'customer-list-of-two': [node7('536870912030')],
+      'customer-map': [node7('536870912030')],
+      'customer-missing': [node7('536870912030')],
+      // 5 and 5 bytes, and no day in the log for somebody who is not there
+      'log-unknown-customer': [node7('536870912010')],
+      // 1000 and 2000 bytes for customer 2, 1 and 1 for nobody, 1 and 1 for customer 3
+      'unknown-in-the-middle': [
+        node7('536870915004', '2'),
+        billed('2', { u: '2147484648', d: '8589936592', today: '1073744824', total: '75161930680' }),
+        billed('3', { u: '2147483649', d: '8589934593', today: '1073741826', total: '75161927682' }),
+      ],
+    },
+  ),
+  ...takenTraffic(
+    'The bytes of the entry cannot be read, so neither the customer nor the node can be charged for them. The old panel failed, and the node sent the same again. The new panel takes the report without this entry. Decided by the operator, 1 January 2027.',
+    {
+      'upload-text-word': [],
+      'upload-text-empty': [],
+      'upload-list': [],
+      'upload-map': [],
+      'download-text-word': [],
+      'download-text-empty': [],
+    },
+  ),
+  ...takenTraffic(
+    'The numbers of the customer cannot take the bytes of the entry, and the total of the node cannot either, so both stay as they are. The old panel failed, and the node sent the same again. The new panel takes the report without this entry. Decided by the operator, 1 January 2027.',
+    { 'upload-negative-too-much': [], 'upload-huge': [] },
+  ),
+  ...takenTraffic(
+    'The day of this customer in the log of the hours is no list of hours. The old panel billed the customer and then failed, so each repetition billed them again, and the node was forgotten. In the new panel the log never costs a booking: the customer and the node are charged, and the day stays as it is. Decided by the operator, 1 January 2027.',
+    {
+      // 5 and 6 bytes
+      'log-customer-65': [
+        node7('536870912011'),
+        billed('65', { u: '2147483653', d: '8589934598', today: '1073741835', total: '75161927691' }),
+      ],
+    },
+  ),
+];
+
 /** The first entry that fits a recording counts. */
 export const lessStrict: readonly LessStrict[] = [
+  ...reportsOfTraffic,
   {
     shows: 'sub-notify',
     answered: 500,

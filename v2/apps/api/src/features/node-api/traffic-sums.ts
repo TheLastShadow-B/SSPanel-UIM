@@ -22,18 +22,30 @@ export interface Counters {
 const plus = (column: bigint, ...bytes: readonly PhpNumber[]): bigint =>
   inWholeColumn(bytes.reduce<PhpNumber>((sum, more) => phpSum(sum, more), fromWholeColumn(column)));
 
-/** Traffic that a customer used through a node with this rate. Throws when a number no longer fits into the row. */
-export function withTraffic(before: Counters, { u, d }: Traffic, rate: number): Counters {
-  const [billedU, billedD] = [phpProduct(u, phpFloat(rate)), phpProduct(d, phpFloat(rate))];
-  return {
-    // what is held against the customer's quota
-    u: plus(before.u, billedU),
-    d: plus(before.d, billedD),
-    transfer_today: plus(before.transfer_today, billedU, billedD),
-    // what really went through, whatever the rate
-    transfer_total: plus(before.transfer_total, u, d),
-  };
+/** What is calculated, or nothing when a number in it does not fit into its column. */
+function ifItFits<T>(calculate: () => T): T | undefined {
+  try {
+    return calculate();
+  } catch (error) {
+    if (error instanceof RangeError) return undefined;
+    throw error;
+  }
 }
 
-/** What went through a node after a report. It is never multiplied with the rate. */
-export const withReport = (bandwidth: bigint, sum: PhpNumber): bigint => plus(bandwidth, sum);
+/** Traffic that a customer used through a node with this rate. Undefined when a number no longer fits into the row. */
+export const withTraffic = (before: Counters, { u, d }: Traffic, rate: number): Counters | undefined =>
+  ifItFits(() => {
+    const [billedU, billedD] = [phpProduct(u, phpFloat(rate)), phpProduct(d, phpFloat(rate))];
+    return {
+      // what is held against the customer's quota
+      u: plus(before.u, billedU),
+      d: plus(before.d, billedD),
+      transfer_today: plus(before.transfer_today, billedU, billedD),
+      // what really went through, whatever the rate
+      transfer_total: plus(before.transfer_total, u, d),
+    };
+  });
+
+/** What went through a node after a report, never multiplied with the rate. Undefined when it does not fit. */
+export const withReport = (bandwidth: bigint, sum: PhpNumber): bigint | undefined =>
+  ifItFits(() => plus(bandwidth, sum));

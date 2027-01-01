@@ -77,38 +77,36 @@ async function lastReport(trx: Unit, node: string, kind: string): Promise<{ hash
  * says, in a transaction with the note that this report was booked: both are there or none. The report that comes again
  * is answered like the first one and changes nothing.
  *
- * The note is locked before anything else. `book` may run again after a deadlock. When it returns an error, what it
- * has written is kept, but the node hears that it failed, and the same report counts when it comes again.
+ * The note is locked before anything else. `book` may run again after a deadlock. What it returns is done once, when
+ * everything has been kept, such as a line in the log about it. A report that comes again or is taken back says nothing.
  *
  * When nobody waits for the answer at the end, nothing is kept. The node would not learn that it was booked, and after
  * its last try it puts the same into the report of the next minute, which has other bytes.
  */
 export const reportThatCounts = (
   kind: 'traffic' | 'detectlog',
-  book: (trx: Unit, report: Report) => Promise<Error | undefined>,
+  book: (trx: Unit, report: Report) => Promise<(() => void) | undefined>,
 ) =>
   reportOf(async (report) => {
-    const failure = await transaction(
+    const whenKept = await transaction(
       report.call.db,
       async (trx) => {
         const { node, hash, arrived } = report;
         const last = await lastReport(trx, node.id, kind);
         if (last.hash === hash && isSameReport(last.arrived, arrived)) return undefined;
-        const failure = await book(trx, report);
-        if (!failure) {
-          await trx
-            .updateTable('node_report')
-            .set({ body_hash: hash, arrived_at: phpTime(arrived) })
-            .where('node_id', '=', node.id)
-            .where('kind', '=', kind)
-            .execute();
-        }
+        const whenKept = await book(trx, report);
+        await trx
+          .updateTable('node_report')
+          .set({ body_hash: hash, arrived_at: phpTime(arrived) })
+          .where('node_id', '=', node.id)
+          .where('kind', '=', kind)
+          .execute();
         if (!report.isAwaited()) throw new NobodyWaits();
-        return failure;
+        return whenKept;
       },
       { retryDeadlocks: 3 },
     );
-    if (failure) throw failure;
+    whenKept?.();
   });
 
 /** Statements of a size that the database takes, whatever the size of a report. */

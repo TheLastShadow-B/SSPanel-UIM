@@ -1,28 +1,28 @@
 import { readSettings, type Unit } from '@panel/db';
-import { isTrue, phpSum, phpTime, toPhpInt, toPhpNumber, type PhpNumber } from '@panel/legacy';
+import { isTrue, phpSum, phpTime, toPhpInt, toPhpNumber, type PhpNumber, type PhpValue } from '@panel/legacy';
 import { z } from 'zod';
 import { CustomerCounters } from './customer-counters.ts';
 import { HourlyLog } from './hourly-log.ts';
 import { int64 } from './node.ts';
 import { rateOf } from './node-rate.ts';
 import { field, reportThatCounts } from './reports.ts';
-import { withReport } from './traffic-sums.ts';
+import { SetAside } from './set-aside.ts';
+import { withReport, type Traffic } from './traffic-sums.ts';
 
-/**
- * A report can name a customer who is not there, or not any more. What happens then is decided here and nowhere else:
- *
- * - `leave out`: everybody else is booked, and the node hears that it worked.
- * - `keep what came before`: whoever stands before that customer is booked, and the node hears that it failed. It sends
- *   the same again, and they are booked twice.
- * - `book nothing`: nobody is booked, and the node hears that it failed.
- */
-export type UnknownCustomer = 'leave out' | 'keep what came before' | 'book nothing';
-const unknownCustomer: UnknownCustomer = 'book nothing';
+/** The bytes that an entry names. Undefined when one of the two is nothing that PHP calculates with. */
+function trafficOf(entry: PhpValue): Traffic | undefined {
+  try {
+    return { u: toPhpNumber(field(entry, 'u')), d: toPhpNumber(field(entry, 'd')) };
+  } catch (error) {
+    if (error instanceof TypeError) return undefined;
+    throw error;
+  }
+}
 
 const bandwidth = z.object({ node_bandwidth: int64 });
 
-/** What went through the node, and how many customers used it. */
-async function bookNode(trx: Unit, id: string, sum: PhpNumber, online: number): Promise<void> {
+/** What went through the node, and how many customers used it. Says whether the node's total could take the sum. */
+async function bookNode(trx: Unit, id: string, sum: PhpNumber, online: number): Promise<boolean> {
   const found = await trx
     .selectFrom('node')
     .select('node_bandwidth')
@@ -30,51 +30,68 @@ async function bookNode(trx: Unit, id: string, sum: PhpNumber, online: number): 
     .forUpdate()
     .executeTakeFirst();
   // removed while it reported: its customers have used the traffic all the same
-  if (!found) return;
+  if (!found) return true;
+  const total = withReport(bandwidth.parse(found).node_bandwidth, sum);
   await trx
     .updateTable('node')
-    .set({ node_bandwidth: withReport(bandwidth.parse(found).node_bandwidth, sum), online_user: online })
+    .set({ ...(total !== undefined && { node_bandwidth: total }), online_user: online })
     .where('id', '=', id)
     .execute();
+  return total !== undefined;
 }
 
-/** POST /mod_mu/users/traffic: how much each customer sent and received since the last report. */
-export const trafficReport = (whenUnknown: UnknownCustomer) =>
-  reportThatCounts('traffic', async (trx, { node, entries, arrived, call: { services } }) => {
-    const { timeZone } = services.config;
-    const rate = rateOf(node, arrived, timeZone);
-    const isLogged = (await readSettings(trx, ['traffic_log'])).yesOrNo('traffic_log', false);
+/**
+ * POST /mod_mu/users/traffic: how much each customer sent and received since the last report.
+ *
+ * Each entry stands for itself. One that cannot be booked is set aside, everybody else is billed, and the node hears
+ * that it worked: it would send the same again otherwise, and nobody on it would ever be billed. Whether an entry can
+ * be booked is decided by its values before anything is written. An error of the database is never the fault of an
+ * entry, and the whole report fails with it.
+ */
+export const traffic = reportThatCounts('traffic', async (trx, { node, entries, arrived, call }) => {
+  const { timeZone } = call.services.config;
+  const rate = rateOf(node, arrived, timeZone);
+  const isLogged = (await readSettings(trx, ['traffic_log'])).yesOrNo('traffic_log', false);
+  const customers = await CustomerCounters.lock(
+    trx,
+    entries.map((entry) => field(entry, 'user_id')),
+  );
 
-    const names = entries.map((entry) => field(entry, 'user_id'));
-    const customers = await CustomerCounters.lock(trx, names);
-    const log = isLogged ? await HourlyLog.lock(trx, names.map(toPhpInt), arrived, timeZone) : undefined;
-    const save = async (): Promise<void> => {
-      await customers.save(trx, phpTime(arrived));
-      await log?.save(trx);
-    };
-
-    let sum: PhpNumber = 0;
-    for (const entry of entries) {
-      const customer = field(entry, 'user_id');
-      const traffic = { u: toPhpNumber(field(entry, 'u')), d: toPhpNumber(field(entry, 'd')) };
-      const bytes = phpSum(traffic.u, traffic.d);
-      // without a customer it still went through the node
-      if (isTrue(customer) && !customers.add(customer, traffic, rate)) {
-        const error = new Error('a report of traffic names a customer who is not there');
-        if (whenUnknown === 'book nothing') throw error;
-        if (whenUnknown === 'keep what came before') {
-          await save();
-          return error;
-        }
-      } else {
-        log?.add(toPhpInt(customer), toPhpInt(bytes));
-      }
-      sum = phpSum(sum, bytes);
+  const aside = new SetAside();
+  const booked: { readonly entry: PhpValue; readonly customer: bigint; readonly bytes: bigint }[] = [];
+  let sum: PhpNumber = 0;
+  for (const entry of entries) {
+    const traffic = trafficOf(entry);
+    if (!traffic) {
+      aside.add(entry, 'amount-unreadable');
+      continue;
     }
-    await save();
-    // The column has always been one less than there are entries. Without any entry that does not fit, and it fails.
-    await bookNode(trx, node.id, sum, entries.length - 1);
-    return undefined;
-  });
+    const bytes = phpSum(traffic.u, traffic.d);
+    // it went through the node, whoever it was
+    sum = phpSum(sum, bytes);
+    const customer = field(entry, 'user_id');
+    const reason = isTrue(customer) ? customers.add(customer, traffic, rate) : undefined;
+    if (reason) aside.add(entry, reason);
+    else booked.push({ entry, customer: toPhpInt(customer), bytes: toPhpInt(bytes) });
+  }
+  await customers.save(trx, phpTime(arrived));
 
-export const traffic = trafficReport(unknownCustomer);
+  if (isLogged) {
+    const log = await HourlyLog.lock(
+      trx,
+      booked.map(({ customer }) => customer),
+      arrived,
+      timeZone,
+    );
+    for (const { entry, customer, bytes } of booked) {
+      if (!log.add(customer, bytes)) aside.add(entry, 'day-damaged');
+    }
+    await log.save(trx);
+  }
+
+  // The column has always been one less than there are entries. Without any entry that does not fit, and it fails.
+  if (!(await bookNode(trx, node.id, sum, entries.length - 1))) aside.nodeIsFull();
+  return () => {
+    aside.write(call.log, node.id);
+  };
+});
