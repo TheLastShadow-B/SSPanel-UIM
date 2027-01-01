@@ -11,7 +11,7 @@ import { Kept } from './kept.ts';
 import { compare, readList } from './list.ts';
 import { tryOneByOne } from './one-by-one.ts';
 import { filesOf, isTest, listFile, loadPart, partNames } from './part.ts';
-import { runStryker, testSettings } from './stryker.ts';
+import { runStryker, testSettings, writeTestSettings } from './stryker.ts';
 import { copyWorkspace } from './workspace.ts';
 
 const shown = 25;
@@ -69,6 +69,9 @@ async function main(args: readonly string[]): Promise<number> {
 
     const unnoticed = new Set(all.filter((change) => !isNoticed(change)));
     const byTests = all.length - unnoticed.size;
+    const prepare = (copyOfV2: string): void => {
+      writeTestSettings(part, copyOfV2);
+    };
     const again = async (title: string, run: readonly string[], changes: readonly Change[]): Promise<number> => {
       const before = unnoticed.size;
       const key = (change: Change): string => `${title}\t${nameOf(change)}`;
@@ -80,7 +83,7 @@ async function main(args: readonly string[]): Promise<number> {
         await withPulse(
           () => `${done} of ${open.length} were tried against ${title} (${seconds(start)})`,
           () =>
-            tryOneByOne({ title, args: run }, open, files, places, (change, noticed) => {
+            tryOneByOne({ title, args: run, prepare }, open, files, places, (change, noticed) => {
               kept.keepSecond(key(change), noticed);
               done++;
             }),

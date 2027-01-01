@@ -18,6 +18,8 @@ interface Command {
   readonly title: string;
   /** Node's arguments. They are run in the folder v2 of the copy. */
   readonly args: readonly string[];
+  /** Puts what the command needs besides the workspace into a copy of it, which is the folder v2. */
+  readonly prepare?: (copy: string) => void;
 }
 
 /**
@@ -35,7 +37,12 @@ export async function tryOneByOne(
   const run = (copy: string, limitMs: number): ReturnType<typeof exec> =>
     exec(process.execPath, command.args, { cwd: copy, limitMs });
 
-  const first = copyWorkspace(join(folders.copies, '0'));
+  const newCopy = (name: string): string => {
+    const copy = copyWorkspace(join(folders.copies, name));
+    command.prepare?.(copy);
+    return copy;
+  };
+  const first = newCopy('0');
   const plain = new Map(files.map((file) => [file, readFileSync(join(first, file), 'utf8')]));
   const put = (copy: string, file: string, text: string): void => {
     mkdirSync(dirname(join(copy, file)), { recursive: true });
@@ -63,7 +70,7 @@ export async function tryOneByOne(
     }
   };
   const copies = Array.from({ length: Math.min(atOnce, changes.length) }, (_, index) =>
-    index === 0 ? first : copyWorkspace(join(folders.copies, String(index))),
+    index === 0 ? first : newCopy(String(index)),
   );
   await Promise.all(copies.map(work));
 }
