@@ -20,12 +20,35 @@ export interface ComponentWording {
   readonly problems: {
     readonly noConnection: string;
     readonly signedOut: string;
+    readonly wrongPassword: string;
+    /** The account needs more than its password, and that cannot be asked for yet. */
+    readonly secondStep: string;
+    readonly banned: string;
     readonly forbidden: string;
+    /** The panel was opened under an address that is not its own. */
+    readonly foreignPage: string;
+    /** The page is older than the session of the browser. */
+    readonly outdated: string;
     readonly notFound: string;
     readonly conflict: string;
     readonly checkFields: string;
+    /** The server refuses a field that this page does not have. */
+    readonly hiddenField: string;
     readonly tooMany: string;
+    readonly tooOften: (minutes: number) => string;
+    readonly tooBusy: string;
+    /** Something that the server needs does not answer. */
+    readonly unavailable: string;
     readonly server: string;
+  };
+  /** What is wrong with one field, where the page that it is on has no better words. */
+  readonly fieldProblems: {
+    readonly required: string;
+    readonly tooLarge: string;
+    readonly tooSmall: string;
+    readonly format: string;
+    readonly choice: string;
+    readonly other: string;
   };
   readonly table: {
     readonly search: string;
@@ -50,12 +73,24 @@ export interface ComponentWording {
     readonly rowActions: (name: string) => string;
   };
   readonly signIn: {
+    /** Above the window that asks again. */
     readonly title: string;
-    readonly account: string;
+    readonly email: string;
+    readonly noEmail: string;
+    readonly longEmail: string;
     readonly password: string;
+    readonly noPassword: string;
+    readonly showPassword: string;
+    readonly hidePassword: string;
+    readonly remember: string;
     readonly submit: string;
+    readonly working: string;
     readonly done: string;
-    readonly refused: string;
+    /** The session has ended, before the button that asks to sign in again. */
+    readonly over: string;
+    readonly again: string;
+    /** A change was given up, because its page had been left when somebody signed in again. */
+    readonly leftBehind: string;
   };
 }
 

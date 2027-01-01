@@ -1,16 +1,24 @@
 import { sql } from '@panel/db';
 import { testDatabase } from '@panel/db/testing';
 import { beforeEach, expect, test } from 'vitest';
+import { z } from 'zod';
+import { watched } from '../../testing/database.ts';
 import { testApp, testConfig, testRedis } from '../../testing/harness.ts';
 import { addCustomer, plainSubscription, setSetting } from './testing.ts';
 
 const { database } = await testDatabase();
 const db = database.unit();
+/** What goes wrong when the database has answered, such as `Select subscribe_log`, and what the error says more. */
+let broken: string | undefined;
+let detail = '';
+const answered = (what: string): void => {
+  if (what === broken) throw new Error(`broken: ${what}${detail}`);
+};
 const panel = testApp({
   features: [plainSubscription],
   config: testConfig({ PANEL_TRUSTED_PROXIES: '127.0.0.1' }),
   redis: await testRedis(),
-  database,
+  database: watched(database, { answered }),
 });
 const now = panel.clock.now().getTime() / 1000;
 const set = (item: string, value: string): Promise<void> => setSetting(db, item, value);
@@ -18,8 +26,20 @@ const set = (item: string, value: string): Promise<void> => setSetting(db, item,
 await addCustomer(db, 7, { contact_method: 1, im_type: 1, money: '12.50', u: 9_007_199_254_740_993n });
 await addCustomer(db, 8, { contact_method: 2, im_type: 0 });
 await addCustomer(db, 9, { contact_method: 2, im_type: 1 });
+await addCustomer(db, 10, { contact_method: 2, im_type: 4, email: '' });
+const most = 2n ** 64n - 1n;
+await addCustomer(db, 11, {
+  u: most,
+  d: 2n ** 63n,
+  transfer_today: 2n ** 63n - 1n,
+  transfer_total: most,
+  transfer_enable: most,
+  ref_by: most,
+});
 
 beforeEach(async () => {
+  broken = undefined;
+  detail = '';
   await db.deleteFrom('subscribe_log').execute();
   await db.deleteFrom('email_queue').execute();
   await set('enable_rate_limit', '0');
@@ -97,6 +117,13 @@ test('a name without markup is stored as it came', async () => {
   expect((await rows()).map((stored) => stored.request_user_agent)).toEqual(names);
 });
 
+test('a name is as long as it has characters, whatever they are', async () => {
+  // each of these is two units in JavaScript, and one character in the column
+  expect((await fetchAs('🐰'.repeat(1024))).status).toBe(200);
+  expect((await fetchAs('🐰'.repeat(1025))).status).toBe(500);
+  expect((await rows()).map((stored) => stored.request_user_agent)).toEqual(['🐰'.repeat(1024)]);
+});
+
 test('a name that does not fit fails and leaves nothing, also when only its markup makes it too long', async () => {
   // 256 times &lt; are 1,024 letters
   expect((await fetchAs('<'.repeat(256))).status).toBe(200);
@@ -139,12 +166,110 @@ test('a new address is told by mail, once', async () => {
   });
 });
 
-test('a notice that cannot be sent fails and leaves nothing', async () => {
+const line = z.record(z.string(), z.unknown());
+/** What the panel writes into its log while something is done. 40 is a warning, and 50 an error. */
+async function loggedWhile(work: () => Promise<unknown>): Promise<readonly Record<string, unknown>[]> {
+  const before = panel.logged().length;
+  await work();
+  const lines = panel.logged().slice(before).trim().split('\n');
+  return lines.map((text) => line.parse(JSON.parse(text))).filter(({ msg }) => msg !== 'request');
+}
+const file = (id: number): string => `https://panel.example.com/sub/token-${id}\n`;
+
+test('who wants to be told by messenger is told by mail until there is one', async () => {
   await set('notify_new_subscribe', '1');
-  expect((await fetchAs('App', { id: 9 })).status).toBe(500);
-  // halfway: the mail is taken back when the row cannot be written
+  const lines = await loggedWhile(async () => {
+    for (let i = 0; i < 2; i++) expect(await (await fetchAs('App', { id: 9 })).text()).toBe(file(9));
+  });
+  expect(await rows()).toEqual([row('App', { user_id: '9' }), row('App', { user_id: '9' })]);
+  const [mail, ...more] = await mails();
+  expect(more).toEqual([]);
+  expect(mail).toMatchObject({ to_email: '9@example.com', subject: 'SSPanel-UIM-新订阅通知', template: 'warn.tpl' });
+  expect(mail?.array).toMatch(/^\{"user":\{"id":9,.*"im_type":1,.*"contact_method":2,.*\},"title":"SSPanel/);
+  expect(lines.map(({ level, msg }) => [level, msg])).toEqual([
+    [40, 'a customer wants notices by messenger, and there is none yet: this one goes out by mail'],
+  ]);
+  expect(JSON.stringify(lines)).not.toMatch(/token-9|9@example|Customer 9|passwd-9|192\.0\.2/);
+});
+
+test('who wants to be told by messenger and has no address for mail is not told, and gets the file', async () => {
+  await set('notify_new_subscribe', '1');
+  const lines = await loggedWhile(async () => {
+    expect(await (await fetchAs('App', { id: 10 })).text()).toBe(file(10));
+  });
+  expect([await mails(), await rows()]).toEqual([[], [row('App', { user_id: '10' })]]);
+  expect(lines.map(({ level, msg }) => [level, msg])).toEqual([
+    [40, 'a customer wants notices by messenger, and there is none yet, nor an address for mail: this one is lost'],
+  ]);
+});
+
+test('numbers that PHP cannot hold stand in the mail as the old panel wrote them', async () => {
+  await set('notify_new_subscribe', '1');
+  expect(await (await fetchAs('App', { id: 11 })).text()).toBe(file(11));
+  expect(await rows()).toEqual([row('App', { user_id: '11' })]);
+  const [mail] = await mails();
+  // PHP reads them as text, except ref_by, which the model makes a number and cuts to the largest
+  expect(mail?.array).toContain(
+    '"u":"18446744073709551615","d":"9223372036854775808","transfer_today":9223372036854775807,' +
+      '"transfer_total":"18446744073709551615","transfer_enable":"18446744073709551615","port":10011,',
+  );
+  expect(mail?.array).toContain('"ref_by":9223372036854775807,');
+});
+
+test.each([
+  ['whether the address is new cannot be found out', 'Select subscribe_log'],
+  ['the customer cannot be read', 'Select user'],
+  ['the mail cannot be written', 'Insert email_queue'],
+])('a notice costs nobody the subscription when %s', async (_, what) => {
+  await set('notify_new_subscribe', '1');
+  broken = what;
+  const lines = await loggedWhile(async () => {
+    expect(await (await fetchAs('App')).text()).toBe(file(7));
+  });
+  expect(await rows()).toEqual([row('App')]);
+  expect(lines).toEqual([
+    expect.objectContaining({
+      level: 50,
+      msg: 'the notice about a new address failed',
+      error: expect.objectContaining({ message: `broken: ${what}` }) as unknown,
+    }),
+  ]);
+});
+
+test('the log hides what an error of the notice repeats of the customer', async () => {
+  await set('notify_new_subscribe', '1');
+  broken = 'Insert email_queue';
+  detail = ' for token-7, passwd-7, 00000000-0000-4000-8000-000000000007 at 192.0.2.10 with SecretApp/1.0';
+  const lines = await loggedWhile(async () => {
+    expect(await (await fetchAs('SecretApp/1.0')).text()).toBe(file(7));
+  });
+  expect(lines).toMatchObject([
+    { error: { message: `broken: ${broken} for [hidden], [hidden], [hidden] at [hidden] with [hidden]` } },
+  ]);
+});
+
+test('a notice that the database refuses costs nobody the subscription', async () => {
+  await set('notify_new_subscribe', '1');
+  // the subject has room for 255 characters
+  await set('app_name', 'x'.repeat(255));
+  const lines = await loggedWhile(async () => {
+    expect(await (await fetchAs('App')).text()).toBe(file(7));
+    // the address is known from now on
+    expect(await (await fetchAs('App')).text()).toBe(file(7));
+  });
+  await set('app_name', 'SSPanel-UIM');
+  expect([await mails(), await rows()]).toEqual([[], [row('App'), row('App')]]);
+  expect(lines).toHaveLength(1);
+  expect(JSON.stringify(lines)).toContain('ER_DATA_TOO_LONG');
+  expect(JSON.stringify(lines)).not.toMatch(/token-7|7@example|Customer 7|passwd-7|192\.0\.2/);
+});
+
+test('without its row in the log nobody gets a subscription, and no mail goes out', async () => {
   await sql`ALTER TABLE subscribe_log ADD CONSTRAINT never CHECK (user_id > 100)`.execute(db);
-  expect((await fetchAs('App')).status).toBe(500);
+  for (const notify of ['0', '1']) {
+    await set('notify_new_subscribe', notify);
+    for (const id of [7, 9]) expect((await fetchAs('App', { id })).status).toBe(500);
+  }
   await sql`ALTER TABLE subscribe_log DROP CONSTRAINT never`.execute(db);
   expect([await mails(), await rows()]).toEqual([[], []]);
 });

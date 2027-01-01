@@ -248,6 +248,20 @@ test('a login needs its own token to change something', async () => {
   expect((await send({ ...own, ...signedIn })).status).toBe(201);
 });
 
+test('a login that reads needs no token, and is refused with that of another login', async () => {
+  const cookie = 'login=operator';
+  for (const headers of [{ cookie }, signedIn]) {
+    expect((await app.request(things, { headers })).status).toBe(200);
+  }
+  for (const token of ['', 'x', csrfToken(testConfig().key, 'login two')]) {
+    const init = { headers: { cookie, 'x-csrf-token': token } };
+    expect([token, await failure(app, things, init)]).toMatchObject([
+      token,
+      { status: 403, code: 'invalid_csrf_token' },
+    ]);
+  }
+});
+
 test('a route that does not say who may use it is refused, whatever the types were told', () => {
   const [first] = example.routes ?? [];
   if (!first) throw new Error('the example has no route');

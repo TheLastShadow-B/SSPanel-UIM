@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import AlertTriangle from 'reicon-react/icons/AlertTriangle';
+import { failedWith } from '../api/problem.ts';
 import { Button } from '../ui/button.tsx';
 import { Empty, EmptyTitle } from '../ui/empty.tsx';
 import { Skeleton } from '../ui/skeleton.tsx';
@@ -28,6 +29,8 @@ export function FailedState({
   readonly onRetry: () => void;
 }) {
   const wording = useComponentWording();
+  // trying again asks to sign in again
+  const isOver = failedWith(error, 'not_signed_in');
   return (
     <Empty role="alert">
       <div className="flex flex-col items-center gap-2">
@@ -35,11 +38,11 @@ export function FailedState({
         <EmptyTitle className="font-medium">
           {/* when it takes two lines, it breaks between what happened and why */}
           <span className="inline-block">{wording.failed(title)}</span>
-          <span className="inline-block">{problemText(error, wording)}</span>
+          <span className="inline-block">{isOver ? wording.signIn.over : problemText(error, wording)}</span>
         </EmptyTitle>
       </div>
       <Button variant="secondary" onClick={onRetry}>
-        {wording.retry}
+        {isOver ? wording.signIn.again : wording.retry}
       </Button>
     </Empty>
   );

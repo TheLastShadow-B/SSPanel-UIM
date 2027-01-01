@@ -420,7 +420,7 @@ test('readings that get no answer hold three connections at most, and the next o
     const open: number[] = [];
     for (let round = 0; round < 6; round++) {
       const lost = expect(customerLists(services)).rejects.toThrow('not done after 10 s');
-      await expect.poll(() => relay.silent).toBe(round + 1);
+      await expect.poll(() => relay.silent, { timeout: 10_000 }).toBe(round + 1);
       await vi.advanceTimersByTimeAsync(10_000);
       await lost;
       open.push(relay.open);

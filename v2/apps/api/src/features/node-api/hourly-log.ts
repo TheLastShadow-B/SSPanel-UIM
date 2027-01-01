@@ -1,6 +1,6 @@
 import { sql, type Unit } from '@panel/db';
 import {
-  fromPhpJson,
+  decodePhpJson,
   phpDateTime,
   phpHour,
   PhpMap,
@@ -27,7 +27,7 @@ const entriesOf = (value: PhpMap | readonly PhpValue[]) =>
 /**
  * The hours of a day, as JSON, with so many bytes more in this one. Without a text the day begins with 24 zeros. A text
  * with fewer hours gets the one that is missing, and one that holds nothing begins with this hour alone. Throws when
- * the text holds something else.
+ * the text holds something else or cannot be read, and when the hour becomes a number that cannot be written.
  */
 export function withHour(usage: string | undefined, hour: number, bytes: bigint): string {
   const text = usage ?? newDay;
@@ -38,7 +38,7 @@ export function withHour(usage: string | undefined, hour: number, bytes: bigint)
     return `[${numbers.with(hour, toPhpJson(phpSum(BigInt(number), bytes))).join(',')}]`;
   }
 
-  const read = fromPhpJson(text);
+  const read = decodePhpJson(text);
   const day = read === null || read === false ? [] : read;
   if (!isArray(day)) throw new TypeError('the log of a day is no list of hours');
   const hours = phpMap(entriesOf(day));
@@ -96,10 +96,19 @@ export class HourlyLog {
     return new HourlyLog(date, Number(phpHour(now, zone)), days);
   }
 
-  add(customer: bigint, bytes: bigint): void {
+  /** Says whether the day could take the bytes. One that is damaged stays exactly as it is. */
+  add(customer: bigint, bytes: bigint): boolean {
     const day = this.#days.get(customer);
-    this.#days.set(customer, { id: day?.id, usage: withHour(day?.usage, this.#hour, bytes) });
+    let usage: string;
+    try {
+      usage = withHour(day?.usage, this.#hour, bytes);
+    } catch {
+      // no more than a calculation with this one text, so whatever goes wrong in it is wrong with the text
+      return false;
+    }
+    this.#days.set(customer, { id: day?.id, usage });
     this.#changed.add(customer);
+    return true;
   }
 
   async save(trx: Unit): Promise<void> {

@@ -13,7 +13,8 @@ export function faultsOfLists(
   );
   return [
     ...unused.map(
-      ({ shows, answered }) => `less-strict.ts: no recording needs the entry for ${shows}, answered ${answered}`,
+      ({ name, shows, answered }) =>
+        `less-strict.ts: no recording needs the entry for ${name === undefined ? '' : `${name}, `}${shows}, answered ${answered}`,
     ),
     ...must.flatMap((text) => {
       try {

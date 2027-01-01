@@ -16,5 +16,5 @@ export {
   noQuestions,
   singleNode,
 } from './nodes.ts';
-export { newSession, session } from './session.ts';
+export { newSession, session, type NewSession, type Session } from './session.ts';
 export { fieldProblem, problem, problems, type FieldProblem, type Problem, type ProblemCode } from './problems.ts';

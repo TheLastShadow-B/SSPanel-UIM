@@ -1,5 +1,5 @@
 import { health as answer } from '@panel/contract';
-import { openDatabase } from '@panel/db';
+import { inSecondLine, openDatabase, sql, transaction } from '@panel/db';
 import { relayTo, testDatabase } from '@panel/db/testing';
 import { expect, test } from 'vitest';
 import { testApp, testRedis, type TestOptions } from '../../testing/harness.ts';
@@ -40,5 +40,27 @@ test('a database that has fallen silent is asked anew the next time', async () =
   } finally {
     await database.close();
     await relay.close();
+  }
+});
+
+test('busy pages are no reason to say that the database does not answer', async () => {
+  const database = openDatabase({ ...options, maxConnections: 2 });
+  try {
+    // pages have one of the two connections at most, and this one keeps it
+    const taken = Promise.withResolvers<undefined>();
+    const asked = Promise.withResolvers<undefined>();
+    const page = inSecondLine(() =>
+      transaction(database.unit(), async (unit) => {
+        await sql`SELECT 1`.execute(unit);
+        taken.resolve(undefined);
+        await asked.promise;
+      }),
+    );
+    await taken.promise;
+    expect(await ask({ redis, database })).toMatchObject({ database: true });
+    asked.resolve(undefined);
+    await page;
+  } finally {
+    await database.close();
   }
 });

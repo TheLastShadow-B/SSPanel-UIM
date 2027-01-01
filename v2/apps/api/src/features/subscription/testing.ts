@@ -33,6 +33,7 @@ export const customer = (more: Partial<Customer> = {}): Customer => ({
   node_group: 0,
   entry_group: 0,
   is_admin: 0,
+  is_banned: 0,
   port: 10_007,
   passwd: 'passwd-7',
   uuid: '00000000-0000-4000-8000-000000000007',

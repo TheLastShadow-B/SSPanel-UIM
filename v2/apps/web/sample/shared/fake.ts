@@ -1,7 +1,6 @@
 /** Made-up data and a made-up server for the sample pages. Nothing here is real, and nothing leaves the browser. */
-import { createClient } from '../../src/api/client.ts';
 import type { State } from '../../src/components/state-badge.tsx';
-import { createSignInRequest } from '../../src/components/sign-in-request.ts';
+import { createSession } from '../../src/session/session.ts';
 
 export interface Node {
   readonly id: string;
@@ -52,10 +51,16 @@ export const countryNames: Record<Node['country'], string> = {
 
 export const wait = (milliseconds: number): Promise<void> => new Promise((done) => setTimeout(done, milliseconds));
 
-const answer = (status: number, body: unknown): Response => new Response(JSON.stringify(body), { status });
+const answer = (status: number, body: unknown, headers: Record<string, string> = {}): Response =>
+  new Response(JSON.stringify(body), { status, headers });
 
-const problem = (status: number, code: string, errors: readonly object[] = []): Response =>
-  answer(status, { type: 'about:blank', title: code, status, code, errors, request_id: '01JEXAMPLE' });
+const problem = (
+  status: number,
+  code: string,
+  errors: readonly object[] = [],
+  headers: Record<string, string> = {},
+): Response =>
+  answer(status, { type: 'about:blank', title: code, status, code, errors, request_id: '01JEXAMPLE' }, headers);
 
 const nameIn = (body: unknown): string => {
   if (typeof body !== 'string') return '';
@@ -63,39 +68,72 @@ const nameIn = (body: unknown): string => {
   return typeof given === 'object' && given !== null && 'name' in given ? String(given.name) : '';
 };
 
-let signedIn = true;
-export const signInRequest = createSignInRequest();
+/** Who is there when a page opens, by `?session=` in its address: a customer unless it says otherwise. */
+type Visitor = 'customer' | 'operator' | 'banned' | 'nobody' | 'away';
+const visitors: readonly Visitor[] = ['customer', 'operator', 'banned', 'nobody', 'away'];
+const asked = new URLSearchParams(window.location.search).get('session');
+const visitor =
+  visitors.find((known) => known === asked) ?? (import.meta.env.BASE_URL === '/' ? 'customer' : 'operator');
+
+let signedIn = visitor !== 'nobody';
 
 /** Ends the made-up session: the next request is answered with 401. */
 export const endSession = (): void => {
   signedIn = false;
 };
 
-export async function signIn(password: string): Promise<void> {
+const session = (): Response =>
+  answer(200, {
+    data: {
+      account: {
+        id: 17,
+        name: '示例用户',
+        email: 'user@example.com',
+        operator: visitor === 'operator',
+        banned: visitor === 'banned',
+        banned_reason: visitor === 'banned' ? '多人共用一个账户。' : null,
+      },
+      ends_at: '2026-03-01T02:30:00.000Z',
+      csrf_token: 'made-up',
+    },
+  });
+
+/** Signs in with the password "example". Others stand for what else can become of it. */
+async function answerSignIn(body: unknown): Promise<Response> {
   await wait(300);
-  if (password !== 'example') await wrongPassword();
+  const password = typeof body === 'string' && /"password":"([^"]*)"/.exec(body)?.[1];
+  if (password === 'limited') return problem(429, 'too_many_requests', [], { 'retry-after': '720' });
+  if (password === 'line') return problem(503, 'too_busy', [], { 'retry-after': '3' });
+  if (password === 'second step') return problem(403, 'second_step_required');
+  if (password !== 'example') return problem(401, 'wrong_email_or_password');
   signedIn = true;
+  return session();
 }
 
-const wrongPassword = (): Promise<unknown> =>
-  createClient({ fetch: () => Promise.resolve(problem(401, 'wrong_password')) }).get('/session', (body) => body);
-
 /** A server that knows a few addresses, each with one kind of answer. */
-export const fakeApi = createClient({
-  signInAgain: signInRequest.ask,
-  fetch: async (address, init) => {
-    await wait(400);
-    if (!signedIn) return problem(401, 'signed_out');
-    const path = typeof address === 'string' ? address : '';
-    if (path.endsWith('/broken')) return problem(500, 'internal_error');
-    if (path.endsWith('/offline')) throw new TypeError('failed to fetch');
-    if (nameIn(init?.body) === 'HK 02') {
-      return problem(422, 'validation_failed', [
-        { field: 'name', code: 'taken', message: '已经有叫 HK 02 的节点了。' },
-      ]);
-    }
-    return answer(200, { data: {} });
-  },
+const fakeFetch: typeof fetch = async (address, init) => {
+  const path = typeof address === 'string' ? address : '';
+  if (visitor === 'away') throw new TypeError('failed to fetch');
+  if (path.endsWith('/session')) {
+    if (init?.method === 'POST') return answerSignIn(init.body);
+    return signedIn ? session() : problem(401, 'not_signed_in');
+  }
+  await wait(400);
+  if (!signedIn) return problem(401, 'not_signed_in');
+  if (path.endsWith('/broken')) return problem(500, 'internal_error');
+  if (path.endsWith('/offline')) throw new TypeError('failed to fetch');
+  if (nameIn(init?.body) === 'HK 02') {
+    return problem(422, 'validation_failed', [{ field: 'name', code: 'taken', message: 'never shown' }]);
+  }
+  return answer(200, { data: {} });
+};
+
+export const fakeSession = createSession({
+  fetch: fakeFetch,
+  channel: { tell: () => undefined, listen: () => undefined },
+  loadAnew: () => undefined,
+  isAtWork: () => true,
 });
+export const fakeApi = fakeSession.api;
 
 export const anything = (body: unknown): unknown => body;

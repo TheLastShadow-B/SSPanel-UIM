@@ -7,7 +7,7 @@
         "type": "apiKey",
         "in": "cookie",
         "name": "__Host-session",
-        "description": "The login of the panel. What changes something needs its token in X-CSRF-Token too."
+        "description": "The login of the panel. What changes something needs its token in X-CSRF-Token too. What reads may bring it, and is refused when it belongs to another login."
       },
       "key": { "type": "http", "scheme": "bearer" }
     },
@@ -1036,7 +1036,7 @@
           },
           "csrf_token": {
             "type": "string",
-            "description": "Goes into X-CSRF-Token of every request that changes something"
+            "description": "Goes into X-CSRF-Token: every request that changes something needs it, and one that reads may bring it"
           }
         },
         "required": ["account", "ends_at", "csrf_token"]

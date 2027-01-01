@@ -1,16 +1,14 @@
-/** One wrong field in a request, in the words of the server. */
-export interface FieldProblem {
-  readonly field: string;
-  readonly code: string;
-  readonly message: string;
-}
+import type { FieldProblem, Problem, ProblemCode } from '@panel/contract';
+import { isRecord } from './read.ts';
 
-/** The body of an error answer: application/problem+json (RFC 9457) with the panel's own additions. */
-export interface ProblemBody {
-  readonly title: string;
-  readonly status: number;
+/** Which field is wrong and why, by a code. The server's own sentence about it is left out: the page has its own words. */
+export type FieldFault = Pick<FieldProblem, 'field' | 'code'>;
+
+/** What this client keeps of an error answer: application/problem+json (RFC 9457) with the panel's own additions. */
+export interface ProblemBody extends Pick<Problem, 'title' | 'status'> {
+  /** One of the panel's, one of `clientCodes`, or `http_502` for an answer that somebody else gave. */
   readonly code: string;
-  readonly errors: readonly FieldProblem[];
+  readonly errors: readonly FieldFault[];
   readonly request_id: string | null;
 }
 
@@ -22,12 +20,14 @@ export const clientCodes = {
   unreadable: 'unreadable_answer',
 } as const;
 
+export type KnownCode = ProblemCode | (typeof clientCodes)[keyof typeof clientCodes];
+
 /** A request that did not work. Everything the API client throws, apart from an abort, is one of these. */
 export class ApiProblem extends Error {
   override readonly name = 'ApiProblem';
   readonly status: number;
   readonly code: string;
-  readonly errors: readonly FieldProblem[];
+  readonly errors: readonly FieldFault[];
   readonly requestId: string | null;
   /** How long the server asked to wait, if it did. */
   readonly retryAfterSeconds: number | null;
@@ -41,24 +41,24 @@ export class ApiProblem extends Error {
     this.retryAfterSeconds = retryAfterSeconds;
   }
 
-  /** The first message for each field. */
+  /** The code of the first thing that is wrong with each field. */
   get fields(): ReadonlyMap<string, string> {
     const first = new Map<string, string>();
-    for (const { field, message } of this.errors) if (!first.has(field)) first.set(field, message);
+    for (const { field, code } of this.errors) if (!first.has(field)) first.set(field, code);
     return first;
   }
 }
 
-const isRecord = (value: unknown): value is Readonly<Record<string, unknown>> =>
-  typeof value === 'object' && value !== null && !Array.isArray(value);
+/** Whether a request failed for this reason. The code says it; one status can stand for several reasons. */
+export const failedWith = (error: unknown, ...codes: readonly KnownCode[]): error is ApiProblem =>
+  error instanceof ApiProblem && codes.some((code) => code === error.code);
 
 const text = (value: unknown): string | null => (typeof value === 'string' ? value : null);
 
-function readField(value: unknown): FieldProblem[] {
+function readField(value: unknown): FieldFault[] {
   if (!isRecord(value)) return [];
   const field = text(value['field']);
-  const message = text(value['message']);
-  return field === null || message === null ? [] : [{ field, message, code: text(value['code']) ?? 'invalid' }];
+  return field === null ? [] : [{ field, code: text(value['code']) ?? 'invalid' }];
 }
 
 /** Reads an error answer. The status line is what counts; a proxy in between may have sent a page of its own. */
@@ -73,3 +73,6 @@ export function readProblem(status: number, body: unknown): ProblemBody {
     request_id: text(known['request_id']),
   };
 }
+
+/** A wait of up to this many seconds is for the page to sit through, a longer one for the person to hear of. */
+export const fewSeconds = 5;

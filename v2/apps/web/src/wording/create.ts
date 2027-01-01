@@ -12,6 +12,14 @@ export interface ShellWording {
   readonly menu: string;
   readonly openMenu: string;
   readonly account: string;
+  readonly signOut: string;
+  readonly signingOut: string;
+  /** The first half of the sentence when signing out failed. Why follows. */
+  readonly notSignedOut: string;
+  /** Before the words that the operator wrote about a ban. */
+  readonly banReason: (reason: string) => string;
+  readonly onlyOperators: string;
+  readonly goTo: (app: string) => string;
   readonly noPage: string;
   readonly pageFailed: string;
 }

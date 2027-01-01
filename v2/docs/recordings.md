@@ -98,7 +98,14 @@ First the name of the recording and what it is about, then the first place where
 
 ### What is compared less strictly
 
-`tools/replay/src/less-strict.ts` is the only place where that can be said, with a reason for each entry. The result says how many recordings it was about. An entry that no recording needs makes `panel check recordings` fail. Do not add one to get a pass: it is a decision of whoever gave you the task.
+`tools/replay/src/less-strict.ts` is the only place where that can be said, with a reason for each entry. The result says how many recordings it was about. An entry is of one of two kinds:
+
+- **`status`**: only the kind of the answer matters, such as that it failed. Its headers and its body are not looked at, and `rows` says whether the changed rows are.
+- **`instead`**: the new panel does something else on purpose. The entry says which answer and which rows, and both are compared in full, like a recording. So the refusal does not pass where the file has to come, and what the old panel did is a difference. Use this kind wherever the right answer is known.
+
+An entry is about every recording with a certain word in its line `shows` and a certain status. With `name` it is about one recording alone.
+
+An entry that no recording needs makes `panel check recordings` fail. Do not add one to get a pass: it is a decision of whoever gave you the task.
 
 ### Is the replay itself right?
 
@@ -170,6 +177,7 @@ Two limits hold for a minute here as well: `rate_limit_sub_ip` is how many reque
 | What a limit refuses is answered like an unknown token: 200, with `"ret":0` in the body | `sub-request/limits/address-2`, `sub-request/limits/token-2` |
 | The address is looked at first. A request that it may not send does not count for the token | `sub-request/limits/order-2`, `sub-request/limits/order-3` |
 | Then the token is looked at. A request that is over the limit of the token has counted for its address already, and the next customer at that address may be refused because of it | `sub-request/limits/token-refused-2`, `sub-request/limits/token-refused-3` |
+| A token counts for its customer in the new panel, in whatever letters it was sent, see `differences.md` | `sub-request/limits/token-6` |
 | HEAD counts like GET | `sub-request/limits/head-1`, `sub-request/limits/head-2` |
 | A request with an unknown token counts for the address, and so does one with the token of a banned customer | `sub-request/limits/address-counts-3`, `sub-request/limits/address-counts-4`, `sub-request/limits/address-counts-6` |
 | These do not count: a request to another Host, one for an unknown format, one with a method that is not allowed (405) | `sub-request/limits/address-counts-1`, `sub-request/limits/address-counts-2`, `sub-request/limits/method-1` |

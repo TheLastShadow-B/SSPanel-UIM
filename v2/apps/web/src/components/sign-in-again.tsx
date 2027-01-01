@@ -1,9 +1,6 @@
-import { useState, useSyncExternalStore } from 'react';
-import { ApiProblem } from '../api/problem.ts';
-import { TextField } from './fields.tsx';
+import { useRef, useSyncExternalStore } from 'react';
 import { Modal } from './modal.tsx';
-import { problemText } from './problem-text.ts';
-import { ProgressButton, useAction } from './progress-button.tsx';
+import { hasPointer, SignInForm, type SignIn } from './sign-in-form.tsx';
 import type { SignInRequest } from './sign-in-request.ts';
 import { useComponentWording } from './wording.ts';
 
@@ -14,15 +11,21 @@ import { useComponentWording } from './wording.ts';
 export function SignInAgain({
   request,
   account,
+  isRemembered,
   signIn,
 }: {
   readonly request: SignInRequest;
   readonly account: string;
-  /** Sends the password. It must not go through the client that asks here, or a wrong one would ask again. */
-  readonly signIn: (password: string) => Promise<unknown>;
+  /** Whether "remember this device" is chosen when the window opens. */
+  readonly isRemembered: boolean;
+  /** It must not go through the client that asks here, or a wrong password would ask again. */
+  readonly signIn: SignIn;
 }) {
   const wording = useComponentWording();
   const open = useSyncExternalStore(request.subscribe, request.isOpen);
+  const passwordField = useRef<HTMLInputElement>(null);
+  /** What had the keyboard when the window opened, and the heading of the page. */
+  const before = useRef<readonly (Element | null)[]>([]);
   return (
     <Modal
       open={open}
@@ -30,65 +33,15 @@ export function SignInAgain({
         if (!next) request.answer(false);
       }}
       title={wording.signIn.title}
-    >
-      <SignInForm
-        account={account}
-        signIn={async (password) => {
-          await signIn(password);
-          request.answer(true);
-        }}
-      />
-    </Modal>
-  );
-}
-
-function SignInForm({
-  account,
-  signIn,
-}: {
-  readonly account: string;
-  readonly signIn: (password: string) => Promise<unknown>;
-}) {
-  const wording = useComponentWording();
-  const [password, setPassword] = useState('');
-  const { progress, error, run } = useAction(() => signIn(password));
-  const refused = error instanceof ApiProblem && (error.status === 401 || error.status === 422);
-  const reason = refused ? wording.signIn.refused : problemText(error, wording);
-  return (
-    <form
-      className="flex flex-col gap-6"
-      onSubmit={(event) => {
-        event.preventDefault();
-        // a window can open over a form of the page; that one must not be sent by this
-        event.stopPropagation();
-        run();
+      // on a phone the keyboard waits until somebody touches the field
+      initialFocus={() => {
+        before.current = [document.activeElement, document.querySelector('h1')];
+        return hasPointer() ? passwordField.current : true;
       }}
+      // somebody can have gone to another page under it: then the heading says where they are
+      finalFocus={() => before.current.every((one) => one?.isConnected) || document.querySelector<HTMLElement>('h1')}
     >
-      <TextField
-        label={wording.signIn.account}
-        value={account}
-        onValueChange={() => undefined}
-        readOnly
-        autoComplete="username"
-      />
-      <TextField
-        label={wording.signIn.password}
-        type="password"
-        autoComplete="current-password"
-        value={password}
-        onValueChange={setPassword}
-        error={progress === 'failed' ? reason : undefined}
-      />
-      <ProgressButton
-        type="submit"
-        progress={progress}
-        labels={{
-          idle: wording.signIn.submit,
-          working: wording.loading,
-          done: wording.signIn.done,
-          failed: wording.signIn.submit,
-        }}
-      />
-    </form>
+      <SignInForm account={account} isRemembered={isRemembered} signIn={signIn} passwordField={passwordField} />
+    </Modal>
   );
 }

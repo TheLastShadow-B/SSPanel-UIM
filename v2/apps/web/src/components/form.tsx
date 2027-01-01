@@ -1,9 +1,10 @@
 import { createFormHook, createFormHookContexts, useSelector } from '@tanstack/react-form';
 import { useRef, useState, type ComponentProps } from 'react';
 import { ApiProblem } from '../api/problem.ts';
-import { FieldError } from '../ui/field.tsx';
+import { isRecord } from '../api/read.ts';
 import { CheckboxField, SelectField, TextareaField, TextField, type FieldProps, type Option } from './fields.tsx';
-import { problemText } from './problem-text.ts';
+import { ProblemMessage } from './problem-message.tsx';
+import { fieldText, type FieldWords } from './problem-text.ts';
 import { ProgressButton, type Progress, type ProgressLabels } from './progress-button.tsx';
 import { useComponentWording, type ComponentWording } from './wording.ts';
 
@@ -85,11 +86,8 @@ function SubmitButton({
 /** What is wrong with the form as a whole: no connection, no permission, or a field that is not on the page. */
 function FormProblem() {
   const form = useFormContext();
-  const text = useSelector(form.store, (state) =>
-    state.errors.find((error): error is string => typeof error === 'string' && error !== ''),
-  );
-  if (text === undefined) return null;
-  return <FieldError>{text}</FieldError>;
+  const fault = useSelector(form.store, (state) => state.errors.find(isFormFault));
+  return fault ? <ProblemMessage error={fault.error} text={fault.text} again="submit" /> : null;
 }
 
 /**
@@ -108,26 +106,44 @@ export const { useAppForm, withForm } = createFormHook({
   formComponents: { SubmitButton, FormProblem },
 });
 
+/** What is wrong with the form as a whole. */
+interface FormFault {
+  readonly error: unknown;
+  /** Where the error alone does not say it. */
+  readonly text?: string;
+}
+const isFormFault = (value: unknown): value is FormFault => isRecord(value) && 'error' in value;
+
 interface Refusal {
-  readonly form: string;
+  readonly form: FormFault;
   readonly fields: Record<string, string>;
 }
 
-/** Puts the server's refusal where it belongs: next to the fields it names, the rest above the button. */
-export function refusal(error: unknown, names: readonly string[], wording: ComponentWording): Refusal {
-  const text = problemText(error, wording);
-  if (!(error instanceof ApiProblem)) return { form: text, fields: {} };
-  const own = [...error.fields].filter(([name]) => names.includes(name));
-  const others = [...error.fields].filter(([name]) => !names.includes(name));
+/** What a page calls things that can be wrong with its own fields: `{ name: { taken: '…' } }`. */
+type OwnWords<Name extends string = string> = Readonly<Partial<Record<Name, FieldWords>>>;
+
+/**
+ * Puts the server's refusal where it belongs: next to the fields it names, the rest above the button. The words are
+ * chosen here, by the code; what the server wrote is for whoever reads its answers.
+ */
+export function refusal(
+  error: unknown,
+  names: readonly string[],
+  wording: ComponentWording,
+  own: OwnWords = {},
+): Refusal {
+  const given = error instanceof ApiProblem ? [...error.fields] : [];
+  const here = given.filter(([name]) => names.includes(name));
   return {
-    form: [text, ...others.map(([name, message]) => `${name}: ${message}`)].join(' '),
-    fields: Object.fromEntries(own),
+    form: here.length < given.length ? { error, text: wording.problems.hiddenField } : { error },
+    fields: Object.fromEntries(here.map(([name, code]) => [name, fieldText(code, wording, own[name])])),
   };
 }
 
 /** Sends a form. What the server refuses is marked in the form; nothing that was typed is lost. */
 export function useSave<Values extends object>(
   send: (values: Values) => Promise<unknown>,
+  own?: OwnWords<keyof Values & string>,
 ): {
   /** The form's `validators.onSubmitAsync`. */
   readonly validate: (form: { readonly value: Values }) => Promise<Refusal | null>;
@@ -142,7 +158,7 @@ export function useSave<Values extends object>(
       try {
         await send(value);
       } catch (error) {
-        return refusal(error, Object.keys(value), wording);
+        return refusal(error, Object.keys(value), wording, own);
       }
       setSaved(value);
       return null;

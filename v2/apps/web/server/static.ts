@@ -7,8 +7,8 @@ export interface StaticSite {
   readonly directory: string;
   /** The address the app was built for, such as "/" or "/admin/". */
   readonly base: string;
-  /** The panel's name, for the title of the page and for the app. */
-  readonly name: string;
+  /** The panel's name, for the title of the page and for the app. It is asked for each page, because it can change. */
+  readonly name: () => Promise<string>;
 }
 
 /** Everything comes from the panel itself, and nothing may be written into the page as code or style. */
@@ -98,7 +98,7 @@ function accepted(request: Request): ReadonlySet<string> {
  * - An address whose last part has a dot is a file: unknown ones give 404. Every other address is a page of the app,
  *   which decides itself what to show. Addresses of pages therefore never have a dot in their last part.
  */
-export async function createStaticHandler(site: StaticSite): Promise<(request: Request) => Response> {
+export async function createStaticHandler(site: StaticSite): Promise<(request: Request) => Promise<Response>> {
   const { base } = site;
   if (!/^\/(?:.*\/)?$/.test(base)) throw new Error('the base of a site starts and ends with "/"');
   const directory = resolve(site.directory);
@@ -114,7 +114,13 @@ export async function createStaticHandler(site: StaticSite): Promise<(request: R
   );
   const index = read.get('index.html');
   if (!index) throw new Error('the folder of the site has no index.html; build it first');
-  const page = namedPage(index, site.name);
+  // made again only when the name is another one
+  let page: { readonly name: string; readonly file: File } | undefined;
+  const pageNow = async (): Promise<File> => {
+    const name = await site.name();
+    if (page?.name !== name) page = { name, file: namedPage(index, name) };
+    return page.file;
+  };
   const files = new Map<string, File>();
   for (const [name, plain] of read) {
     const type = types[extname(name)];
@@ -140,14 +146,14 @@ export async function createStaticHandler(site: StaticSite): Promise<(request: R
       },
     });
 
-  return (request) => {
+  return async (request) => {
     if (request.method !== 'GET' && request.method !== 'HEAD') {
       return refuse(405, 'Method not allowed', { Allow: 'GET, HEAD' });
     }
     const { pathname } = new URL(request.url);
     const inside = pathname.startsWith(base) || `${pathname}/` === base;
     const isFile = /(?:\.|%2e)[^/]*$/i.test(pathname) || pathname.startsWith(`${base}assets/`);
-    const file = files.get(pathname) ?? (inside && !isFile ? page : undefined);
+    const file = files.get(pathname) ?? (inside && !isFile ? await pageNow() : undefined);
     if (!file) return refuse(404, 'Not found');
     const takes = accepted(request);
     const [encoding, body] =

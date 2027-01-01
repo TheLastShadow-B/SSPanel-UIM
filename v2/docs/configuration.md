@@ -58,6 +58,25 @@ At the start the panel asks every database server once whether it can be used, a
 
 `panel check connections` proves every key that begins with `PANEL_DB_` or `PANEL_REDIS_` on real servers.
 
+### When a part of a report of traffic is set aside
+
+A node reports once a minute how much each customer used. When one entry of such a report cannot be booked, all others are, and the log of the program has one warning for the report:
+
+```json
+{"level":40,"time":"2026-03-01T01:30:00.000Z","requestId":"…","node":7,"count":1,"notBilled":1,"entries":[{"customer":"999","u":"1000","d":"2000","reason":"customer-unknown"}],"msg":"a part of a report of traffic was set aside"}
+```
+
+`node` is the number of the node, `count` says how many entries it is about, and `notBilled` how many of them no customer is billed for. At most 20 entries are named, with the number of the customer, the bytes up (`u`) and down (`d`) as the node sent them, and a reason:
+
+- **`customer-unknown`**: there is no such customer, or the entry names none. Nobody is billed, and the node counts the traffic. If the customer was deleted a moment ago, there is nothing to do: the node forgets them when it next asks for its customers. If it goes on, restart the program on the node, and see whether it asks this panel.
+- **`amount-unreadable`**: the bytes are no number. Nobody is billed, and the node does not count them. Look after the program on the node: it sends something wrong.
+- **`amount-out-of-range`**: a number of the customer would fall below 0 or become larger than the database can hold. The customer is not billed, and the numbers stay. If `u` or `d` is below 0 or absurdly large, look after the program on the node. If not, a number of the customer is at its limit: correct `u`, `d`, `transfer_today` or `transfer_total` in the table `user`.
+- **`day-damaged`**: the customer **is billed**. Only the log of the hours lacks it, because the record of today cannot be read or continued, and it stays as it is. Delete the row of this customer and day in the table `hourly_usage`, and the next report begins a new one. Left alone, it is over at midnight.
+
+With `"nodeTotal":"out-of-range"` the total of the node could not take the traffic and stayed as it was, while the customers were billed. If no entry has absurd bytes, set the used traffic of the node (`node_bandwidth` in the table `node`) back.
+
+What is no number is not repeated, only what it was: `a text`, `a list` or `an object`. A report that is sent again because its answer was lost makes no second warning.
+
 ### A web server in front
 
 The panel speaks HTTP and leaves TLS to a web server in front of it. That server has to do two things, because the panel decides by them who may ask:
@@ -122,8 +141,8 @@ The profiles of the subscriptions had a file of their own, `config/appprofile.ph
 | `redis_ssl` | `PANEL_REDIS_TLS` | |
 | `redis_ssl_context` | `PANEL_REDIS_TLS_CA_FILE` | Of its options only the certificate file; the server's certificate is always checked |
 | `enable_rate_limit` | database setting `enable_rate_limit` | Limits of requests |
-| `rate_limit_sub_ip` | database setting `rate_limit_sub_ip` | Limits of requests: subscriptions, for each address. At least 1 |
-| `rate_limit_sub` | database setting `rate_limit_sub` | Limits of requests: subscriptions, for each token. At least 1 |
+| `rate_limit_sub_ip` | database setting `rate_limit_sub_ip` | Limits of requests: subscriptions, for each address, and of IPv6 for each network of 64 bits. At least 1 |
+| `rate_limit_sub` | database setting `rate_limit_sub` | Limits of requests: subscriptions, for each token, however it is written. At least 1 |
 | `rate_limit_webapi_ip` | database setting `rate_limit_webapi_ip` | Limits of requests: nodes, for each address. At least 1 |
 | `rate_limit_webapi` | database setting `rate_limit_webapi` | Limits of requests: nodes, for the node key. At least 1 |
 | `rate_limit_user_api_ip` | database setting | Limits of requests: customers, for each address |
@@ -140,7 +159,7 @@ The profiles of the subscriptions had a file of their own, `config/appprofile.ph
 | `notify_limit_mode` | database setting | When a customer hears that little traffic is left |
 | `notify_limit_value` | database setting | When a customer hears that little traffic is left |
 | `Subscribe` | database setting `subscribe_enabled` | Whether subscriptions are answered |
-| `subUrl` | `PANEL_SUB_URL` | Not given: the same as `PANEL_BASE_URL` |
+| `subUrl` | `PANEL_SUB_URL` | Not given: the same as `PANEL_BASE_URL`. It is `https://` and the name in small letters, and the port when it is not 443. A value with capitals, with `:443`, with a path or a `/` at the end, or without `https://` has to be written anew when moving: the panel does not start with it |
 | `sub_token_len` | database setting | The length of new subscription tokens |
 | `auto_detect_ban_allow_admin` | database setting | Bans by the audit rules |
 | `auto_detect_ban_allow_users` | database setting | Bans by the audit rules |

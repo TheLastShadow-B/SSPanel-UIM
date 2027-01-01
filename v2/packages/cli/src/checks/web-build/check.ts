@@ -10,6 +10,8 @@ const folder = resolve(out, 'web');
 const targets = ['customer', 'admin', 'customer-sample', 'admin-sample'];
 /** What a customer may have to download before the first page is there, compressed. */
 const limit = 200_000;
+/** What may come after it by itself: the account menu and the window that asks for the password, together. */
+const lateLimit = 75_000;
 
 /** What one app must not contain. A customer never downloads the operator's code, and nobody the sample pages. */
 const foreign: Readonly<Record<string, RegExp>> = {
@@ -28,11 +30,12 @@ interface File {
   readonly brotli: number;
 }
 
-function readReport(target: string): { modules: string[]; files: File[]; firstPage: string[] } {
+function readReport(target: string): { modules: string[]; files: File[]; firstPage: string[]; late: string[] } {
   const report = object(parseJson(readFileSync(`${resolve(folder, target)}.json`, 'utf8')), 'the report of a build');
   return {
     modules: array(report['modules'], 'modules').map((name) => string(name, 'a module')),
     firstPage: array(report['firstPage'], 'firstPage').map((name) => string(name, 'a file')),
+    late: array(report['late'], 'late').map((name) => string(name, 'a file')),
     files: array(report['files'], 'files').map((entry) => {
       const file = object(entry, 'a file');
       return {
@@ -66,11 +69,12 @@ const check: Check = {
       targets.map((target) => exec('node', ['apps/web/tools/build.ts', target, resolve(folder, target)])),
     );
     let first = '';
+    const counts: string[] = [];
     for (const [index, target] of targets.entries()) {
       const { code = 1, output = '' } = builds[index] ?? {};
       judge(code === 0 ? [] : [`${target} does not build: ${output.trim().slice(0, 1500)}`]);
       if (code !== 0) continue;
-      const { modules, files, firstPage } = readReport(target);
+      const { modules, files, firstPage, late } = readReport(target);
 
       const wrong = modules.filter((name) => foreign[target]?.test(name));
       judge(
@@ -96,7 +100,7 @@ const check: Check = {
         ...files
           .toSorted((a, b) => b.gzip - a.gzip)
           .map((file) => {
-            const mark = firstPage.includes(file.name) ? '*' : ' ';
+            const mark = firstPage.includes(file.name) ? '*' : late.includes(file.name) ? '+' : ' ';
             return `  ${mark} ${kilobytes(file.gzip).padStart(9)} gzip ${kilobytes(file.bytes).padStart(9)}  ${file.name}`;
           }),
         '',
@@ -108,14 +112,28 @@ const check: Check = {
             ? [`the customers' first page is ${kilobytes(size)} compressed; at most ${kilobytes(limit)}`]
             : [],
         );
+        const after = sum(
+          'gzip',
+          files.filter(({ name }) => late.includes(name)),
+        );
+        const what = `the menu and the window that come after it by themselves are ${kilobytes(after)} (gzip)`;
+        counts.push(`${what} of ${kilobytes(lateLimit)}`);
+        judge(
+          late.length === 0
+            ? ['nothing comes after the first page by itself, although tools/first-page.ts says so']
+            : after > lateLimit
+              ? [`${what}; at most ${kilobytes(lateLimit)}`]
+              : [],
+        );
       }
     }
     return {
       passed,
       total,
       differences,
+      counts,
       ...(first ? { note: first } : {}),
-      detail: ['* is loaded for the first page', ...detail].join('\n'),
+      detail: ['* is loaded for the first page, + after it by itself', ...detail].join('\n'),
     };
   },
 };

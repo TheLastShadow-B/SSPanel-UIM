@@ -8,10 +8,11 @@
 import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { AxeBuilder } from '@axe-core/playwright';
-import type { Browser, Page } from 'playwright';
+import type { Browser, Page, Request } from 'playwright';
+import { excusedAddresses, isExcused } from './first-page.ts';
 import { look, lookAtAll, openScenes, showWholePage, watch, type Look } from './look.ts';
 import { openBrowser, serve } from './open.ts';
-import { readFirstPage } from './report.ts';
+import { readReport, type Part } from './report.ts';
 import type { Step } from './steps.ts';
 
 const [folder, reportFile] = process.argv.slice(2);
@@ -34,24 +35,76 @@ async function violations(page: Page, step?: Step): Promise<string[]> {
   );
 }
 
-/** Opens the first page of an app as it will be delivered, and compares what it loads with what the build said. */
+/**
+ * Waits until the page has nothing under way and nothing left to do. What it asks for after that, somebody caused.
+ *
+ * It waits for about 0.7 seconds of silence. A page that pauses for longer than that, and then asks for more by itself,
+ * is not found out here.
+ */
+async function comesToRest(page: Page, asked: readonly unknown[]): Promise<void> {
+  for (let before = -1; before !== asked.length;) {
+    before = asked.length;
+    await page.waitForLoadState('networkidle');
+    // what has arrived last may ask for more once it has run
+    await page.evaluate('new Promise((done) => requestIdleCallback(() => setTimeout(done, 100)))');
+    await page.waitForLoadState('networkidle');
+  }
+}
+
+const kilobytes = (bytes: number): string => `${(bytes / 1000).toFixed(1)} KB`;
+
+/**
+ * Opens the first page of an app as it will be delivered, with nobody doing anything. Everything that it asks for until
+ * it comes to rest counts, and has to be what the build counted: the limit for the size holds for the whole page then,
+ * not for its heading.
+ */
 async function firstPage(browser: Browser, address: string, target: 'customer' | 'admin'): Promise<Look> {
   const context = await browser.newContext({ locale: 'zh-CN' });
   context.setDefaultTimeout(8000);
   const page = await context.newPage();
   const problems = watch(page, new URL(address).origin);
-  const loaded = new Set<string>();
-  page.on('request', (request) => loaded.add(request.url().slice(address.length) || 'index.html'));
-  await page.goto(address, { waitUntil: 'networkidle' });
+  const asked: Request[] = [];
+  page.on('request', (request) => asked.push(request));
+  await page.goto(address);
   await page.locator('h1').waitFor();
+  await comesToRest(page, asked);
   problems.push(...(await violations(page)));
+
+  const { firstPage: counted, parts, files } = readReport(resolve(folder ?? '', `${target}.json`));
+  const { origin } = new URL(address);
+  const loaded = new Set<string>();
+  const sizes = new Map(files.map(({ name, bytes }) => [`/${name}`, bytes]));
+  for (const request of asked) {
+    const url = request.url();
+    const isOwn = url.startsWith(address);
+    const path = url.slice(isOwn ? address.length - 1 : origin.length);
+    if (url.startsWith(`${origin}/`) && path in excusedAddresses) {
+      const body = await (await request.response())?.body();
+      if (body) sizes.set(path, body.length);
+    } else if (isOwn) loaded.add(path.slice(1) || 'index.html');
+    else problems.push(`asks outside its own address: ${url}`);
+  }
+  // not every browser asks for the icon, so its size comes from the build then
+  for (const [path, { atMost }] of Object.entries(excusedAddresses)) {
+    const size = sizes.get(path);
+    if (size === undefined) problems.push(`${path} is excused, and there is no such thing`);
+    else if (size > atMost) problems.push(`${path} has ${kilobytes(size)}; at most ${kilobytes(atMost)}`);
+  }
   await context.close();
-  loaded.delete('icon.svg');
-  const [said, real] = [
-    readFirstPage(resolve(folder ?? '', `${target}.json`)).join(', '),
-    [...loaded].sort().join(', '),
-  ];
-  if (said !== real) problems.push(`the first page loads ${real}, but the build counted ${said}`);
+  const isOf = ({ files: [first = ''] }: Part): boolean => loaded.has(first);
+  const late = parts.filter((part) => isOf(part) && isExcused(part));
+  const needed = new Set(parts.filter((part) => isOf(part) && !late.includes(part)).flatMap((part) => part.files));
+  for (const name of late.flatMap((part) => part.files)) if (!needed.has(name)) loaded.delete(name);
+
+  const missing = [...loaded].filter((name) => !counted.includes(name));
+  const unused = counted.filter((name) => !loaded.has(name));
+  const size = files.filter(({ name }) => loaded.has(name)).reduce((sum, { gzip }) => sum + gzip, 0);
+  if (missing.length > 0) {
+    const names = missing.sort().join(', ');
+    problems.push(`the first page is ${kilobytes(size)} with gzip, and the build did not count ${names}`);
+  }
+  if (unused.length > 0)
+    problems.push(`the build counted for the first page what it does not load: ${unused.join(', ')}`);
   return { name: `${target}-first-page`, problems };
 }
 

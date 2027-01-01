@@ -22,6 +22,8 @@ import type { Answer, Route } from './routing/route.ts';
 import type { Services } from './services.ts';
 import type { Web } from './web/web.ts';
 
+const healthPath = '/api/v1/health';
+
 interface Env {
   Bindings: Partial<HttpBindings>;
   Variables: {
@@ -241,8 +243,9 @@ export function createApp(services: Services, { features, web, onAnswer }: AppOp
     await next();
   });
   // pages must never hold up the nodes and the customers' apps, however many are open and however slow the database is.
-  // This holds for all that such a request asks, and for the question who sends it
-  app.use('/api/v1/*', (_, next) => inSecondLine(next));
+  // This holds for all that such a request asks, and for the question who sends it. Busy pages are no reason to say that
+  // the database does not answer, so the health address stays out of it
+  app.use('/api/v1/*', (context, next) => (context.req.path === healthPath ? next() : inSecondLine(next)));
 
   const mounts = features.flatMap((feature) => feature.raw ?? []);
   for (const mount of mounts) mountRaw(app, mount, services);
@@ -250,13 +253,13 @@ export function createApp(services: Services, { features, web, onAnswer }: AppOp
   for (const route of routes) mountRoute(app, route, services, onAnswer);
   refuseOtherMethods(app, routes);
 
-  app.notFound((context) => {
+  app.notFound(async (context) => {
     const { path, raw } = context.req;
     // a program that writes the address in capitals is still a program, and has no use for a page of the web apps
     const mount = mounts.find(({ prefix }) => `${path.toLowerCase()}/`.startsWith(`${prefix}/`));
     if (mount) return answerRaw(mount, services)(`${mount.prefix}/*`, mount.otherwise)(context);
     if (web && !isForApi(path) && !isForPrograms(path)) {
-      const { route, response } = web(raw);
+      const { route, response } = await web(raw);
       context.set('route', route);
       return response;
     }
@@ -272,5 +275,11 @@ export function createApp(services: Services, { features, web, onAnswer }: AppOp
       : new ProblemError('internal_error');
     return problemResponse(answer, context.var.requestId);
   });
+  const { fetch } = app;
+  app.fetch = async (request, env, execution) => {
+    const response = await fetch(request, env, execution);
+    // for HEAD, Hono makes a new answer of the one for GET, and the server would send that one after it
+    return env && outgoingOf(env)?.headersSent === true ? RESPONSE_ALREADY_SENT : response;
+  };
   return app;
 }

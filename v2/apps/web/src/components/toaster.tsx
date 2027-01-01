@@ -1,6 +1,7 @@
 import CheckCircle from 'reicon-react/icons/CheckCircle';
 import AlertTriangle from 'reicon-react/icons/AlertTriangle';
 import { toast, Toaster as Sonner } from 'sonner';
+import { failedWith } from '../api/problem.ts';
 import { Icon } from './icon.tsx';
 import { problemText } from './problem-text.ts';
 import { useComponentWording } from './wording.ts';
@@ -34,7 +35,13 @@ const toastClasses = {
 export interface Messages {
   /** Something happened where the person cannot see it. */
   readonly tell: (text: string) => void;
-  readonly fail: (error: unknown) => void;
+  /** Something did not happen, and its own page is gone. However often it is said at a time, it is there once. */
+  readonly warn: (text: string) => void;
+  /**
+   * `what` did not work, for a failure that does not explain itself. `again` tries the same again: when the session has
+   * ended, a button does that, and it asks to sign in.
+   */
+  readonly fail: (error: unknown, what?: string, again?: () => void) => void;
   /**
    * A small change that is done at once and can be taken back. When taking it back fails, that is said too.
    */
@@ -44,26 +51,36 @@ export interface Messages {
 /** Short messages, only for a result that cannot be seen on the page itself. */
 export function useMessages(): Messages {
   const wording = useComponentWording();
-  const fail = (error: unknown): void => {
-    toast.error(problemText(error, wording), { duration: 8000 });
+  const fail = (error: unknown, what?: string, again?: () => void): void => {
+    // somebody has left the page of it; when a change was given up for that, the app says so itself
+    if (error instanceof DOMException && error.name === 'AbortError') return;
+    const isOver = again !== undefined && failedWith(error, 'not_signed_in');
+    const why = isOver ? wording.signIn.over : problemText(error, wording);
+    toast.error(what === undefined ? why : wording.failed(what) + why, {
+      duration: 8000,
+      ...(isOver && { action: { label: wording.signIn.again, onClick: again } }),
+    });
   };
   return {
     fail,
     tell: (text) => {
       toast.success(text);
     },
+    warn: (text) => {
+      toast.error(text, { id: text, duration: 8000 });
+    },
     undoable: (text, undo) => {
-      toast(text, {
-        duration: 8000,
-        action: {
-          label: wording.undo,
-          onClick: () => {
-            undo().then(() => {
-              toast.success(wording.undone);
-            }, fail);
+      const takeBack = (): void => {
+        undo().then(
+          () => {
+            toast.success(wording.undone);
           },
-        },
-      });
+          (error: unknown) => {
+            fail(error, undefined, takeBack);
+          },
+        );
+      };
+      toast(text, { duration: 8000, action: { label: wording.undo, onClick: takeBack } });
     },
   };
 }

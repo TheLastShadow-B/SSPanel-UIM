@@ -8,10 +8,12 @@ import { createStaticHandler } from './static.ts';
 const folder = mkdtempSync(join(tmpdir(), 'panel-static-'));
 const site = join(folder, 'site');
 const script = 'console.log("hello")';
-let customer: (request: Request) => Response;
-let admin: (request: Request) => Response;
+type Handler = Awaited<ReturnType<typeof createStaticHandler>>;
+let customer: Handler;
+let admin: Handler;
+let name = 'Shop & <Friends> $& "1"';
 
-const get = (handler: (request: Request) => Response, path: string, headers: Record<string, string> = {}): Response =>
+const get = (handler: Handler, path: string, headers: Record<string, string> = {}): Promise<Response> =>
   handler(new Request(`https://panel.example.com${path}`, { headers }));
 
 beforeAll(async () => {
@@ -24,8 +26,8 @@ beforeAll(async () => {
   writeFileSync(join(site, 'icon.svg'), '<svg/>');
   writeFileSync(join(site, 'assets/main-a1b2.js'), script);
   writeFileSync(join(site, 'assets/main-a1b2.js.gz'), gzipSync(script));
-  customer = await createStaticHandler({ directory: site, base: '/', name: 'Shop & <Friends> $& "1"' });
-  admin = await createStaticHandler({ directory: site, base: '/admin/', name: 'Panel' });
+  customer = await createStaticHandler({ directory: site, base: '/', name: () => Promise.resolve(name) });
+  admin = await createStaticHandler({ directory: site, base: '/admin/', name: () => Promise.resolve('Panel') });
 });
 afterAll(() => {
   rmSync(folder, { recursive: true, force: true });
@@ -33,7 +35,7 @@ afterAll(() => {
 
 describe('the static handler', () => {
   it('keeps files with a fingerprint for a year', async () => {
-    const response = get(customer, '/assets/main-a1b2.js');
+    const response = await get(customer, '/assets/main-a1b2.js');
     expect(response.status).toBe(200);
     expect(response.headers.get('cache-control')).toBe('public, max-age=31536000, immutable');
     expect(response.headers.get('content-type')).toBe('text/javascript; charset=utf-8');
@@ -41,25 +43,36 @@ describe('the static handler', () => {
   });
 
   it('sends the compressed copy only to a browser that takes it', async () => {
-    const zipped = get(customer, '/assets/main-a1b2.js', { 'accept-encoding': 'gzip, deflate' });
+    const zipped = await get(customer, '/assets/main-a1b2.js', { 'accept-encoding': 'gzip, deflate' });
     expect(zipped.headers.get('content-encoding')).toBe('gzip');
     expect(gunzipSync(await zipped.bytes()).toString()).toBe(script);
-    const refused = get(customer, '/assets/main-a1b2.js', { 'accept-encoding': 'gzip;q=0' });
+    const refused = await get(customer, '/assets/main-a1b2.js', { 'accept-encoding': 'gzip;q=0' });
     expect(refused.headers.get('content-encoding')).toBeNull();
     expect(refused.headers.get('vary')).toBe('Accept-Encoding');
   });
 
-  it.each(['/', '/billing', '/billing/plans', '/index.htm/x'])('gives the page for %s and never keeps it', (path) => {
-    const response = get(customer, path);
-    expect(response.status).toBe(200);
-    expect(response.headers.get('content-type')).toBe('text/html; charset=utf-8');
-    expect(response.headers.get('cache-control')).toBe('no-store');
-  });
+  it.each(['/', '/billing', '/billing/plans', '/index.htm/x'])(
+    'gives the page for %s and never keeps it',
+    async (path) => {
+      const response = await get(customer, path);
+      expect(response.status).toBe(200);
+      expect(response.headers.get('content-type')).toBe('text/html; charset=utf-8');
+      expect(response.headers.get('cache-control')).toBe('no-store');
+    },
+  );
 
   it('writes the name into the page as text', async () => {
-    const text = await get(customer, '/').text();
+    const text = await (await get(customer, '/')).text();
     expect(text).toContain('<title>Shop &amp; &lt;Friends&gt; $&amp; &quot;1&quot;</title>');
     expect(text).toContain('content="Shop &amp; &lt;Friends&gt; $&amp; &quot;1&quot;"');
+  });
+
+  it('has the name that the panel has at that moment', async () => {
+    const before = name;
+    name = 'Another';
+    expect(await (await get(customer, '/')).text()).toContain('<title>Another</title>');
+    name = before;
+    expect(await (await get(customer, '/')).text()).not.toContain('Another');
   });
 
   it.each([
@@ -72,23 +85,23 @@ describe('the static handler', () => {
     '/..%2fsecret.txt',
     '/assets/..%2f..%2fsecret.txt',
   ])('gives 404 for %s', async (path) => {
-    const response = get(customer, path);
+    const response = await get(customer, path);
     expect(response.status).toBe(404);
     expect(await response.text()).toBe('Not found\n');
   });
 
-  it('answers only below its own address', () => {
-    expect(get(admin, '/admin').status).toBe(200);
-    expect(get(admin, '/admin/nodes').status).toBe(200);
-    expect(get(admin, '/admin/icon.svg').status).toBe(200);
-    expect(get(admin, '/').status).toBe(404);
-    expect(get(admin, '/administrator').status).toBe(404);
-    expect(get(admin, '/icon.svg').status).toBe(404);
+  it('answers only below its own address', async () => {
+    expect((await get(admin, '/admin')).status).toBe(200);
+    expect((await get(admin, '/admin/nodes')).status).toBe(200);
+    expect((await get(admin, '/admin/icon.svg')).status).toBe(200);
+    expect((await get(admin, '/')).status).toBe(404);
+    expect((await get(admin, '/administrator')).status).toBe(404);
+    expect((await get(admin, '/icon.svg')).status).toBe(404);
   });
 
-  it('sends the security headers with every answer', () => {
+  it('sends the security headers with every answer', async () => {
     for (const path of ['/', '/icon.svg', '/missing.js']) {
-      const { headers } = get(customer, path);
+      const { headers } = await get(customer, path);
       const policy = headers.get('content-security-policy') ?? '';
       expect(policy).toContain("default-src 'none'");
       expect(policy).toContain("script-src 'self'");
@@ -99,10 +112,10 @@ describe('the static handler', () => {
   });
 
   it('only reads', async () => {
-    const response = customer(new Request('https://panel.example.com/', { method: 'POST' }));
+    const response = await customer(new Request('https://panel.example.com/', { method: 'POST' }));
     expect(response.status).toBe(405);
     expect(response.headers.get('allow')).toBe('GET, HEAD');
-    const head = customer(new Request('https://panel.example.com/', { method: 'HEAD' }));
+    const head = await customer(new Request('https://panel.example.com/', { method: 'HEAD' }));
     expect(head.status).toBe(200);
     expect(await head.text()).toBe('');
   });

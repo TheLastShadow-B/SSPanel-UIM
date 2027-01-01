@@ -7,27 +7,27 @@ export class WebFolderError extends Error {
 }
 
 /** Answers a request for a page or a file of a web app, and names the app for the log. */
-export type Web = (request: Request) => { readonly route: string; readonly response: Response };
+export type Web = (request: Request) => Promise<{ readonly route: string; readonly response: Response }>;
 
-/** What the title of a page says until the name of the panel is a setting in the database. */
-const panelName = 'Panel';
-
-/** Reads the built apps, the customers' from `customer/` and the operator's from `admin/`, once. */
-export async function createWeb(folder: string): Promise<Web> {
-  const site = async (name: string, base: string): ReturnType<typeof createStaticHandler> => {
+/**
+ * Reads the built apps, the customers' from `customer/` and the operator's from `admin/`, once. `name` is asked for
+ * every page, so a new name of the panel is there without a restart.
+ */
+export async function createWeb(folder: string, name: () => Promise<string>): Promise<Web> {
+  const site = async (app: string, base: string): ReturnType<typeof createStaticHandler> => {
     try {
-      return await createStaticHandler({ directory: resolve(folder, name), base, name: panelName });
+      return await createStaticHandler({ directory: resolve(folder, app), base, name });
     } catch {
-      throw new WebFolderError(`must be a folder with the built web apps; ${name}/index.html cannot be read`);
+      throw new WebFolderError(`must be a folder with the built web apps; ${app}/index.html cannot be read`);
     }
   };
   // one after the other, so that the message names the same app every time when both are missing
   const customer = await site('customer', '/');
   const admin = await site('admin', '/admin/');
-  return (request) => {
+  return async (request) => {
     const { pathname } = new URL(request.url);
     return pathname === '/admin' || pathname.startsWith('/admin/')
-      ? { route: '/admin/*', response: admin(request) }
-      : { route: '/*', response: customer(request) };
+      ? { route: '/admin/*', response: await admin(request) }
+      : { route: '/*', response: await customer(request) };
   };
 }

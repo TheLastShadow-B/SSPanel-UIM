@@ -72,8 +72,8 @@ route	GET /admin/user	List of customers	app/routes.php:227	M9	rebuild			open
 route	GET /admin/user/{id:[0-9]+}/edit	Page to change a customer	app/routes.php:228	M9	rebuild			open
 route	GET /admin/user/{id:[0-9]+}/switch	Shows the panel as one customer sees it	app/routes.php:234	M9	rebuild			open
 route	GET /auth/fido	Starts the second step with a security key	app/routes.php:146	M5	rebuild changed			open
-route	GET /auth/login	Sign-in page	app/routes.php:136	M2	rebuild			open
-route	GET /auth/logout	Sign-out address for visitors	app/routes.php:141	M2	rebuild			open
+route	GET /auth/login	Sign-in page	app/routes.php:136	M2	rebuild changed	v2/apps/web/src/customer/app.tsx	web-flows	closed
+route	GET /auth/logout	Sign-out address for visitors	app/routes.php:141	M2	rebuild changed	v2/apps/web/src/customer/app.tsx	web-flows	closed
 route	GET /auth/mfa	Page for the second step of a sign-in	app/routes.php:144	M5	rebuild			open
 route	GET /auth/register	Registration page; keeps the invite code from the address	app/routes.php:138	M5	rebuild			open
 route	GET /auth/webauthn	Starts a sign-in with a passkey	app/routes.php:142	M5	rebuild changed			open
@@ -107,7 +107,7 @@ route	GET /user/invite	Referral page with the invite link and rebates	app/routes
 route	GET /user/invoice	List of the customer's invoices	app/routes.php:111	M7	rebuild			open
 route	GET /user/invoice/{id:[0-9]+}/status	Whether an invoice is paid; the invoice page asks repeatedly	app/routes.php:113	M7	rebuild			open
 route	GET /user/invoice/{id:[0-9]+}/view	One invoice with the ways to pay it	app/routes.php:112	M7	rebuild			open
-route	GET /user/logout	Signs the customer out and goes to the landing page	app/routes.php:125	M2	rebuild			open
+route	GET /user/logout	Signs the customer out and goes to the landing page	app/routes.php:125	M2	rebuild changed	v2/apps/web/src/customer/app.tsx	web-flows	closed
 route	GET /user/money	Balance page with its history	app/routes.php:89	M7	rebuild			open
 route	GET /user/order	List of the customer's orders	app/routes.php:105	M7	rebuild			open
 route	GET /user/order/create	Page to confirm an order or a top-up	app/routes.php:106	M7	rebuild			open

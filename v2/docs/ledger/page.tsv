@@ -52,7 +52,7 @@ page	admin/ticket/index.tpl	Tickets, operator's view	resources/views/cafe/admin/
 page	admin/ticket/view.tpl	One ticket, operator's view	resources/views/cafe/admin/ticket/view.tpl	M8	rebuild			open
 page	admin/user/edit.tpl	Change a customer	resources/views/cafe/admin/user/edit.tpl	M9	rebuild			open
 page	admin/user/index.tpl	Customers	resources/views/cafe/admin/user/index.tpl	M9	rebuild			open
-page	auth/login.tpl	Sign-in	resources/views/cafe/auth/login.tpl	M2	rebuild			open
+page	auth/login.tpl	Sign-in	resources/views/cafe/auth/login.tpl	M2	rebuild changed	v2/apps/web/src/components/sign-in-form.tsx	web-flows	closed
 page	auth/mfa.tpl	Second step of a sign-in	resources/views/cafe/auth/mfa.tpl	M5	rebuild			open
 page	auth/register.tpl	Registration, or a notice that it is closed	resources/views/cafe/auth/register.tpl	M5	rebuild			open
 page	captcha/ajax.tpl	Captcha: adds the answer to a request	resources/views/cafe/captcha/ajax.tpl	M5	rebuild			open
@@ -70,8 +70,8 @@ page	password/token.tpl	Choose a new password	resources/views/cafe/password/toke
 page	shell/admin_footer.tpl	End of every operator page	resources/views/cafe/shell/admin_footer.tpl	M9	rebuild			open
 page	shell/admin_header.tpl	Start of every operator page, with the menu	resources/views/cafe/shell/admin_header.tpl	M9	rebuild			open
 page	shell/admin_setting_tabs.tpl	Tabs of the settings pages	resources/views/cafe/shell/admin_setting_tabs.tpl	M9	rebuild			open
-page	shell/auth_bottom.tpl	End of the sign-in pages	resources/views/cafe/shell/auth_bottom.tpl	M2	rebuild			open
-page	shell/auth_top.tpl	Start of the sign-in pages	resources/views/cafe/shell/auth_top.tpl	M2	rebuild			open
+page	shell/auth_bottom.tpl	End of the sign-in pages	resources/views/cafe/shell/auth_bottom.tpl	M2	rebuild changed	v2/apps/web/src/shell/gate.tsx	web-flows	closed
+page	shell/auth_top.tpl	Start of the sign-in pages	resources/views/cafe/shell/auth_top.tpl	M2	rebuild changed	v2/apps/web/src/shell/gate.tsx	web-flows	closed
 page	shell/client_import.tpl	Buttons that put the subscription into a client program	resources/views/cafe/shell/client_import.tpl	M6	rebuild			open
 page	shell/confirm.tpl	Question before an action	resources/views/cafe/shell/confirm.tpl	M6	rebuild			open
 page	shell/datatable.tpl	Table with search and paging	resources/views/cafe/shell/datatable.tpl	M6	rebuild			open

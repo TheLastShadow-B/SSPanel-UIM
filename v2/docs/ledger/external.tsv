@@ -24,7 +24,7 @@ external	geoip_files	Reads the GeoLite2 City and Country files for IP locations 
 external	gfw_api	Asks an outside service whether each node's port answers [detect_gfw_url, detect_gfw_port]	src/Services/Detect.php:43	M10	rebuild			open
 external	github	Reads release versions and downloads client files from GitHub [github_access_token]	src/Command/ClientDownload.php:106	M6	rebuild			open
 external	llm_api	Sends ticket and doc text to the chosen AI service [llm_backend: openai (default), google-ai, vertex-ai, huggingface, cf-workers-ai, anthropic, aws-bedrock]	src/Services/LLM.php:20	M8	rebuild			open
-external	login_cookies	Sign-in cookies uid, email, key, ip, device and expire_in; copies named admin_* while an operator sees the panel as a customer; redir for the page to open after a sign-in	src/Services/Auth/Cookie.php:20	M2	rebuild			open
+external	login_cookies	Sign-in cookies uid, email, key, ip, device and expire_in; copies named admin_* while an operator sees the panel as a customer; redir for the page to open after a sign-in	src/Services/Auth/Cookie.php:20	M2	rebuild changed	v2/apps/api/src/sessions/session.ts	sign-in	closed
 external	mail_provider	Sends mail through the chosen provider, or nowhere when none is chosen [email_driver: smtp, ses, mailgun, sendgrid, postal, postmark, resend, mailchimp, alibabacloud]	src/Services/Mail.php:30	M10	rebuild			open
 external	mariadb	Main database, with optional separate read servers [db_*, enable_db_rw_split]	src/Services/DB.php:40	M1	rebuild	v2/packages/db/src/connection/options.ts	connections	closed
 external	maxmind	Downloads new GeoLite2 files into storage/ [Tool updateGeoIP2; maxmind_account_id, maxmind_license_key]	src/Command/Tool.php:384	M9	rebuild			open
