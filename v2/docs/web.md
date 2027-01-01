@@ -72,8 +72,22 @@ The types of the answers come from `packages/contract`. Write a small reader for
 - A small change that can be taken back happens at once: `useMessages().undoable`. One that cuts people off, spends money or cannot be undone asks first: `ConfirmDialog`, whose `effect` names what will happen.
 - "Nothing there", "nothing matches", "loading" and "could not be loaded" are four different things. `DataTable` shows all four; elsewhere use `EmptyState`, `LoadingRows` and `FailedState`.
 - A form uses `useAppForm` with `useSave`. A refusal of the server is written next to the fields it names, and nothing typed is lost.
-- A list uses `DataTable` with `useListAddress`, so that its search, order and filters are in the address. Each column says with `phone` what becomes of it on a phone.
-- An open item is a `SidePanel`, with `useOpenItem` for its address.
+- A list uses `DataTable` with `useListAddress`, so that its search, order and filters are in the address. Each column says with `phone` what becomes of it on a phone. The filters come up when a pointer is near, and all of them stay while one is in use. On a phone they and the order are behind one button, which counts what is in use.
+- The rows that a list gets are in their usual order already. They keep their places while somebody is at the list: a pointer or a finger is on it, the keyboard is used in it, or an item is open. New values appear where the row stands. The right order comes back when the person changes the search, the order or a filter, when they come back to the page, and with the first new values that arrive while nobody is there. With `gone`, a deleted row stays until then and says so; a new one waits at the end.
+- `searchIn` says where the search of a list looks. A filter whose choices come from the rows has `accepts`, for values that an address asks for and no row has today.
+- An open item is a `SidePanel`, with `useOpenItem` for its address. `neighbours` gives it the buttons and the keys K and J that lead to the item before and after; the list tells its order with `onOrderChange`. `returnsFocus={false}` leaves it to the list, which knows the item by `openId`, to bring the keyboard back.
+- Going back from an open item leads to the same place in the list, because `useOpenItem` writes into the history which place the item was opened from, and `scrollKeyOf` keeps the two together. Open an item in no other way.
+- A moment is an `Ago`: "20 seconds ago", and the full time in the zone of the panel for whoever presses it. It reckons with the clock of the browser. An amount of traffic is written by `amountOf`, and by nothing else.
+
+## The list of nodes
+
+`src/admin/nodes/condition.ts` decides the one thing that is said about a node. The order, the numbers above the list and the filter for the state follow from it.
+
+- **Order:** offline, never checked in, late, out of traffic, a carrier down, a carrier slow, not measured; then all that are fine; the hidden ones last. Within each, by name, and by number when the names are the same. That a visible node which has never checked in is a problem is decided here: the API gives none for it.
+- **Hidden** comes before everything else. Such a node is no problem and not offline, and has a dash in place of its carriers.
+- **Fresh:** the status is asked for 15 seconds after the last answer has come, only while the page is seen, and at once when somebody comes back to it. A server that is busy gets the time it asks for. All about the nodes is read again when one is new, gone, hidden or shown again, and otherwise after 5 minutes.
+- **Old:** when a question fails, everything stays, and a line at the bottom says since when it is old. For a busy server it says so only after a minute.
+- **Awaited:** nodes cannot check in while the panel is away. After a question without an answer, and when more than half of the nodes that were online fall silent at once, those that were online are waited for instead of being called offline, for two minutes at most.
 
 ## The security policy
 
@@ -119,7 +133,8 @@ export default flow({
 - `pass(61)` lets 61 minutes pass for the server and for every browser. Timers, and what Redis forgets by itself, keep the real time.
 - `world.server.cut()` and `world.redis.cut()` take them away, `mend()` brings them back.
 - Nothing may depend on how fast the machine is. What has to happen while something else is under way is held by the flow and let go by it, never timed: `hold(page, 'POST /api/v1/session')` keeps a request, `world.redis.hold()` keeps every try that waits for Redis, and `release()` lets go. Before the server is cut, `someone.hasFiles()` waits for what the page still loads. Before a flow says that nothing more was sent, `hearAll(page)` waits until the browser has told of everything.
-- `picture` takes the page in light and dark. It fails when a word on it is not Chinese and is no name.
+- `picture` takes the page in light and dark. It fails when a word on it is not Chinese and is no name. `named('GB', 'ms')` says which units and names in other letters may be in the pictures from there on.
+- `flows/stage/nodes.ts` makes up nodes and signs an operator in at their list. `expectAllNodes` compares the list with what it works out by itself from the rows of the database, so it knows the order and the words too: change both together. `later` moves the clocks of the panel and of the browser, and `lookAway` hides the page.
 - `example: true` gives the customers' app one more page, `/example`, which reads something and has a form. It is for what every page does. Once the panel has such a page, use that one.
 - Write out the words that people read instead of taking them from the wording, so that a wrong one is noticed.
 
