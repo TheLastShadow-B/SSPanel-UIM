@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { ApiProblem } from './problem.ts';
-import { createQueries } from './queries.ts';
+import { createQueries, waitFor } from './queries.ts';
 
 beforeEach(() => {
   vi.useFakeTimers();
@@ -30,8 +30,23 @@ it.each([
   [429, 7, [0, 7]],
   [429, 60, [0]],
   [503, null, [0, 1]],
+  [503, 0, [0, 5]],
+  [503, 30, [0, 30]],
+  [503, 86_400, [0]],
   [403, null, [0]],
-])('after %i with Retry-After %s a page asks at the seconds %j, never sooner than it was told', async (...given) => {
+])('after %i with Retry-After %s a page asks at the seconds %j', async (...given) => {
   const [status, retryAfter, times] = given;
   expect(await askedAt(status, retryAfter)).toEqual(times);
+});
+
+it.each([
+  [0, 5000],
+  [5, 5000],
+  [20, 20_000],
+  [60, 60_000],
+  [86_400, 60_000],
+  [null, null],
+])('takes Retry-After %s as %s ms', (retryAfter, milliseconds) => {
+  const body = { title: '', status: 503, code: 'unavailable', errors: [], request_id: null };
+  expect(waitFor(new ApiProblem(body, retryAfter))).toBe(milliseconds);
 });

@@ -49,6 +49,8 @@ A page never asks who is signed in and never handles an ended session. `src/sess
 
 The types of the answers come from `packages/contract`. Write a small reader for each with `src/api/read.ts`: it does not compile when it leaves out a field of the type, and the schemas themselves would bring zod into the first page. Import from `@panel/contract` with `import type` only.
 
+A question is asked again by itself after the time that the server names in `Retry-After`, but never sooner than after 5 seconds and never later than after 60: `waitFor` in `src/api/queries.ts`. A page that has nothing to show yet waits no longer than 30 seconds and then offers a button, unless it says otherwise. A page that decides by itself when to ask uses that too. Only the sign-in goes by the exact number ([sign-in.md](sign-in.md)).
+
 ## How things look
 
 `Design.md` at the root of the repository decides it, and `web-design` measures it in the browser. Every value it names stands once, in `src/theme.css`: colours, sizes of type, corners, the shadow. Tailwind's own values are switched off, so a class such as `text-xs` or `bg-red-500` makes nothing. `tools/design-spec.ts` holds what the check permits; the two change together.

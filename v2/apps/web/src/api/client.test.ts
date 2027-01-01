@@ -178,8 +178,10 @@ describe('the API client', () => {
     const { client } = clientWith([
       json(429, { code: 'too_many_requests' }, { 'retry-after': '7' }),
       json(429, { code: 'too_many_requests' }, { 'retry-after': 'soon' }),
+      json(503, { code: 'unavailable' }, { 'retry-after': '86400000' }),
     ]);
     expect((await failure(client.get('/me', readName))).retryAfterSeconds).toBe(7);
     expect((await failure(client.get('/me', readName))).retryAfterSeconds).toBeNull();
+    expect((await failure(client.get('/me', readName))).retryAfterSeconds).toBe(999_999);
   });
 });

@@ -66,9 +66,10 @@ const unreadable = (status: number, cause: unknown): ApiProblem =>
     cause,
   );
 
+/** A number of any length, so that whoever says it is still known to have said one. */
 function seconds(header: string | null): number | null {
-  if (header === null || !/^\d{1,6}$/.test(header)) return null;
-  return Number(header);
+  if (header === null || !/^\d+$/.test(header)) return null;
+  return Math.min(Number(header), 999_999);
 }
 
 /** Everybody who asks while the work is under way waits for the same answer. */
