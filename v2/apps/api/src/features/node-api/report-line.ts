@@ -6,10 +6,11 @@ import { nobody } from './answer.ts';
 
 /**
  * How long after the first one a report with the same bytes is the same report. A node that hears nothing for 5 seconds
- * sends it again, up to three times, so the last one comes some 20 seconds after the first. The report of the next
- * minute can have the same bytes by chance, and it counts.
+ * sends it again, up to three times and after a pause of up to 2 seconds, so the last one comes at most 21 seconds after
+ * the first. The next report can have the same bytes by chance, and it counts, also when a node reports every 30
+ * seconds. The table keeps whole seconds, so they are compared here as well: 26 seconds later it is always another one.
  */
-const sameForSeconds = 30;
+const sameForSeconds = 25;
 
 export const isSameReport = (first: Date, again: Date): boolean =>
   Math.abs(phpTime(again) - phpTime(first)) <= sameForSeconds;

@@ -110,11 +110,21 @@ const windows: readonly Step[] = [
         return seen;
       });
 
-      // passing over it quickly opens nothing
-      await page.mouse.move(x, parent.y - 20);
-      await page.mouse.move(x, below.y + 20, { steps: 4 });
-      await rests(400);
-      expect((await submenu.count()) === 0, 'the submenu opened although the pointer only passed by');
+      // Passing over it quickly opens nothing. Whether it was quick, the page says: a busy machine can hold the pointer
+      // on the item for so long that it may open, and then the pointer passes again.
+      const quick = 80;
+      let passed = Infinity;
+      for (let pass = 1; pass <= 10 && passed >= quick; pass++) {
+        await page.mouse.move(x, parent.y - 20);
+        await submenu.waitFor({ state: 'detached' });
+        await page.mouse.move(x, below.y + 20, { steps: 4 });
+        await rests(400);
+        const { over, away, opened } = await times.jsonValue();
+        passed = over > 0 && away > over ? away - over : Infinity;
+        // it may be closed again by now
+        if (passed < quick) expect(opened < over, 'the submenu opened although the pointer only passed by');
+      }
+      expect(passed < quick, `the pointer never passed quickly, the last time it took ${Math.round(passed)} ms`);
 
       // resting on it opens it, but not at once
       await page.mouse.move(x, middle);

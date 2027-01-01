@@ -196,7 +196,7 @@ setting	telegram_token	Telegram: bot token [im, text]	config/settings.json:894	M
 setting	telegram_unbind_kick_member	Telegram: remove a member from the group when the account is unbound [im, yes or no]	config/settings.json:939	M10	rebuild			open
 setting	telegram_webhook_token	Telegram: secret in the webhook address [im, text]	config/settings.json:903	M10	rebuild			open
 setting	ticket_limit	Tickets a customer may open in 30 days [support, whole number]	config/settings.json:1155	M8	rebuild			open
-setting	traffic_log	Keep each customer's traffic by hour [feature, yes or no]	config/settings.json:1389	M1	rebuild			open
+setting	traffic_log	Keep each customer's traffic by hour [feature, yes or no]	config/settings.json:1389	M1	rebuild	v2/apps/api/src/features/node-api/traffic.ts	recordings	closed
 setting	traffic_log_retention_days	Days the hourly traffic is kept [feature, whole number]	config/settings.json:1398	M10	rebuild			open
 setting	turnstile_secret	Turnstile: secret [captcha, text]	config/settings.json:723	M5	rebuild			open
 setting	turnstile_sitekey	Turnstile: key used in the browser [captcha, text]	config/settings.json:714	M5	rebuild			open
