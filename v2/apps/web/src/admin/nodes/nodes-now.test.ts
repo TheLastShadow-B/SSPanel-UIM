@@ -109,22 +109,21 @@ describe('whether the list has to be read again', () => {
     expect(isListOutdated(before, [row(1), hidden], 1000)).toBe(true);
     expect(isListOutdated(before, [row(1), hidden, row(4)], 1000)).toBe(true);
   });
-  it('is read again when a node was hidden or is no longer', () => {
-    const hidden = row(3, { visible: false, state: 'offline' });
-    expect(isListOutdated(before, [row(1, { state: 'late', problem: null }), row(2), hidden], 1000)).toBe(true);
-    expect(isListOutdated(before, [row(1), row(2), row(3, { state: 'offline' })], 1000)).toBe(true);
-  });
   it('is read again after a while, because names and limits change too', () => {
     expect(isListOutdated(before, before.nodes, 5 * 60_000)).toBe(true);
   });
   it('takes what is new and leaves out what is gone', () => {
-    const { id, status, traffic, carriers, problem } = row(1, { state: 'late' });
+    const { id, visible, status, traffic, carriers, problem } = row(1, { state: 'late' });
     const rows = withStatus(before, [
-      { id, status, traffic: { used_bytes: traffic.used_bytes + 5 }, carriers, problem },
+      { id, visible, status, traffic: { used_bytes: traffic.used_bytes + 5 }, carriers, problem },
     ]);
     expect(rows).toMatchObject([
       { id: 1, name: 'Node 1', problem: 'late', traffic: { used_bytes: 6, limit_bytes: null } },
     ]);
+  });
+  it('hears with the next answer that a node was hidden, or is shown again', () => {
+    const rows = withStatus(before, [row(1, { visible: false }), row(2), row(3, { state: 'offline' })]);
+    expect(conditions(next(before, rows, 1000))).toEqual({ 1: 'hidden', 2: 'online', 3: 'offline' });
   });
 });
 

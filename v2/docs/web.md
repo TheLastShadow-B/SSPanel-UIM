@@ -87,7 +87,7 @@ A question is asked again by itself after the time that the server names in `Ret
 
 - **Order:** offline, never checked in, late, out of traffic, a carrier down, a carrier slow, not measured; then all that are fine; the hidden ones last. Within each, by name, and by number when the names are the same. That a visible node which has never checked in is a problem is decided here: the API gives none for it.
 - **Hidden** comes before everything else. Such a node is no problem and not offline, and has a dash in place of its carriers.
-- **Fresh:** the status is asked for 15 seconds after the last answer has come, only while the page is seen, and at once when somebody comes back to it. A server that is busy gets the time it asks for. All about the nodes is read again when one is new, gone, hidden or shown again, and otherwise after 5 minutes.
+- **Fresh:** the status is asked for 15 seconds after the last answer has come, only while the page is seen, and at once when somebody comes back to it. A busy server gets the time it asks for. The status also says whether customers can see a node, so one that was hidden or shown again is right with the next answer. All about the nodes is read again when one is new or gone, and otherwise after 5 minutes.
 - **Old:** when a question fails, everything stays, and a line at the bottom says since when it is old. For a busy server it says so only after a minute.
 - **Awaited:** nodes cannot check in while the panel is away. After a question without an answer, and when more than half of the nodes that were online fall silent at once, those that were online are waited for instead of being called offline, for two minutes at most.
 

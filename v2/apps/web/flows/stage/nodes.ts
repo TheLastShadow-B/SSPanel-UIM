@@ -152,6 +152,16 @@ export async function checkIn(world: World, ...ids: readonly number[]): Promise<
     .execute();
 }
 
+/** An operator hides these nodes from customers, or shows them again. */
+export async function setVisible(world: World, isVisible: boolean, ...ids: readonly number[]): Promise<void> {
+  const unit = world.database.unit();
+  await unit
+    .updateTable('node')
+    .set({ type: isVisible ? 1 : 0 })
+    .where('id', 'in', ids.map(String))
+    .execute();
+}
+
 export async function deleteNode(world: World, id: number): Promise<void> {
   await world.database.unit().deleteFrom('node').where('id', '=', String(id)).execute();
 }

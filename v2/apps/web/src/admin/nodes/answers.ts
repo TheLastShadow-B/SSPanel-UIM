@@ -16,7 +16,7 @@ export type NodeStatus = ReturnType<(typeof nodeStatus)['parse']>;
 type WholeRow = ReturnType<(typeof nodeRow)['parse']>;
 /** What the list shows of a node, and what it is found by. */
 export type NodeRow = NodeStatus &
-  Pick<WholeRow, 'name' | 'address' | 'country' | 'protocol' | 'visible' | 'level' | 'group' | 'traffic'>;
+  Pick<WholeRow, 'name' | 'address' | 'country' | 'protocol' | 'level' | 'group' | 'traffic'>;
 
 export type NodeState = NodeStatus['status']['state'];
 export type NodeProblem = NonNullable<NodeStatus['problem']>;
@@ -33,6 +33,7 @@ const isCarrier = isObject<Carrier>({
 
 const parts = {
   id: isWhole,
+  visible: isYesOrNo,
   status: isObject<NodeStatus['status']>({
     state: isOneOf<NodeState>(['never', 'online', 'late', 'offline']),
     last_check_in: orNull(isText),
@@ -67,7 +68,6 @@ export const readRows: Read<readonly NodeRow[]> = readList(
       'hysteria2',
       'unknown',
     ]),
-    visible: isYesOrNo,
     level: isWhole,
     group: isWhole,
     traffic: isObject<NodeRow['traffic']>({

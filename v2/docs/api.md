@@ -98,7 +98,7 @@ export const nodes: Feature = { name: 'nodes', routes: [list] };
 | Address below `/api/v1/admin` | What it is for |
 | --- | --- |
 | `GET /nodes` | all nodes at once, or those that the filters let through; `meta.total_unfiltered` says how many there are |
-| `GET /nodes/status` | only what changes all the time, for a page that asks every 15 seconds |
+| `GET /nodes/status` | only what changes all the time, and whether customers can see the node, for a page that asks every 15 seconds |
 | `GET /nodes/{id}` | everything about one node, its settings among it |
 | `GET /nodes/{id}/connectivity` | the last 24 hours to each carrier and target. It belongs to the module `probes` |
 

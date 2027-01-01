@@ -26,15 +26,11 @@ const byName = new Intl.Collator('zh-CN', { numeric: true, sensitivity: 'base' }
 
 const isSilent = ({ status }: NodeStatus): boolean => status.state === 'late' || status.state === 'offline';
 
-/** Whether the list has to be read again, because these answers about it do not fit it any more. */
+/** Whether the list has to be read again, because these answers are not about the same nodes, or it is old. */
 export function isListOutdated(before: NodesNow, status: readonly NodeStatus[], now: number): boolean {
   if (now - before.listAt >= listIsOldAfter || status.length !== before.nodes.length) return true;
-  const known = new Map(before.nodes.map((node) => [node.id, node]));
-  return status.some((node) => {
-    const row = known.get(node.id);
-    // a hidden node never has a problem, and one that customers see has one when it is silent
-    return row === undefined || (row.visible ? isSilent(node) && node.problem === null : node.problem !== null);
-  });
+  const known = new Set(before.nodes.map(({ id }) => id));
+  return status.some(({ id }) => !known.has(id));
 }
 
 /** What is known of the nodes with what the last question said about them. One that it does not name is gone. */
