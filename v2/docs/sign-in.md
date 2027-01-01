@@ -42,6 +42,17 @@ A check of a password is slow on purpose, about a quarter of a second, so `src/p
 - Whoever closes the page while they wait leaves the line, and no session is started for them.
 - The body of a sign-in is 8 KB at most, and a larger one is refused before it is read.
 
+## What the page does
+
+`src/components/sign-in-form.tsx` in `apps/web` is the form of the sign-in screen and of the window over a page whose session has ended.
+
+- **It comes back by itself, and never sooner than `Retry-After` said.** With 429 or 503 `too_busy` and a wait of 5 seconds or less, it waits that long and a tenth of a second more, and sends the same again, twice at most. Coming back sooner is held against the sender, see above. Meanwhile the button shows that it works. Changing a field or leaving the page ends it. With a longer wait it says how many minutes are left. `src/session/patience.ts` decides this.
+- One try is under way at most, however often the button is pressed.
+- Its words go by the `code` of the answer, never by the status: 401 is a wrong password as well as an ended session.
+- The email address and the password stay as typed after every refusal. After a wrong password the password has the focus and is selected.
+- The password is in the form and in the body of the request, and nowhere else. `web-flows` looks for it everywhere else afterwards, in the memory of the page too.
+- The window has the box for `remember` as well. It is chosen when the last sign-in on this page chose it. After the page was loaded anew nobody knows that, so a session that ends more than two hours from now counts as one with `remember`, because without it an hour is the most. The person can change it.
+
 ## Second steps
 
 An account with any row in `mfa_devices` whose type is not `passkey` gets `second_step_required`, once the password is right. Until second steps are built it cannot sign in.

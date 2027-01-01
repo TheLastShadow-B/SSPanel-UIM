@@ -16,7 +16,7 @@ v2/bin/panel down                                  # remove it all
 - The data is the small dataset of `v2/tools/dataset`, the same one that the recordings start from. `nodes.ts` and `customers.ts` there say what each number stands for, and so do `node.name` and `user.remark`.
 - The data is about one moment, `moment` in `v2/tools/dataset/src/moment.ts`: 1 March 2026, 09:30 in Shanghai. The clock therefore starts there; with the real time, plans would have ended and measurements would be old. Other data (`--data`) has the real time, unless `--clock` says otherwise.
 - The data is loaded into the tables of the old panel, and the migrations run after that, as they will with real data.
-- Nobody can sign in with this data: its customers have no password that is known. `sign-in.md` says how to give one to an operator or a customer.
+- Every page asks to sign in first, and nobody can with this data: its customers have no password that is known. `sign-in.md` says how to give one to an operator or a customer.
 
 ## Opening it
 
@@ -46,7 +46,7 @@ The database is `<prefix>copy` on the shared MariaDB, and the keys in Redis begi
 
 ## Tests against a copy
 
-A file `v2/tools/copy/flows/<name>.flow.ts` is a test for Vitest that needs a running copy. `panel check` does not run them.
+A file `v2/tools/copy/flows/<name>.flow.ts` is a test for Vitest that needs a running copy. `panel check` does not run them. They are for what only a copy has, such as the mailbox; what people do on the pages belongs into the check `web-flows`, see `web.md`.
 
 ```sh
 v2/bin/panel host v2/tools/copy/copy.sh flows        # all of them, or: flows <name> <name>

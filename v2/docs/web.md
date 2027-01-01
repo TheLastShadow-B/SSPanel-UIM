@@ -7,12 +7,14 @@
 | `src/customer`, `src/admin` | one app each: its pages, its menu and all its words. Neither imports from the other |
 | `src/components` | our components. They take data and words, and know nothing of a page |
 | `src/ui` | components copied from shadcn/ui, kept close to the originals; its README lists what was changed |
-| `src/shell` | the frame around every page, and what starts an app |
+| `src/shell` | the frame around every page, what stands in its place while nobody can use it, and what starts an app |
+| `src/session` | who is signed in, and what follows from it |
 | `src/api` | the client for the API |
 | `src/wording` | the words both apps share |
 | `server` | the function that serves a built app: `Request` in, `Response` out |
 | `sample` | pages that show every component and state with made-up data. Only the checks build them |
 | `tools` | what builds the apps and opens them in a browser |
+| `flows` | what people do with the apps, in front of the real server; `flows/stage` is what does it |
 
 ## Adding a page
 
@@ -21,6 +23,29 @@
 3. Put its words in `src/<app>/wording/zh.ts` and read them with `useWording()`. A test refuses words anywhere else. The type of the wording comes from that file: another language is a second object of the same type, and does not compile while a text is missing.
 
 The last part of a page's address has no dot in it: the server takes such an address for a file.
+
+## Who is signed in
+
+A page never asks who is signed in and never handles an ended session. `src/session/session.ts` does, and `Gate` in `src/shell/gate.tsx` shows a page only to somebody who may see it. This is for the eye; the server refuses by itself.
+
+| What `GET /api/v1/session` says | What is seen, at the same address |
+| --- | --- |
+| nothing yet | nothing, and after half a second a sign that it is loading |
+| nobody is signed in | the sign-in screen. Afterwards the page is simply there, so there is no "next" address |
+| no answer, or a failure | that, and a button to try again. It is never taken for "nobody" |
+| a banned account | that, the reason as plain text, and signing out |
+| no operator, in the operator's app | that, and the way to the customers' app (`onlyOperators` in `src/admin/app.tsx`) |
+| anybody else | the page |
+
+- **Ask with `useApi()`.** It sends the token with every request that changes something. What it does about a refusal is decided by the code of the answer: `not_signed_in` opens the window that asks for the password, and `invalid_csrf_token` asks for the session again, because another tab may have made a new one. Then the request goes out once more. A page only sees the final answer.
+- **One load of a page serves one account.** After signing out, and when another account turns up, `loadAnew` loads the page from nothing. So whatever a page or a library kept is gone, and no page has to clean up. Never go from one account to another without it.
+- **Nothing of the session is stored.** The token is in memory; the cookie cannot be read by a page. Do not put anything of an account into local storage.
+- **Tabs** tell each other "signed in" and "signed out" over a `BroadcastChannel`, and nothing else. Each then asks the server. A page that the browser brings back from its memory asks too.
+- **The account** is `useAccount()`.
+
+`SignInForm` in `src/components` is both the screen and the window, so they wait and speak alike. Its children stand above the button: the place for a captcha. A passkey, "forgot password" and "register" belong into `src/shell/sign-in-screen.tsx`, below the form; passkeys also add "webauthn" to the `autocomplete` of the first field. A new reason for a refusal gets a line in `src/components/problem-text.ts` and a sentence in the wording. `sign-in.md` says what the form does when the server asks to wait.
+
+The types of the answers come from `packages/contract`. Write a small reader for each with `src/api/read.ts`: it does not compile when it leaves out a field of the type, and the schemas themselves would bring zod into the first page. Import from `@panel/contract` with `import type` only.
 
 ## How things look
 
@@ -51,8 +76,48 @@ The last part of a page's address has no dot in it: the server takes such an add
 
 ## What the checks measure
 
-`web-build` writes the size of every file to `.out/web-build.txt` and leaves the built apps in `.out/web/`. The limit for the customers' first page counts the page, its styles, the font and every script it loads, compressed with gzip. Of its 200 KB, 173 are used; the font is 30 of them. What the frame around every page imports is part of the first page too. An account menu in it adds about 45 KB, which no longer fits, and the windows and form fields of `SignInAgain` about 20 KB more. So load both with `lazy`: the menu once the page is there, the window when it is needed. The client only needs `sign-in-request.ts` from the start.
+`web-build` writes the size of every file to `.out/web-build.txt` and leaves the built apps in `.out/web/`. The limit for the customers' first page counts the page, its styles, the font and every script it loads, compressed with gzip. Of its 200 KB, 182 are used; the font is 30 of them. Somebody who is not signed in loads the sign-in screen in place of a page, 194 KB in all; the flow `sign-in-home` holds it to the same limit. What the frame around every page imports is part of the first page too. `sideEffects` in `package.json` tells the build that only styles and the `main.tsx` of each app do something by being imported, so that it can leave out the rest. The account menu would add about 45 KB and the window that asks for the password about 15 KB more, so `src/shell/late.tsx` loads both after the page. The button of the menu is there at once, and a press that comes before the code is not lost. The window is loaded before it is needed: after an update of the panel its file would be gone, and with it what somebody has typed.
 
 `web-a11y` does what `tools/steps.ts` lists, on a phone and on a computer, light and dark, and looks at the result with axe. A step that cannot be done is a failure too. Add one for every new way to use a component. The pictures are in `.out/screens/`.
 
 `web-design` opens every step that has a picture and measures what the browser made of it: type, colours, spacing, corners, shadows and icons; whether anything is cut off, lies over its neighbour or runs out of its box; and whether the keyboard reaches everything a pointer does. On the pages marked `main` it also measures how much of the picture is in colour. It names the element, the property and the value. An exception is a line in `tools/design-spec.ts` with its reason; so far there is none. After `web-build`, `panel run -- node v2/apps/web/tools/design.ts v2/.out/web v2/.out/design.json <part of a name>` looks at a few steps only.
+
+`web-flows` does what people do; see below. Its pictures are in `.out/web-flows/pictures/`.
+
+## Flows
+
+A flow is something that a person does, from the first page to the result: sign in with a wrong password and then the right one, or write in two tabs. `web-flows` does each on a phone and on a computer, with the built apps, the real server, a database with the made-up data, and Redis. Every feature that people use gets its flows there. Everything that can be seen on one page alone belongs into `tools/steps.ts` instead.
+
+To add one, write `flows/<name>.flow.ts`; there is no list to edit:
+
+```ts
+export default flow({
+  goal: 'Somebody types a wrong password, is told so, and then types the right one.',
+  run: async ({ person, account, password, picture }) => {
+    const [someone, own] = [await person(), await account()];
+    someone.expect('401 POST /api/v1/session');
+    const page = await someone.open('/');
+    await signIn(page, { email: own.email, password: password() });
+    await expect(page.getByText('邮箱或密码不正确。请重新输入。')).toBeVisible();
+    await picture(page, 'wrong-password');
+    await signIn(page, own);
+    await expectPage(page, '首页');
+  },
+});
+```
+
+`flows/stage/flow.ts` describes what a flow gets, and `flows/stage/steps.ts` holds what many of them do. In short:
+
+- `person()` is somebody with a browser and an address of their own; `open` gives them one more tab. `account()` is a new account: an operator, a banned one, one with a second step. For other data, write to `world.database`.
+- `pass(61)` lets 61 minutes pass for the server and for every browser. Timers, and what Redis forgets by itself, keep the real time.
+- `world.server.cut()` and `world.redis.cut()` take them away, `mend()` brings them back.
+- `picture` takes the page in light and dark. It fails when a word on it is not Chinese and is no name.
+- `example: true` gives the customers' app one more page, `/example`, which reads something and has a form. It is for what every page does. Once the panel has such a page, use that one.
+- Write out the words that people read instead of taking them from the wording, so that a wrong one is noticed.
+
+Without a line in the flow for it, each of these is a failure: a line in the console, a request to another server, a violation of the security policy, an exception, an answer with a status of 400 or more, a request without an answer, and a password of `password()` or `account()` in an address, the console, the storage, the history or the text of a page, another request than the sign-in, or the log of the server. `someone.expect('503 POST /api/v1/session', 'no answer GET /api/v1/session')` names the refusals that belong to the flow; one that never comes is a failure too. The browser itself writes a line to the console for each refusal, which no page can prevent. Only those lines are left out. `401 GET /api/v1/session` is always permitted: that is how a page hears that nobody is signed in.
+
+```sh
+v2/bin/panel check web-flows                 # all of them, about 35 seconds
+v2/bin/panel check web-flows sign-in window  # those with one of these in their name
+```

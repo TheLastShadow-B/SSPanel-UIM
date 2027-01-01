@@ -13,14 +13,14 @@
 | `packages/legacy` | JSON, ETags, YAML and times whose text is the same as the old panel's, byte for byte | complete; see `legacy.md` |
 | `apps/api` | the HTTP server: the API, `/mod_mu`, `/sub`, incoming messages from other services | started: the foundation, the health answer and the sign-in; see `api.md` and `sign-in.md` |
 | `apps/worker` | scheduled jobs and queues | not created yet |
-| `apps/web` | the customers' app and the operator's app | started: the frame, the components and sample pages |
+| `apps/web` | the customers' app and the operator's app | started: the frame, the components, sample pages, signing in and out; see `web.md` |
 | `recordings/` | recorded answers of the old panel, which the new one is compared with | `/mod_mu`, `/sub` and one job; see `recordings.md` |
 | `tools/` | what runs beside the panel: the test machine's scripts, the reference panel and its recorder (`reference`), the generator of made-up data (`dataset`), the replay of the recordings against the new panel (`replay`), the comparison with PHP (`legacy`), the local copy (`copy`) and the stand-in node (`node`), see `local-copy.md`. A tool written in TypeScript is a package like the others; only `legacy` is not, because it reaches into the tests of `packages/legacy` | started |
 | `docs/` | this file, `api.md`, `configuration.md`, `database.md`, `differences.md`, `legacy.md`, `local-copy.md`, `recordings.md`, `sign-in.md`, `web.md`, and the ledger | started |
 
 A package is created by the task that has something to put in it, never ahead of time.
 
-`apps` may import from `packages`; `packages` never import from `apps`, and `core` imports from no other package. `apps/api` takes one thing from `apps/web`: the function in `server/static.ts` that serves the built apps. `tools` may import from both, and only the `panel` command imports from `tools`.
+`apps` may import from `packages`; `packages` never import from `apps`, and `core` imports from no other package. `apps/api` takes one thing from `apps/web`: the function in `server/static.ts` that serves the built apps. `tools` may import from both, and only the `panel` command imports from `tools`. The flows of `apps/web` start `apps/api` as a program of its own and import nothing from it; the two addresses that they need in addition are in `tools/copy/flows/example-route.ts`, which the check hands to that program.
 
 ## Adding a package
 
@@ -59,7 +59,8 @@ What the present ones make sure of is printed by `panel check --list`. Some thin
 
 - **lint**: comments that switch a rule off have no effect. An exception is made in `eslint.config.ts`, with its reason.
 - **clock** looks at `packages/core`, `apps/api` and `apps/worker`. Only `core/src/clock/system-clock.ts` may read the system's time.
-- **web-a11y** and **web-design** open what **web-build** built in Chromium, which is part of the container's image. The version in `tools/server/images/node.Dockerfile` and that of `playwright` in the catalog change together.
+- **web-a11y**, **web-design** and **web-flows** open what **web-build** built in Chromium, which is part of the container's image. The version in `tools/server/images/node.Dockerfile` and that of `playwright` in the catalog change together.
+- **web-flows** does what people do, in front of the real server. It makes up to six databases of its own on the server for tests, and starts a server for each. The files `apps/web/flows/*.flow.ts` are the flows; `web.md` says how to add one. With a part of a name it does only those.
 - **money** goes by names. A value whose name ends in a word such as price, amount, balance, fee or refund must not have the type `number`. It cannot recognise money under another name.
 - **openapi** compares `packages/contract/openapi.json` with what the routes say. When it fails, the new one is in `v2/.out/openapi.json`.
 - **api** runs the tests of the features and counts the answers they got: every status that a route describes, at least once.
