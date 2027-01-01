@@ -20,7 +20,7 @@ const plugin: Group = { mode: true, host: true };
  *
  * Left out on purpose, because they are secret: server_key, private_key and obfs_password; and because they are free
  * text: header and content. `short_ids` are shown: the first is in the subscription of every customer, and nobody gets
- * in with one, because the node asks for the number of a customer as well.
+ * in with one alone, because the node asks for the UUID of a customer as well.
  */
 const harmless: Group = {
   // where customers and the node find each other

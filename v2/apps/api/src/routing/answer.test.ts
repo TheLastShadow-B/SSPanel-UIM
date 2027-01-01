@@ -53,6 +53,22 @@ const checkerOf = (answers: Answers) =>
     handle: () => ({ status: 200 }),
   });
 
+test('a name that zod never returns is sent, and is no mistake', () => {
+  const schema = single(z.record(z.string(), z.unknown()));
+  const route = defineRoute(
+    {
+      method: 'get',
+      path: '/api/v1/a',
+      access: 'public',
+      summary: 'A',
+      answers: { 200: { description: 'It', schema } },
+    },
+    () => ({ status: 200, body: { data: {} } }),
+  );
+  const body: unknown = JSON.parse('{"data":{"a":1,"__proto__":{"__proto__":2}}}');
+  expect(answerChecker(route)({ status: 200, body })).toEqual({ status: 200, text: JSON.stringify(body), wrong: [] });
+});
+
 test('dates are described as the text they become', () => {
   const check = checkerOf({ 200: { description: 'x', schema: single(z.iso.datetime()) } });
   expect(check({ status: 200, body: { data: new Date('2026-01-31T00:00:00Z') } })).toEqual({

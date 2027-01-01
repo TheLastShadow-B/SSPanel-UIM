@@ -28,3 +28,9 @@ test('nothing is never equal to anything, not even to nothing', () => {
 test('a long value is cut', () => {
   expect(differencesOf('x'.repeat(500), '')[2][0]?.length).toBeLessThan(170);
 });
+
+test('a secret is not printed', () => {
+  expect(differencesOf({ hidden: true }, 'canary-config-x')[2]).toEqual([
+    'it: {"hidden":true} expected, a secret answered',
+  ]);
+});

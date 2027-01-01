@@ -1,7 +1,10 @@
+import { canaries } from '@panel/dataset';
 import { isObject } from '../../lib/json.ts';
 
 const brief = (value: unknown): string => {
   const text = value === undefined ? 'nothing' : JSON.stringify(value);
+  // what a check prints can be read by everybody
+  if (canaries.some((canary) => text.includes(canary.text))) return 'a secret';
   return text.length > 120 ? `${text.slice(0, 117)}...` : text;
 };
 
