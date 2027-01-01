@@ -4,6 +4,7 @@ import { openDatabase, type Database } from '@panel/db';
 import { NodeAddresses } from './access/node-address.ts';
 import { createApp } from './app.ts';
 import { ConfigError, loadConfig, secretsOf, type Config } from './config/config.ts';
+import { tryDatabase } from './config/database-start.ts';
 import { features } from './features/index.ts';
 import { describeFailure } from './log/failure.ts';
 import { createLog } from './log/log.ts';
@@ -79,8 +80,13 @@ export async function run(clock: Clock): Promise<void> {
 
   // the server starts without Redis and without the database too, and says so in its health answer
   const connected = redis.connect().catch(() => undefined);
-  // but the first requests should not be told that Redis is away only because the connection takes a moment
-  await Promise.race([connected, setTimeout(1000, undefined, { ref: false })]);
+  // only what no waiting can mend stops it, also when the database says so later than this
+  const tried = tryDatabase(config.database, log).catch((error: unknown) => {
+    if (error instanceof ConfigError) refuseConfig(error.message);
+    throw error;
+  });
+  // and the first requests should not be told that Redis is away only because the connection takes a moment
+  await Promise.race([Promise.all([connected, tried]), setTimeout(1000, undefined, { ref: false })]);
   try {
     const port = await listen(server, config.http);
     log.info({ host: config.http.host, port }, 'listening');

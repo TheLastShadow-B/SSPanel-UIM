@@ -90,6 +90,9 @@ test('a wrong value is refused by the name of its key, and never repeated', () =
     ['PANEL_DB_SOCKET', 'wrong-value'],
     ['PANEL_DB_PORT', '0'],
     ['PANEL_DB_READ_HOSTS', 'one,,wrong-value'],
+    ['PANEL_DB_CHARSET', 'wrong-value'],
+    ['PANEL_DB_COLLATION', 'wrong-value'],
+    ['PANEL_DB_TABLE_PREFIX', 'wrong-value'],
     ['PANEL_DB_CONNECT_TIMEOUT', '0'],
     ['PANEL_DB_READ_TIMEOUT', 'wrong-value'],
     ['PANEL_DB_READ_TIMEOUT', '1.9'],
@@ -99,6 +102,7 @@ test('a wrong value is refused by the name of its key, and never repeated', () =
     ['PANEL_REDIS_CONNECT_TIMEOUT', '0'],
     ['PANEL_REDIS_READ_TIMEOUT', 'wrong-value'],
     ['PANEL_REDIS_TLS', '1'],
+    ['PANEL_REDIS_TLS_CA_FILE', 'wrong-value'],
     ['PANEL_PASSWORD_METHOD', 'wrong-value'],
   ] as const) {
     const message = messageOf(() => parseConfig({ ...minimum, [key]: value }));

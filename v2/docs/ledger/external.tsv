@@ -26,7 +26,7 @@ external	github	Reads release versions and downloads client files from GitHub [g
 external	llm_api	Sends ticket and doc text to the chosen AI service [llm_backend: openai (default), google-ai, vertex-ai, huggingface, cf-workers-ai, anthropic, aws-bedrock]	src/Services/LLM.php:20	M8	rebuild			open
 external	login_cookies	Sign-in cookies uid, email, key, ip, device and expire_in; copies named admin_* while an operator sees the panel as a customer; redir for the page to open after a sign-in	src/Services/Auth/Cookie.php:20	M2	rebuild			open
 external	mail_provider	Sends mail through the chosen provider, or nowhere when none is chosen [email_driver: smtp, ses, mailgun, sendgrid, postal, postmark, resend, mailchimp, alibabacloud]	src/Services/Mail.php:30	M10	rebuild			open
-external	mariadb	Main database, with optional separate read servers [db_*, enable_db_rw_split]	src/Services/DB.php:40	M1	rebuild			open
+external	mariadb	Main database, with optional separate read servers [db_*, enable_db_rw_split]	src/Services/DB.php:40	M1	rebuild	v2/packages/db/src/connection/options.ts	connections	closed
 external	maxmind	Downloads new GeoLite2 files into storage/ [Tool updateGeoIP2; maxmind_account_id, maxmind_license_key]	src/Command/Tool.php:384	M9	rebuild			open
 external	paypal_api	Creates orders and checks webhooks at PayPal [paypal_*]	src/Services/Gateway/PayPal.php:123	M7	drop			open
 external	php_session	Starts a PHP session, with its cookie, for the form token of the carrier test pages	src/Middleware/CSRF.php:69	M4	rebuild			open
@@ -40,7 +40,7 @@ external	redis:fido	Keys fido_register_* and fido_assertion_* hold the questions
 external	redis:mfa_login	Keys mfa_login_* hold a sign-in that waits for its second step [300 s]	src/Controllers/AuthController.php:97	M5	rebuild			open
 external	redis:oauth_state	Keys slack_state:{user} and discord_state:{user} protect account binding [300 s; Discord at line 133]	src/Controllers/OAuthController.php:60	M5	rebuild			open
 external	redis:password_reset	Key password_reset:{token} holds the account's address [email_password_reset_ttl]	src/Services/Password.php:23	M5	rebuild			open
-external	redis:rate_api_v1	Keys sspanel_user_api_*, sspanel_admin_api_* and sspanel_node_api_* are set aside for the first version of the APIs, which is commented out	src/Services/RateLimit.php:95	M1	rebuild			open
+external	redis:rate_api_v1	Keys sspanel_user_api_*, sspanel_admin_api_* and sspanel_node_api_* are set aside for the first version of the APIs, which is commented out	src/Services/RateLimit.php:95	M1	not applicable		ledger	closed
 external	redis:rate_email	Keys sspanel_email_request_ip: and sspanel_email_request_address: limit code and reset mails per hour [email_request_ip_limit, email_request_address_limit; not switched by enable_rate_limit]	src/Services/RateLimit.php:149	M5	rebuild			open
 external	redis:rate_sub	Keys sspanel_sub_ip: and sspanel_sub_token: limit subscription fetches per minute [enable_rate_limit; rate_limit_sub_ip, rate_limit_sub]	src/Services/RateLimit.php:59	M1	rebuild	v2/apps/api/src/features/subscription/customer.ts	recordings	closed
 external	redis:rate_ticket	Key sspanel_ticket: limits new tickets per customer per 30 days [ticket_limit]	src/Services/RateLimit.php:167	M8	rebuild			open
