@@ -1,6 +1,16 @@
+import { settle } from '../tools/look.ts';
 import { expect } from './stage/expect.ts';
 import { flow } from './stage/flow.ts';
-import { count, expectInMemory, expectPage, signIn, signInForm } from './stage/steps.ts';
+import {
+  count,
+  expectInMemory,
+  expectPage,
+  expectSignInWindow,
+  expectToTypeAnew,
+  signIn,
+  signInForm,
+  signInWindow,
+} from './stage/steps.ts';
 
 export default flow({
   goal: 'The session ends while somebody fills in a form. They sign in again in a window over it, and it is sent as typed.',
@@ -15,8 +25,8 @@ export default flow({
     someone.expect('401 POST /api/v1/example', '401 POST /api/v1/session');
     await page.getByRole('button', { name: '保存', exact: true }).click();
 
-    const window = page.getByRole('dialog', { name: '登录已失效，请重新登录' });
-    await expect(window).toBeVisible();
+    const window = signInWindow(page);
+    await expectSignInWindow(page);
     const form = signInForm(page);
     // for this account and no other
     await expect(form.email).toHaveValue(own.email);
@@ -24,7 +34,8 @@ export default flow({
     // it was not remembered before
     await expect(form.remember).not.toBeChecked();
     if (size.isPhone) {
-      // the keyboard of a phone leaves about 500 of its 844 pixels
+      // the keyboard of a phone leaves about 500 of its 844 pixels. The window moves while it opens
+      await settle(page);
       const box = await form.button.boundingBox();
       expect((box?.y ?? 844) + (box?.height ?? 0)).toBeLessThan(500);
     } else await expect(form.password).toBeFocused();
@@ -32,10 +43,10 @@ export default flow({
     await form.password.fill(wrong);
     await form.button.click();
     await expect(form.password).toHaveAccessibleDescription('邮箱或密码不正确。请重新输入。');
-    await expect(form.password).toBeFocused();
+    await expectToTypeAnew(page, wrong);
     await picture(page, 'window');
     await form.password.fill(own.password);
-    await page.keyboard.press('Enter');
+    await form.password.press('Enter');
 
     await expect(window).toHaveCount(0);
     await expect(page.getByText(`${own.email}：下午三点再联系我。`)).toBeVisible();

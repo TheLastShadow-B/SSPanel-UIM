@@ -1,5 +1,6 @@
 /** What people do in many flows. The words are written out here and not read from the wording, so a wrong one is seen. */
 import type { BrowserContext, Locator, Page } from 'playwright';
+import { patienceMs } from '../../tools/steps.ts';
 import { expect } from './expect.ts';
 import type { Account } from './flow.ts';
 import type { Person } from './person.ts';
@@ -55,14 +56,48 @@ export async function expectPage(page: Page, name: string): Promise<void> {
   await expect(signInForm(page).password).toHaveCount(0);
 }
 
+/** The address of the page, which can be another one a moment after the page is there. */
+export const expectPath = (page: Page, path: string): Promise<void> =>
+  expect.poll(() => new URL(page.url()).pathname, 'the address of the page').toBe(path);
+
+/** The window over a page whose session has ended. */
+export const signInWindow = (page: Page): Locator => page.getByRole('dialog', { name: '登录已失效，请重新登录' });
+
+/**
+ * That window is there, and has the keyboard. It takes the keyboard a moment after it can be seen, and nobody types as
+ * fast as a flow does: what it types before that goes elsewhere.
+ */
+export async function expectSignInWindow(page: Page): Promise<void> {
+  await expect(signInWindow(page)).toBeVisible();
+  await expect(signInWindow(page).and(page.locator(':focus-within'))).toBeVisible();
+}
+
+/** Types the password into that window and sends it with the keyboard. */
+export async function signInAgain(page: Page, { password }: Pick<Login, 'password'>): Promise<void> {
+  await expectSignInWindow(page);
+  const field = signInWindow(page).getByLabel('密码', { exact: true });
+  await field.fill(password);
+  await field.press('Enter');
+}
+
+/**
+ * The password was refused: its field has the keyboard, and what is in it is selected, so that the next letter begins a
+ * new one. That comes a moment after the message. What is typed before it goes elsewhere, or after the old password.
+ */
+export async function expectToTypeAnew(page: Page, refused: string): Promise<void> {
+  await expect(signInForm(page).password).toBeFocused();
+  const selected = `(({ value, selectionStart, selectionEnd }) => value.slice(selectionStart, selectionEnd))(document.activeElement)`;
+  await expect.poll(() => page.evaluate<string>(selected), 'what is selected in the field').toBe(refused);
+}
+
 /** How often this was asked for. */
 export const count = (person: Person, request: string): number =>
   person.requests.filter((one) => one === request).length;
 
 /** Requests that a flow keeps for as long as it likes, before the server hears of them. */
 export interface Held {
-  /** The first one is there. */
-  readonly asked: Promise<unknown>;
+  /** Waits until the first one is there. */
+  readonly asked: () => Promise<void>;
   /** Lets go of them, and of all that come later. */
   readonly release: () => void;
 }
@@ -70,28 +105,53 @@ export interface Held {
 /**
  * Keeps every request of this kind, such as "POST /api/v1/session", until it is released. What has to happen while one
  * is under way happens for certain then, however slow the machine is.
+ *
+ * It ends when that holds: the browser says so a moment before its pages do it. A request in between, such as one that
+ * the next line of a flow causes, goes to the server as ever, and nobody is told of it. So nothing that the flow counts
+ * may be under way when this begins.
  */
 export async function hold(
   from: Page | BrowserContext,
   request: string,
   { butFirst = 0 }: { /** How many go through before that. */ readonly butFirst?: number } = {},
 ): Promise<Held> {
-  const [asked, released] = [Promise.withResolvers<undefined>(), Promise.withResolvers<undefined>()];
+  const released = Promise.withResolvers<undefined>();
   const [method, path] = request.split(' ');
   let came = 0;
   await from.route(`**${path}`, async (route) => {
-    if (route.request().method() === method && ++came > butFirst) {
-      asked.resolve(undefined);
-      await released.promise;
-    }
+    if (route.request().method() === method && ++came > butFirst) await released.promise;
     await route.fallback();
   });
+  await Promise.all(('pages' in from ? from.pages() : [from]).map(keepsRequests));
   return {
-    asked: asked.promise,
+    asked: () => expect.poll(() => came > butFirst, `${request} is asked for`).toBe(true),
     release: () => {
       released.resolve(undefined);
     },
   };
+}
+
+/** Lets the page ask for something that no flow cares about. Each time it is another address. */
+const askFor = (page: Page, address: string): Promise<unknown> =>
+  page.evaluate(`fetch(${JSON.stringify(address)}).then((answer) => answer.text()).then(() => null)`);
+const newAddress = (): string => `/icon.svg?${crypto.randomUUID()}`;
+
+/** Waits until the requests of this page come by here. The page asks until one does. */
+async function keepsRequests(page: Page): Promise<void> {
+  const address = newAddress();
+  let isKept = false;
+  await page.route(
+    (url) => url.href.endsWith(address),
+    (route) => {
+      isKept = true;
+      return route.fulfill({ status: 204 });
+    },
+  );
+  const ask = async (): Promise<boolean> => {
+    await askFor(page, address);
+    return isKept;
+  };
+  await expect.poll(ask, 'the browser keeps the requests of the page').toBe(true);
 }
 
 /**
@@ -99,11 +159,8 @@ export async function hold(
  * this sends one more. What a flow has not heard of by then was not sent.
  */
 export async function hearAll(page: Page): Promise<void> {
-  const last = `/icon.svg?${crypto.randomUUID()}`;
-  await Promise.all([
-    page.waitForResponse((response) => response.url().endsWith(last)),
-    page.evaluate(`fetch(${JSON.stringify(last)}).then((answer) => answer.text()).then(() => null)`),
-  ]);
+  const last = newAddress();
+  await Promise.all([page.waitForResponse((response) => response.url().endsWith(last)), askFor(page, last)]);
 }
 
 /** Every text that the page has in its memory, once what is no longer used is gone. */
@@ -135,5 +192,6 @@ export async function expectInMemory(
     const all = await memoryOf(page);
     return Object.keys(texts).filter((name) => all.some((one) => one.includes(texts[name] ?? '')));
   };
-  await expect.poll(found, { message: 'in the memory of the page', timeout: 12_000 }).toEqual(left);
+  // each look takes a picture of the whole memory, which is the slowest thing that a flow does
+  await expect.poll(found, { message: 'in the memory of the page', timeout: 2 * patienceMs }).toEqual(left);
 }

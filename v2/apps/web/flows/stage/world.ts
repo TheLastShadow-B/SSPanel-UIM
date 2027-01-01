@@ -5,7 +5,12 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { openDatabase, type Database } from '@panel/db';
 import { salt } from './accounts.ts';
+import { patienceMs } from '../../tools/steps.ts';
+import { expect } from './expect.ts';
 import { openLine, type Line } from './line.ts';
+
+/** How long a flow may take, and the start of a server. Only for what hangs: the slowest flow needs a tenth of it. */
+export const longestMs = 90_000;
 
 /** What the panel of every world is called. */
 export const panelName = 'Example Panel';
@@ -91,10 +96,12 @@ export async function openWorld({
       PANEL_REDIS_USER: process.env['PANEL_REDIS_USER'],
       PANEL_REDIS_PASSWORD: process.env['PANEL_REDIS_PASSWORD'],
       // longer than any flow: what waits for the line to Redis while that is held must not give up by itself
-      PANEL_REDIS_READ_TIMEOUT: '60',
+      PANEL_REDIS_READ_TIMEOUT: String((2 * longestMs) / 1000),
       PANEL_REDIS_PREFIX: `${need('PANEL_REDIS_PREFIX')}flows-${randomBytes(6).toString('hex')}:`,
     },
   });
+  // when the flows are stopped before their end
+  process.once('exit', () => child.kill('SIGKILL'));
   const ended = new Promise<void>((done) => {
     child.on('exit', () => {
       done();
@@ -107,7 +114,7 @@ export async function openWorld({
     });
   }
   const listening = async (): Promise<number> => {
-    const deadline = Date.now() + 20_000;
+    const deadline = Date.now() + longestMs;
     for (;;) {
       const [, found] = /"port":(\d+),"msg":"listening"/.exec(log) ?? [];
       if (found !== undefined) return Number(found);
@@ -119,13 +126,24 @@ export async function openWorld({
 
   /** Waits until the server says that all it needs answers. */
   const isWell = async (): Promise<void> => {
-    const deadline = Date.now() + 10_000;
+    const deadline = Date.now() + patienceMs;
     for (;;) {
       const answer = await fetch(`http://127.0.0.1:${port}/api/v1/health`).then((response) => response.text());
       if (answer.includes('"database":true,"redis":true')) return;
       if (Date.now() > deadline) throw new Error(`the server is not well: ${answer}`);
       await new Promise((done) => setTimeout(done, 50));
     }
+  };
+
+  /**
+   * The server remembers the name of the panel, and when it read it. It reads it an hour before the flow here: then it
+   * has the right one, and that hour is long enough ago for it to read the name anew with the first page of the flow.
+   * So when it reads it again does not depend on what the flow before did, or how long that took.
+   */
+  const knowsItsName = async (): Promise<void> => {
+    setClock(moment - 60 * 60 * 1000 - Date.now());
+    const page = (): Promise<string> => fetch(`http://127.0.0.1:${port}/`).then((response) => response.text());
+    await expect.poll(page, 'the page with the name of the panel').toContain(`<title>${panelName}</title>`);
   };
 
   const world: World = {
@@ -144,12 +162,13 @@ export async function openWorld({
       setClock(ahead + milliseconds);
     },
     restore: async () => {
-      setClock(moment - Date.now());
       server.release();
       redis.release();
       await server.mend();
       await world.redis.mend();
       await setSetting(database, 'app_name', panelName);
+      await knowsItsName();
+      setClock(moment - Date.now());
       log = '';
     },
     log: () => log,

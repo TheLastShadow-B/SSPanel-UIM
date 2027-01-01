@@ -27,7 +27,7 @@ export default flow({
     // a slow answer: nothing else is asked meanwhile, and the next question comes 15 seconds after it
     const slow = await hold(page, statusRequest);
     await later(stage, operator, 15);
-    await slow.asked;
+    await slow.asked();
     for (let time = 0; time < 4; time++) await later(stage, operator, 20);
     expect(await asked()).toBe(2);
     const late = answer();

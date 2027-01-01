@@ -16,12 +16,12 @@ external	client_version_file	Remembers downloaded client versions in storage/Loc
 external	config_file_rewrite	Rewrites config/.config.php and keeps a copy in .config.php.bak [xcat Update]	src/Command/Update.php:29	M9	rebuild			open
 external	cryptomus_api	Creates payments at Cryptomus [cryptomus_*]	src/Services/Gateway/Cryptomus/RequestBuilder.php:9	M7	drop			open
 external	default_profile_dns	Subscription files tell client programs which DNS servers to use	config/clash-verge.php:55	M1	rebuild	v2/apps/api/src/features/subscription/profiles/clash.json	recordings	closed
-external	discord_api	Sends messages through the Discord API [discord_bot_token; OAuth calls at OAuthController.php:153]	src/Services/IM/Discord.php:36	M10	rebuild			open
+external	discord_api	Sends messages through the Discord API [discord_bot_token; OAuth calls at OAuthController.php:153]	src/Services/IM/Discord.php:36	M10	drop			open
 external	dns	Looks up node host names [Every cron run]	src/Models/Node.php:158	M4	rebuild			open
 external	epay_api	Creates payments at the EPay server [{epay_url}mapi.php]	src/Services/Gateway/Epay.php:122	M7	drop			open
 external	exchange_api	Reads currency rates from the currency rate service [Stripe and PayPal payments, card renewals; read from cache for an hour]	src/Services/Exchange.php:51	M7	rebuild			open
 external	geoip_files	Reads the GeoLite2 City and Country files for IP locations [storage/GeoLite2-City, storage/GeoLite2-Country; used only when maxmind_license_key is set]	src/Services/GeoIP2.php:22	M9	rebuild			open
-external	gfw_api	Asks an outside service whether each node's port answers [detect_gfw_url, detect_gfw_port]	src/Services/Detect.php:43	M10	rebuild			open
+external	gfw_api	Asks an outside service whether each node's port answers [detect_gfw_url, detect_gfw_port]	src/Services/Detect.php:43	M10	drop			open
 external	github	Reads release versions and downloads client files from GitHub [github_access_token]	src/Command/ClientDownload.php:106	M6	rebuild			open
 external	llm_api	Sends ticket and doc text to the chosen AI service [llm_backend: openai (default), google-ai, vertex-ai, huggingface, cf-workers-ai, anthropic, aws-bedrock]	src/Services/LLM.php:20	M8	rebuild			open
 external	login_cookies	Sign-in cookies uid, email, key, ip, device and expire_in; copies named admin_* while an operator sees the panel as a customer; redir for the page to open after a sign-in	src/Services/Auth/Cookie.php:20	M2	rebuild changed	v2/apps/api/src/sessions/session.ts	sign-in	closed
@@ -48,7 +48,7 @@ external	redis:rate_webapi	Keys sspanel_webapi_ip: and sspanel_webapi_key: limit
 external	redis:totp_register	Keys totp_register_* hold the secret of an authenticator that is being added [300 s]	src/Services/MFA/TOTP.php:39	M5	rebuild			open
 external	redis:webauthn	Keys webauthn_register_* and webauthn_assertion_* hold the questions put to passkeys [300 s; the second at line 125]	src/Services/MFA/WebAuthn.php:66	M5	rebuild changed			open
 external	sentry	Reports errors to Sentry [sentry_dsn]	src/Services/Boot.php:26	M9	rebuild			open
-external	slack_api	Sends messages through the Slack API [slack_token; OAuth calls at OAuthController.php:81]	src/Services/IM/Slack.php:29	M10	rebuild			open
+external	slack_api	Sends messages through the Slack API [slack_token; OAuth calls at OAuthController.php:81]	src/Services/IM/Slack.php:29	M10	drop			open
 external	smarty_cache	Writes compiled page and mail templates [storage/framework/smarty/compile and cache]	src/Services/View.php:25	M6	rebuild			open
 external	smogate_api	Creates payments at Smogate [smogate_*]	src/Services/Gateway/Smogate.php:36	M7	drop			open
 external	store_links	The download list links to the app store for client programs sold there	config/client_display.json:42	M6	rebuild			open
@@ -57,4 +57,4 @@ external	taier_api	Reads probe targets from the Taier speed test service [when t
 external	telegram_api	Sends messages and bans, unbans or leaves through the Telegram Bot API [telegram_token]	src/Services/IM/Telegram.php:22	M10	rebuild			open
 external	telegram_tme	Reads public Telegram profile pages for the /dc command	src/Services/Bot/Telegram/Commands/DcCommand.php:57	M10	rebuild			open
 external	ticket_uploads	Writes uploaded ticket images to public/uploads/ticket/{YYYYMM}/ [enable_ticket; PNG, JPG, GIF or WebP up to 5 MB]	src/Controllers/User/TicketController.php:188	M8	rebuild			open
-external	update_check	Reads the newest version number from the old panel's project [operator's button]	src/Controllers/Admin/SystemController.php:45	M9	rebuild			open
+external	update_check	Reads the newest version number from the old panel's project [operator's button]	src/Controllers/Admin/SystemController.php:45	M9	drop			open

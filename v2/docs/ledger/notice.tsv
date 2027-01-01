@@ -1,24 +1,24 @@
 kind	key	what	old_code	area	decision	new_code	check	status
 notice	admin:finance	Bot form of the finance reports [enable_daily_finance_mail, enable_weekly_finance_mail, enable_monthly_finance_mail]	src/Services/Cron.php:525	M10	rebuild			open
-notice	admin:gfw	Bot form of the blocked and unblocked notices [enable_detect_gfw; unblocked at line 97]	src/Services/Detect.php:64	M10	rebuild			open
+notice	admin:gfw	Bot form of the blocked and unblocked notices [enable_detect_gfw; unblocked at line 97]	src/Services/Detect.php:64	M10	drop			open
 notice	admin:node_status	Bot form of the offline and online notices [enable_detect_offline; online at line 122]	src/Services/Cron.php:90	M10	rebuild			open
 notice	admin:ticket	Bot form of the new-ticket and customer-reply notices [mail_ticket; reply at line 143]	src/Controllers/User/TicketController.php:95	M8	rebuild			open
 notice	channel-rule	A customer or operator notice goes by bot only if they chose bot contact and have a bound account; otherwise by mail [contact_method = 1 or im_type = 0 means mail; operator rule at line 26]	src/Services/Notification.php:50	M10	rebuild			open
 notice	group-channels	Group notices go to the Telegram group, Discord channel and Slack channel that are switched on [enable_telegram_group_notify, enable_discord_channel_notify, enable_slack_channel_notify; telegram_chatid, discord_channel_id, slack_channel_id]	src/Services/Notification.php:96	M10	rebuild			open
 notice	group:ann_create	Posts a new announcement to the group [im_bot_group_notify_ann_create]	src/Controllers/Admin/AnnController.php:129	M9	rebuild			open
 notice	group:ann_update	Posts an edited announcement to the group [im_bot_group_notify_ann_update]	src/Controllers/Admin/AnnController.php:201	M9	rebuild			open
-notice	group:daily_job	Tells the group the daily job ran [im_bot_group_notify_daily_job]	src/Services/Cron.php:655	M10	rebuild			open
-notice	group:diary	Posts the number of check-ins and the traffic of the day to the group [im_bot_group_notify_diary; daily job, before today's traffic is cleared]	src/Services/Cron.php:668	M10	rebuild			open
+notice	group:daily_job	Tells the group the daily job ran [im_bot_group_notify_daily_job]	src/Services/Cron.php:655	M10	drop			open
+notice	group:diary	Posts the number of check-ins and the traffic of the day to the group [im_bot_group_notify_diary; daily job, before today's traffic is cleared]	src/Services/Cron.php:668	M10	drop			open
 notice	group:node_added	Tells the group a node was added [im_bot_group_notify_add_node]	src/Controllers/Admin/NodeController.php:148	M4	rebuild			open
 notice	group:node_deleted	Tells the group a node was deleted [im_bot_group_notify_delete_node]	src/Controllers/Admin/NodeController.php:311	M4	rebuild			open
-notice	group:node_gfwed	Tells the group a node is blocked [im_bot_group_notify_node_gfwed; enable_detect_gfw]	src/Services/Detect.php:74	M10	rebuild			open
+notice	group:node_gfwed	Tells the group a node is blocked [im_bot_group_notify_node_gfwed; enable_detect_gfw]	src/Services/Detect.php:74	M10	drop			open
 notice	group:node_offline	Tells the group a node has a fault [im_bot_group_notify_node_offline; enable_detect_offline]	src/Services/Cron.php:100	M10	rebuild			open
 notice	group:node_online	Tells the group a node is back [im_bot_group_notify_node_online; enable_detect_offline]	src/Services/Cron.php:132	M10	rebuild			open
-notice	group:node_ungfwed	Tells the group a node is reachable again [im_bot_group_notify_node_ungfwed; enable_detect_gfw]	src/Services/Detect.php:107	M10	rebuild			open
+notice	group:node_ungfwed	Tells the group a node is reachable again [im_bot_group_notify_node_ungfwed; enable_detect_gfw]	src/Services/Detect.php:107	M10	drop			open
 notice	group:node_updated	Tells the group a node was changed [im_bot_group_notify_update_node]	src/Controllers/Admin/NodeController.php:250	M4	rebuild			open
 notice	service-choice	A notice by bot goes to the chat service the account is bound to: Telegram, Slack or Discord [im_type, im_value]	src/Services/IM.php:20	M10	rebuild			open
-notice	test:discord	Sends a test message to a Discord channel an operator names [operator's button]	src/Controllers/Admin/Setting/ImController.php:141	M9	rebuild			open
-notice	test:slack	Sends a test message to a Slack channel an operator names [operator's button]	src/Controllers/Admin/Setting/ImController.php:161	M9	rebuild			open
+notice	test:discord	Sends a test message to a Discord channel an operator names [operator's button]	src/Controllers/Admin/Setting/ImController.php:141	M9	drop			open
+notice	test:slack	Sends a test message to a Slack channel an operator names [operator's button]	src/Controllers/Admin/Setting/ImController.php:161	M9	drop			open
 notice	test:telegram	Sends a test message to a Telegram chat an operator names [operator's button]	src/Controllers/Admin/Setting/ImController.php:121	M9	rebuild			open
 notice	user:class_expired	Bot form of the level-expired notice [No switch]	src/Services/Cron.php:184	M10	rebuild			open
 notice	user:daily_report	Sends the daily traffic report by bot [daily_mail_enable = 2 and a bound account]	src/Models/User.php:328	M10	rebuild			open

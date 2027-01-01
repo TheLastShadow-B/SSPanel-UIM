@@ -6,6 +6,32 @@ function expect(holds: boolean, what: string): void {
   if (!holds) throw new Error(what);
 }
 
+/**
+ * How long a step or a flow waits for one thing. Everything is on this machine, so what is not there after this long will
+ * not come. It is there for what hangs, and says nothing about how fast something has to be: a slow machine needs
+ * seconds for what takes a moment on another.
+ */
+export const patienceMs = 20_000;
+
+/** Asks until it holds. For what comes a moment after something else: how long that is depends on the machine. */
+async function until(holds: () => Promise<boolean>, what: string): Promise<void> {
+  for (const end = performance.now() + patienceMs; !(await holds());) {
+    expect(performance.now() < end, what);
+    await new Promise((done) => setTimeout(done, 20));
+  }
+}
+
+/**
+ * Lets time pass in the page and not here. However slow the machine is, a timer of the page that had to be over before
+ * is over then.
+ */
+const rest = (page: Page, milliseconds: number): Promise<void> =>
+  page.evaluate(`new Promise((done) => setTimeout(() => done(null), ${milliseconds}))`);
+
+/** A window takes the keyboard a moment after it can be seen, and what is typed before that goes elsewhere. */
+const windowIsReady = (page: Page): Promise<void> =>
+  page.getByRole('dialog').and(page.locator(':focus-within')).waitFor();
+
 /** One thing to look at: a page, and what to do on it before looking. */
 export interface Step {
   readonly name: string;
@@ -87,7 +113,6 @@ const windows: readonly Step[] = [
       if (!parent || !below) throw new Error('the menu is not there');
       const x = parent.x + parent.width / 2;
       const middle = parent.y + parent.height / 2;
-      const rests = (time: number): Promise<void> => page.waitForTimeout(time);
 
       // the delays are measured in the page, so that a slow machine changes nothing
       const times = await page.evaluateHandle(() => {
@@ -119,7 +144,7 @@ const windows: readonly Step[] = [
         await page.mouse.move(x, parent.y - 20);
         await submenu.waitFor({ state: 'detached' });
         await page.mouse.move(x, below.y + 20, { steps: 4 });
-        await rests(400);
+        await rest(page, 400);
         const { over, away, opened } = await times.jsonValue();
         passed = over > 0 && away > over ? away - over : Infinity;
         // it may be closed again by now
@@ -147,13 +172,13 @@ const windows: readonly Step[] = [
       const [toX, toY] = [target.x + 20, target.y + target.height / 2];
       for (let part = 1; part <= 20; part++) {
         await page.mouse.move(x + ((toX - x) * part) / 20, middle + ((toY - middle) * part) / 20);
-        await rests(part === 10 ? 400 : 20);
+        await rest(page, part === 10 ? 400 : 20);
         expect((await submenu.count()) === 1, 'the submenu closed while the pointer was on its way to it');
       }
-      await rests(400);
+      await rest(page, 400);
       expect((await submenu.count()) === 1, 'the submenu closed under the pointer');
-      expect(
-        await submenu.evaluate((one) => one.matches(':focus')),
+      await until(
+        () => submenu.evaluate((one) => one.matches(':focus')),
         'the item under the pointer is not the chosen one',
       );
     },
@@ -183,6 +208,8 @@ const windows: readonly Step[] = [
       await press('出错的提示')(page);
       await page.getByRole('button', { name: '撤销', exact: true }).waitFor();
       await page.getByText('连不上服务器').last().waitFor();
+      // they go after 8 seconds, but not from under a pointer
+      await page.getByText('连不上服务器').last().hover();
     },
   },
   {
@@ -202,6 +229,7 @@ const windows: readonly Step[] = [
     act: async (page) => {
       await press('登录失效')(page);
       const password = page.getByRole('textbox', { name: '密码' });
+      await windowIsReady(page);
       await password.fill('wrong');
       await press('登录')(page);
       await page.getByText('密码不正确。').waitFor();
@@ -214,6 +242,7 @@ const windows: readonly Step[] = [
       const note = page.getByRole('textbox', { name: '备注' });
       await note.fill('written before the session ended');
       await press('登录失效')(page);
+      await windowIsReady(page);
       await page.getByRole('textbox', { name: '密码' }).fill('example');
       await press('登录')(page);
       await page.getByText('请求已完成').waitFor();
@@ -228,29 +257,41 @@ const windows: readonly Step[] = [
     act: async (page) => {
       await press('登录失效')(page);
       await press('关闭')(page);
-      const again = page.getByRole('button', { name: '重新登录', exact: true });
-      await again.waitFor();
+      // in a message that goes after 8 seconds, and then below the button, where it stays
+      await page.getByRole('button', { name: '重新登录', exact: true }).waitFor();
       await press('保存')(page);
       await press('关闭')(page);
-      await again.nth(1).waitFor();
+      await page.getByRole('alert').getByRole('button', { name: '重新登录', exact: true }).waitFor();
     },
   },
   {
     name: 'sign-in-after-all',
     path: 'sample',
     act: async (page) => {
+      // Everything that this one button says. Another on the page always says "已保存", and this one only for a moment,
+      // so a look at the page could find the other one, or come too late
+      const save = await page.getByRole('button', { name: '保存', exact: true }).evaluateHandle((button) => {
+        const said: string[] = [];
+        new MutationObserver(() => {
+          // its icon has spaces in it
+          said.push(button.textContent.trim());
+        }).observe(button, { childList: true, characterData: true, subtree: true });
+        return { button, said };
+      });
       await press('登录失效')(page);
       await press('关闭')(page);
       await press('保存')(page);
       await press('关闭')(page);
-      const save = page.getByRole('button', { name: '保存', exact: true });
       await page.getByRole('alert').getByRole('button', { name: '重新登录', exact: true }).click();
+      await windowIsReady(page);
       await page.getByRole('textbox', { name: '密码' }).fill('example');
       await press('登录')(page);
-      await page.getByRole('button', { name: '已保存', exact: true }).waitFor();
-      await save.waitFor();
+      await until(
+        () => save.evaluate(({ said }) => said.includes('已保存') && said.at(-1) === '保存'),
+        'the button does not say that it was saved, and then what it said before',
+      );
       expect(
-        await save.evaluate((one) => one === document.activeElement),
+        await save.evaluate(({ button }) => button === document.activeElement),
         'the keyboard is not at the button any more',
       );
     },
@@ -297,11 +338,10 @@ const alone: readonly Step[] = [
     act: async (page) => {
       await signInWith('wrong')(page);
       await page.getByText('邮箱或密码不正确。').waitFor();
-      const chosen = await page.evaluate<string>(`(() => {
-        const field = document.activeElement;
-        return field.name + ':' + field.value.slice(field.selectionStart, field.selectionEnd);
-      })()`);
-      expect(chosen === 'password:wrong', `after a refusal the keyboard is at "${chosen}"`);
+      // a moment after the message
+      const isChosen = `(({ name, value, selectionStart, selectionEnd }) =>
+        name === 'password' && value.slice(selectionStart, selectionEnd) === 'wrong')(document.activeElement)`;
+      await until(() => page.evaluate<boolean>(isChosen), 'after a refusal the password is not chosen');
     },
   },
   {
@@ -334,8 +374,8 @@ const alone: readonly Step[] = [
     main: true,
     act: async (page) => {
       await signInWith('line')(page);
-      // the first try is refused by now, and the page waits for its next turn
-      await page.waitForTimeout(600);
+      // the first try is refused by now, which takes 300 milliseconds, and the page waits for its next turn
+      await rest(page, 600);
       await page.getByRole('button', { name: '正在登录' }).waitFor();
     },
   },
@@ -416,6 +456,7 @@ export const steps: Readonly<Record<'customer-sample' | 'admin-sample', readonly
       picture: true,
       act: async (page) => {
         const name = page.getByRole('textbox', { name: '名称' });
+        await windowIsReady(page);
         await name.fill('HK 02');
         await press('保存')(page);
         await page.getByText('已经有叫 HK 02 的节点了。').waitFor();
@@ -428,6 +469,7 @@ export const steps: Readonly<Record<'customer-sample' | 'admin-sample', readonly
       picture: true,
       act: async (page) => {
         const name = page.getByRole('textbox', { name: '名称' });
+        await windowIsReady(page);
         await name.fill('HK 02');
         await press('保存')(page);
         await page.getByText('已经有叫 HK 02 的节点了。').waitFor();
@@ -455,7 +497,7 @@ export const steps: Readonly<Record<'customer-sample' | 'admin-sample', readonly
         await page.getByText('另有 19 项被筛选隐藏。').waitFor();
         await press('清除筛选')(page);
         await page.getByText('共 24 项').waitFor({ state: 'attached' });
-        expect(!page.url().includes('q='), 'the filters are still in the address');
+        await until(() => Promise.resolve(!page.url().includes('q=')), 'the filters are still in the address');
       },
     },
     {

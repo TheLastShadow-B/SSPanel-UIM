@@ -3,6 +3,6 @@ command	ClientDownload	Fetches new versions of the client programs	src/Command/C
 command	Cron	Runs the scheduled jobs; called every five minutes	src/Command/Cron.php	M10	rebuild			open
 command	Migration	Moves the database structure to another version	src/Command/Migration.php	M9	rebuild			open
 command	TcpProbeSync	Fetches all automatic test targets now	src/Command/TcpProbeSync.php	M4	rebuild			open
-command	Test	Starts one of the test actions	src/Command/Test.php	M9	rebuild			open
+command	Test	Starts one of the test actions	src/Command/Test.php	M9	drop			open
 command	Tool	Starts one of the maintenance actions	src/Command/Tool.php	M9	rebuild			open
 command	Update	Carries the settings of the configuration file over to a new version	src/Command/Update.php	M9	rebuild			open

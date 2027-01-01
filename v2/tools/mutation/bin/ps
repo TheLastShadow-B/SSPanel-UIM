@@ -1,0 +1,18 @@
+#!/bin/sh
+# Stands in for `ps -o pid --no-headers --ppid <pid>`, which Stryker needs to stop a test that hangs:
+# the container's image has no ps. Prints the processes that this one has started, and fails when
+# there are none, as ps does.
+for parent in "$@"; do :; done
+none=1
+for folder in /proc/[0-9]*; do
+  while read -r name value; do
+    if [ "$name" = PPid: ]; then
+      if [ "$value" = "$parent" ]; then
+        echo "${folder#/proc/}"
+        none=0
+      fi
+      break
+    fi
+  done 2>/dev/null <"$folder/status"
+done
+exit $none

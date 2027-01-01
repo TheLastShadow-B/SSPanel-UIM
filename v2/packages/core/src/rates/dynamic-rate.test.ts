@@ -44,6 +44,29 @@ test.each<[string, DynamicRate, readonly number[]]>([
       635.73, 681.14, 726.55, 771.96, 817.37, 862.77, 908.18, 953.59, 999,
     ],
   ],
+  [
+    // at midnight the curve is at its lowest and the line at its highest
+    'a curve that is highest at the end of the day',
+    rate('logistic', 2.5, 24, 0.5, 4),
+    [
+      0.5, 2.07, 1.5, 0.93, 0.5, 0.5, 0.51, 0.51, 0.53, 0.56, 0.61, 0.72, 0.9, 1.16, 1.5, 1.84, 2.1, 2.28, 2.39, 2.44,
+      2.47, 2.49, 2.49, 2.5,
+    ],
+  ],
+  [
+    'a line that is highest at the end of the day',
+    rate('linear', 2.5, 24, 0.5, 4),
+    [2.5, 2, 1.5, 1, 0.5, 0.6, 0.7, 0.8, 0.9, 1, 1.1, 1.2, 1.3, 1.4, 1.5, 1.6, 1.7, 1.8, 1.9, 2, 2.1, 2.2, 2.3, 2.4],
+  ],
+  [
+    'the highest and the lowest rate are not rounded, and what lies between is',
+    rate('linear', 2.125, 20, 0.125, 4),
+    [
+      1.13, 0.88, 0.63, 0.38, 0.125, 0.25, 0.38, 0.5, 0.63, 0.75, 0.88, 1, 1.13, 1.25, 1.38, 1.5, 1.63, 1.75, 1.88, 2,
+      2.125, 1.88, 1.63, 1.38,
+    ],
+  ],
+  ['a rate that stays the same is not rounded', rate('logistic', 1.005, 20, 1.005, 4), Array<number>(24).fill(1.005)],
   ['both at the same hour', rate('linear', 1.7, 14, 0, 14), Array<number>(24).fill(1.7)],
 ])('%s', (_, of, rates) => {
   expect(day(of)).toEqual(rates);

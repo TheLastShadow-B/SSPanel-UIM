@@ -10,7 +10,7 @@ export default flow({
     // the page is there, and then the server goes
     const question = await hold(someone.browser, sessionRequest);
     const page = await someone.open('/lines');
-    await question.asked;
+    await question.asked();
     await someone.hasFiles();
     await world.server.cut();
     question.release();

@@ -21,7 +21,7 @@ export default flow({
     operator.expect(`no answer ${listRequest}`);
     const question = await hold(page, listRequest);
     await page.reload();
-    await question.asked;
+    await question.asked();
     await expect(heading(page, '节点')).toBeVisible();
     await expect(page.getByText('加载中…')).toBeAttached();
     await expect(page.getByText('还没有节点。')).toHaveCount(0);
