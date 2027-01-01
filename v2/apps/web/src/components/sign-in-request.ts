@@ -3,7 +3,7 @@
  * apart from that window, so that an app can start without the code of windows and forms.
  */
 export interface SignInRequest {
-  /** Asks, and says whether the person signed in. Give this to the API client. */
+  /** Asks, and says whether the person signed in. While it asks already, it waits for the same answer. */
   readonly ask: () => Promise<boolean>;
   readonly answer: (signedIn: boolean) => void;
   readonly subscribe: (changed: () => void) => () => void;
@@ -11,21 +11,23 @@ export interface SignInRequest {
 }
 
 export function createSignInRequest(): SignInRequest {
-  let answerTo: ((signedIn: boolean) => void) | null = null;
+  let asked: PromiseWithResolvers<boolean> | null = null;
   const watchers = new Set<() => void>();
   const tell = (): void => {
     for (const watcher of watchers) watcher();
   };
   return {
-    ask: () =>
-      new Promise((resolve) => {
-        answerTo?.(false);
-        answerTo = resolve;
-        tell();
-      }),
+    ask: () => {
+      if (asked) return asked.promise;
+      asked = Promise.withResolvers<boolean>();
+      const { promise } = asked;
+      tell();
+      return promise;
+    },
     answer: (signedIn) => {
-      answerTo?.(signedIn);
-      answerTo = null;
+      if (!asked) return;
+      asked.resolve(signedIn);
+      asked = null;
       tell();
     },
     subscribe: (changed) => {
@@ -34,6 +36,6 @@ export function createSignInRequest(): SignInRequest {
         watchers.delete(changed);
       };
     },
-    isOpen: () => answerTo !== null,
+    isOpen: () => asked !== null,
   };
 }

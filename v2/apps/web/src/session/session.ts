@@ -1,9 +1,9 @@
 import type { NewSession, Session } from '@panel/contract';
-import { createClient, type ApiClient, type ClientOptions } from '../api/client.ts';
+import { createClient, type ApiClient, type ClientOptions, type Standing } from '../api/client.ts';
 import { failedWith } from '../api/problem.ts';
 import { isObject, isText, isWhole, isYesOrNo, orNull, readData, readNothing } from '../api/read.ts';
 import { createSignInRequest, type SignInRequest } from '../components/sign-in-request.ts';
-import { patiently } from './patience.ts';
+import { createPatience } from './patience.ts';
 
 const readSession = readData(
   isObject<Session>({
@@ -67,6 +67,10 @@ export interface AppSession {
   /** The same for somebody who sees that it failed. Fails when it fails again. */
   readonly tryAgain: () => Promise<void>;
   readonly signIn: (given: NewSession, signals: SignInSignals) => Promise<void>;
+  /** Somebody goes to another page of the app. What they left unfinished on this one is not finished without them. */
+  readonly turnPage: () => void;
+  /** Says once that somebody has just come in, so that the page which opens can say where they are. */
+  readonly hasComeIn: () => boolean;
   /** Fails while the session may still live. */
   readonly signOut: () => Promise<void>;
   /** Whether the last sign-in was to be remembered, as far as this page can tell. */
@@ -89,8 +93,12 @@ export function createSession({ fetch, channel, loadAnew, isAtWork }: Surroundin
   let remembered: boolean | null = null;
   /** The person closed the window that asks again, and has not signed in since. */
   let declined = false;
-  /** Counts the questions, because only the answer to the last one counts. */
-  let asked = 0;
+  /** Counts what happens in this tab: each question who is signed in, each sign-in, and that the page is left. */
+  let turn = 0;
+  /** The latest look at who is signed in, while it is under way. */
+  let looking: Promise<void> | null = null;
+  let page = 0;
+  let cameIn = false;
 
   const watchers = new Set<() => void>();
   const become = (next: SessionState): void => {
@@ -98,17 +106,32 @@ export function createSession({ fetch, channel, loadAnew, isAtWork }: Surroundin
     for (const watcher of watchers) watcher();
   };
   const leave = (where: 'start' | 'here'): void => {
-    asked++;
+    turn++;
     become({ kind: 'asking' });
     loadAnew(where);
   };
-  const token = (): string | null => (state.kind === 'somebody' ? state.session.csrf_token : null);
 
   const request = createSignInRequest();
-  const base = { csrfToken: token, ...(fetch && { fetch }) };
-  // asks for nothing by itself: it is what signs in
-  const plain = createClient(base);
-  const askServer = (): Promise<Session> => plain.get('/session', readSession);
+  const patiently = createPatience();
+  const own = fetch ? { fetch } : {};
+  // asks for nothing by itself and sends no token: it is what finds out who is signed in, and what signs in
+  const plain = createClient(own);
+
+  /**
+   * Asks the server who is signed in. Nobody else asks, so this is the one place that sees to it that an answer counts
+   * only when nothing newer has happened in this tab. Otherwise it is "outdated", and so is a failure.
+   */
+  async function askServer(): Promise<Session | 'nobody' | 'outdated'> {
+    const mine = ++turn;
+    try {
+      const session = await plain.get('/session', readSession);
+      return mine === turn ? session : 'outdated';
+    } catch (error) {
+      if (mine !== turn) return 'outdated';
+      if (failedWith(error, 'not_signed_in')) return 'nobody';
+      throw error;
+    }
+  }
 
   /** Takes over what the server says. It says no when the page has to begin anew, because this is somebody else. */
   const take = (session: Session): boolean => {
@@ -116,27 +139,45 @@ export function createSession({ fetch, channel, loadAnew, isAtWork }: Surroundin
       leave('here');
       return false;
     }
+    if (state.kind === 'nobody' || state.kind === 'failed') cameIn = true;
     served = session.account.id;
     declined = false;
     become({ kind: 'somebody', session });
     return true;
   };
 
-  async function ask(): Promise<void> {
-    const turn = ++asked;
+  async function findOut(): Promise<void> {
+    let answer: Session | 'nobody' | 'outdated';
     try {
-      const session = await askServer();
-      if (turn === asked) take(session);
+      answer = await askServer();
     } catch (error) {
-      if (turn !== asked) return;
-      if (!failedWith(error, 'not_signed_in')) {
-        become({ kind: 'failed', error });
-        throw error;
-      }
-      // the page came back from the memory of the browser, and in between somebody signed out
-      if (served !== null) leave('start');
-      else become({ kind: 'nobody' });
+      // Nobody can say whether the page belongs to whoever sits here by now, so it is not shown any longer.
+      hide({ kind: 'failed', error });
+      throw error;
     }
+    if (answer === 'outdated') return;
+    if (answer !== 'nobody') {
+      // a window that asks here has nothing left to ask for
+      if (take(answer)) request.answer(true);
+    } else if (served === null) become({ kind: 'nobody' });
+    // the page came back from the memory of the browser, and in between somebody signed out
+    else leave('start');
+  }
+
+  /** Finds out who is signed in and shows that. Fails when nobody can tell. */
+  function look(): Promise<void> {
+    const mine = findOut().finally(() => {
+      if (looking === mine) looking = null;
+    });
+    looking = mine;
+    return mine;
+  }
+
+  /** Takes the page away, with everything that it still wanted. */
+  function hide(next: SessionState): void {
+    page++;
+    become(next);
+    request.answer(false);
   }
 
   async function signInAgain(method: string): Promise<boolean> {
@@ -148,33 +189,38 @@ export function createSession({ fetch, channel, loadAnew, isAtWork }: Surroundin
     return didSignIn;
   }
 
-  async function renewSession(): Promise<boolean> {
-    let session: Session;
-    try {
-      session = await askServer();
-    } catch (error) {
-      if (failedWith(error, 'not_signed_in')) return signInAgain('POST');
-      throw error;
+  const token = (): string | null => (state.kind === 'somebody' ? state.session.csrf_token : null);
+  const notLooking = async (): Promise<void> => {
+    while (looking) await looking.catch(() => undefined);
+  };
+
+  /** For a request that was refused. When the server does not answer, the page stays: it can neither read nor send. */
+  async function renewSession(): Promise<Standing> {
+    const refused = token();
+    // what this tab is finding out already may be all that is missing
+    await notLooking();
+    if (token() === refused) {
+      const answer = await askServer();
+      if (answer === 'nobody') return answer;
+      if (answer !== 'outdated') return take(answer) ? 'same' : 'other';
+      await notLooking();
     }
-    return take(session);
+    return token() === null ? 'other' : 'same';
   }
 
-  const api = createClient({ ...base, signInAgain, renewSession });
-
-  /** Another tab signed in. The window here has nothing left to ask for, and a page that waits for somebody goes on. */
-  async function follow(): Promise<void> {
-    if (state.kind !== 'somebody') {
-      await ask();
-      return;
-    }
-    if (take(await askServer())) request.answer(true);
-  }
+  const api = createClient({
+    ...own,
+    csrfToken: token,
+    page: () => page,
+    signInAgain,
+    renewSession,
+  });
 
   channel.listen((message) => {
     if (message === 'signed out' && state.kind === 'nobody') return;
     if (message === 'signed out' && state.kind === 'somebody') leave('start');
-    // when it fails, the next request of this page finds out by itself
-    else follow().catch(() => undefined);
+    // when it fails, the page says so
+    else look().catch(() => undefined);
   });
 
   return {
@@ -188,14 +234,14 @@ export function createSession({ fetch, channel, loadAnew, isAtWork }: Surroundin
     api,
     request,
     start: async () => {
-      become({ kind: 'asking' });
-      await ask().catch(() => undefined);
+      hide({ kind: 'asking' });
+      await look().catch(() => undefined);
     },
-    tryAgain: ask,
+    tryAgain: look,
     signIn: async (given, { gone, stop }) => {
       const send = (): Promise<Session> => plain.send('POST', '/session', readSession, { body: given, signal: gone });
-      const session = await patiently(send, AbortSignal.any([gone, stop]));
-      asked++;
+      const session = await patiently(given.email, send, AbortSignal.any([gone, stop]));
+      turn++;
       remembered = given.remember ?? false;
       channel.tell('signed in');
       if (take(session)) request.answer(true);
@@ -204,6 +250,14 @@ export function createSession({ fetch, channel, loadAnew, isAtWork }: Surroundin
       await api.send('DELETE', '/session', readNothing);
       channel.tell('signed out');
       leave('start');
+    },
+    turnPage: () => {
+      page++;
+    },
+    hasComeIn: () => {
+      const did = cameIn;
+      cameIn = false;
+      return did;
     },
     isRemembered: () => {
       if (remembered !== null) return remembered;
