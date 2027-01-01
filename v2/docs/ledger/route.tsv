@@ -207,10 +207,10 @@ route	POST /auth/send	Sends the code that confirms an email address	app/routes.p
 route	POST /auth/totp	Finishes the second step with an authenticator code	app/routes.php:145	M5	rebuild			open
 route	POST /auth/webauthn	Finishes a sign-in with a passkey	app/routes.php:143	M5	rebuild changed			open
 route	POST /callback/{type}	Receives updates from the Telegram bot; other types answer 404	app/routes.php:21	M10	rebuild			open
-route	POST /mod_mu/nodes/{id:[0-9]+}/tcp-probe	A node reports its carrier test results	app/routes.php:360	M1	rebuild			open
-route	POST /mod_mu/users/aliveip	A node reports which addresses are online	app/routes.php:364	M1	rebuild			open
-route	POST /mod_mu/users/detectlog	A node reports audit hits	app/routes.php:365	M1	rebuild			open
-route	POST /mod_mu/users/traffic	A node reports traffic	app/routes.php:363	M1	rebuild			open
+route	POST /mod_mu/nodes/{id:[0-9]+}/tcp-probe	A node reports its carrier test results	app/routes.php:360	M1	rebuild	v2/apps/api/src/features/node-api/probe-report.ts	recordings	closed
+route	POST /mod_mu/users/aliveip	A node reports which addresses are online	app/routes.php:364	M1	rebuild	v2/apps/api/src/features/node-api/alive-ip.ts	recordings	closed
+route	POST /mod_mu/users/detectlog	A node reports audit hits	app/routes.php:365	M1	rebuild	v2/apps/api/src/features/node-api/detect-log.ts	recordings	closed
+route	POST /mod_mu/users/traffic	A node reports traffic	app/routes.php:363	M1	rebuild	v2/apps/api/src/features/node-api/traffic.ts	recordings	closed
 route	POST /node/api/v1/user/detect_log	Node API, first version, audit hits: commented out, not reachable	app/routes.php:389	M1	not applicable		ledger	closed
 route	POST /node/api/v1/user/online_ip	Node API, first version, online addresses: commented out, not reachable	app/routes.php:388	M1	not applicable		ledger	closed
 route	POST /node/api/v1/user/traffic	Node API, first version, traffic report: commented out, not reachable	app/routes.php:387	M1	not applicable		ledger	closed

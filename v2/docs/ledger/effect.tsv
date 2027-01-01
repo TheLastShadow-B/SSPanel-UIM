@@ -26,7 +26,7 @@ effect	coupon_rules	Accepts a coupon only while it is valid, for its products, f
 effect	credential_reset	Gives the customer a new connection password and UUID, breaking current clients [customer's button]	src/Controllers/User/InfoController.php:183	M5	rebuild			open
 effect	csrf_token	Accepts changes on the carrier test pages only with the header X-CSRF-Token of the page, else answers 403	src/Middleware/CSRF.php:53	M4	rebuild			open
 effect	detect_ban	Bans a customer who hit audit rules too often and logs the ban [enable_detect_ban, hourly; auto_detect_ban_number; exempt: auto_detect_ban_allow_admin, auto_detect_ban_allow_users]	src/Services/Detect.php:160	M10	rebuild			open
-effect	detect_log	Records audit rule hits reported by nodes [POST /mod_mu/users/detectlog]	src/Controllers/WebAPI/UserController.php:300	M1	rebuild			open
+effect	detect_log	Records audit rule hits reported by nodes [POST /mod_mu/users/detectlog]	src/Controllers/WebAPI/UserController.php:300	M1	rebuild	v2/apps/api/src/features/node-api/detect-log.ts	recordings	closed
 effect	detect_unban	Lifts an audit ban when its time is over [enable_detect_ban; auto_detect_ban_time minutes; only banned_reason = DetectBan]	src/Services/Detect.php:184	M10	rebuild			open
 effect	discord_guild_join	Adds a customer to the Discord server when they bind Discord [discord_guild_id not 0]	src/Controllers/OAuthController.php:204	M5	rebuild			open
 effect	email_filter	Accepts or refuses email addresses by their provider [mail_filter, mail_filter_list; at registration and on a change of address]	src/Services/Filter.php:24	M5	rebuild			open
@@ -69,7 +69,7 @@ effect	node_state_flags	Updates a node's online and blocked flags [Blocked flag 
 effect	node_traffic_reset	Sets a node's used traffic to zero on its reset day [Daily job; bandwidthlimit_resetday = today]	src/Services/Cron.php:454	M4	rebuild			open
 effect	node_user_fields	Gives each kind of node only the customer fields it needs	src/Controllers/WebAPI/UserController.php:82	M1	rebuild	v2/apps/api/src/features/node-api/customers.ts	recordings	closed
 effect	node_user_list	Gives a node the customers of its level and group who are not banned, not expired, have traffic left and are within their limit of IP addresses at once; operators are listed whatever their level, group, ban or expiry [addresses count for 90 s; iplimit_ignore_ips]	src/Controllers/WebAPI/UserController.php:50	M1	rebuild	v2/apps/api/src/features/node-api/customers.ts	recordings	closed
-effect	online_ip	Records which IPs each customer is online from [POST /mod_mu/users/aliveip]	src/Controllers/WebAPI/UserController.php:257	M1	rebuild			open
+effect	online_ip	Records which IPs each customer is online from [POST /mod_mu/users/aliveip]	src/Controllers/WebAPI/UserController.php:257	M1	rebuild	v2/apps/api/src/features/node-api/alive-ip.ts	recordings	closed
 effect	order_auto_balance	Pays a new subscription order from the balance at once when it covers the price [Not with a no_balance_pay coupon]	src/Controllers/User/OrderController.php:468	M7	rebuild			open
 effect	order_counters	Lowers stock, raises the sale count and raises coupon use when an order is made [Cancelling does not give stock or coupon use back; subscriptions at line 451]	src/Controllers/User/OrderController.php:264	M7	rebuild			open
 effect	order_one_subscription	Sells a subscription only to customers without a running subscription or package	src/Controllers/User/OrderController.php:305	M7	rebuild			open
@@ -78,7 +78,7 @@ effect	order_product_limits	Sells a product only to the level, group or new cust
 effect	order_timeout_cancel	Cancels an order and its invoice unpaid after 24 hours [Not if partially paid or a subscription renewal]	src/Services/Cron.php:422	M7	rebuild			open
 effect	order_traffic_pack_rule	Sells traffic packs only to customers with an active subscription	src/Controllers/User/OrderController.php:167	M7	rebuild			open
 effect	page_actions_headers	Actions on a page answer with the headers HX-Redirect, HX-Refresh or HX-Trigger, which make the page move on, load again or update itself	src/Controllers/User/TicketController.php:151	M6	rebuild			open
-effect	probe_report	Stores a node's probe round and updates carrier status [POST /mod_mu/nodes/{id}/tcp-probe; node probe enabled]	src/Services/TcpProbe.php:132	M4	rebuild			open
+effect	probe_report	Stores a node's probe round and updates carrier status [POST /mod_mu/nodes/{id}/tcp-probe; node probe enabled]	src/Services/TcpProbe.php:132	M4	rebuild	v2/apps/api/src/features/node-api/probe-report.ts	recordings	closed
 effect	probe_taier_sync	Replaces the automatic probe targets from the Taier service [Probe source enabled; every 6, 12 or 24 h, retry after 15 min]	src/Services/TaierProbeSource.php:187	M4	rebuild			open
 effect	probe_url_sync	Replaces a probe group's targets from its list address [Group has a URL; interval 5-1440 min, retry after 15 min]	src/Services/UrlProbeSource.php:110	M4	rebuild			open
 effect	rate_by_hour	Counts traffic at the rate of the hour in which a node reports it, for nodes with a rate that changes by hour	src/Services/DynamicRate.php:29	M1	rebuild			open
@@ -129,4 +129,4 @@ effect	ticket_status	Sets a ticket to waiting for the customer, or for an operat
 effect	time_activate	Extends the customer's level expiry with a time pack [Waits if a paid customer's level differs from the pack's]	src/Services/Cron.php:354	M7	rebuild			open
 effect	today_traffic_reset	Sets every customer's traffic for today to zero [Daily job]	src/Services/Cron.php:461	M10	rebuild			open
 effect	topup_activate	Adds a paid top-up to the balance and logs it [At once after payment; cron as fallback]	src/Services/OrderActivation.php:107	M7	rebuild			open
-effect	traffic_billing	Adds reported traffic, times the node's rate, to the customer and the plain sum to the node [POST /mod_mu/users/traffic; the rate can change by hour; also last use, today's and total traffic]	src/Controllers/WebAPI/UserController.php:198	M1	rebuild			open
+effect	traffic_billing	Adds reported traffic, times the node's rate, to the customer and the plain sum to the node [POST /mod_mu/users/traffic; the rate can change by hour; also last use, today's and total traffic]	src/Controllers/WebAPI/UserController.php:198	M1	rebuild	v2/apps/api/src/features/node-api/traffic.ts	recordings	closed
