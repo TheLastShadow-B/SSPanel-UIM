@@ -1,6 +1,15 @@
 import { expect } from './stage/expect.ts';
 import { flow } from './stage/flow.ts';
-import { count, expectPage, hold, signIn, signInRequest } from './stage/steps.ts';
+import {
+  count,
+  expectPage,
+  expectSignInWindow,
+  hold,
+  signIn,
+  signInAgain,
+  signInRequest,
+  signInWindow,
+} from './stage/steps.ts';
 
 export default flow({
   goal: 'Somebody closes the window that asks to sign in again: the page stays as it is, and a button brings the window back.',
@@ -15,8 +24,8 @@ export default flow({
     someone.expect('401 POST /api/v1/example');
     const save = page.getByRole('button', { name: '保存', exact: true });
     await save.click();
-    const window = page.getByRole('dialog', { name: '登录已失效，请重新登录' });
-    await expect(window).toBeVisible();
+    const window = signInWindow(page);
+    await expectSignInWindow(page);
     const close = window.getByRole('button', { name: '关闭', exact: true });
     await close.click();
     await expect(window).toHaveCount(0);
@@ -30,21 +39,19 @@ export default flow({
     // the way back stands with the message. Closing the window while it signs in ends that too
     const again = page.getByRole('button', { name: '重新登录', exact: true });
     await again.click();
-    await expect(window).toBeVisible();
-    await window.getByLabel('密码', { exact: true }).fill(own.password);
+    await expectSignInWindow(page);
     const signing = await hold(page, signInRequest);
-    await page.keyboard.press('Enter');
-    await signing.asked;
+    await signInAgain(page, own);
+    await signing.asked();
     const ended = page.waitForEvent('requestfailed', (request) => request.url().endsWith('/api/v1/session'));
     await close.click();
     expect((await ended).failure()?.errorText).toBe('net::ERR_ABORTED');
     signing.release();
     await expect(window).toHaveCount(0);
+    await expect(save).toBeFocused();
 
     await again.click();
-    await expect(window).toBeVisible();
-    await window.getByLabel('密码', { exact: true }).fill(own.password);
-    await page.keyboard.press('Enter');
+    await signInAgain(page, own);
     await expect(page.getByText(`${own.email}：明天再说。`)).toBeVisible();
     // that button is gone with its message, and the keyboard is at the one that stays
     await expect(again).toHaveCount(0);

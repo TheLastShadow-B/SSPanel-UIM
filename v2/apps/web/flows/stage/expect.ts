@@ -1,4 +1,5 @@
 import { expect as usual } from 'playwright/test';
+import { patienceMs } from '../../tools/steps.ts';
 
-/** Waits for what it expects. Everything is on this machine, so what is not there after this long will not come. */
-export const expect = usual.configure({ timeout: 8000 });
+/** Waits for what it expects. */
+export const expect = usual.configure({ timeout: patienceMs });

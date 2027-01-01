@@ -20,7 +20,7 @@ export default flow({
         const parts = (): string[] => someone.requests.slice(before).filter((request) => part.test(request));
         const question = await hold(someone.browser, sessionRequest);
         const page = await someone.open(path);
-        await question.asked;
+        await question.asked();
         await expect(page.getByRole('status')).toBeVisible();
         // nothing is there, and nothing is on its way that could still appear
         await hearAll(page);
@@ -33,7 +33,7 @@ export default flow({
           await page.evaluate(`document.querySelector('[role=status]').id = 'first'`);
           const screen = await hold(page, 'GET /assets/sign-in-screen-*.js');
           question.release();
-          await screen.asked;
+          await screen.asked();
           await hearAll(page);
           await expect(page.locator('#first')).toBeVisible();
           screen.release();
