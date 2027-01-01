@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { createClient, type ClientOptions, type Standing } from './client.ts';
 import { ApiProblem } from './problem.ts';
+import { createServerClock } from './server-clock.ts';
 
 const json = (status: number, body: unknown, headers: Record<string, string> = {}): Response =>
   new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json', ...headers } });
@@ -183,5 +184,24 @@ describe('the API client', () => {
     expect((await failure(client.get('/me', readName))).retryAfterSeconds).toBe(7);
     expect((await failure(client.get('/me', readName))).retryAfterSeconds).toBeNull();
     expect((await failure(client.get('/me', readName))).retryAfterSeconds).toBe(999_999);
+  });
+
+  it('hears from every answer what time it is for the panel, from a failure too', async () => {
+    const answers = [json(200, { name: 'HK 01' }), problem(503, 'unavailable'), problem(404, 'not_found')];
+    const clock = createServerClock();
+    const minutesAhead = (): number => Math.round((clock.now() - Date.now()) / 60_000);
+    const { client } = clientWith(
+      answers.map((answer, place) => {
+        answer.headers.set('date', new Date(Date.now() + (place + 1) * 10 * 60_000).toUTCString());
+        return answer;
+      }),
+      { clock },
+    );
+    await client.get('/me', readName);
+    expect(minutesAhead()).toBe(10);
+    await failure(client.get('/me', readName));
+    expect(minutesAhead()).toBe(20);
+    await failure(client.get('/me', readName));
+    expect(minutesAhead()).toBe(30);
   });
 });

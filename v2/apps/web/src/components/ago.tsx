@@ -19,7 +19,7 @@ export function Ago({
   since,
   full,
 }: {
-  /** In milliseconds since 1970, by the clock of this browser. */
+  /** In milliseconds since 1970, by the clock of the panel. */
   readonly since: number;
   /** The same in the zone of the panel: see `time.ts`. */
   readonly full: string;

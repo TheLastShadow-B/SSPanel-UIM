@@ -48,7 +48,7 @@ export function Page() {
   };
 
   const freshness = query.data && (
-    <Freshness nodes={nodes} at={query.dataUpdatedAt} error={query.error} onSignIn={ask} />
+    <Freshness nodes={nodes} at={query.data.at} isAsking={query.isFetching} error={query.error} onSignIn={ask} />
   );
   return (
     <div className="flex">

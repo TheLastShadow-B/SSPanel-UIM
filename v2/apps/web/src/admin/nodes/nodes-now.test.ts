@@ -5,9 +5,20 @@ import { conditionOf, countOf, statesOf } from './condition.ts';
 import { isListOutdated, nodesFrom, patience, withStatus, type NodesNow } from './nodes-now.ts';
 
 const line = { state: 'ok', latency_ms: 40 } as const;
+const second = 1000;
+const minute = 60 * second;
+/** When the first answer comes. */
+const start = Date.parse('2026-03-01T09:30:00+08:00');
 
-const row = (id: number, changes: Partial<NodeRow> & { state?: NodeRow['status']['state'] } = {}): NodeRow => {
-  const { state = 'online', ...others } = changes;
+const row = (
+  id: number,
+  changes: Partial<NodeRow> & {
+    state?: NodeRow['status']['state'];
+    /** How long before the first answer it was heard of last, in milliseconds. */
+    since?: number;
+  } = {},
+): NodeRow => {
+  const { state = 'online', since = 20 * second, ...others } = changes;
   const isVisible = others.visible ?? true;
   return {
     id,
@@ -18,7 +29,11 @@ const row = (id: number, changes: Partial<NodeRow> & { state?: NodeRow['status']
     visible: true,
     level: 0,
     group: 0,
-    status: { state, last_check_in: '2026-03-01T09:29:40+08:00', users_online: 3 },
+    status: {
+      state,
+      last_check_in: state === 'never' ? null : new Date(start - since).toISOString(),
+      users_online: 3,
+    },
     traffic: { used_bytes: 1, limit_bytes: null, reset_day: null },
     carriers: { telecom: line, unicom: line, mobile: line },
     problem: isVisible && (state === 'offline' || state === 'late') ? state : null,
@@ -26,10 +41,10 @@ const row = (id: number, changes: Partial<NodeRow> & { state?: NodeRow['status']
   };
 };
 
-const first = (rows: readonly NodeRow[], now = 0): NodesNow =>
-  nodesFrom(rows, { before: undefined, wasAway: false, now, listAt: now });
-const next = (before: NodesNow, rows: readonly NodeRow[], now: number, wasAway = false): NodesNow =>
-  nodesFrom(rows, { before, wasAway, now, listAt: before.listAt });
+const first = (rows: readonly NodeRow[], at = start): NodesNow =>
+  nodesFrom(rows, { before: undefined, wasAway: false, at, listAt: at });
+const next = (before: NodesNow, rows: readonly NodeRow[], at: number, wasAway = false): NodesNow =>
+  nodesFrom(rows, { before, wasAway, at, listAt: before.listAt });
 const conditions = ({ nodes }: NodesNow): Record<number, string> =>
   Object.fromEntries(nodes.map((node) => [node.id, conditionOf(node)]));
 
@@ -48,6 +63,7 @@ describe('the answers', () => {
   it('refuses what is not promised', () => {
     expect(() => readRows({ data: [{ ...row(1), visible: 1 }] })).toThrow(TypeError);
     expect(() => readStatus({ data: [{ ...row(1), status: null }] })).toThrow(TypeError);
+    expect(() => readStatus({ data: [{ ...row(1), visible: undefined }] })).toThrow(TypeError);
   });
 });
 
@@ -100,17 +116,19 @@ describe('a hidden node', () => {
 
 describe('whether the list has to be read again', () => {
   const before = first([row(1), row(2), row(3, { visible: false, state: 'offline' })]);
-  it('stays with the nodes that it has', () => {
-    expect(isListOutdated(before, [row(1, { state: 'late' }), row(2), before.nodes[2] ?? row(3)], 1000)).toBe(false);
+  const soon = start + second;
+  it('stays with the nodes that it has, whatever happens to them', () => {
+    const status = [row(1, { state: 'late' }), row(2, { visible: false }), row(3, { state: 'offline' })];
+    expect(isListOutdated(before, status, soon)).toBe(false);
   });
   it('is read again for a node that is new, or gone, or in the place of another', () => {
-    const hidden = row(3, { visible: false, state: 'offline' });
-    expect(isListOutdated(before, [row(1), row(2), hidden, row(4)], 1000)).toBe(true);
-    expect(isListOutdated(before, [row(1), hidden], 1000)).toBe(true);
-    expect(isListOutdated(before, [row(1), hidden, row(4)], 1000)).toBe(true);
+    expect(isListOutdated(before, [row(1), row(2), row(3), row(4)], soon)).toBe(true);
+    expect(isListOutdated(before, [row(1), row(3)], soon)).toBe(true);
+    expect(isListOutdated(before, [row(1), row(3), row(4)], soon)).toBe(true);
   });
   it('is read again after a while, because names and limits change too', () => {
-    expect(isListOutdated(before, before.nodes, 5 * 60_000)).toBe(true);
+    expect(isListOutdated(before, before.nodes, start + 5 * minute - 1)).toBe(false);
+    expect(isListOutdated(before, before.nodes, start + 5 * minute)).toBe(true);
   });
   it('takes what is new and leaves out what is gone', () => {
     const { id, visible, status, traffic, carriers, problem } = row(1, { state: 'late' });
@@ -122,60 +140,88 @@ describe('whether the list has to be read again', () => {
     ]);
   });
   it('hears with the next answer that a node was hidden, or is shown again', () => {
-    const rows = withStatus(before, [row(1, { visible: false }), row(2), row(3, { state: 'offline' })]);
-    expect(conditions(next(before, rows, 1000))).toEqual({ 1: 'hidden', 2: 'online', 3: 'offline' });
+    const status = [row(1, { visible: false }), row(2), row(3, { state: 'offline' })];
+    expect(conditions(next(before, withStatus(before, status), soon))).toEqual({
+      1: 'hidden',
+      2: 'online',
+      3: 'offline',
+    });
   });
 });
 
 describe('waiting for the nodes', () => {
   const five = [1, 2, 3, 4, 5];
-  const online = first(five.map((id) => row(id, id === 5 ? { state: 'offline' } : {})));
+  const day = 24 * 60 * minute;
+  /** Number 5 has been down for a day. */
+  const all = (silent: readonly number[], state: 'late' | 'offline' = 'offline'): readonly NodeRow[] =>
+    five.map((id) =>
+      row(id, { ...(id === 5 && { state: 'offline', since: day }), ...(silent.includes(id) && { state }) }),
+    );
+  const online = first(all([]));
+
+  it('shows what the panel says when the page is opened, also when it could not be reached at first', () => {
+    const given = { before: undefined, wasAway: true, at: start, listAt: start };
+    expect(conditions(nodesFrom(all([1, 2, 3, 4]), given))).toEqual({
+      1: 'offline',
+      2: 'offline',
+      3: 'offline',
+      4: 'offline',
+      5: 'offline',
+    });
+  });
 
   it('alarms when one node goes offline', () => {
-    const now = next(
-      online,
-      five.map((id) => row(id, id > 3 ? { state: 'offline' } : {})),
-      1000,
-    );
+    const now = next(online, all([4]), start + 15 * second);
     expect(conditions(now)).toEqual({ 1: 'online', 2: 'online', 3: 'online', 4: 'offline', 5: 'offline' });
   });
 
   it('waits when most of them fall silent at once, but not for one that was offline before', () => {
-    const silent = five.map((id) => row(id, { state: id === 1 ? 'online' : 'offline' }));
-    const now = next(online, silent, 1000);
+    const begun = start + 15 * second;
+    const now = next(online, all([2, 3, 4]), begun);
     expect(conditions(now)).toEqual({ 1: 'online', 2: 'awaited', 3: 'awaited', 4: 'awaited', 5: 'offline' });
     expect(countOf(now.nodes)).toEqual({ online: 1, problem: 1, offline: 1, hidden: 0 });
     // one of them comes back, and one more falls silent
-    const later = next(
-      now,
-      five.map((id) => row(id, { state: id === 2 ? 'online' : 'late' })),
-      16_000,
-    );
-    expect(conditions(later)).toEqual({ 1: 'awaited', 2: 'online', 3: 'awaited', 4: 'awaited', 5: 'late' });
+    const later = next(now, all([1, 3, 4], 'late'), begun + 15 * second);
+    expect(conditions(later)).toEqual({ 1: 'awaited', 2: 'online', 3: 'awaited', 4: 'awaited', 5: 'offline' });
     // the time is not made longer by that
-    const over = next(later, silent, 1000 + patience);
+    expect(conditions(next(later, all([2, 3, 4]), begun + patience - 1))[3]).toBe('awaited');
+    const over = next(later, all([2, 3, 4]), begun + patience);
     expect(conditions(over)).toEqual({ 1: 'online', 2: 'offline', 3: 'offline', 4: 'offline', 5: 'offline' });
     // and it does not begin again by itself
-    expect(conditions(next(over, silent, 1000 + patience + 15_000))[3]).toBe('offline');
+    expect(conditions(next(over, all([2, 3, 4]), begun + patience + 15 * second))[3]).toBe('offline');
   });
 
-  it('waits for each of them after the server could not be reached', () => {
-    const one = five.map((id) => row(id, id > 3 ? { state: 'offline' } : {}));
-    expect(conditions(next(online, one, 1000, true))).toMatchObject({ 4: 'awaited', 5: 'offline' });
+  it('only knows that they fell silent together when the last answer is a minute old at most', () => {
+    expect(conditions(next(online, all([1, 2, 3, 4]), start + minute))[1]).toBe('awaited');
+    expect(conditions(next(online, all([1, 2, 3, 4]), start + minute + 1))[1]).toBe('offline');
+    expect(conditions(next(online, all([1, 2, 3, 4]), start + 60 * minute))[1]).toBe('offline');
   });
 
-  it('waits for all when the server could not be reached before the first answer', () => {
-    const now = nodesFrom([row(1, { state: 'offline' }), row(2, { state: 'never' })], {
-      before: undefined,
-      wasAway: true,
-      now: 0,
-      listAt: 0,
-    });
-    expect(conditions(now)).toEqual({ 1: 'awaited', 2: 'never' });
+  it('waits after the panel was away for those that were online when it was last there', () => {
+    const rows = [
+      row(1, { state: 'offline', since: 3 * minute - 1 }),
+      row(2, { state: 'offline', since: 3 * minute }),
+      row(3, { state: 'offline', since: day }),
+      // it was heard of after the last answer
+      row(4, { state: 'late', since: -30 * second }),
+      row(5),
+    ];
+    const now = next(first(rows), rows, start + 11 * minute, true);
+    expect(conditions(now)).toEqual({ 1: 'awaited', 2: 'offline', 3: 'offline', 4: 'awaited', 5: 'online' });
+    expect(conditions(next(first(rows), rows, start + 11 * minute))[1]).toBe('offline');
+  });
+
+  it('still waits for them when the panel goes away once more', () => {
+    const silent = all([1, 2, 3, 4]);
+    const back = next(online, silent, start + 11 * minute, true);
+    expect(conditions(back)[1]).toBe('awaited');
+    const backAgain = next(back, silent, start + 14 * minute, true);
+    expect(conditions(backAgain)).toMatchObject({ 1: 'awaited', 5: 'offline' });
+    expect(conditions(next(backAgain, silent, start + 14 * minute + patience))[1]).toBe('offline');
   });
 
   it('never waits for a hidden node', () => {
-    const hidden = five.map((id) => row(id, { state: 'offline', visible: id !== 1 }));
-    expect(conditions(next(online, hidden, 1000))[1]).toBe('hidden');
+    const hidden = all([1, 2, 3, 4]).map((one) => ({ ...one, visible: one.id !== 1 }));
+    expect(conditions(next(online, hidden, start + 15 * second))).toMatchObject({ 1: 'hidden', 2: 'awaited' });
   });
 });

@@ -149,11 +149,7 @@ export const nodeSteps: readonly Step[] = [
     act: async (page) => {
       await listIsThere(page);
       await comeBack(page);
-      const words = page.getByText('连不上服务器');
-      await words.waitFor();
-      // the full time is there for whoever asks for it
-      await page.getByRole('button', { name: /^\d+ 秒前$/ }).click();
-      await page.getByRole('button', { name: /^\d{4}-\d\d-\d\d \d\d:\d\d:\d\d$/ }).waitFor();
+      await page.getByText(/^连不上服务器，这是\s*\d+ 秒前\s*的状态。$/).waitFor();
     },
   },
   {

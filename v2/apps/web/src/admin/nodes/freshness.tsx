@@ -1,5 +1,6 @@
-import { Ago } from '../../components/ago.tsx';
-import { fullTime, momentIn, offsetOf } from '../../components/time.ts';
+import { Ago, agoText } from '../../components/ago.tsx';
+import { fullTime } from '../../components/time.ts';
+import { useLate } from '../../components/use-late.ts';
 import { useNow } from '../../components/use-now.ts';
 import { useComponentWording } from '../../components/wording.ts';
 import { ApiProblem } from '../../api/problem.ts';
@@ -9,14 +10,10 @@ import { useWording } from '../wording/index.ts';
 import type { Node } from './condition.ts';
 import { isBusy, isSignedOut } from './use-nodes.ts';
 
-/** A server that asks for a moment is no fault, and nobody has to hear of it before this. */
-const silentFor = 60_000;
-
-/** How far the panel's zone is from UTC. Every time that the API writes says so; before there is one, the browser has to do. */
-const zoneOf = (nodes: readonly Node[], at: number): number => {
-  const time = nodes.find(({ status }) => status.last_check_in !== null)?.status.last_check_in;
-  return (time ? offsetOf(time) : null) ?? -new Date(at).getTimezoneOffset();
-};
+/** What the page shows is as good as new for so long, unless something is at fault. */
+const freshFor = 60_000;
+/** An answer usually comes sooner than this, and then nobody has to hear that it was on its way. */
+const usuallyWithin = 500;
 
 /** When a node was last heard of. */
 export const CheckIn = ({ time }: { readonly time: string }) => <Ago since={Date.parse(time)} full={fullTime(time)} />;
@@ -28,29 +25,39 @@ export const CheckIn = ({ time }: { readonly time: string }) => <Ago since={Date
 export function Freshness({
   nodes,
   at,
+  isAsking,
   error,
   onSignIn,
   className,
 }: {
   readonly nodes: readonly Node[];
-  /** When the last answer came. */
+  /** When the last answer came, by the clock of the panel. */
   readonly at: number;
+  /** The next question is on its way. */
+  readonly isAsking: boolean;
+  /** Why the last question has no answer. */
   readonly error: unknown;
   readonly onSignIn: () => void;
   readonly className?: string;
 }) {
   const words = useWording().nodes.freshness;
-  const { signIn } = useComponentWording();
-  const now = useNow(5000);
-  const isOld = error !== null && (!isBusy(error) || now - at >= silentFor);
+  const wording = useComponentWording();
+  const age = useNow(1000) - at;
+  const isLate = useLate(isAsking, usuallyWithin);
+  // a server that asks for a moment is no fault
+  const isFault = error !== null && !isBusy(error);
+  const isOld = isFault || (age > freshFor && (error !== null || isLate));
   const isWaiting = !isOld && nodes.some((node) => node.isAwaited);
-  const why = isSignedOut(error)
-    ? words.signedOut
-    : isBusy(error)
-      ? words.busy
-      : error instanceof ApiProblem && error.status === 0
-        ? words.away
-        : words.failed;
+  const why =
+    error === null
+      ? words.asking
+      : isSignedOut(error)
+        ? words.signedOut
+        : isBusy(error)
+          ? words.busy
+          : error instanceof ApiProblem && error.status === 0
+            ? words.away
+            : words.failed;
   return (
     <div
       role="group"
@@ -61,18 +68,20 @@ export function Freshness({
         className,
       )}
     >
-      <p role="status" className="flex flex-wrap items-center">
-        {isWaiting && <span className="flex min-h-12 items-center">{words.waiting}</span>}
+      <p role="status" className={cn('flex flex-wrap items-center', (isOld || isWaiting) && 'min-h-12')}>
+        {isWaiting && words.waiting}
         {isOld && (
           <>
-            {why}
-            <span aria-live="off" className="px-1 font-medium">
-              <Ago since={at} full={momentIn(at, zoneOf(nodes, at))} />
+            <span>
+              {why}
+              <span aria-live="off" className="px-1 font-medium">
+                {agoText(age, wording)}
+              </span>
+              {words.end}
             </span>
-            {words.end}
             {isSignedOut(error) && (
               <Button variant="link" className="h-12 px-2" onClick={onSignIn}>
-                {signIn.again}
+                {wording.signIn.again}
               </Button>
             )}
           </>

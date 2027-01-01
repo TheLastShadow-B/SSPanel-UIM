@@ -71,6 +71,7 @@ export const nodesZh = {
   /** How old what the page shows is, when it is not new any more. How long ago stands between the two parts. */
   freshness: {
     name: '状态更新',
+    asking: '正在更新，这是',
     away: '连不上服务器，这是',
     failed: '状态没有更新成功，这是',
     busy: '服务器正忙，这是',

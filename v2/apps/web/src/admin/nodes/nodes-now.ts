@@ -5,10 +5,18 @@ import { rankOf, type Node } from './condition.ts';
 export interface NodesNow {
   /** Those that need somebody first, the worst at the top, and the hidden ones last; then by name. */
   readonly nodes: readonly Node[];
+  /** When this was the state of things, by the clock of the panel like every time here. */
+  readonly at: number;
   /** When everything about them was read, and not only what changes all the time. */
   readonly listAt: number;
-  /** Until when nodes that are silent may still check in again. 0 when there is no reason to wait. */
-  readonly patientUntil: number;
+  readonly waiting: Waiting | null;
+}
+
+/** Nodes that are silent may still check in again, because something else than they was at fault. */
+interface Waiting {
+  readonly until: number;
+  /** One that was last heard of before this had been silent already, and is not waited for. */
+  readonly after: number;
 }
 
 /**
@@ -17,6 +25,10 @@ export interface NodesNow {
  * next answer, 15 seconds later at most, so nobody waits for more than two minutes.
  */
 export const patience = 105_000;
+/** The panel calls a node online that it has heard of in this time. */
+const onlineFor = 3 * 60_000;
+/** Who has not looked for longer than this cannot tell whether nodes fell silent together or one after the other. */
+const togetherWithin = 60_000;
 
 /** The names of nodes and their limits change now and then: nobody has to load the page again for them. */
 const listIsOldAfter = 5 * 60_000;
@@ -42,34 +54,37 @@ export function withStatus(before: NodesNow, status: readonly NodeStatus[]): rea
   });
 }
 
+/** Whether more than half of the nodes that were online a moment ago are silent now. */
+function fellTogether(rows: readonly NodeRow[], before: NodesNow): boolean {
+  const wereOnline = new Set(before.nodes.filter(({ status }) => status.state === 'online').map(({ id }) => id));
+  const seen = rows.filter((row) => row.visible && wereOnline.has(row.id));
+  const silent = seen.filter(isSilent).length;
+  return silent > 1 && silent * 2 > seen.length;
+}
+
+/** Nothing is waited for by somebody who has just opened the page: there is nothing that could have changed. */
+function waitingFrom(rows: readonly NodeRow[], { before, wasAway, at }: Around): Waiting | null {
+  if (!before) return null;
+  if (before.waiting && at < before.waiting.until) return before.waiting;
+  if (!wasAway && !(at - before.at <= togetherWithin && fellTogether(rows, before))) return null;
+  // those that were still waited for when the panel went away once more have not had their time
+  return { until: at + patience, after: before.waiting?.after ?? before.at - onlineFor };
+}
+
+interface Around {
+  /** What the page showed until now, if anything. */
+  readonly before: NodesNow | undefined;
+  /** The panel did not answer a moment ago. */
+  readonly wasAway: boolean;
+  /** What time it is. */
+  readonly at: number;
+}
+
 /** What the page shows from now on. */
-export function nodesFrom(
-  rows: readonly NodeRow[],
-  {
-    before,
-    wasAway,
-    now,
-    listAt,
-  }: {
-    /** What it showed until now, if anything. */
-    readonly before: NodesNow | undefined;
-    /** The question before this one had no answer. */
-    readonly wasAway: boolean;
-    readonly now: number;
-    readonly listAt: number;
-  },
-): NodesNow {
-  const known = new Map(before?.nodes.map((node) => [node.id, node]));
-  // nothing is known of before, so each that has ever checked in may have been online
-  const wasOnline = ({ id }: NodeRow): boolean => before === undefined || known.get(id)?.status.state === 'online';
-  const seen = rows.filter((row) => row.visible);
-  const wereOnline = seen.filter(wasOnline);
-  const fellSilent = wereOnline.filter(isSilent).length;
-  const fellTogether = before !== undefined && fellSilent > 1 && fellSilent * 2 > wereOnline.length;
-  const isPatient = before !== undefined && now < before.patientUntil;
-  const patientUntil = isPatient ? before.patientUntil : wasAway || fellTogether ? now + patience : 0;
+export function nodesFrom(rows: readonly NodeRow[], given: Around & { readonly listAt: number }): NodesNow {
+  const waiting = waitingFrom(rows, given);
   const isAwaited = (row: NodeRow): boolean =>
-    now < patientUntil && row.visible && isSilent(row) && (wasOnline(row) || known.get(row.id)?.isAwaited === true);
+    waiting !== null && row.visible && isSilent(row) && Date.parse(row.status.last_check_in ?? '') > waiting.after;
 
   const names = Map.groupBy(rows, ({ name }) => name.trim());
   const labelOf = ({ id, name }: NodeRow): string => {
@@ -84,7 +99,8 @@ export function nodesFrom(
   }));
   return {
     nodes: nodes.sort((a, b) => rankOf(a) - rankOf(b) || byName.compare(a.label, b.label) || a.id - b.id),
-    listAt,
-    patientUntil,
+    at: given.at,
+    listAt: given.listAt,
+    waiting,
   };
 }

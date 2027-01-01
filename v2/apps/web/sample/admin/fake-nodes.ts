@@ -104,7 +104,12 @@ export function addNodes(): void {
     if (asked === 'signed-out') return problem(401, 'not_signed_in');
     const now = nodes();
     return list(
-      asked === 'waiting' ? now.map((node) => (node.visible ? { ...node, ...silent('offline', 660) } : node)) : now,
+      // they have all just stopped at once
+      asked === 'waiting'
+        ? now.map((node) =>
+            node.visible && node.status.state === 'online' ? { ...node, ...silent('late', 175) } : node,
+          )
+        : now,
     );
   });
 }

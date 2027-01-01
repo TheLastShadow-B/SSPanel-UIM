@@ -79,7 +79,7 @@ A question is asked again by itself after the time that the server names in `Ret
 - `searchIn` says where the search of a list looks. A filter whose choices come from the rows has `accepts`, for values that an address asks for and no row has today.
 - An open item is a `SidePanel`, with `useOpenItem` for its address. `neighbours` gives it the buttons and the keys K and J that lead to the item before and after; the list tells its order with `onOrderChange`. `returnsFocus={false}` leaves it to the list, which knows the item by `openId`, to bring the keyboard back.
 - Going back from an open item leads to the same place in the list, because `useOpenItem` writes into the history which place the item was opened from, and `scrollKeyOf` keeps the two together. Open an item in no other way.
-- A moment is an `Ago`: "20 seconds ago", and the full time in the zone of the panel for whoever presses it. It reckons with the clock of the browser. An amount of traffic is written by `amountOf`, and by nothing else.
+- A moment is an `Ago`: "20 seconds ago", and the full time in the zone of the panel for whoever presses it. It counts by the clock of the panel: `src/api/server-clock.ts` takes the time from the header `Date` of each answer, a failure too, so a computer with a wrong clock shows the right age. Until an answer says the time, the clock of the computer counts. Take the time for anything that the panel dates from `serverClock`, or from `useNow` in a component. An amount of traffic is written by `amountOf`, and by nothing else.
 
 ## The list of nodes
 
@@ -88,8 +88,8 @@ A question is asked again by itself after the time that the server names in `Ret
 - **Order:** offline, never checked in, late, out of traffic, a carrier down, a carrier slow, not measured; then all that are fine; the hidden ones last. Within each, by name, and by number when the names are the same. That a visible node which has never checked in is a problem is decided here: the API gives none for it.
 - **Hidden** comes before everything else. Such a node is no problem and not offline, and has a dash in place of its carriers.
 - **Fresh:** the status is asked for 15 seconds after the last answer has come, only while the page is seen, and at once when somebody comes back to it. A busy server gets the time it asks for. The status also says whether customers can see a node, so one that was hidden or shown again is right with the next answer. All about the nodes is read again when one is new or gone, and otherwise after 5 minutes.
-- **Old:** when a question fails, everything stays, and a line at the bottom says since when it is old. For a busy server it says so only after a minute.
-- **Awaited:** nodes cannot check in while the panel is away. After a question without an answer, and when more than half of the nodes that were online fall silent at once, those that were online are waited for instead of being called offline, for two minutes at most.
+- **Old:** when a question fails, everything stays, and a line at the bottom says how old it is. For a busy server it says so only after a minute. When the values are more than a minute old and the next answer takes longer than half a second, the line is there until the answer is, so nobody who comes back takes old values for new ones.
+- **Awaited:** nodes cannot check in while the panel is away. After a question without an answer, and when more than half of the nodes that were online fall silent at once, a silent node is waited for instead of being called offline, when it checked in later than 3 minutes before the last good answer: it was online then. This ends after 105 seconds, and the page shows it with the next answer, 15 seconds later at most. Nothing is waited for on the first load, and that nodes fell silent at once counts only when the last answer is a minute old at most: after a longer time nobody can tell. Busy, which is a 503 with `Retry-After`, is not away.
 
 ## The security policy
 
