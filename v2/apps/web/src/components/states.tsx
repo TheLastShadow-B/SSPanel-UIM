@@ -49,11 +49,18 @@ export function FailedState({
 }
 
 /** Rows that are on their way, as high as the real ones, so nothing jumps when they arrive. */
-export function LoadingRows({ rows = 5 }: { readonly rows?: number }) {
+export function LoadingRows({
+  rows = 5,
+  note,
+}: {
+  readonly rows?: number;
+  /** Why it takes so long, when there is something to say about it. */
+  readonly note?: string | undefined;
+}) {
   const wording = useComponentWording();
   return (
     <div role="status" className="flex flex-col">
-      <span className="sr-only">{wording.loading}</span>
+      {note === undefined ? <span className="sr-only">{wording.loading}</span> : <p className="text-sm">{note}</p>}
       {Array.from({ length: rows }, (_, index) => (
         <div key={index} className="flex h-13 items-center gap-6">
           <Skeleton className="h-4 w-28" />

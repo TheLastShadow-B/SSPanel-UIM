@@ -5,13 +5,13 @@ import { ApiProblem } from './problem.ts';
 const longestPauseMs = 30_000;
 
 /** When to ask the same again. Never sooner than the server said. */
-const pause = (attempts: number, error: Error): number => {
+export const pause = (attempts: number, error: Error): number => {
   const asked = error instanceof ApiProblem ? error.retryAfterSeconds : null;
   return (asked ?? 2 ** attempts) * 1000;
 };
 
 /** Whether asking the same again can help. A refusal stays a refusal. */
-function worthAnotherTry(attempts: number, error: Error): boolean {
+export function worthAnotherTry(attempts: number, error: Error): boolean {
   if (!(error instanceof ApiProblem) || attempts >= 2 || pause(attempts, error) > longestPauseMs) return false;
   return error.status === 0 || error.status === 429 || error.status >= 500;
 }

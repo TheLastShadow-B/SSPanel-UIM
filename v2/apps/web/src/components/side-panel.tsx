@@ -1,11 +1,19 @@
 import { Dialog } from '@base-ui/react/dialog';
-import { useRef, type ReactNode } from 'react';
+import { useRef, type KeyboardEvent, type ReactNode } from 'react';
 import ArrowLeft from 'reicon-react/icons/ArrowLeft';
+import ChevronDown from 'reicon-react/icons/ChevronDown';
+import ChevronUp from 'reicon-react/icons/ChevronUp';
 import X from 'reicon-react/icons/X';
 import { Button } from '../ui/button.tsx';
-import { Icon } from './icon.tsx';
+import { Icon, type Glyph } from './icon.tsx';
 import { useWideScreen } from './use-media.ts';
 import { useComponentWording } from './wording.ts';
+
+/** The items before and after the open one in its list. Null: there is none. */
+export interface Neighbours {
+  readonly previous: (() => void) | null;
+  readonly next: (() => void) | null;
+}
 
 /**
  * An item, opened beside its list. On a wide screen it floats at the right and the list, still in use, makes room; on a
@@ -18,6 +26,8 @@ export function SidePanel({
   status,
   children,
   footer,
+  neighbours,
+  returnsFocus = true,
 }: {
   readonly open: boolean;
   readonly onClose: () => void;
@@ -25,10 +35,22 @@ export function SidePanel({
   readonly status?: ReactNode;
   readonly children: ReactNode;
   readonly footer?: ReactNode;
+  /** Leads on through the list, with J and K too. Without it there are no buttons for that. */
+  readonly neighbours?: Neighbours;
+  /** False when the list itself brings the keyboard back to the item: see `openId` of the DataTable. */
+  readonly returnsFocus?: boolean;
 }) {
   const wording = useComponentWording();
   const beside = useWideScreen();
   const popup = useRef<HTMLDivElement>(null);
+  const onKeyDown = (event: KeyboardEvent<HTMLElement>): void => {
+    if (event.ctrlKey || event.metaKey || event.altKey || !(event.target instanceof HTMLElement)) return;
+    if (event.target.closest('input, textarea, select, [contenteditable], [role="menu"]')) return;
+    const go = { j: neighbours?.next, k: neighbours?.previous }[event.key.toLowerCase()];
+    if (!go) return;
+    event.preventDefault();
+    go();
+  };
   return (
     <>
       {/* the room the panel takes up beside the page's own margin; the panel stays in place while the list scrolls */}
@@ -46,6 +68,8 @@ export function SidePanel({
             ref={popup}
             // the panel itself, so that its name is read out first and no button looks chosen
             initialFocus={popup}
+            finalFocus={returnsFocus}
+            onKeyDown={onKeyDown}
             data-slot="side-panel"
             className="reveal-area fixed inset-0 z-40 flex flex-col bg-background text-sm outline-none lg:inset-y-4 lg:right-4 lg:left-auto lg:w-108 lg:rounded-xl lg:bg-popover lg:shadow-float"
           >
@@ -54,8 +78,17 @@ export function SidePanel({
                 <Icon of={ArrowLeft} />
                 <span className="sr-only">{wording.back}</span>
               </Dialog.Close>
-              <Dialog.Title className="min-w-0 flex-1 truncate text-lg font-bold">{title}</Dialog.Title>
+              {/* read out each time when another item takes the place of the one before */}
+              <Dialog.Title aria-live="polite" className="min-w-0 flex-1 text-lg font-bold wrap-anywhere">
+                {title}
+              </Dialog.Title>
               {status}
+              {neighbours && (
+                <div className="reveal flex max-lg:hidden">
+                  <Step to={neighbours.previous} name={wording.previous} keys="K" glyph={ChevronUp} />
+                  <Step to={neighbours.next} name={wording.next} keys="J" glyph={ChevronDown} />
+                </div>
+              )}
               <Dialog.Close render={<Button variant="ghost" size="icon" className="max-lg:hidden" />}>
                 <Icon of={X} />
                 <span className="sr-only">{wording.close}</span>
@@ -71,5 +104,35 @@ export function SidePanel({
         </Dialog.Portal>
       </Dialog.Root>
     </>
+  );
+}
+
+/** At the end of the list the button stays where it is and keeps the keyboard, so nothing else gets the next press. */
+function Step({
+  to,
+  name,
+  keys,
+  glyph,
+}: {
+  readonly to: (() => void) | null;
+  readonly name: string;
+  readonly keys: string;
+  readonly glyph: Glyph;
+}) {
+  return (
+    <Button
+      variant="ghost"
+      size="icon"
+      title={name}
+      aria-label={name}
+      aria-keyshortcuts={keys}
+      aria-disabled={to === null || undefined}
+      className="aria-disabled:cursor-default aria-disabled:bg-transparent aria-disabled:text-muted-foreground"
+      onClick={() => {
+        to?.();
+      }}
+    >
+      <Icon of={glyph} />
+    </Button>
   );
 }

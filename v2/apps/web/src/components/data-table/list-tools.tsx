@@ -78,13 +78,15 @@ export function ListTools<Row extends object>({
         {filters.map((filter) => {
           const chosen = list.filters[filter.id] ?? [];
           const words = filter.options.filter(({ value }) => chosen.includes(value)).map(({ label }) => label);
+          // many of them would be wider than a phone
+          const shown = words.length > 2 ? wording.table.chosen(words.length) : words.join(', ');
           return (
             <DropdownMenu key={filter.id}>
               <DropdownMenuTrigger
                 render={<Button variant="ghost" className="reveal pr-1 pl-3 @min-[600px]:pr-3 @min-[600px]:pl-4" />}
               >
                 {filter.label}
-                {words.length > 0 && <span className="text-primary">{words.join(', ')}</span>}
+                {words.length > 0 && <span className="text-primary">{shown}</span>}
                 <span className="sr-only">{wording.table.filter}</span>
                 <Icon of={ChevronDown} className="text-muted-foreground" />
               </DropdownMenuTrigger>

@@ -9,6 +9,13 @@ export const isRecord = (value: unknown): value is Readonly<Record<string, unkno
 export const isText: Is<string> = (value) => typeof value === 'string';
 export const isYesOrNo: Is<boolean> = (value) => typeof value === 'boolean';
 export const isWhole: Is<number> = (value): value is number => Number.isSafeInteger(value);
+/** Any number that JSON can hold, so also one above 2^53. */
+export const isNumber: Is<number> = (value): value is number => typeof value === 'number';
+/** One of these words and no other. */
+export const isOneOf =
+  <T extends string>(words: readonly T[]): Is<T> =>
+  (value): value is T =>
+    words.some((word) => word === value);
 export function orNull<T>(is: Is<T>): Is<T | null> {
   return (value) => value === null || is(value);
 }
@@ -31,6 +38,11 @@ export function readData<T>(is: Is<T>): Read<T> {
     if (isRecord(body) && is(body['data'])) return body['data'];
     throw new TypeError('the answer is not what the description of the API promises');
   };
+}
+
+/** A list of the form {"data": [ … ], "meta": …}, as `list` in packages/contract describes it. */
+export function readList<T>(is: Is<T>): Read<readonly T[]> {
+  return readData((value): value is readonly T[] => Array.isArray(value) && value.every(is));
 }
 
 /** For an answer without a body. */

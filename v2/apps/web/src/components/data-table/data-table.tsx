@@ -11,7 +11,17 @@ import {
   type RowSelectionState,
 } from '@tanstack/react-table';
 import { cn } from 'cn';
-import { useDeferredValue, useId, useRef, useState, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react';
+import {
+  useDeferredValue,
+  useEffect,
+  useEffectEvent,
+  useId,
+  useRef,
+  useState,
+  type KeyboardEvent,
+  type MouseEvent,
+  type ReactNode,
+} from 'react';
 import ArrowDown from 'reicon-react/icons/ArrowDown';
 import ArrowUp from 'reicon-react/icons/ArrowUp';
 import More from 'reicon-react/icons/More';
@@ -25,8 +35,10 @@ import { emptyList, isFiltered, type ListState } from './address.ts';
 import type { Column, Filter } from './column.ts';
 import { keepFocus } from './keep-focus.ts';
 import { ListTools } from './list-tools.tsx';
+import { useSteadyRows, type Entry } from './steady.ts';
 import { usePlace } from './use-place.ts';
 import { useRowsInView } from './use-rows-in-view.ts';
+import { useSomebodyThere } from './use-somebody-there.ts';
 
 /** Names in Chinese order, and "HK 2" before "HK 10". */
 const order = new Intl.Collator('zh-CN', { numeric: true, sensitivity: 'base' });
@@ -45,12 +57,15 @@ function compare(a: unknown, b: unknown): number {
   return order.compare(String(a), String(b));
 }
 
-const wordsOf = <Row extends object>(column: Column<Row>, row: Row): string =>
-  column.searchText?.(row) ?? String(column.value(row) ?? '');
+const wordsOf = <Row extends object>(columns: readonly Column<Row>[], row: Row): readonly string[] =>
+  columns.map((column) => column.searchText?.(row) ?? String(column.value(row) ?? ''));
 
 /** The rows, or why there are none. */
 export type Load<Row extends object> =
-  | { readonly state: 'loading' }
+  | {
+      readonly state: 'loading';
+      /** Why it takes so long, when there is something to say about it. */ readonly note?: string | undefined;
+    }
   | { readonly state: 'failed'; readonly error: unknown; readonly retry: () => void }
   | { readonly state: 'ready'; readonly rows: readonly Row[] };
 
@@ -60,6 +75,8 @@ export interface DataTableProps<Row extends object> {
   readonly load: Load<Row>;
   readonly columns: readonly Column<Row>[];
   readonly filters?: readonly Filter<Row>[];
+  /** Where the search looks. Without it, in the words of every column. */
+  readonly searchIn?: (row: Row) => readonly string[];
   readonly rowId: (row: Row) => string;
   readonly rowName: (row: Row) => string;
   readonly list: ListState;
@@ -67,6 +84,10 @@ export interface DataTableProps<Row extends object> {
   /** Opens an item. Without it the names are plain text. */
   readonly onOpen?: (row: Row) => void;
   readonly openId?: string | null;
+  /** Tells the order in which the rows are shown, each time when it changes: for going from one open item to the next. */
+  readonly onOrderChange?: (ids: readonly string[]) => void;
+  /** What is shown for a row that is gone while somebody is at the list. Without it, such a row goes at once. */
+  readonly gone?: (row: Row) => Row;
   /** The buttons for the rows that are selected. Without it nothing can be selected. */
   readonly selectionActions?: (rows: readonly Row[], clear: () => void) => ReactNode;
   /** The menu of one row, for what does not need the item to be open. A phone does not show it: the open item must. */
@@ -109,7 +130,7 @@ export function DataTable<Row extends object>(props: DataTableProps<Row>) {
         )}
       </ListTools>
       {load.state === 'loading' ? (
-        <LoadingRows rows={8} />
+        <LoadingRows rows={8} note={load.note} />
       ) : (
         <Rows {...props} rows={load.rows} choosing={choosing} onChoosingChange={setChoosing} />
       )}
@@ -122,12 +143,15 @@ function Rows<Row extends object>({
   rows: data,
   columns,
   filters = [],
+  searchIn,
   rowId,
   rowName,
   list,
   onListChange,
   onOpen,
   openId = null,
+  onOrderChange,
+  gone,
   selectionActions,
   rowMenu,
   choosing,
@@ -144,7 +168,12 @@ function Rows<Row extends object>({
   const phone = width < phoneWidth;
   const [selection, setSelection] = useState<RowSelectionState>({});
   // where the keyboard is; only this row can be reached with Tab, so a long list is one stop and not thousands
-  const [active, setActive] = useState<string | null>(null);
+  const [active, setActive] = useState<string | null>(openId);
+  const [lastOpen, setLastOpen] = useState(openId);
+  if (openId !== lastOpen) {
+    setLastOpen(openId);
+    if (openId !== null) setActive(openId);
+  }
 
   // typing stays quick while a long list is still being narrowed down
   const wanted = useDeferredValue(list);
@@ -161,7 +190,10 @@ function Rows<Row extends object>({
     ...filters.map((filter): ColumnDef<typeof features, Row> => ({
       id: `filter:${filter.id}`,
       accessorFn: filter.value,
-      filterFn: (row, id, chosen: readonly string[]) => chosen.includes(String(row.getValue(id))),
+      filterFn: (row, id, chosen: readonly string[]) => {
+        const value: unknown = row.getValue(id);
+        return chosen.some((one) => (Array.isArray(value) ? value.includes(one) : one === value));
+      },
       enableGlobalFilter: false,
     })),
   ];
@@ -175,7 +207,7 @@ function Rows<Row extends object>({
     // one look at each row is enough; the function reads all columns itself
     getColumnCanGlobalFilter: (column) => column.id === columns[0]?.id,
     globalFilterFn: (row, _id, search: string) => {
-      const words = columns.map((column) => wordsOf(column, row.original).toLowerCase());
+      const words = (searchIn?.(row.original) ?? wordsOf(columns, row.original)).map((text) => text.toLowerCase());
       return search.split(/\s+/).every((part) => words.some((text) => text.includes(part)));
     },
     state: {
@@ -190,9 +222,20 @@ function Rows<Row extends object>({
     onRowSelectionChange: setSelection,
   });
 
-  const rows = table.getRowModel().rows;
+  const somebody = useSomebodyThere();
+  const rows = useSteadyRows({
+    fresh: table.getRowModel().rows.map((row): Entry<Row> => ({ id: row.id, item: row.original })),
+    data,
+    idOf: rowId,
+    choice: wanted,
+    // whoever has an item open goes on to the next one from it
+    isHeld: somebody.isThere || openId !== null,
+    visit: somebody.visit,
+    gone,
+  });
   const chosen = rows.filter((row) => selection[row.id] === true);
-  const hidden = data.length - rows.length;
+  const inList = new Set(rows.map((row) => row.id));
+  const hidden = data.filter((row) => !inList.has(rowId(row))).length;
   const reachable = rows.some((row) => row.id === active) ? active : (rows[0]?.id ?? null);
 
   const view = useRowsInView({
@@ -203,8 +246,43 @@ function Rows<Row extends object>({
     keyOf: (index) => rows[index]?.id ?? String(index),
   });
 
+  const shownOrder = rows.map((row) => row.id).join('\n');
+  useEffect(() => {
+    onOrderChange?.(shownOrder === '' ? [] : shownOrder.split('\n'));
+  }, [shownOrder, onOrderChange]);
+
   // ends the move before, when the next one begins
   const endMove = useRef<() => void>(() => undefined);
+
+  const controlOf = (id: string, control: string) =>
+    frame.current?.querySelector(`[data-row="${CSS.escape(id)}"] [data-control="${control}"]`);
+
+  // The list follows the open item, and the keyboard comes back to it when it is closed. The list is not moved for that
+  // as long as the row can be seen: it is at the place where somebody left it.
+  const wasOpen = useRef<string | null>(null);
+  const followOpen = useEffectEvent((id: string | null) => {
+    const before = wasOpen.current;
+    wasOpen.current = id;
+    endMove.current();
+    if (id !== null) {
+      const place = rows.findIndex((row) => row.id === id);
+      if (before !== null && place >= 0 && !isInView(controlOf(id, 'open'))) view.scrollTo(place);
+      return;
+    }
+    if (before === null || !isLeaving(document.activeElement)) return;
+    const back = rows.find((row) => row.id === before) ?? rows[0];
+    if (!back) return;
+    const place = rows.indexOf(back);
+    endMove.current = keepFocus(
+      () => controlOf(back.id, 'open'),
+      () => {
+        view.scrollTo(place);
+      },
+    );
+  });
+  useEffect(() => {
+    followOpen(openId);
+  }, [openId]);
 
   /** Moves the keyboard to another row, to the same control as before. The row may not be on the page yet. */
   const goTo = (index: number, control: string): void => {
@@ -215,11 +293,18 @@ function Rows<Row extends object>({
     view.scrollTo(place);
     endMove.current();
     endMove.current = keepFocus(
-      () => frame.current?.querySelector(`[data-row="${CSS.escape(row.id)}"] [data-control="${control}"]`),
+      () => controlOf(row.id, control),
       () => {
         view.scrollTo(place);
       },
     );
+  };
+
+  const select = (id: string, selected: boolean): void => {
+    setSelection((now) => {
+      const others = Object.entries(now).filter(([other]) => other !== id);
+      return Object.fromEntries(selected ? [...others, [id, true]] : others);
+    });
   };
 
   const onKeyDown = (event: KeyboardEvent<HTMLElement>): void => {
@@ -245,7 +330,7 @@ function Rows<Row extends object>({
       goTo(next, control);
     } else if (event.key === 'x' && selectionActions) {
       event.preventDefault();
-      rows[index]?.toggleSelected();
+      select(id, selection[id] !== true);
     }
   };
 
@@ -254,7 +339,7 @@ function Rows<Row extends object>({
     rows: view.rows.flatMap(({ index, key, gap }) => {
       const row = rows[index];
       if (!row) return [];
-      return [{ index, key, gap, id: row.id, item: row.original, selected: selection[row.id] === true }];
+      return [{ index, key, gap, ...row, selected: selection[row.id] === true }];
     }),
     after: view.after,
     measure: view.measure,
@@ -265,14 +350,7 @@ function Rows<Row extends object>({
     onReach: setActive,
     rowMenu,
     showBoxes: choosing || chosen.length > 0,
-    onSelect: selectionActions
-      ? (id, selected) => {
-          setSelection((now) => {
-            const others = Object.entries(now).filter(([other]) => other !== id);
-            return Object.fromEntries(selected ? [...others, [id, true]] : others);
-          });
-        }
-      : undefined,
+    onSelect: selectionActions ? select : undefined,
   };
 
   const stop = (): void => {
@@ -286,7 +364,7 @@ function Rows<Row extends object>({
         {wording.table.keys}
       </p>
       {/* the boxes stand in the margin of the page, so that the names line up with its title */}
-      <div ref={frame} className={cn(selectionActions && 'lg:-ml-10', rowMenu && 'lg:-mr-10')}>
+      <div ref={frame} className={cn(selectionActions && 'lg:-ml-10', rowMenu && 'lg:-mr-10')} {...somebody.handlers}>
         {rows.length === 0 ? (
           <EmptyState title={wording.table.noMatch} />
         ) : phone ? (
@@ -334,7 +412,7 @@ function Rows<Row extends object>({
           </span>
           {chosen.length > 0 &&
             selectionActions(
-              chosen.map((row) => row.original),
+              chosen.map((row) => row.item),
               stop,
             )}
           <Button variant="ghost" onClick={stop}>
@@ -368,6 +446,16 @@ interface RowParts<Row extends object> {
   /** The boxes of all rows are seen, not only that of the row under the pointer. */
   readonly showBoxes: boolean;
 }
+
+/** Whether any of it lies in the window. */
+function isInView(element: Element | null | undefined): boolean {
+  const box = element?.getBoundingClientRect();
+  return box !== undefined && box.bottom > 0 && box.top < window.innerHeight;
+}
+
+/** The keyboard is in the open item, which goes away, or nowhere any more. Somebody who is elsewhere stays there. */
+const isLeaving = (element: Element | null): boolean =>
+  element === null || element === document.body || element.closest('[data-slot="side-panel"]') !== null;
 
 const show = <Row extends object>(column: Column<Row>, row: Row): ReactNode =>
   column.cell ? column.cell(row) : (column.value(row) ?? '–');
@@ -509,6 +597,7 @@ function TableRows<Row extends object>({
                         data-control="open"
                         tabIndex={reach}
                         aria-current={id === openId || undefined}
+                        title={rowName(item)}
                         className="block max-w-full cursor-pointer truncate rounded-sm aria-[current]:text-primary"
                         onClick={() => {
                           onOpen(item);
