@@ -453,6 +453,9 @@ importers:
       '@fontsource-variable/noto-sans-sc':
         specifier: 'catalog:'
         version: 6.0.1
+      '@panel/db':
+        specifier: workspace:*
+        version: link:../../packages/db
       '@rolldown/plugin-babel':
         specifier: 'catalog:'
         version: 0.3.2(@babel/core@8.1.9)(@babel/runtime@8.1.8)(rolldown@1.6.0)(vite@8.4.6(@types/node@26.6.12)(jiti@2.7.0)(yaml@2.9.1))

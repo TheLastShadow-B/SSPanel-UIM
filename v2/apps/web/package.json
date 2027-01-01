@@ -23,6 +23,7 @@
     "@axe-core/playwright": "catalog:",
     "@babel/core": "catalog:",
     "@fontsource-variable/noto-sans-sc": "catalog:",
+    "@panel/db": "workspace:*",
     "@rolldown/plugin-babel": "catalog:",
     "@tailwindcss/vite": "catalog:",
     "@testing-library/dom": "catalog:",

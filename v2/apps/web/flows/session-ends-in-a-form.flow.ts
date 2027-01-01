@@ -1,0 +1,41 @@
+import { expect } from 'playwright/test';
+import { flow } from './stage/flow.ts';
+import { count, expectPage, signIn, signInForm } from './stage/steps.ts';
+
+export default flow({
+  goal: 'The session ends while somebody fills in a form. They sign in again in a window over it, and it is sent as typed.',
+  example: true,
+  run: async ({ person, account, password, picture, pass }) => {
+    const [someone, own] = [await person(), await account()];
+    const page = await someone.open('/example');
+    await signIn(page, own);
+    await expectPage(page, '留言');
+    await page.getByLabel('新留言').fill('下午三点再联系我。');
+    await pass(61);
+    someone.expect('401 POST /api/v1/example', '401 POST /api/v1/session');
+    await page.getByRole('button', { name: '保存', exact: true }).click();
+
+    const window = page.getByRole('dialog', { name: '登录已失效，请重新登录' });
+    await expect(window).toBeVisible();
+    const form = signInForm(page);
+    // for this account and no other
+    await expect(form.email).toHaveValue(own.email);
+    await expect(form.email).toHaveAttribute('readonly');
+    // it was not remembered before
+    await expect(form.remember).not.toBeChecked();
+    const wrong = password();
+    await form.password.fill(wrong);
+    await form.button.click();
+    await expect(form.password).toHaveAccessibleDescription('邮箱或密码不正确。请重新输入。');
+    await expect(form.password).toBeFocused();
+    await picture(page, 'window');
+    await form.password.fill(own.password);
+    await page.keyboard.press('Enter');
+
+    await expect(window).toHaveCount(0);
+    await expect(page.getByText(`${own.email}：下午三点再联系我。`)).toBeVisible();
+    await expect(page.getByLabel('新留言')).toHaveValue('下午三点再联系我。');
+    // refused once, and sent once more
+    expect(count(someone, 'POST /api/v1/example')).toBe(2);
+  },
+});
