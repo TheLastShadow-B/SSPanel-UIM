@@ -19,6 +19,8 @@ export type Caller = keyof typeof people | keyof typeof agents | 'nobody';
 export interface Ask {
   readonly as: Caller;
   readonly path: string;
+  /** HEAD: only what would stand above the answer. */
+  readonly method?: 'HEAD';
   /** Seconds since 1970. */
   readonly at: number;
   /** The database does not answer. */
@@ -40,14 +42,14 @@ export interface Answers {
   readonly logged: string;
 }
 
-/** Fills a database with these rows and asks the panel all of this, in a program of its own. */
-export async function askPanel(tables: Tables, asks: readonly Ask[]): Promise<Answers> {
+/** Fills a database with these rows and asks a panel in this zone all of this, in a program of its own. */
+export async function askPanel(tables: Tables, asks: readonly Ask[], zone: string): Promise<Answers> {
   const folder = mkdtempSync(join(tmpdir(), 'panel-nodes-'));
   try {
     const file = join(folder, 'questions.json');
     const nodes = new Set(tables.of('node').map((row) => Number(row['id'])));
     const settings = brokenConfigs.filter(([node]) => nodes.has(node)).map(([node, , text]) => ({ node, text }));
-    writeFileSync(file, JSON.stringify({ dataset: tables.dataset(), settings, people, agents, asks }));
+    writeFileSync(file, JSON.stringify({ dataset: tables.dataset(), zone, settings, people, agents, asks }));
     const { code, stdout, output } = await exec(process.execPath, ['apps/api/dev/ask-nodes.ts', file]);
     if (code !== 0) throw new Error(`the panel could not be asked: ${output.slice(-2000)}`);
     const all = object(parseJson(stdout), 'what the program printed');

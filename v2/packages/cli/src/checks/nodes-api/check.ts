@@ -8,9 +8,14 @@ import { addOwnRows, brokenConfigs } from './own-rows.ts';
 import { compareHistories, readPhp } from './php.ts';
 import { histories, seeds } from './questions.ts';
 import { number, Tables, text, type Row } from './rows.ts';
+import { clockIn } from './zone.ts';
 
 const list = '/api/v1/admin/nodes';
 const statusList = `${list}/status`;
+
+/** The zone of each panel: the usual one, and one with half hours that changes its clocks a week after the moment. */
+const zones: Readonly<Record<(typeof seeds)[number], string>> = { 1: 'Asia/Shanghai', 2: 'America/St_Johns' };
+const clockChange = Date.UTC(2026, 2, 8, 5, 30) / 1000;
 
 /** A question, and what has to be true of the answer. */
 interface Question extends Ask {
@@ -178,7 +183,10 @@ const access: Readonly<Record<Caller, (module: 'nodes' | 'probes') => Question['
 };
 
 /** Everything that is asked about one set of made-up data. */
-function questionsFor(seed: number): { readonly tables: Tables; readonly questions: readonly Question[] } {
+function questionsFor(seed: (typeof seeds)[number]): {
+  readonly tables: Tables;
+  readonly questions: readonly Question[];
+} {
   const tables = new Tables(makeDataset(seed, 'small'));
   const days = addOwnRows(tables, seed);
   const broken = new Map(brokenConfigs.map(([node, , settings]) => [String(node), settings]));
@@ -190,9 +198,10 @@ function questionsFor(seed: number): { readonly tables: Tables; readonly questio
     })
     .toSorted((a, b) => number(a, 'id') - number(b, 'id'));
   const php = readPhp();
+  const clock = clockIn(zones[seed]);
   const expectedAt = new Map<number, Expected>();
   const at = (time: number): Expected => {
-    const known = expectedAt.get(time) ?? new Expected(tables, time, php);
+    const known = expectedAt.get(time) ?? new Expected(tables, time, php, clock);
     expectedAt.set(time, known);
     return known;
   };
@@ -213,8 +222,8 @@ function questionsFor(seed: number): { readonly tables: Tables; readonly questio
   });
 
   const values: readonly Question[] = [
-    // the rate of a node can change with every hour
-    ...Array.from({ length: 24 }, (_, hour) => moment + hour * 3600).map((time) =>
+    // the rate of a node can change with every hour, and there are days on which one of them is left out
+    ...[...Array.from({ length: 24 }, (_, hour) => moment + hour * 3600), clockChange - 1, clockChange].map((time) =>
       ask(list, () => withMeta(rowsAt(time), { total_unfiltered: nodes.length }), time),
     ),
     ...filtersFor(now, new Random(seed, 'filters')).map((filters) => ask(pathOf(filters), () => filtered(filters))),
@@ -227,6 +236,7 @@ function questionsFor(seed: number): { readonly tables: Tables; readonly questio
       ...[6, 7, 558, 560, 564, 568, 569].map((id) => [id, moment + 433] as const),
       ...[-21, -20, -10, 20, 50].map((later) => [575, moment + later] as const),
       ...[568, 569, 570].map((id) => [id, moment + 1] as const),
+      [551, clockChange + 3600] as const,
     ].map(([id, time]) => ask(`${list}/${id}/connectivity`, () => ({ data: at(time).connectivity(id) }), time)),
     ...[...days].map(([id, time]) =>
       ask(`${list}/${id}/connectivity`, () => ({ data: at(time).connectivity(id) }), time),
@@ -255,6 +265,19 @@ function questionsFor(seed: number): { readonly tables: Tables; readonly questio
     }),
   );
 
+  const heads = callers.flatMap((as) =>
+    places.map(({ path, module }): Question => {
+      const status = access[as](module) === 'let in' ? 200 : as === 'nobody' ? 401 : 403;
+      return {
+        ...{ as, path, at: moment, method: 'HEAD' },
+        judge: (judge, { status: given, body }, where) => {
+          judge.equal(status, given, `${where}: the status`);
+          judge.equal(0, body.length, `${where}: the length of the answer`);
+        },
+      };
+    }),
+  );
+
   const wrong: readonly Question[] = [
     ...wrongFilters.map(([query, field]): Question => ({
       as: 'nodes',
@@ -273,7 +296,7 @@ function questionsFor(seed: number): { readonly tables: Tables; readonly questio
       ],
     ),
   ];
-  return { tables, questions: [...values, ...permissions, ...wrong] };
+  return { tables, questions: [...values, ...permissions, ...heads, ...wrong] };
 }
 
 function nodeBy(nodes: readonly Row[], id: number): Row {
@@ -311,16 +334,13 @@ const costOf = (asks: readonly Ask[], answers: readonly Answer[], nodes: number)
   return { nodes, list: statementsFor(list), status: statementsFor(statusList) };
 };
 
-async function checkSeed(seed: number) {
+async function checkSeed(seed: (typeof seeds)[number]) {
   const { tables, questions } = questionsFor(seed);
-  const { answers, logged } = await askPanel(
-    tables,
-    questions.map(({ as, path, at, away }) => ({ as, path, at, ...(away && { away }) })),
-  );
+  const { answers, logged } = await askPanel(tables, questions, zones[seed]);
   const judge = new Judge();
-  const places = questions.map(({ as, path, at, away }, index) => {
+  const places = questions.map(({ as, path, method, at, away }, index) => {
     const when = at === moment ? '' : ` at +${at - moment} s`;
-    return `seed ${seed}, ${as} asks ${path.slice(0, 90)}${when}${away ? ' without a database' : ''} (${index})`;
+    return `seed ${seed}, ${as} asks ${method ? `${method} ` : ''}${path.slice(0, 90)}${when}${away ? ' without a database' : ''} (${index})`;
   });
   questions.forEach((question, index) => {
     const answer = answers[index];
@@ -367,7 +387,7 @@ async function checkPhp() {
       { as: 'probes', path: `${list}/${text(probe, 'node_id')}/connectivity`, at },
     ]),
   ];
-  const { answers } = await askPanel(tables, asks);
+  const { answers } = await askPanel(tables, asks, zones[1]);
   const [all, , ...others] = answers;
   const regions = new Judge();
   const rows = all ? object(bodyOf(all), 'the list')['data'] : undefined;

@@ -3,8 +3,8 @@
  *
  *   node apps/api/dev/ask-nodes.ts <questions.json>
  *
- * The file holds the content of a database, settings of nodes that the database itself would refuse, who signs in, and
- * the questions: who asks, for which address, and at which moment. Prints one JSON object with the answers in the same
+ * The file holds the content of a database, the zone of the panel, settings of nodes that the database itself would
+ * refuse, who signs in, and the questions: who asks, for which address, and at which moment. Prints one JSON object with the answers in the same
  * order and everything that was logged.
  */
 import { randomUUID } from 'node:crypto';
@@ -27,21 +27,31 @@ import { storedPassword } from '../src/testing/stored.ts';
 
 const questions = z.object({
   dataset: z.unknown().transform(parseDataset),
+  zone: z.string(),
   settings: z.array(z.object({ node: z.int(), text: z.string() })),
   /** The numbers of accounts, by the name under which they ask. */
   people: z.record(z.string(), z.string()),
   /** Callers without an account, by what they may do. */
   agents: z.record(z.string(), z.partialRecord(z.enum(['nodes', 'probes', 'customers']), z.enum(['read', 'edit']))),
-  asks: z.array(z.object({ as: z.string(), path: z.string(), at: z.int(), away: z.boolean().optional() })),
+  asks: z.array(
+    z.object({
+      as: z.string(),
+      path: z.string(),
+      method: z.literal('HEAD').optional(),
+      at: z.int(),
+      away: z.boolean().optional(),
+    }),
+  ),
 });
 const [file = ''] = process.argv.slice(2);
-const { dataset, settings, people, agents, asks } = questions.parse(JSON.parse(readFileSync(file, 'utf8')));
+const { dataset, zone, settings, people, agents, asks } = questions.parse(JSON.parse(readFileSync(file, 'utf8')));
 
 const origin = 'https://panel.example.com';
 const prefix = `${process.env['PANEL_REDIS_PREFIX'] ?? ''}ask-${randomUUID()}:`;
 const config = parseConfig({
   ...Object.fromEntries(Object.entries(process.env).filter(([key]) => key.startsWith('PANEL_REDIS_'))),
   PANEL_ENV: 'test',
+  PANEL_TIME_ZONE: zone,
   PANEL_REDIS_PREFIX: prefix,
   PANEL_KEY: 'the key of this program',
   PANEL_NODE_API: 'false',
@@ -108,13 +118,13 @@ try {
   }
 
   const answers: unknown[] = [];
-  for (const { as, path, at, away: isAway } of asks) {
+  for (const { as, path, method = 'GET', at, away: isAway } of asks) {
     time = at;
     statements = 0;
     const cookie = cookies.get(as);
     const headers: Record<string, string> =
       cookie !== undefined ? { cookie } : as in agents ? { authorization: `Bearer ${as}` } : {};
-    const response = await (isAway ? away : panel).request(path, { headers });
+    const response = await (isAway ? away : panel).request(path, { method, headers });
     const head = JSON.stringify([...response.headers]);
     answers.push({ status: response.status, head, body: await response.text(), statements });
   }

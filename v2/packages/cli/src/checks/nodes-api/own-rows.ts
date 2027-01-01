@@ -7,6 +7,8 @@ import type { Row, Tables } from './rows.ts';
 
 /** Every secret that is made up here holds this text, which is one of the canaries of the data. */
 const canary = 'canary-config-of-the-nodes-check';
+/** The same where JSON should be. It is short, because the parser repeats only 20 characters in its message. */
+export const brokenText = 'canary-config-round';
 
 const alive = String(moment - 20);
 const config = (value: object): Row => ({ custom_config: JSON.stringify(value) });
@@ -334,9 +336,8 @@ const rounds = [
   round(575, -10, down, oneDown),
 
   round(576, 30, { telecom: state('green'), unicom: { ...state('red'), raw: canary } }),
-  // a parser that fails at these repeats them in its message
-  { ...round(577, 30, down), results: canary },
-  { ...round(578, 30, down), states: canary },
+  { ...round(577, 30, down), results: brokenText },
+  { ...round(578, 30, down), states: brokenText },
   round(579, 30, fine, [
     result(1101, 'telecom', worked(50), { latency_ms: canary, error: null }),
     result(1102, 'telecom', worked(50), { latency_ms: 50, error: 'timeout' }),

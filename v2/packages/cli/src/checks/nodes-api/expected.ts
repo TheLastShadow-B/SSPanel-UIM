@@ -1,6 +1,8 @@
 import { array, isObject, number as numberIn, object, parseJson, string, type JsonObject } from '../../lib/json.ts';
+import { groups, harmless, webAddress } from './harmless.ts';
 import { minutesBetween } from './histories.ts';
 import { number, text, type Row, type Tables } from './rows.ts';
+import type { ZoneClock } from './zone.ts';
 
 // What the panel has to answer, worked out from the rows alone. Nothing here may come from the code that is checked.
 
@@ -11,71 +13,8 @@ type Colour = keyof typeof colours;
 const isColour = (value: unknown): value is Colour => typeof value === 'string' && Object.hasOwn(colours, value);
 
 const minute = 60;
-const day = 86_400;
 /** So far ahead may the clock of a node be: what it reports then counts at once, and what is later does not. */
 const ahead = 30;
-
-/** The zone of the configuration is that of Shanghai, which has been 8 hours ahead since 1991. */
-export const timeText = (seconds: number): string =>
-  `${new Date((seconds + 8 * 3600) * 1000).toISOString().slice(0, 19)}+08:00`;
-
-/** The place of a setting, and who reads it: a file of the old panel's subscriptions, or the program on the node. */
-const harmless = new Set([
-  ...[
-    'offset_port_user',
-    'offset_port_node',
-    'host',
-    'sni',
-    'servicename',
-    'path',
-    'network',
-    'security',
-    'tls',
-    'method',
-  ],
-  ...[
-    'encryption',
-    'flow',
-    'fingerprint',
-    'allow_insecure',
-    'verify_cert',
-    'enable_vless',
-    'enable_xtls',
-    'enable_reality',
-  ],
-  ...['udp', 'uot', 'congestion_control', 'obfs', 'plugin'],
-  ...['plugin_option/mode', 'plugin_option/host', 'plugin-opts/mode', 'plugin-opts/host'],
-  ...['ws-opts/path', 'ws-opts/headers/Host', 'ws_opts/path', 'ws_opts/headers/Host'],
-  ...['grpc-opts/grpc-service-name', 'grpc-opts/serviceName', 'grpc_opts/grpc-service-name', 'grpc_opts/serviceName'],
-  ...[
-    'dest',
-    'proxy_protocol_ver',
-    'server_names',
-    'public_key',
-    'min_client_ver',
-    'max_client_ver',
-    'max_time_diff',
-  ].map((name) => `reality-opts/${name}`),
-  'reality-opts/short_ids',
-  ...['up_mbps', 'down_mbps', 'obfs', 'obfs_min_packet_size', 'obfs_max_packet_size', 'hop_ports', 'hop_interval'].map(
-    (name) => `Hy2Opts/${name}`,
-  ),
-  ...['type', 'rewrite_host', 'insecure', 'dir', 'status_code'].map((name) => `Hy2Opts/masquerade/${name}`),
-]);
-const groups = new Set([
-  ...[
-    'plugin_option',
-    'plugin-opts',
-    'ws-opts',
-    'ws-opts/headers',
-    'ws_opts',
-    'ws_opts/headers',
-    'grpc-opts',
-    'grpc_opts',
-  ],
-  ...['h2-opts', 'h2_opts', 'http-opts', 'http_opts', 'reality-opts', 'Hy2Opts', 'Hy2Opts/masquerade'],
-]);
-const webAddress = 'Hy2Opts/masquerade/url';
 
 function shown(value: unknown, place: string): unknown {
   const isKnown = harmless.has(place) || groups.has(place) || place === webAddress;
@@ -126,7 +65,7 @@ export interface FromPhp {
   readonly rates: ReadonlyMap<string, readonly unknown[]>;
 }
 
-function rateOf(row: Row, at: number, { rates }: FromPhp): JsonObject {
+function rateOf(row: Row, hour: number, { rates }: FromPhp): JsonObject {
   const value = number(row, 'traffic_rate');
   const isMoving = number(row, 'is_dynamic_rate') !== 0;
   const type = number(row, 'dynamic_rate_type');
@@ -137,7 +76,6 @@ function rateOf(row: Row, at: number, { rates }: FromPhp): JsonObject {
     stored = undefined;
   }
   const settings = isObject(stored) && Object.keys(stored).length > 0 ? stored : undefined;
-  const hour = Math.floor((at % day) / 3600 + 8) % 24;
   return {
     mode: isMoving ? 'dynamic' : 'fixed',
     value,
@@ -302,17 +240,19 @@ interface Trouble {
   readonly to: number | null;
 }
 
-/** The content of a database and a moment: everything that the answers depend on. */
+/** The content of a database, a moment and a zone: everything that the answers depend on. */
 export class Expected {
   readonly #tables: Tables;
   readonly #at: number;
   readonly #php: FromPhp;
+  readonly #clock: ZoneClock;
   readonly #rounds: ReadonlyMap<number, readonly Round[]>;
 
-  constructor(tables: Tables, at: number, php: FromPhp) {
+  constructor(tables: Tables, at: number, php: FromPhp, clock: ZoneClock) {
     this.#tables = tables;
     this.#at = at;
     this.#php = php;
+    this.#clock = clock;
     const rows = Map.groupBy(tables.of('tcp_probe_round'), (row) => number(row, 'node_id'));
     this.#rounds = new Map(
       [...rows].map(([node, own]) => [
@@ -382,7 +322,7 @@ export class Expected {
       id,
       status: {
         state,
-        last_check_in: last === 0 ? null : timeText(last),
+        last_check_in: last === 0 ? null : this.#clock.text(last),
         users_online: new Set(people).size,
       },
       traffic: { used_bytes: number(row, 'node_bandwidth') },
@@ -413,7 +353,7 @@ export class Expected {
       level: number(row, 'node_class'),
       group: number(row, 'node_group'),
       speed_limit_mbps: speed === 0 ? null : speed,
-      rate: rateOf(row, this.#at, this.#php),
+      rate: rateOf(row, this.#clock.hour(this.#at), this.#php),
       traffic: {
         used_bytes: number(row, 'node_bandwidth'),
         limit_bytes: limit === 0 ? null : limit,
@@ -570,9 +510,9 @@ export class Expected {
       enabled: isOn,
       threshold_ms: threshold,
       interval_seconds: interval,
-      last_measured: latest ? timeText(latest.at) : null,
-      from: timeText(start),
-      to: timeText(this.#at),
+      last_measured: latest ? this.#clock.text(latest.at) : null,
+      from: this.#clock.text(start),
+      to: this.#clock.text(this.#at),
       cell_minutes: 15,
       carriers: { telecom: ofCarrier('telecom'), unicom: ofCarrier('unicom'), mobile: ofCarrier('mobile') },
     };
@@ -580,7 +520,11 @@ export class Expected {
       ...answer,
       troubles: troubles
         .toSorted((a, b) => b.from - a.from || carriers.indexOf(a.carrier) - carriers.indexOf(b.carrier))
-        .map((one) => ({ ...one, from: timeText(one.from), to: one.to === null ? null : timeText(one.to) })),
+        .map((one) => ({
+          ...one,
+          from: this.#clock.text(one.from),
+          to: one.to === null ? null : this.#clock.text(one.to),
+        })),
     };
   }
 }
