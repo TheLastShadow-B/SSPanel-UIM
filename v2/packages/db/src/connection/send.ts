@@ -15,16 +15,40 @@ export function checkValues(values: readonly unknown[]): void {
   }
 }
 
-/** Sends one statement. What comes back is a list of rows, or the driver's report about a change. */
-export async function send(connection: Connection, sql: string, values: readonly unknown[] = []): Promise<unknown> {
+const late = Symbol('late');
+
+/** Waits for something from the server, but no longer than that. What still comes later is thrown away. */
+export async function inTime<T>(answer: Promise<T>, limitMs: number): Promise<T> {
+  const limit = Promise.withResolvers<typeof late>();
+  const timer = setTimeout(limit.resolve, limitMs, late);
+  try {
+    const first = await Promise.race([answer, limit.promise]);
+    if (first === late) throw new DatabaseError('ENOANSWER');
+    return first;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+/**
+ * Sends one statement. What comes back is a list of rows, or the driver's report about a change. When there is no
+ * answer in time, the connection must not be used any more. Without a limit it waits as long as it takes.
+ */
+export async function send(
+  connection: Connection,
+  sql: string,
+  values: readonly unknown[] = [],
+  limitMs?: number,
+): Promise<unknown> {
   checkValues(values);
   try {
-    return await new Promise((resolve, reject) => {
+    const answer = new Promise((resolve, reject) => {
       connection.query(sql, [...values], (error, result) => {
         if (error) reject(error);
         else resolve(result);
       });
     });
+    return await (limitMs === undefined ? answer : inTime(answer, limitMs));
   } catch (error) {
     // made here and not where the answer comes in, so that its stack shows who sent the statement
     throw DatabaseError.from(error);

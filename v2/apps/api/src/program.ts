@@ -95,7 +95,9 @@ export async function run(clock: Clock): Promise<void> {
     log.info({ signal }, 'stopping');
     await stop(server);
     redis.disconnect();
-    await database.close();
+    const cut = await database.close();
+    if (cut > 0)
+      log.warn({ connections: cut }, 'the database gave no answer on these connections, so they were cut off');
     log.info('stopped');
   };
   for (const signal of ['SIGTERM', 'SIGINT']) {

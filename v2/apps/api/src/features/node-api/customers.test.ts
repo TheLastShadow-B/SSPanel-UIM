@@ -1,5 +1,5 @@
-import { openDatabase, sql } from '@panel/db';
-import { testDatabase } from '@panel/db/testing';
+import { openDatabase, sql, type Database } from '@panel/db';
+import { relayTo, testDatabase } from '@panel/db/testing';
 import { afterAll, beforeEach, expect, test, vi } from 'vitest';
 import { z } from 'zod';
 import { createHttpServer, listen, stop } from '../../server.ts';
@@ -135,6 +135,49 @@ test('with more devices than allowed in the last 90 seconds a customer is left o
   expect(await ids()).toEqual([1, 3, 5]);
   await set('iplimit_ignore_ips', '["239.9.9.9"]');
   expect(await ids()).toEqual([1, 3, 4, 5]);
+});
+
+test('when the row of a setting is missing, no address of a relay is known, and every one is a device', async () => {
+  await node(11);
+  const others = ['239.2.2.2', '239.9.9.9', '239.200.1.1', '3fff:1::1', '3fff:2:3:4::5'];
+  await people(...others.map((_, index) => person(index + 1, { node_iplimit: 1 })));
+  for (const [index, ip] of others.entries()) {
+    await seen(index + 1, '239.1.1.1');
+    await seen(index + 1, ip);
+  }
+  await withoutSetting(db, 'iplimit_ignore_ips', async () => {
+    expect(await ids()).toEqual([]);
+  });
+});
+
+/** The usual limits stand in guard.ts, and count when somebody has deleted the rows of the settings. */
+test('without other settings an address may ask 120 times in a minute, and all nodes together 1,200 times', async () => {
+  await node(11);
+  const on = testApp({
+    features: [nodeApi],
+    config: testConfig({ PANEL_NODE_KEY: 'the-node-key-of-the-tests', PANEL_TRUSTED_PROXIES: '127.0.0.1' }),
+    redis,
+    database,
+  });
+  const askFrom = async (address: number, times: number): Promise<number> => {
+    const headers = { 'x-forwarded-for': `192.0.2.${address}` };
+    const answers = await Promise.all(Array.from({ length: times }, () => send('1', headers, on)));
+    return answers.filter(({ status }) => status === 200).length;
+  };
+  await set('enable_rate_limit', '1');
+  await set('check_node_ip', '0');
+  try {
+    await withoutSetting(db, 'rate_limit_webapi_ip', () =>
+      withoutSetting(db, 'rate_limit_webapi', async () => {
+        expect(await askFrom(1, 121)).toBe(120);
+        for (let address = 2; address <= 10; address++) expect(await askFrom(address, 120)).toBe(120);
+        // the first address has none left, and now the key has none either
+        expect(await askFrom(11, 1)).toBe(0);
+      }),
+    );
+  } finally {
+    await set('check_node_ip', '1');
+  }
 });
 
 test.each([
@@ -341,6 +384,55 @@ test('a table that stays locked fails those who wait for it, and not those who a
   expect(answer.parse(await third.json()).data.map(({ id }) => id)).toEqual([2]);
   // the abandoned reading has had its answer too, and asked nothing more
   expect([count('Select user'), count('Select online_log')]).toEqual([3, 2]);
+});
+
+/** A database that is free to give rows in any order, and does so wherever no order is asked for. */
+const unordered: Database = {
+  ...database,
+  unit: (how) => {
+    const free = new WeakSet();
+    return database.unit(how).withPlugin({
+      transformQuery: ({ node: query, queryId }) => {
+        if (query.kind === 'SelectQueryNode' && query.orderBy === undefined) free.add(queryId);
+        return query;
+      },
+      transformResult: ({ result, queryId }) =>
+        Promise.resolve(free.has(queryId) ? { ...result, rows: result.rows.toReversed() } : result),
+    });
+  },
+};
+
+test('the customers come in the order of their ids, whatever the order of the database is', async () => {
+  await node(11);
+  await people(person(3), person(1), person(2));
+  const on = testApp({ features: [nodeApi], config, redis, database: unordered });
+  expect(answer.parse(await (await send('1', {}, on)).json()).data.map(({ id }) => id)).toEqual([1, 2, 3]);
+});
+
+test('readings that get no answer hold three connections at most, and the next one after them is right', async () => {
+  await people(person(1), person(2));
+  const relay = await relayTo(options.server);
+  const between = openDatabase({ ...options, server: relay.address });
+  const { services } = testApp({ features: [nodeApi], config, redis, database: between });
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+  try {
+    relay.silenceAt('iplimit_ignore_ips', 6);
+    const open: number[] = [];
+    for (let round = 0; round < 6; round++) {
+      const lost = expect(customerLists(services)).rejects.toThrow('not done after 10 s');
+      await expect.poll(() => relay.silent).toBe(round + 1);
+      await vi.advanceTimersByTimeAsync(10_000);
+      await lost;
+      open.push(relay.open);
+    }
+    // each of them ends with its question, after 20 seconds
+    expect(Math.max(...open)).toBeLessThanOrEqual(3);
+    await expect(customerLists(services)).resolves.toBeDefined();
+  } finally {
+    vi.useRealTimers();
+    await between.close();
+    await relay.close();
+  }
 });
 
 test('nodes that are to hear the same share the bytes of the answer', async () => {

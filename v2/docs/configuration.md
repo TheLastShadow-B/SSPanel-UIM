@@ -34,6 +34,8 @@ What belongs here is what the program needs before it can reach its database, an
 | `PANEL_DB_CHARSET` | The character set of the connection: `utf8mb4` or `utf8mb3` | `utf8mb4` |
 | `PANEL_DB_COLLATION` | The collation of the connection | `utf8mb4_unicode_ci` |
 | `PANEL_DB_TABLE_PREFIX` | Must stay empty: table names have no prefix | nothing |
+| `PANEL_DB_CONNECT_TIMEOUT` | Seconds to wait for a connection to the database: until one is free, or a new one is open | `10` |
+| `PANEL_DB_READ_TIMEOUT` | Seconds to wait for the answer to one question, from 2 to 60. The database ends a question a little earlier by itself, and waiting for a lock after half of this time; see `database.md` | `20` |
 | `PANEL_REDIS_HOST` | The Redis server, or the path of its socket | `127.0.0.1` |
 | `PANEL_REDIS_PORT` | The port; not used with a socket | `6379` |
 | `PANEL_REDIS_DB` | The number of the Redis database | `0` |
