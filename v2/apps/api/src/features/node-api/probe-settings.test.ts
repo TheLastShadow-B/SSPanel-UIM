@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto';
+import { transaction } from '@panel/db';
 import { testDatabase } from '@panel/db/testing';
 import { expect, test } from 'vitest';
 import { testApp, testRedis } from '../../testing/harness.ts';
@@ -60,6 +61,11 @@ test('a node measures the addresses of its group; one that is hidden or unknown 
   expect(await ask('001')).toBe(await ask('1'));
   // nobody has set this one up
   expect(await ask('3')).toBe(whole(`${settings('"enabled":false,"threshold_ms":250')}${one(6, 81)}`));
+  // it does not wait for a report that is being booked
+  await transaction(database.unit(), async (trx) => {
+    await trx.selectFrom('tcp_probe').select('node_id').forUpdate().execute();
+    expect(await ask('1')).toContain('"enabled":true');
+  });
   for (const id of ['2', '4', '9', '99999999999999999999']) {
     expect([id, await ask(id)]).toEqual([id, '{"ret":1,"data":{"enabled":false}}']);
   }

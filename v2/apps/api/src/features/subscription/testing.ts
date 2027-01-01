@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import type { Unit } from '@panel/db';
 import { toPhpJson } from '@panel/legacy';
 import type { Feature } from '../../routing/feature.ts';
@@ -5,7 +6,8 @@ import type { Customer } from './customer.ts';
 import type { Format } from './format.ts';
 import { subscriptionMount } from './mount.ts';
 
-// Only for tests: a format that says what it was given, and customers and nodes that differ in one thing.
+// Only for tests: a format that says what it was given, customers and nodes that differ in one thing, and what the old
+// panel answered.
 
 export const plainFormat: Format = {
   name: 'plain',
@@ -90,4 +92,35 @@ export async function addNode(
     .insertInto('node')
     .values({ name, server: 'node.example.com', password: name, sort: 0, custom_config: '{}', ...more })
     .execute();
+}
+
+interface Recorded {
+  /** The number of the customer who asked. */
+  readonly customer: number;
+  /** In the order of their names, which are in small letters. */
+  readonly headers: readonly (readonly [name: string, value: string])[];
+  readonly body: string;
+}
+
+/**
+ * The answer of the old panel in one of v2/recordings, such as `sub-surge/surge/one-node`. This is for a few of them in
+ * a fast test; `panel check recordings` is what sends all of them.
+ */
+export function recorded(name: string): Recorded {
+  const [group = '', file = '', which = ''] = name.split('/');
+  const all = readFileSync(new URL(`../../../../../recordings/${group}/${file}.txt`, import.meta.url), 'utf8');
+  const [, after = ''] = all.split(`\n=== ${file}/${which}\n`);
+  const [asked = '', answer] = (after.split('\n=== ')[0] ?? '').split('\nanswer 200\n');
+  const customer = /^request GET \/sub\/canary-sub-token-(\d+)\//m.exec(asked)?.[1];
+  if (customer === undefined || answer === undefined) throw new Error(`${name} is no recording of a subscription`);
+  // a line with bytes that cannot be seen is written in another way
+  if (/^[%>] /m.test(answer)) throw new Error(`${name} has lines that only the replay can read`);
+  return {
+    customer: Number(customer),
+    headers: [...answer.matchAll(/^header (\S+): (.*)$/gm)].map(([, key = '', value = '']) => [
+      key.toLowerCase(),
+      value,
+    ]),
+    body: [...answer.matchAll(/^\|(?: (.*))?$/gm)].map(([, text = '']) => `${text}\n`).join(''),
+  };
 }

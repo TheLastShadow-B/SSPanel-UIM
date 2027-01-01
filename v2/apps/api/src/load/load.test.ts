@@ -211,6 +211,15 @@ test('a long list is gone through in order, and others have their turns meanwhil
   expect(turns).toBeGreaterThanOrEqual(10);
 });
 
+test.each([0, 1, 500])('a list of %i is gone through at once, and only a longer one makes a break', async (length) => {
+  let others = 0;
+  const other = setImmediate(() => others++);
+  let count = 0;
+  await inPieces(Array(length).fill('item'), () => count++);
+  expect([count, others]).toEqual([length, 0]);
+  clearImmediate(other);
+});
+
 test('many who are ready at the same moment go on one by one, and others have their turns meanwhile', async () => {
   const wait = oneByOne();
   const order: (number | 'other')[] = [];

@@ -8,7 +8,7 @@ import type { Part } from './part.ts';
 
 /** Others work on the test machine too. */
 export const atOnce = 4;
-export const testSettings = 'vitest.mutation.ts';
+const testSettings = 'vitest.mutation.ts';
 
 const installed = (name: string): string => fileURLToPath(import.meta.resolve(name));
 const program = resolve(import.meta.dirname, '../node_modules/@stryker-mutator/core/bin/stryker.js');
@@ -25,20 +25,15 @@ interface Places {
   readonly incremental: string;
 }
 
-/** Settings with which Vitest runs the tests of the part and no others, for the program in this copy of v2. */
-export function writeTestSettings(part: Part, copy: string): void {
+/** Tries every change in these files against the tests of the part. */
+export async function runStryker(part: Part, files: readonly string[], places: Places): Promise<Change[]> {
+  const { copy, changed, out, incremental } = places;
   writeFileSync(
     join(copy, testSettings),
     `import base from './vitest.config.ts';
 export default { ...base, test: { ...base.test, include: ${JSON.stringify(part.tests)} } };
 `,
   );
-}
-
-/** Tries every change in these files against the tests of the part. */
-export async function runStryker(part: Part, files: readonly string[], places: Places): Promise<Change[]> {
-  const { copy, changed, out, incremental } = places;
-  writeTestSettings(part, copy);
   mkdirSync(changed, { recursive: true });
   const report = resolve(out, 'report.json');
   const settings = {

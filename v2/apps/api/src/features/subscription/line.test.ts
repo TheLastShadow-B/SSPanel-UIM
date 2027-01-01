@@ -1,6 +1,6 @@
 import { setImmediate } from 'node:timers/promises';
 import { testDatabase } from '@panel/db/testing';
-import { beforeEach, expect, test } from 'vitest';
+import { beforeEach, expect, test, vi } from 'vitest';
 import { watched } from '../../testing/database.ts';
 import { testApp, testConfig, testRedis } from '../../testing/harness.ts';
 import { subscriptionMount } from './mount.ts';
@@ -16,6 +16,9 @@ await setSetting(db, 'subscribe_log', '1');
 beforeEach(async () => {
   await db.deleteFrom('subscribe_log').execute();
 });
+/** How many addresses or tokens have a count now. */
+const counted = (what: 'address' | 'token'): Promise<unknown> =>
+  redis.eval("return #redis.call('KEYS', KEYS[1] .. '*')", 1, `limit:subscription-${what}:`);
 const rows = () => db.selectFrom('subscribe_log').select('id').execute();
 
 /** What holds up those who come to it until the test lets them go. */
@@ -35,15 +38,18 @@ interface Options {
   /** Told when the database has answered, such as `Select node`. The panel goes on when this is done. */
   readonly answered?: (what: string) => Promise<void> | void;
   readonly write?: () => void;
+  /** Whether the format has a profile around the nodes, which is read after them. */
+  readonly hasProfile?: boolean;
 }
 /** A panel with a line of its own, which says what it asked the database and how many files it has written. */
-function program({ answered, write }: Options = {}) {
+function program({ answered, write, hasProfile = false }: Options = {}) {
   const asked: string[] = [];
   let written = 0;
   const mount = subscriptionMount([
     {
       name: 'plain',
       contentType: 'text/x-plain',
+      ...(hasProfile && { profile: 'clash' as const }),
       write: () => {
         written++;
         write?.();
@@ -91,6 +97,44 @@ test.each(['Select config', 'Select link', 'Select node'])(
     expect(panel.logged()).not.toContain('unexpected error');
   },
 );
+
+test('an app that hangs up while the profile is read gets no file made', async () => {
+  const app = new AbortController();
+  const panel = program({
+    hasProfile: true,
+    answered: (what) => {
+      if (what === 'Select app_profile') app.abort();
+    },
+  });
+  expect(await panel.ask(undefined, { signal: app.signal })).toEqual(gone);
+  expect([panel.asked.at(-1), panel.written()]).toEqual(['Select app_profile', 0]);
+});
+
+test('an app that hangs up is not counted by the limits that come after that moment', async () => {
+  await setSetting(db, 'enable_rate_limit', '1');
+  const hangUpAfter = async (last: string) => {
+    const app = new AbortController();
+    const panel = program({
+      answered: (what) => {
+        if (what === last) app.abort();
+      },
+    });
+    if (last === 'the first count') {
+      const count = redis.eval.bind(redis);
+      vi.spyOn(redis, 'eval').mockImplementationOnce(async (...given: unknown[]) => {
+        const answer: unknown = await Reflect.apply(count, redis, given);
+        app.abort();
+        return answer;
+      });
+    }
+    expect(await panel.ask(undefined, { signal: app.signal })).toEqual(gone);
+    return [panel.asked.at(-1), await counted('address'), await counted('token')];
+  };
+  expect(await hangUpAfter('Select config')).toEqual(['Select config', 0, 0]);
+  expect(await hangUpAfter('the first count')).toEqual(['Select config', 1, 0]);
+  expect(await hangUpAfter('Select link')).toEqual(['Select link', 1, 0]);
+  await setSetting(db, 'enable_rate_limit', '0');
+});
 
 test('an app that hangs up while its file is written gets no row in the log, and the next one does', async () => {
   const app = new AbortController();

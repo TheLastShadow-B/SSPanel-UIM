@@ -6,6 +6,9 @@ import { array, isObject, object, parseJson, string } from '../../../packages/cl
 import { root } from '../../../packages/cli/src/lib/paths.ts';
 import { isTest } from './part.ts';
 
+/** The title of the run that tries changes against the tests once more, without Stryker. */
+export const onTheirOwn = 'the tests on their own';
+
 /** What a run leaves for the next one. */
 interface State {
   /** Everything that an old result depends on, except the tests. */
@@ -82,7 +85,11 @@ export class Kept {
     };
     const old = fresh ? undefined : readState(resolve(folder, 'kept.json'));
     const holds = old?.code === hashes.code;
-    const kept = new Kept(folder, hashes, new Map(holds ? old.second : []));
+    // what the tests said no longer holds when they have changed
+    const second = [...(holds ? old.second : [])].filter(
+      ([name]) => old?.tests === hashes.tests || !name.startsWith(onTheirOwn),
+    );
+    const kept = new Kept(folder, hashes, new Map(second));
     if (!holds) rmSync(kept.incremental, { force: true });
     else if (old.tests !== hashes.tests && existsSync(kept.incremental)) forgetStatic(kept.incremental);
     kept.#write();

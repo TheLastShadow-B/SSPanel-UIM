@@ -56,7 +56,7 @@ test('Hysteria 2 is written in the words of Stash: auth, up-speed and down-speed
     'ports: 1-2',
     'hop-interval: 5',
   ]);
-  for (const nothing of ['{"up_mbps":0,"down_mbps":"-1"}', '{"obfs":"salamander"}', '{"hop_ports":" "}', '"text"']) {
+  for (const nothing of ['{"up_mbps":0,"down_mbps":"-1"}', '{"obfs":"gecko"}', '{"hop_ports":" "}', '"text"']) {
     expect([nothing, linesOf(hysteria2, `{"Hy2Opts":${nothing}}`)]).toEqual([nothing, plain]);
   }
 });
