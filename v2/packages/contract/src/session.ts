@@ -25,7 +25,12 @@ export const session = single(
         banned_reason: z.string().nullable().meta({ description: 'Null when there is none' }),
       }),
       ends_at: z.iso.datetime().meta({ description: 'When the session ends if it is not used until then' }),
-      csrf_token: z.string().meta({ description: 'Goes into X-CSRF-Token of every request that changes something' }),
+      csrf_token: z
+        .string()
+        .meta({
+          description:
+            'Goes into X-CSRF-Token: every request that changes something needs it, and one that reads may bring it',
+        }),
     })
     .meta({ id: 'Session' }),
 );

@@ -72,7 +72,8 @@ export class Visitor {
         ...((this.cookie !== '' || this.known !== '') && {
           cookie: ['other=1', this.known, this.cookie].filter(Boolean).join('; '),
         }),
-        ...(this.csrf !== '' && { 'x-csrf-token': this.csrf }),
+        // who is signed in is asked without it: that is how a page learns of a new one
+        ...(this.csrf !== '' && `${method} ${path}` !== 'GET /api/v1/session' && { 'x-csrf-token': this.csrf }),
         ...(body !== undefined && { 'content-type': 'application/json' }),
         ...headers,
       },

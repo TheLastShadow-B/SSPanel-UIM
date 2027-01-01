@@ -78,10 +78,13 @@ test('a folder that holds no apps is refused', async () => {
   );
 });
 
-test('the name of the panel is the setting app_name, as it is when a page is opened', async () => {
+const start = new Date('2027-01-01T00:00:00Z');
+const quiet = createLog(fixedClock(start), 'silent');
+
+test('the name of the panel is the setting app_name, and a new one counts within ten seconds', async () => {
   const { database } = await testDatabase();
-  const log = createLog(fixedClock(new Date(0)), 'silent');
-  const web = await createWeb(folder, panelName({ database, log }));
+  const realTime = fixedClock(start);
+  const web = await createWeb(folder, panelName({ database, log: quiet, clock: fixedClock(start), realTime }));
   const titles = async (): Promise<string[]> => {
     const pages = await Promise.all(['/', '/admin/nodes'].map((path) => web(new Request(`https://x.example${path}`))));
     return Promise.all(
@@ -92,28 +95,92 @@ test('the name of the panel is the setting app_name, as it is when a page is ope
     database.unit().updateTable('config').set({ value }).where('item', '=', 'app_name').execute();
   expect(await titles()).toEqual(['SSPanel-UIM', 'SSPanel-UIM']);
   await rename('咖啡 & <b>');
+  realTime.advance(9_999);
+  expect(await titles()).toEqual(['SSPanel-UIM', 'SSPanel-UIM']);
+  realTime.advance(1);
   expect(await titles()).toEqual(['咖啡 &amp; &lt;b&gt;', '咖啡 &amp; &lt;b&gt;']);
   await rename(' ');
+  realTime.advance(10_000);
   expect(await titles()).toEqual(['SSPanel-UIM', 'SSPanel-UIM']);
 });
 
-test('a page opens without the database, with the last name', async () => {
-  let answer: () => Promise<never> = () => Promise.reject(new Error('away'));
+/** A name that is read from a database which counts the questions, and answers as the test says. */
+async function watched(): Promise<{
+  readonly name: () => Promise<string>;
+  readonly clock: ReturnType<typeof fixedClock>;
+  readonly realTime: ReturnType<typeof fixedClock>;
+  readonly questions: () => number;
+  /** From now on a question ends with this, or never. */
+  readonly answerWith: (answer: (() => Promise<never>) | null) => void;
+}> {
   const { database } = await testDatabase();
   const unit = database.unit();
-  let isAway = false;
-  const name = panelName({
-    log: createLog(fixedClock(new Date(0)), 'silent'),
-    database: {
-      ...database,
-      unit: () => (isAway ? unit.withPlugin({ transformQuery: ({ node }) => node, transformResult: answer }) : unit),
-    },
-  });
   await unit.updateTable('config').set({ value: 'Known' }).where('item', '=', 'app_name').execute();
+  const [clock, realTime] = [fixedClock(start), fixedClock(start)];
+  let questions = 0;
+  let given: (() => Promise<never>) | null = null;
+  const counted = unit.withPlugin({
+    transformQuery: ({ node }) => {
+      questions++;
+      return node;
+    },
+    transformResult: ({ result }) => given?.() ?? Promise.resolve(result),
+  });
+  return {
+    name: panelName({ log: quiet, clock, realTime, database: { ...database, unit: () => counted } }),
+    clock,
+    realTime,
+    questions: () => questions,
+    answerWith: (answer) => {
+      given = answer;
+    },
+  };
+}
+
+test('all pages together ask the database for the name once in ten seconds', async () => {
+  const { name, clock, realTime, questions } = await watched();
+  const many = (): Promise<string[]> => Promise.all(Array.from({ length: 50 }, name));
+  expect(new Set(await many())).toEqual(new Set(['Known']));
+  expect(new Set(await many())).toEqual(new Set(['Known']));
+  expect(questions()).toBe(1);
+  realTime.advance(10_000);
+  await many();
+  expect(questions()).toBe(2);
+  // the clock of a local copy stands still until somebody moves it, in either direction
+  clock.advance(-10_000);
+  await many();
+  expect(questions()).toBe(3);
+});
+
+test('a page opens without the database, with the last name', async () => {
+  const { name, realTime, answerWith } = await watched();
   expect(await name()).toBe('Known');
-  isAway = true;
+  answerWith(() => Promise.reject(new Error('away')));
+  realTime.advance(10_000);
   expect(await name()).toBe('Known');
-  // and when it does not even say that it is away
-  answer = () => new Promise(() => undefined);
+});
+
+test('a database that does not answer is asked once, and holds pages up for a second and no longer', async () => {
+  const { name, realTime, questions, answerWith } = await watched();
   expect(await name()).toBe('Known');
+  const silence = Promise.withResolvers<never>();
+  answerWith(() => silence.promise);
+  realTime.advance(10_000);
+  const begun = performance.now();
+  expect(await Promise.all([name(), name()])).toEqual(['Known', 'Known']);
+  const firstSecond = performance.now();
+  for (let minute = 0; minute < 10; minute++) {
+    realTime.advance(60_000);
+    expect(await name()).toBe('Known');
+  }
+  const atOnce = performance.now() - firstSecond;
+  expect(firstSecond - begun).toBeGreaterThan(900);
+  expect(atOnce).toBeLessThan(900);
+  expect(questions()).toBe(2);
+  // once it has ended, the next page asks again
+  answerWith(null);
+  silence.reject(new Error('away'));
+  await new Promise((done) => setTimeout(done, 0));
+  expect(await name()).toBe('Known');
+  expect(questions()).toBe(3);
 });

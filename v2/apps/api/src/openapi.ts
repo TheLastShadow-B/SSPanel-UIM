@@ -72,7 +72,8 @@ export function describeApi(features: readonly Feature[]): object {
     type: 'apiKey',
     in: 'cookie',
     name: secureCookies.session.name,
-    description: 'The login of the panel. What changes something needs its token in X-CSRF-Token too.',
+    description:
+      'The login of the panel. What changes something needs its token in X-CSRF-Token too. What reads may bring it, and is refused when it belongs to another login.',
   });
   openAPIRegistry.registerComponent('securitySchemes', 'key', { type: 'http', scheme: 'bearer' });
   for (const route of features.flatMap((feature) => feature.routes ?? [])) {
