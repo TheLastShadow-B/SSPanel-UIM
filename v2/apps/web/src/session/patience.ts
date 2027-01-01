@@ -1,7 +1,5 @@
-import { failedWith } from '../api/problem.ts';
+import { failedWith, fewSeconds } from '../api/problem.ts';
 
-/** A longer wait is for the person to hear of, not for the page to sit through. */
-const longestSeconds = 5;
 /** How often a refused try goes out again by itself. */
 const most = 2;
 /** The server counts from the moment it refused; a timer may end a little early, and coming too soon is held against us. */
@@ -34,7 +32,7 @@ export async function patiently<T>(attempt: () => Promise<T>, stop: AbortSignal,
       return await attempt();
     } catch (error) {
       const seconds = failedWith(error, 'too_many_requests', 'too_busy') ? error.retryAfterSeconds : null;
-      if (seconds === null || seconds > longestSeconds || again === most) throw error;
+      if (seconds === null || seconds > fewSeconds || again === most) throw error;
       await wait(seconds * 1000 + spareMs, stop);
     }
   }

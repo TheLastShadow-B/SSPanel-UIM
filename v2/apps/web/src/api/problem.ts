@@ -71,3 +71,6 @@ export function readProblem(status: number, body: unknown): ProblemBody {
     request_id: text(known['request_id']),
   };
 }
+
+/** A wait of up to this many seconds is for the page to sit through, a longer one for the person to hear of. */
+export const fewSeconds = 5;

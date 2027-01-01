@@ -20,6 +20,7 @@ it('says in minutes how long to wait, never too short', () => {
   expect(say(429, 'too_many_requests', 900)).toBe(problems.tooOften(15));
   expect(say(429, 'too_many_requests', 61)).toBe(problems.tooOften(2));
   expect(say(429, 'too_many_requests', 60)).toBe(problems.tooOften(1));
+  expect(say(429, 'too_many_requests', 20)).toBe(problems.tooOften(1));
   expect(say(429, 'too_many_requests', 2)).toBe(problems.tooMany);
 });
 

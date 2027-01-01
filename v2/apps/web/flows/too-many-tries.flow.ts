@@ -23,7 +23,11 @@ export default flow({
     await picture(page, 'too-many-tries');
     expect(count(someone, signInRequest)).toBe(6);
 
-    await pass(11);
+    // the last minute is a minute too
+    await pass(10.5);
+    await form.button.click();
+    await expect(page.getByText('尝试次数太多，请在 1 分钟后再试。')).toBeVisible();
+    await pass(0.5);
     await form.button.click();
     await expectPage(page, '首页');
   },

@@ -1,4 +1,4 @@
-import { ApiProblem, type KnownCode } from '../api/problem.ts';
+import { ApiProblem, fewSeconds, type KnownCode } from '../api/problem.ts';
 import type { ComponentWording } from './wording.ts';
 
 type Words = ComponentWording['problems'];
@@ -28,7 +28,7 @@ export function problemText(error: unknown, wording: ComponentWording): string {
   const { problems } = wording;
   if (!(error instanceof ApiProblem)) return problems.server;
   const { code, requestId, retryAfterSeconds } = error;
-  if (code === 'too_many_requests' && retryAfterSeconds !== null && retryAfterSeconds >= 60) {
+  if (code === 'too_many_requests' && retryAfterSeconds !== null && retryAfterSeconds > fewSeconds) {
     return problems.tooOften(Math.ceil(retryAfterSeconds / 60));
   }
   const words = known.get(code);
