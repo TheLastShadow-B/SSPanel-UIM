@@ -8,7 +8,16 @@ v2/bin/panel run --pull v2/.out/mutation -- node v2/tools/mutation/src/main.ts l
 v2/bin/panel run --pull v2/.out/mutation -- node v2/tools/mutation/src/main.ts legacy --fresh  # forget the last run
 ```
 
-It is not part of `panel check`, because it takes minutes: `core` half a one, `legacy` about four, on four cores. For a part that takes longer, give the run more time with `--timeout`.
+It is not part of `panel check`, because it takes minutes, on four cores:
+
+| Part | What it is | Minutes |
+| --- | --- | --- |
+| `core`, `legacy` | the packages with these names | half a one, and about four |
+| `load` | `apps/api/src/load` | three |
+| `node-read` | `apps/api/src/features/node-api`: who may ask, and what the nodes hear | 12 |
+| `node-write` | the same folder: what the nodes report | 12 |
+
+Give a run more time with `--timeout`, in seconds, when it can take longer than 20 minutes.
 
 ## What it does
 
@@ -61,5 +70,7 @@ export default part;
 ```
 
 Tests are never changed themselves. The second check runs once for each change that is left, four at the same time, each in a copy of its own. So give it arguments that make it short: `legacy` takes a fifth of a second, and the recordings of `mod_mu-read` about a minute. What it said is remembered after each change, so a run that was stopped goes on where it was.
+
+The tests must not depend on luck: one that fails now and then makes changes look noticed that are not. Four run at the same time, each with every possible change in the files, which makes the code slower. So leave out a test that measures time and has little room, as `node-read` does with `customers-time.test.ts`. What only makes the code slower is then in the list.
 
 A change is not seen by a test that starts the code as another program. The second check does see it there.

@@ -194,6 +194,22 @@ test.each([
   expect(await (await send()).text()).toBe(`{"ret":1,"data":[{"id":7,"node_speedlimit":0,${told}}]}`);
 });
 
+test('Shadowsocks 2022: a node hears the key that is made from the password, and nothing else', async () => {
+  await node(1, { custom_config: '{"method":"2022-blake3-aes-256-gcm"}' });
+  await people(person(7));
+  const [told = {}] = z
+    .object({ data: z.array(z.record(z.string(), z.unknown())) })
+    .parse(await (await send()).json()).data;
+  expect(Object.keys(told)).toEqual(['id', 'node_speedlimit', 'passwd']);
+  expect(atob(String(told['passwd']))).toHaveLength(32);
+  // one name in the settings that PHP cannot give to an object spoils all of them, so the usual method counts
+  await db
+    .updateTable('node')
+    .set({ custom_config: String.raw`{"\u0000a":1,"method":"2022-blake3-aes-256-gcm"}` })
+    .execute();
+  expect((await list()).map(({ passwd = '' }) => atob(passwd).length)).toEqual([16]);
+});
+
 test('Shadowsocks 2022: a wrong method fails only when it is needed', async () => {
   await node(1, { custom_config: '{"method":7}' });
   expect(await (await send()).text()).toBe('{"ret":1,"data":[]}');
@@ -386,6 +402,32 @@ test('a table that stays locked fails those who wait for it, and not those who a
   expect([count('Select user'), count('Select online_log')]).toEqual([3, 2]);
 });
 
+test('a reading that was abandoned before it asked for the customers does not ask for them any more', async () => {
+  const goOn = Promise.withResolvers<undefined>();
+  const sent: string[] = [];
+  let configs = 0;
+  const slow = watched(database, {
+    sent: (what) => void sent.push(what),
+    answered: async (what) => {
+      if (what === 'Select config' && ++configs === 1) await goOn.promise;
+    },
+  });
+  const { services } = testApp({ features: [nodeApi], config, redis, database: slow });
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+  try {
+    const lost = expect(customerLists(services)).rejects.toThrow('not done after 10 s');
+    await expect.poll(() => configs).toBe(1);
+    await vi.advanceTimersByTimeAsync(10_000);
+    await lost;
+  } finally {
+    vi.useRealTimers();
+  }
+  goOn.resolve(undefined);
+  // whoever asks later gets a reading of their own
+  await customerLists(services);
+  expect(sent).toEqual(['Select config', 'Select config', 'Select user', 'Select online_log']);
+});
+
 /** A database that is free to give rows in any order, and does so wherever no order is asked for. */
 const unordered: Database = {
   ...database,
@@ -504,7 +546,10 @@ test('a database that is away, or fails halfway, gives the page for a failure, a
       headers: { host: 'panel.example.com' },
     });
     expect([path, response.status, response.headers.get('etag')]).toEqual([path, 500, null]);
-    expect(await response.text()).toMatch(/^<!DOCTYPE html>/i);
+    const page = await response.text();
+    expect(page).toMatch(/^<!DOCTYPE html>/i);
+    // the name of the panel is in the database too
+    expect(page).toContain('<title>500</title>');
   }
 
   await sql`RENAME TABLE online_log TO away`.execute(db);
