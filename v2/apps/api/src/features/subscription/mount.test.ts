@@ -73,14 +73,14 @@ const times = async (count: number, path: string, ask?: Ask): Promise<string> =>
 };
 
 test('a customer gets the nodes, and everything that the app shows around them', async () => {
-  await set('app_name', '咖啡 (1)\'s "best"');
+  await set('app_name', '咖啡 (1)\'s "best"*');
   const response = await send(right);
   expect([response.status, await response.text()]).toEqual([200, content]);
-  const name = Buffer.from('咖啡 (1)\'s "best"').toString('latin1');
+  const name = Buffer.from('咖啡 (1)\'s "best"*').toString('latin1');
   expect([...response.headers]).toEqual([
     [
       'content-disposition',
-      `attachment; filename="${name}"; filename*=UTF-8''%E5%92%96%E5%95%A1%20%281%29%27s%20%22best%22`,
+      `attachment; filename="${name}"; filename*=UTF-8''%E5%92%96%E5%95%A1%20%281%29%27s%20%22best%22%2A`,
     ],
     ['content-type', 'text/x-plain'],
     ['profile-update-interval', '6'],
@@ -98,6 +98,7 @@ test('nobody can tell why a subscription is refused', async () => {
     ['/sub/token-7/clash', {}], // a format that is not there
     ['/sub/token-7/PLAIN', {}],
     ['/sub/token-7/pl%FFain', {}],
+    ['/sub/token-7/%EF%BB%BFplain', {}], // three bytes that some programs put in front of a text
     ['/sub/token-7%FF/plain', {}],
     ['/sub/%/plain', {}],
     [right, { host: 'panel.example.com' }],
@@ -121,7 +122,8 @@ test('an address is read as the old panel did: decoded, taken apart, and each pa
   ]) {
     expect([path, await got(path)]).toEqual([path, 'yes']);
   }
-  for (const path of ['/sub', '/sub/', '/sub/token-7', '/sub/token-7/', '/sub/token-7/plain/', '/sub//plain']) {
+  const others = ['/sub/token-7/plain/', '/sub//plain', '/sub/x/sub/token-7/plain'];
+  for (const path of ['/sub', '/sub/', '/sub/token-7', '/sub/token-7/', ...others]) {
     expect([path, await got(path)]).toEqual([path, '404']);
     expect([path, await got(path, { method: 'POST' })]).toEqual([path, '404']);
   }
@@ -178,7 +180,8 @@ test('the limit of a token counts for the customer, however the token is spelled
 });
 
 test('a token that gives nothing is counted too: as it is stored, and as it was sent when nobody has it', async () => {
-  const counted = () => redis.eval("return #redis.call('KEYS', KEYS[1] .. '*')", 1, 'limit:subscription-token:');
+  const counted = (what = 'token') =>
+    redis.eval("return #redis.call('KEYS', KEYS[1] .. '*')", 1, `limit:subscription-${what}:`);
   await set('enable_rate_limit', '1');
   await set('rate_limit_sub_ip', '100');
   const ask = async (...tokens: readonly string[]): Promise<void> => {
@@ -190,6 +193,8 @@ test('a token that gives nothing is counted too: as it is stored, and as it was 
   expect(await counted()).toBe(5);
   await ask('token-of-nobody', 'TOKEN-of-nobody'); // of a customer who is gone
   expect(await counted()).toBe(7);
+  // all of them came from one address
+  expect(await counted('address')).toBe(1);
 });
 
 test('a customer is looked for before the limit of the token and after that of the address', async () => {
@@ -239,6 +244,17 @@ test('without a row in the settings a token and an address may ask ten times a m
   for (let i = 1; i <= 9; i++) expect(await got(`/sub/wrong-${i}/plain`, { from })).toBe('no');
   expect(await answer('/sub/token-9/plain', { from })).toContain('/sub/token-9\n');
   expect(await answer('/sub/token-9/plain', { from })).toBe(refusal);
+});
+
+test('without a row in the settings subscriptions are answered, and the panel has the name of the program', async () => {
+  for (const item of ['subscribe_enabled', 'app_name']) {
+    await db.deleteFrom('config').where('item', '=', item).execute();
+  }
+  const response = await send(right);
+  expect([response.status, await response.text()]).toEqual([200, content]);
+  expect(response.headers.get('content-disposition')).toBe(
+    `attachment; filename="SSPanel-UIM"; filename*=UTF-8''SSPanel-UIM`,
+  );
 });
 
 test('an address may ask so often in a real minute, and HEAD counts like GET', async () => {
