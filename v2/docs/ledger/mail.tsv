@@ -9,10 +9,10 @@ mail	free_traffic_reset	Tells a free customer their traffic was reset [warn.tpl;
 mail	low_traffic	Tells a paid customer their remaining traffic is low, once per crossing [warn.tpl; notify_limit_mode, notify_limit_value; flag traffic_notified]	src/Services/Cron.php:609	M10	rebuild			open
 mail	new_login	Tells the customer about a login attempt from an IP not seen before [warn.tpl; login_log and notify_new_login; also on failed passwords; bot instead if contact_method is not 1 and im_type is not 0]	src/Models/LoginIp.php:65	M10	rebuild			open
 mail	new_subscribe	Tells the customer their subscription was fetched from a new IP [warn.tpl; subscribe_log and notify_new_subscribe; mail or bot by contact_method]	src/Models/SubscribeLog.php:68	M10	rebuild			open
-mail	node_gfwed_admin	Tells every operator a node is blocked by the GFW [warn.tpl; enable_detect_gfw, hourly]	src/Services/Detect.php:64	M10	rebuild			open
+mail	node_gfwed_admin	Tells every operator a node is blocked by the GFW [warn.tpl; enable_detect_gfw, hourly]	src/Services/Detect.php:64	M10	drop			open
 mail	node_offline_admin	Tells every operator a node went offline [warn.tpl; enable_detect_offline; heartbeat older than 600 s]	src/Services/Cron.php:90	M10	rebuild			open
 mail	node_online_admin	Tells every operator a node came back [warn.tpl; enable_detect_offline]	src/Services/Cron.php:122	M10	rebuild			open
-mail	node_ungfwed_admin	Tells every operator a node is no longer blocked [warn.tpl; enable_detect_gfw, hourly]	src/Services/Detect.php:97	M10	rebuild			open
+mail	node_ungfwed_admin	Tells every operator a node is no longer blocked [warn.tpl; enable_detect_gfw, hourly]	src/Services/Detect.php:97	M10	drop			open
 mail	password_reset	Sends a reset link to the account's registered address [password_reset.tpl; sent at once; on POST /password/reset when the account exists]	src/Services/Password.php:28	M5	rebuild			open
 mail	smtp_bcc	Sends a blind copy of every SMTP mail to a fixed address [smtp_bbc not empty; SMTP driver only]	src/Services/Mail/Smtp.php:36	M10	rebuild			open
 mail	subscription_activated	Confirms a new subscription to its buyer [subscription_activated.tpl]	src/Services/OrderActivation.php:79	M7	rebuild			open
