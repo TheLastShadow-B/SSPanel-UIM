@@ -8,7 +8,8 @@
 import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { AxeBuilder } from '@axe-core/playwright';
-import type { Browser, Page } from 'playwright';
+import type { Browser, Page, Request } from 'playwright';
+import { excusedAddresses, isExcused } from './first-page.ts';
 import { look, lookAtAll, openScenes, showWholePage, watch, type Look } from './look.ts';
 import { openBrowser, serve } from './open.ts';
 import { readReport, type Part } from './report.ts';
@@ -35,17 +36,11 @@ async function violations(page: Page, step?: Step): Promise<string[]> {
 }
 
 /**
- * What a page asks for by itself and that does not count for the first page, each with its reason. Code stands here
- * under the file it was made from, and brings along what only it imports.
+ * Waits until the page has nothing under way and nothing left to do. What it asks for after that, somebody caused.
+ *
+ * It waits for about 0.7 seconds of silence. A page that pauses for longer than that, and then asks for more by itself,
+ * is not found out here.
  */
-const exceptions: Readonly<Record<string, string>> = {
-  'src/shell/account-menu.tsx': 'its button is there with the page, and a press that comes too soon is not lost',
-  'src/shell/sign-in-window.tsx': 'nobody sees it; it is there early because its file is gone after an update',
-  '/icon.svg': 'the browser asks for it on its own, for the tab',
-  '/api/v1/session': 'it says who is signed in, and is no file of the app',
-};
-
-/** Waits until the page has nothing under way and nothing left to do. What it asks for after that, somebody caused. */
 async function comesToRest(page: Page, asked: readonly unknown[]): Promise<void> {
   for (let before = -1; before !== asked.length;) {
     before = asked.length;
@@ -55,6 +50,8 @@ async function comesToRest(page: Page, asked: readonly unknown[]): Promise<void>
     await page.waitForLoadState('networkidle');
   }
 }
+
+const kilobytes = (bytes: number): string => `${(bytes / 1000).toFixed(1)} KB`;
 
 /**
  * Opens the first page of an app as it will be delivered, with nobody doing anything. Everything that it asks for until
@@ -66,24 +63,31 @@ async function firstPage(browser: Browser, address: string, target: 'customer' |
   context.setDefaultTimeout(8000);
   const page = await context.newPage();
   const problems = watch(page, new URL(address).origin);
-  const asked: string[] = [];
-  page.on('request', (request) => asked.push(request.url()));
+  const asked: Request[] = [];
+  page.on('request', (request) => asked.push(request));
   await page.goto(address);
   await page.locator('h1').waitFor();
   await comesToRest(page, asked);
   problems.push(...(await violations(page)));
-  await context.close();
 
   const { firstPage: counted, parts, files } = readReport(resolve(folder ?? '', `${target}.json`));
-  const own = asked.filter((url) => url.startsWith(address)).map((url) => url.slice(address.length) || 'index.html');
-  for (const url of asked) {
-    const { origin, pathname } = new URL(url);
-    const isOutside = origin !== new URL(address).origin || !url.startsWith(address);
-    if (isOutside && !(pathname in exceptions)) problems.push(`asks outside its own address: ${url}`);
+  const loaded = new Set<string>();
+  for (const request of asked) {
+    const url = request.url();
+    const isOwn = url.startsWith(address);
+    const { origin } = new URL(address);
+    const path = url.slice(isOwn ? address.length - 1 : origin.length);
+    const excused = url.startsWith(`${origin}/`) ? excusedAddresses[path] : undefined;
+    if (excused) {
+      const { length = 0 } = (await (await request.response())?.body()) ?? {};
+      if (length > excused.atMost)
+        problems.push(`${path} has ${kilobytes(length)}; at most ${kilobytes(excused.atMost)}`);
+    } else if (isOwn) loaded.add(path.slice(1) || 'index.html');
+    else problems.push(`asks outside its own address: ${url}`);
   }
-  const loaded = new Set(own.filter((name) => !(`/${name}` in exceptions)));
+  await context.close();
   const isOf = ({ files: [first = ''] }: Part): boolean => loaded.has(first);
-  const late = parts.filter((part) => isOf(part) && part.source in exceptions);
+  const late = parts.filter((part) => isOf(part) && isExcused(part));
   const needed = new Set(parts.filter((part) => isOf(part) && !late.includes(part)).flatMap((part) => part.files));
   for (const name of late.flatMap((part) => part.files)) if (!needed.has(name)) loaded.delete(name);
 
@@ -91,8 +95,8 @@ async function firstPage(browser: Browser, address: string, target: 'customer' |
   const unused = counted.filter((name) => !loaded.has(name));
   const size = files.filter(({ name }) => loaded.has(name)).reduce((sum, { gzip }) => sum + gzip, 0);
   if (missing.length > 0) {
-    const whole = `${(size / 1000).toFixed(1)} KB with gzip`;
-    problems.push(`the first page is ${whole}, and the build did not count ${missing.sort().join(', ')}`);
+    const names = missing.sort().join(', ');
+    problems.push(`the first page is ${kilobytes(size)} with gzip, and the build did not count ${names}`);
   }
   if (unused.length > 0)
     problems.push(`the build counted for the first page what it does not load: ${unused.join(', ')}`);
