@@ -71,16 +71,20 @@ export function SignInForm({
   const [remember, setRemember] = useState(isRemembered);
   const [faults, setFaults] = useState<Faults>({});
   const [working, setWorking] = useState(false);
+  const [isCorrected, setIsCorrected] = useState(false);
   const emailField = useRef<HTMLInputElement>(null);
   const ownPasswordField = useRef<HTMLInputElement>(null);
   const passwordInput = passwordField ?? ownPasswordField;
   /** The try that is under way. There is one at most, however often the button is pressed. */
   const underWay = useRef<{ readonly gone: AbortController; readonly stop: AbortController } | null>(null);
+  /** What somebody corrected and sent meanwhile. It goes out when that try is refused. */
+  const kept = useRef<NewSession | null>(null);
 
   useEffect(() => {
     const field = passwordInput.current;
     return () => {
       underWay.current?.gone.abort();
+      kept.current = null;
       // A browser can keep a field that is no longer on the page for a long time, above all when the keyboard was in it.
       // So the password is taken out of it; React has written it into the attribute as well.
       if (field) field.value = field.defaultValue = '';
@@ -96,11 +100,17 @@ export function SignInForm({
 
   const changed = (): void => {
     setFaults({});
+    setIsCorrected(true);
     underWay.current?.stop.abort();
+    kept.current = null;
   };
 
   const send = (given: NewSession): void => {
-    if (underWay.current) return;
+    if (underWay.current) {
+      // without a change the answer that is on its way is the answer to this as well
+      if (underWay.current.stop.signal.aborted) kept.current = given;
+      return;
+    }
     if (given.email.trim() === '' || given.password === '') {
       setFaults({
         email: given.email.trim() === '' ? words.noEmail : undefined,
@@ -111,15 +121,23 @@ export function SignInForm({
     const own = { gone: new AbortController(), stop: new AbortController() };
     underWay.current = own;
     setFaults({});
+    setIsCorrected(false);
     setWorking(true);
     signIn(given, { gone: own.gone.signal, stop: own.stop.signal })
-      .catch((error: unknown) => {
-        // an answer about something that is no longer there helps nobody
-        if (!own.gone.signal.aborted && !own.stop.signal.aborted) setFaults(faultsOf(error, wording));
-      })
+      .then(
+        () => {
+          kept.current = null;
+        },
+        (error: unknown) => {
+          // an answer about something that is no longer there helps nobody
+          if (!own.gone.signal.aborted && !own.stop.signal.aborted) setFaults(faultsOf(error, wording));
+        },
+      )
       .finally(() => {
-        underWay.current = null;
+        const next = kept.current;
+        underWay.current = kept.current = null;
         setWorking(false);
+        if (next) send(next);
       });
   };
 
@@ -185,6 +203,7 @@ export function SignInForm({
           {...(size && { size })}
           className="w-full"
           progress={working ? 'working' : 'idle'}
+          takesMore={isCorrected}
           labels={{ idle: words.submit, working: words.working, done: words.done, failed: words.submit }}
         />
         {faults.whole !== undefined && <FieldError>{faults.whole}</FieldError>}

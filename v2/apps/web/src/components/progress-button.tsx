@@ -30,13 +30,16 @@ const icons: Record<Progress, ReactNode> = {
 export function ProgressButton({
   progress,
   labels,
+  takesMore = false,
   onClick,
   ...props
 }: Omit<ComponentProps<typeof Button>, 'children'> & {
   readonly progress: Progress;
   readonly labels: ProgressLabels;
+  /** What it sends was changed since, so a press means something while it works as well. */
+  readonly takesMore?: boolean;
 }) {
-  const working = progress === 'working';
+  const working = progress === 'working' && !takesMore;
   return (
     <Button
       {...props}
