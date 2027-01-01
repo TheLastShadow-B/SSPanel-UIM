@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { beforeEach, describe, expect, test } from 'vitest';
 import { watched } from '../../testing/database.ts';
 import { ok, reportBench } from './fixture.ts';
@@ -64,6 +65,24 @@ describe.each([
     expect(await send(program(), what, entries)).toBe(ok);
     expect(await send(program(), what, entries)).toBe(ok);
     expect(await times()).toBe(1);
+  });
+
+  // the next version of the program reads what this one wrote, and may run beside it for a moment
+  test('does not count when the table says that it was booked', async () => {
+    const panel = program();
+    await db
+      .insertInto('node_report')
+      .values({
+        node_id: 1n,
+        kind: what,
+        body_hash: createHash('sha256')
+          .update(JSON.stringify({ data: entries }))
+          .digest('hex'),
+        arrived_at: panel.clock.now().getTime() / 1000,
+      })
+      .execute();
+    expect(await send(panel, what, entries)).toBe(ok);
+    expect(await times()).toBe(0);
   });
 
   test('counts for each node that sends it, and only the last report of a node is known', async () => {
