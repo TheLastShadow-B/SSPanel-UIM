@@ -5,10 +5,12 @@ import { createPatience, pause } from './patience.ts';
 const refused = (code: string, retryAfter: number | null): ApiProblem =>
   new ApiProblem({ title: '', status: 429, code, errors: [], request_id: null }, retryAfter);
 
-/** A page that tries to sign in, with results that are given and a clock that goes on only while it waits. */
+/** A page that tries to sign in, with results that are given and clocks that go on only while it waits. */
 function page(...results: readonly (ApiProblem | 'in')[]) {
   const left = [...results];
   let time = 1_000_000;
+  /** How far the clock of the device is from that, and how long the one that only goes on stood still. */
+  let [ahead, slept] = [0, 0];
   const sentAt: number[] = [];
   const attempt = vi.fn(() => {
     sentAt.push(time - 1_000_000);
@@ -16,7 +18,7 @@ function page(...results: readonly (ApiProblem | 'in')[]) {
     return next === 'in' ? Promise.resolve('in') : Promise.reject(next ?? new Error('one try too many'));
   });
   const patiently = createPatience({
-    now: () => time,
+    now: () => [time + ahead, time - slept],
     wait: (milliseconds, signal) => {
       signal.throwIfAborted();
       time += milliseconds;
@@ -29,6 +31,15 @@ function page(...results: readonly (ApiProblem | 'in')[]) {
     signIn: (email = 'a@example.com', stop = new AbortController().signal) => patiently(email, attempt, stop),
     pass: (milliseconds: number) => {
       time += milliseconds;
+    },
+    /** The clock of the device is put right, or wrong. */
+    setClock: (milliseconds: number) => {
+      ahead += milliseconds;
+    },
+    /** The device sleeps, and only its own clock knows how long. */
+    sleep: (milliseconds: number) => {
+      time += milliseconds;
+      slept += milliseconds;
     },
   };
 }
@@ -110,6 +121,19 @@ describe('a limit that is reached', () => {
     pass(838_000);
     await expect(signIn()).resolves.toBe('in');
     expect(sentAt).toEqual([0, 840_100]);
+  });
+
+  it('is over when it is over, also after the clock of the device was put back, or after it slept', async () => {
+    const { signIn, pass, setClock, sleep, sentAt } = page(refused('too_many_requests', 900), limit, 'in');
+    await expect(signIn()).rejects.toMatchObject({ retryAfterSeconds: 900 });
+    setClock(-3_600_000);
+    pass(60_000);
+    await expect(signIn()).rejects.toMatchObject({ retryAfterSeconds: 840 });
+    pass(900_000);
+    await expect(signIn()).rejects.toBe(limit);
+    sleep(900_000);
+    await expect(signIn()).resolves.toBe('in');
+    expect(sentAt).toEqual([0, 960_000, 1_860_000]);
   });
 
   it('holds for that address only', async () => {
