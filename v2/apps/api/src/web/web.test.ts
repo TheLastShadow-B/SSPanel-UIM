@@ -1,7 +1,7 @@
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { fixedClock } from '@panel/core';
+import { fixedClock, systemClock } from '@panel/core';
 import { testDatabase } from '@panel/db/testing';
 import { afterAll, expect, test } from 'vitest';
 import { health } from '../features/health/index.ts';
@@ -166,14 +166,14 @@ test('a database that does not answer is asked once, and holds pages up for a se
   const silence = Promise.withResolvers<never>();
   answerWith(() => silence.promise);
   realTime.advance(10_000);
-  const begun = performance.now();
+  const begun = systemClock.now().getTime();
   expect(await Promise.all([name(), name()])).toEqual(['Known', 'Known']);
-  const firstSecond = performance.now();
+  const firstSecond = systemClock.now().getTime();
   for (let minute = 0; minute < 10; minute++) {
     realTime.advance(60_000);
     expect(await name()).toBe('Known');
   }
-  const atOnce = performance.now() - firstSecond;
+  const atOnce = systemClock.now().getTime() - firstSecond;
   expect(firstSecond - begun).toBeGreaterThan(900);
   expect(atOnce).toBeLessThan(900);
   expect(questions()).toBe(2);
