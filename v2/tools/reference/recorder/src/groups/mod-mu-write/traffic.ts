@@ -212,6 +212,8 @@ const trafficCases = (
     about: 'the second report changes it',
     shows: ['report-updates'],
     follows: true,
+    // not in the same second, where the new panel takes it for the first one sent again
+    clock: moment + 60,
     request: send(73, [one]),
   },
   {

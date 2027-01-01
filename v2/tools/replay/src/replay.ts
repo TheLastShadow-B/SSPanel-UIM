@@ -6,6 +6,7 @@ import { compareAnswers } from './compare/answer.ts';
 import type { Difference } from './compare/difference.ts';
 import { compareRows } from './compare/rows.ts';
 import { lessStrictFor, type LessStrict } from './less-strict.ts';
+import { onlyNewTables } from './only-new.ts';
 import { Bench, environmentOf } from './panel/bench.ts';
 import { carryOver, PlaceError, type Places, type Settings } from './panel/places.ts';
 import { ProgramError, runToEnd, Server } from './panel/program.ts';
@@ -145,7 +146,9 @@ class Worker {
         'job' in recording
           ? await this.#runJob(recording.job, recording.exitCode, keys)
           : await this.#ask(recording, keys);
-      const changes = await this.#bench.changes();
+      const changes = (await this.#bench.changes()).filter(
+        ({ table }) => !this.#subject.isNewPanel || !onlyNewTables.has(table),
+      );
       const rows = lenient?.rows === false ? [] : compareRows(recording.changes, changes);
       return { ...outcome, differences: [...differences, ...rows], remarks };
     } catch (error) {
