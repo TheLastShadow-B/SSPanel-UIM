@@ -71,19 +71,24 @@ async function firstPage(browser: Browser, address: string, target: 'customer' |
   problems.push(...(await violations(page)));
 
   const { firstPage: counted, parts, files } = readReport(resolve(folder ?? '', `${target}.json`));
+  const { origin } = new URL(address);
   const loaded = new Set<string>();
+  const sizes = new Map(files.map(({ name, bytes }) => [`/${name}`, bytes]));
   for (const request of asked) {
     const url = request.url();
     const isOwn = url.startsWith(address);
-    const { origin } = new URL(address);
     const path = url.slice(isOwn ? address.length - 1 : origin.length);
-    const excused = url.startsWith(`${origin}/`) ? excusedAddresses[path] : undefined;
-    if (excused) {
-      const { length = 0 } = (await (await request.response())?.body()) ?? {};
-      if (length > excused.atMost)
-        problems.push(`${path} has ${kilobytes(length)}; at most ${kilobytes(excused.atMost)}`);
+    if (url.startsWith(`${origin}/`) && path in excusedAddresses) {
+      const body = await (await request.response())?.body();
+      if (body) sizes.set(path, body.length);
     } else if (isOwn) loaded.add(path.slice(1) || 'index.html');
     else problems.push(`asks outside its own address: ${url}`);
+  }
+  // not every browser asks for the icon, so its size comes from the build then
+  for (const [path, { atMost }] of Object.entries(excusedAddresses)) {
+    const size = sizes.get(path);
+    if (size === undefined) problems.push(`${path} is excused, and there is no such thing`);
+    else if (size > atMost) problems.push(`${path} has ${kilobytes(size)}; at most ${kilobytes(atMost)}`);
   }
   await context.close();
   const isOf = ({ files: [first = ''] }: Part): boolean => loaded.has(first);
