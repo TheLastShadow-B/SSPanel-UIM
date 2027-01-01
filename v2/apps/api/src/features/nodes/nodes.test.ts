@@ -394,6 +394,8 @@ test('more nodes and a week of measurements do not mean more statements, nor tha
     .insertInto('tcp_probe')
     .values(ids.map((node_id) => ({ node_id, enabled: 1 })))
     .execute();
+  // as after an import: the database does not know yet what is in the table, and must find the way all the same
+  await sql`ALTER TABLE tcp_probe_round STATS_AUTO_RECALC = 0`.execute(db);
   // rows without results, because only how many there are matters here
   await sql`
     INSERT INTO tcp_probe_round (node_id, minute, measured_at, config_hash, results, states)

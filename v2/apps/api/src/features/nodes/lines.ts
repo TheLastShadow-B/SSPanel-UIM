@@ -54,12 +54,15 @@ export async function linesOfNodes(
     .select(['group_id', 'carrier', (row) => row.fn.countAll().as('targets')])
     .groupBy(['group_id', 'carrier']);
 
-  // the last entry of each node in the index. MAX(minute) is the same, but the database would read every round for it
+  // The last entry of each node in the index. MAX(minute) is the same, but the database would read every round for it,
+  // and so it would for a question that wants the second as well. Only in the last minute can one be too late to count.
   const last = lastMoment(now);
-  const newest = sql<number>`(
-    SELECT minute FROM tcp_probe_round
-    WHERE node_id = tcp_probe.node_id AND minute <= ${Math.floor(last / 60)} AND measured_at <= ${last}
-    ORDER BY minute DESC LIMIT 1
+  const lastMinute = Math.floor(last / 60);
+  const newest = sql<number>`COALESCE(
+    (SELECT minute FROM tcp_probe_round
+      WHERE node_id = tcp_probe.node_id AND minute = ${lastMinute} AND measured_at <= ${last}),
+    (SELECT minute FROM tcp_probe_round
+      WHERE node_id = tcp_probe.node_id AND minute < ${lastMinute} ORDER BY minute DESC LIMIT 1)
   )`;
   let query = db
     .selectFrom('tcp_probe')
