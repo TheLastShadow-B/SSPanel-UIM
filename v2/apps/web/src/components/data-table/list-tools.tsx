@@ -161,12 +161,15 @@ export function ListTools<Row extends object>({
                   });
                 }}
               >
-                <DropdownMenuRadioItem value={usual}>{wording.table.sortDefault}</DropdownMenuRadioItem>
+                {/* an order is one choice, and the list is seen at once; a filter can have several, so its menu stays */}
+                <DropdownMenuRadioItem value={usual} closeOnClick>
+                  {wording.table.sortDefault}
+                </DropdownMenuRadioItem>
                 {sortable.flatMap((column) => [
-                  <DropdownMenuRadioItem key={column.id} value={column.id}>
+                  <DropdownMenuRadioItem key={column.id} value={column.id} closeOnClick>
                     {wording.table.ascending(column.header)}
                   </DropdownMenuRadioItem>,
-                  <DropdownMenuRadioItem key={`-${column.id}`} value={`-${column.id}`}>
+                  <DropdownMenuRadioItem key={`-${column.id}`} value={`-${column.id}`} closeOnClick>
                     {wording.table.descending(column.header)}
                   </DropdownMenuRadioItem>,
                 ])}

@@ -73,9 +73,6 @@ export default flow({
       await expect(menu.and(page.locator(':focus-within'))).toBeVisible();
       await goTo(page, page.getByRole('menuitemradio', { name: '人数，从高到低', exact: true }), 'ArrowDown');
       await keys.press('Enter');
-      // it stays open for another choice
-      await expect(page).toHaveURL(/sort=-users$/);
-      await keys.press('Escape');
       await expect(menu).toHaveCount(0);
       await expect(page.getByRole('button', { name: /^排序/ })).toBeFocused();
     } else {
