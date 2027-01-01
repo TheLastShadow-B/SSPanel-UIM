@@ -10,6 +10,8 @@ export default flow({
     const page = await someone.open('/');
     const form = signInForm(page);
     await form.email.fill(own.email);
+    // other letters take another height, so those of the panel have to be there
+    await page.evaluate('document.fonts.ready.then(() => null)');
     const [emailBefore, passwordBefore] = [await form.email.boundingBox(), await form.password.boundingBox()];
     await signIn(page, { email: own.email, password: wrong });
 

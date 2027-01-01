@@ -90,6 +90,8 @@ export async function openWorld({
       PANEL_REDIS_PORT: String(redis.port),
       PANEL_REDIS_USER: process.env['PANEL_REDIS_USER'],
       PANEL_REDIS_PASSWORD: process.env['PANEL_REDIS_PASSWORD'],
+      // longer than any flow: what waits for the line to Redis while that is held must not give up by itself
+      PANEL_REDIS_READ_TIMEOUT: '60',
       PANEL_REDIS_PREFIX: `${need('PANEL_REDIS_PREFIX')}flows-${randomBytes(6).toString('hex')}:`,
     },
   });
@@ -143,6 +145,8 @@ export async function openWorld({
     },
     restore: async () => {
       setClock(moment - Date.now());
+      server.release();
+      redis.release();
       await server.mend();
       await world.redis.mend();
       await setSetting(database, 'app_name', panelName);

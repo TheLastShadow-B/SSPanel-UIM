@@ -111,6 +111,7 @@ export default flow({
 - `person()` is somebody with a browser and an address of their own; `open` gives them one more tab. `account()` is a new account: an operator, a banned one, one with a second step. For other data, write to `world.database`.
 - `pass(61)` lets 61 minutes pass for the server and for every browser. Timers, and what Redis forgets by itself, keep the real time.
 - `world.server.cut()` and `world.redis.cut()` take them away, `mend()` brings them back.
+- Nothing may depend on how fast the machine is. What has to happen while something else is under way is held by the flow and let go by it, never timed: `hold(page, 'POST /api/v1/session')` keeps a request, `world.redis.hold()` keeps every try that waits for Redis, and `release()` lets go. Before the server is cut, `someone.hasFiles()` waits for what the page still loads. Before a flow says that nothing more was sent, `hearAll(page)` waits until the browser has told of everything.
 - `picture` takes the page in light and dark. It fails when a word on it is not Chinese and is no name.
 - `example: true` gives the customers' app one more page, `/example`, which reads something and has a form. It is for what every page does. Once the panel has such a page, use that one.
 - Write out the words that people read instead of taking them from the wording, so that a wrong one is noticed.

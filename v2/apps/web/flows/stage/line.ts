@@ -7,23 +7,31 @@ export interface Line {
   /** Ends every connection and takes no new one. */
   readonly cut: () => Promise<void>;
   readonly mend: () => Promise<void>;
+  /**
+   * Keeps everything that is said from now on, in both directions, until `release`. Whoever has asked something waits for
+   * the answer that long, so what is under way stays under way.
+   */
+  readonly hold: () => void;
+  readonly release: () => void;
 }
 
 export async function openLine(to: () => { readonly host: string; readonly port: number }): Promise<Line> {
   const open = new Set<Socket>();
+  const pairs = new Set<readonly [Socket, Socket]>();
+  let isHeld = false;
   const server = createServer((near) => {
     const far = connect(to());
-    for (const [one, other] of [
-      [near, far],
-      [far, near],
-    ] as const) {
+    const pair = [near, far] as const;
+    pairs.add(pair);
+    for (const [one, other] of [pair, [far, near] as const]) {
       open.add(one);
       one.on('error', () => undefined);
       one.on('close', () => {
         open.delete(one);
+        pairs.delete(pair);
         other.destroy();
       });
-      one.pipe(other);
+      if (!isHeld) one.pipe(other);
     }
   });
   const listen = async (port: number): Promise<number> => {
@@ -45,6 +53,21 @@ export async function openLine(to: () => { readonly host: string; readonly port:
     },
     mend: async () => {
       if (!server.listening) await listen(port);
+    },
+    hold: () => {
+      isHeld = true;
+      for (const [near, far] of pairs) {
+        near.unpipe(far);
+        far.unpipe(near);
+      }
+    },
+    release: () => {
+      if (!isHeld) return;
+      isHeld = false;
+      for (const [near, far] of pairs) {
+        near.pipe(far);
+        far.pipe(near);
+      }
     },
   };
 }

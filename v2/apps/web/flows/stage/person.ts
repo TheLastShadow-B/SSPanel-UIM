@@ -1,4 +1,5 @@
 import type { Browser, BrowserContext, Page, Request } from 'playwright';
+import { expect } from './expect.ts';
 import type { Size } from './flow.ts';
 import type { World } from './world.ts';
 
@@ -37,6 +38,7 @@ export class Person {
   /** Everything that must not be written, asked for or kept anywhere: the passwords of this flow. */
   readonly #secrets: ReadonlySet<string>;
   readonly #requests: Request[] = [];
+  readonly #underWay = new Set<Request>();
   readonly #problems: string[] = [];
   readonly #refused: { readonly what: string; readonly url: string }[] = [];
   readonly #lines: { readonly text: string; readonly url: string }[] = [];
@@ -83,6 +85,18 @@ export class Person {
   }
 
   /**
+   * Waits until every file that was asked for is there, and one with each of these names among them. For a flow that
+   * takes the server away: what a page still loads at that moment would be missing by chance.
+   */
+  async hasFiles(...names: readonly string[]): Promise<void> {
+    const missing = (): string[] => [
+      ...names.filter((name) => !this.#requests.some((request) => nameOf(request).includes(`/assets/${name}-`))),
+      ...[...this.#underWay].map(nameOf).filter((request) => !request.includes('/api/')),
+    ];
+    await expect.poll(missing, 'files that are not there yet').toEqual([]);
+  }
+
+  /**
    * A refusal that belongs to the flow, such as "401 POST /api/v1/session", or "no answer GET /api/v1/session". Any
    * other is a fault, and so is one that never comes.
    */
@@ -122,6 +136,7 @@ export class Person {
     page.on('crash', () => this.#problems.push('the page crashed'));
     page.on('request', (request) => {
       this.#requests.push(request);
+      this.#underWay.add(request);
       if (new URL(request.url()).origin !== this.#world.address) {
         this.#problems.push(`asks another server: ${request.url()}`);
       }
@@ -130,7 +145,9 @@ export class Person {
       if (response.status() < 400) return;
       this.#refused.push({ what: `${response.status()} ${nameOf(response.request())}`, url: response.url() });
     });
+    page.on('requestfinished', (request) => this.#underWay.delete(request));
     page.on('requestfailed', (request) => {
+      this.#underWay.delete(request);
       // somebody left the page, or no longer wants the answer
       if (request.failure()?.errorText === 'net::ERR_ABORTED') return;
       this.#refused.push({ what: `no answer ${nameOf(request)}`, url: request.url() });

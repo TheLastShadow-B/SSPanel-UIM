@@ -28,8 +28,6 @@ export interface Stage {
     /** Why it is banned. An empty text is no reason. */
     readonly banned?: string;
     readonly secondStep?: boolean;
-    /** Checking its password takes the server about a second, as it does with the kinds that are slow on purpose. */
-    readonly slow?: true;
   }) => Promise<Account>;
   /** A password that belongs to nobody. Every password of a flow comes from here: afterwards it is looked for everywhere. */
   readonly password: () => string;
