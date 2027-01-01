@@ -1,5 +1,6 @@
+import { getEventListeners } from 'node:events';
 import { setImmediate } from 'node:timers/promises';
-import { expect, test } from 'vitest';
+import { expect, test, vi } from 'vitest';
 import { LateError } from './late.ts';
 import { HungUp, LineIsFull, turns } from './turns.ts';
 
@@ -136,4 +137,47 @@ test('whoever has waited as long as was asked for is told so, and is not in the 
   expect(await a).toBe('a');
   expect(await takeTurn(() => Promise.resolve('c'))).toBe('c');
   expect(begun()).toEqual(['a']);
+});
+
+test('where nobody may wait, whoever finds a free turn gets it, and only the next one is sent away', async () => {
+  const takeTurn = turns(1, { mostWaiting: 0 });
+  const { begun, end, work } = slowWork();
+  expect(takeTurn.isFull()).toBe(false);
+  const a = takeTurn(work('a'));
+  expect(takeTurn.isFull()).toBe(true);
+  await expect(takeTurn(work('b'))).rejects.toThrow(LineIsFull);
+  await expect.poll(begun).toEqual(['a']);
+  end('a');
+  expect(await a).toBe('a');
+});
+
+test('whoever hung up before asking takes nobody a place in the line', async () => {
+  const takeTurn = turns(1, { mostWaiting: 1 });
+  const { begun, end, work } = slowWork();
+  const a = takeTurn(work('a'));
+  const gone = takeTurn(work('b'), AbortSignal.abort());
+  expect(takeTurn.isFull()).toBe(false);
+  const refused = expect(gone).rejects.toThrow(HungUp);
+  await expect.poll(begun).toEqual(['a']);
+  end('a');
+  await Promise.all([a, refused]);
+  // and a full line says the same to somebody who is gone as an empty one
+  const full = turns(1, { mostWaiting: 0 });
+  const b = full(work('b'));
+  await expect(full(work('c'), AbortSignal.abort())).rejects.toThrow(HungUp);
+  await expect.poll(begun).toEqual(['a', 'b']);
+  end('b');
+  await b;
+});
+
+test('whoever has had its turn leaves no timer and no listener behind', async () => {
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+  try {
+    const takeTurn = turns(1, { patienceMs: 60_000 });
+    const { signal } = new AbortController();
+    await Promise.all([1, 2].map((name) => takeTurn(() => Promise.resolve(name), signal)));
+    expect([vi.getTimerCount(), getEventListeners(signal, 'abort').length]).toEqual([0, 0]);
+  } finally {
+    vi.useRealTimers();
+  }
 });
