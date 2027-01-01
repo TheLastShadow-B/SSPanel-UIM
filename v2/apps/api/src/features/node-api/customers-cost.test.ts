@@ -204,7 +204,8 @@ test('a list costs little processor time, and many at once not much more than on
     for (let times = 0; times < 10; times++) JSON.parse(JSON.stringify(rows));
   };
   const [fixed = 0, one = 0] = await costOf(5, [3, yardstick], [3, () => ask(3)]);
-  expect(one / fixed).toBeLessThan(2.1);
+  // 1.6 to 1.9 on the test machine and up to 2.2 on GitHub's; 2.6 before nodes shared their readings
+  expect(one / fixed).toBeLessThan(2.35);
   const [many = 0] = await costOf(3, [1, () => askTogether(nodes)]);
   expect(many / one).toBeLessThan(11);
 });
