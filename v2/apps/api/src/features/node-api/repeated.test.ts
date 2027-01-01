@@ -88,6 +88,18 @@ describe.each([
   });
 });
 
+test.each([
+  { bytes: 'other bytes', rules: [{ user_id: 1, list_id: 1 }] },
+  { bytes: 'the same bytes', rules: traffic },
+])('the last report of traffic and the last one of rules are both known, with $bytes', async ({ rules }) => {
+  const panel = program();
+  for (let count = 0; count < 2; count++) {
+    expect(await send(panel, 'traffic', traffic)).toBe(ok);
+    expect(await send(panel, 'detectlog', rules)).toBe(ok);
+  }
+  expect([await timesTraffic(), await timesRules()]).toEqual([1, 1]);
+});
+
 describe('while a report is being booked', () => {
   /** A program that counts how many reports it took to the database. */
   const counting = () => {
