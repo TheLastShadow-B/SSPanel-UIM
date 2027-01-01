@@ -35,5 +35,6 @@ export const customerApp: AppDefinition<Wording> = {
   WordingContext,
   Shell,
   pages,
-  moved: { '/auth/login': '/' },
+  // a link signs nobody out: the two old addresses for that lead to the start, which has the button
+  moved: { '/auth/login': '/', '/auth/logout': '/', '/user/logout': '/' },
 };

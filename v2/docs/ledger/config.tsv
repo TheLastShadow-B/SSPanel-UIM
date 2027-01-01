@@ -36,7 +36,7 @@ config	iplimit_ignore_ips	IP addresses that do not count towards the limit of ad
 config	jsdelivr_url	Server that icons and scripts are loaded from	config/.config.example.php:117	M6	rebuild			open
 config	jump_delay	Milliseconds before the PayPal page moves on	config/.config.example.php:102	M7	rebuild			open
 config	keep_connect	Slow customers without traffic down instead of cutting them off	config/.config.example.php:103	M1	rebuild	v2/apps/api/src/features/node-api/customers.ts	recordings	closed
-config	key	Secret that signs the sign-in cookies	config/.config.example.php:4	M2	rebuild			open
+config	key	Secret that signs the sign-in cookies	config/.config.example.php:4	M2	rebuild changed	v2/apps/api/src/sessions/session.ts	sign-in	closed
 config	locale	Language for visitors and new customers	config/.config.example.php:101	M6	rebuild			open
 config	mail_filter	Whether the list of email providers allows or refuses, or is not used	config/.config.example.php:62	M5	rebuild			open
 config	mail_filter_list	List of email providers	config/.config.example.php:63	M5	rebuild			open
@@ -45,7 +45,7 @@ config	maxmind_license_key	MaxMind: licence key; also switches locations on	conf
 config	muKey	Key nodes must send	config/.config.example.php:15	M1	rebuild	v2/apps/api/src/features/node-api/guard.ts	recordings	closed
 config	notify_limit_mode	Whether a low-traffic notice goes by share, by amount, or not at all	config/.config.example.php:72	M10	rebuild			open
 config	notify_limit_value	Share or amount of traffic left at which the notice goes out	config/.config.example.php:73	M10	rebuild			open
-config	pwdMethod	Way passwords are stored	config/.config.example.php:5	M2	rebuild			open
+config	pwdMethod	Way passwords are stored	config/.config.example.php:5	M5	rebuild			open
 config	r2_access_key_id	R2 storage: access key number	config/.config.example.php:131	M6	rebuild			open
 config	r2_access_key_secret	R2 storage: access key secret	config/.config.example.php:132	M6	rebuild			open
 config	r2_account_id	R2 storage: account	config/.config.example.php:130	M6	rebuild			open

@@ -13,7 +13,7 @@ effect	auto_renew_toggle	Turns the caller's automatic renewal off or on [/user/s
 effect	avatar	Gives each customer one of the pictures in /images/avatars, chosen from the email address	src/Models/User.php:103	M5	rebuild			open
 effect	bandwidth_activate	Adds a bought traffic pack to the customer's quota [One per customer per run]	src/Services/Cron.php:322	M7	rebuild			open
 effect	banned_sub	Makes a banned customer's subscription link invalid [is_banned = 1]	src/Models/Link.php:28	M1	rebuild	v2/apps/api/src/features/subscription/customer.ts	recordings	closed
-effect	banned_user	Sends a banned customer to /user/banned from every other customer page [is_banned; /user/logout still works]	src/Middleware/User.php:35	M2	rebuild			open
+effect	banned_user	Sends a banned customer to /user/banned from every other customer page [is_banned; /user/logout still works]	src/Middleware/User.php:35	M2	rebuild	v2/apps/web/src/shell/gate.tsx	web-flows	closed
 effect	card_detach	Removes the customer's default saved card at Stripe [customer's button]	src/Controllers/User/PaymentMethodController.php:121	M7	rebuild			open
 effect	class_expire	Drops an expired paid customer to level 0 and clears used traffic [Every 5 min; skipped with an active or live Stripe subscription; class_expire_reset_traffic sets the new quota when >= 0]	src/Services/Cron.php:157	M10	rebuild			open
 effect	clean_detect_log	Deletes audit hits older than 3 days [Daily job]	src/Services/Cron.php:49	M10	rebuild			open
@@ -83,14 +83,14 @@ effect	probe_taier_sync	Replaces the automatic probe targets from the Taier serv
 effect	probe_url_sync	Replaces a probe group's targets from its list address [Group has a URL; interval 5-1440 min, retry after 15 min]	src/Services/UrlProbeSource.php:110	M4	rebuild			open
 effect	rate_by_hour	Counts traffic at the rate of the hour in which a node reports it, for nodes with a rate that changes by hour	src/Services/DynamicRate.php:29	M1	rebuild	v2/apps/api/src/features/node-api/node-rate.ts	recordings	closed
 effect	redirect_admin	Sends anyone who is not an operator away from every address containing /admin: to /user when signed in, else to /auth/login [before the address is looked up; again in Middleware/Admin.php:20]	src/Middleware/ErrorHandler.php:32	M9	rebuild			open
-effect	redirect_after_sign_in	Opens the page the customer first wanted after a sign-in, else the home page [redir cookie; the same after registration, a second step or a passkey]	src/Controllers/AuthController.php:120	M2	rebuild			open
+effect	redirect_after_sign_in	Opens the page the customer first wanted after a sign-in, else the home page [redir cookie; the same after registration, a second step or a passkey]	src/Controllers/AuthController.php:120	M2	rebuild changed	v2/apps/web/src/shell/gate.tsx	web-flows	closed
 effect	redirect_feature_off	Sends a customer home from the pages of help documents, tickets and audit hits when these are switched off [display_docs, display_docs_only_for_paid_user, enable_ticket, display_detect_log]	src/Controllers/User/DocsController.php:24	M6	rebuild			open
 effect	redirect_product_missing	Sends a customer from the order page to the shop when the address names no product	src/Controllers/User/OrderController.php:69	M7	rebuild			open
 effect	redirect_reset_link_old	Sends a visitor with a used or old reset link to /password/reset	src/Controllers/PasswordController.php:96	M5	rebuild			open
 effect	redirect_second_step	Asks for a second step at sign-in when the customer has an authenticator app or a security key [the first step is remembered for 300 s; without it /auth/mfa goes to /auth/login]	src/Controllers/AuthController.php:105	M5	rebuild			open
-effect	redirect_sign_out	Goes to the landing page after signing out [/auth/logout goes to /auth/login, AuthController.php:406]	src/Controllers/UserController.php:113	M2	rebuild			open
-effect	redirect_signed_in	Sends a signed-in customer from every /auth and /password page to /user	src/Middleware/Guest.php:20	M2	rebuild			open
-effect	redirect_signed_out	Sends a visitor who is not signed in from every customer page to /auth/login	src/Middleware/User.php:30	M2	rebuild			open
+effect	redirect_sign_out	Goes to the landing page after signing out [/auth/logout goes to /auth/login, AuthController.php:406]	src/Controllers/UserController.php:113	M2	rebuild changed	v2/apps/web/src/session/session.ts	web-flows	closed
+effect	redirect_signed_in	Sends a signed-in customer from every /auth and /password page to /user	src/Middleware/Guest.php:20	M2	rebuild changed	v2/apps/web/src/customer/app.tsx	web-flows	closed
+effect	redirect_signed_out	Sends a visitor who is not signed in from every customer page to /auth/login	src/Middleware/User.php:30	M2	rebuild changed	v2/apps/web/src/shell/gate.tsx	web-flows	closed
 effect	referral_rebate	Pays the inviter a share of the invited customer's gateway payment, once per invoice [invite_mode = reward; invite_reward_mode, invite_reward_rate, invite_reward_count_limit, invite_reward_total_limit; not to a banned or shadow-banned inviter]	src/Services/Reward.php:18	M7	rebuild			open
 effect	referral_signup_money	Gives the invited customer a starting balance [invite_reg_money_reward not 0; inviter not banned or shadow-banned]	src/Services/Reward.php:100	M5	rebuild			open
 effect	referral_signup_traffic	Gives the inviter extra traffic for each sign-up [invite_reg_traffic_reward not 0; inviter not banned or shadow-banned]	src/Services/Reward.php:114	M5	rebuild			open

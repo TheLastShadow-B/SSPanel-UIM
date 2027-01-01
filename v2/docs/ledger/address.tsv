@@ -17,8 +17,8 @@ address	node_api	Nodes call {webAPIUrl}/mod_mu/...?key={muKey} [webAPI, muKey; t
 address	oauth_discord	Discord OAuth return address: {baseUrl}/oauth/discord [Registered in the Discord app]	src/Controllers/OAuthController.php:135	M5	rebuild			open
 address	oauth_slack	Slack OAuth return address: {baseUrl}/oauth/slack [Registered in the Slack app]	src/Controllers/OAuthController.php:63	M5	rebuild			open
 address	oauth_telegram	The Telegram sign-in widget sends its result to /oauth/telegram [the site's host name is registered with the bot at Telegram]	resources/views/cafe/user/edit.tpl:519	M5	rebuild			open
-address	order_link	Order link /user/order/create?product_id={id} still opens the order after a sign-in [kept in the redir cookie for an hour]	src/Middleware/User.php:26	M2	rebuild			open
-address	passkey_domain	Passkeys and security keys belong to the host name of baseUrl and work only there	src/Utils/Tools.php:453	M2	rebuild			open
+address	order_link	Order link /user/order/create?product_id={id} still opens the order after a sign-in [kept in the redir cookie for an hour]	src/Middleware/User.php:26	M7	rebuild			open
+address	passkey_domain	Passkeys and security keys belong to the host name of baseUrl and work only there	src/Utils/Tools.php:453	M5	rebuild			open
 address	password_reset_link	Reset link sent by mail: {baseUrl}/password/token/{token} [Valid for email_password_reset_ttl seconds, once]	src/Services/Password.php:26	M5	rebuild			open
 address	payment_notify_f2f_custom	Replacement callback address for Alipay F2F [f2f_pay_notify_url not empty]	src/Services/Gateway/AlipayF2F.php:95	M7	drop			open
 address	payment_notify_other	Payment notices of EPay, Alipay face to face, Smogate, Cryptomus and PayPal arrive at {baseUrl}/payment/notify/{gateway}	src/Services/Gateway/Base.php:184	M7	drop			open

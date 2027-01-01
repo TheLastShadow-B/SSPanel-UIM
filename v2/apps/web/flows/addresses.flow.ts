@@ -3,7 +3,7 @@ import { flow } from './stage/flow.ts';
 import { expectPage, expectSignInScreen, heading, signIn } from './stage/steps.ts';
 
 export default flow({
-  goal: 'The old address "/auth/login" leads to "/". An unknown address asks to sign in like any other, and then says so.',
+  goal: 'The old addresses for signing in and out lead to "/", and none signs anybody out. An unknown address asks to sign in like any other, and then says so.',
   run: async ({ person, account }) => {
     const own = await account();
     const first = await (await person()).open('/auth/login');
@@ -11,6 +11,11 @@ export default flow({
     expect(new URL(first.url()).pathname).toBe('/');
     await signIn(first, own);
     await expectPage(first, '首页');
+    for (const old of ['/auth/logout', '/user/logout']) {
+      await first.goto(new URL(old, first.url()).href);
+      await expectPage(first, '首页');
+      expect(new URL(first.url()).pathname).toBe('/');
+    }
 
     const second = await (await person()).open('/nothing/here');
     await expectSignInScreen(second);
