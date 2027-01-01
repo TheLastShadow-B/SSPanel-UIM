@@ -86,6 +86,28 @@ export const nodes: Feature = { name: 'nodes', routes: [list] };
 - **Files are made two at a time**, and other requests are seen to in between (`src/load/turns.ts`). A file with 500 nodes takes the process some 30 ms. When 200 apps ask for one at the same moment, the last of them waits for 5 to 6 seconds, everybody else for a tenth of one, and the process stays below 350 MB. Without turns it was 2.7 seconds for everybody else, and 1.3 GB. A file whose question to the database gets no answer gives its turn back when the limit of the question has passed.
 - **Every failure** is an exception and becomes the page for 500: a limit of 0, a method of Shadowsocks 2022 that is no text, a name of a program that is too long or not UTF-8, a notice for a messenger, and a profile that is broken.
 
+## The operator's nodes
+
+`src/features/nodes/` answers what the operator's app, and later agents, want to know about the nodes. It only reads.
+
+| Address below `/api/v1/admin` | What it is for |
+| --- | --- |
+| `GET /nodes` | all nodes at once, or those that the filters let through; `meta.total_unfiltered` says how many there are |
+| `GET /nodes/status` | only what changes all the time, for a page that asks every 15 seconds |
+| `GET /nodes/{id}` | everything about one node, its settings among it |
+| `GET /nodes/{id}/connectivity` | the last 24 hours to each carrier and target. It belongs to the module `probes` |
+
+What the words and numbers mean is in the description of the API (`packages/contract/src/nodes.ts`), because that is what an agent reads. What they are made of:
+
+- **The state of a node and its problem** are decided in one place, `packages/core/src/nodes/node-state.ts`, by the time of the clock that the program is given. A node asks for its customers once a minute, and that is its check-in. So a node that is `late`, after 3 minutes, has missed two and is due with the third.
+- **The carriers**: `packages/core/src/probes/` has the rules, `lines.ts` finds the newest round of each node and says whether it still counts, and `connectivity.ts` reads the rounds of a day. A round counts until three times the time between two rounds of the node's own group have passed. What is not known is `unknown` and never `down`.
+- **The country** is what the operator has set, or else what the name says (`packages/core/src/regions/region.ts`).
+- **The settings** (`config.ts`): a value is shown when its name stands on a list of harmless ones, at its place, and everything else is `{"hidden": true}`. A new setting is therefore hidden until somebody adds it, to the list and to `config.test.ts`, which says for each who reads it. Ask whether it can ever be a secret, and whether it is free text: both stay hidden. The list of columns in `row.ts` is the other half: `password` is not on it, so it is never read.
+- **The cost**: four statements for the list and for the status, however many nodes there are, and the measurements are read through the index by node and minute, only the newest of each. Write the question for the newest with `ORDER BY minute DESC LIMIT 1`: for `MAX(minute)` the database reads every round of every node. `nodes.test.ts` notices that, and `v2/bin/panel run -- node v2/apps/api/dev/nodes-cost.ts` shows what the database does and how long it takes with 25 nodes and a week of rounds.
+- **Text from outside**: the label, the address and the port of a target can come from a web address that somebody else runs. Everything else was written by the operator. All of it is plain data, and the description says so.
+
+`panel check nodes-api` is the proof; `structure.md` says how it works.
+
 ## Long work
 
 The program has one thread, so whatever it does for one request, all others wait for. `src/load/` has what helps:

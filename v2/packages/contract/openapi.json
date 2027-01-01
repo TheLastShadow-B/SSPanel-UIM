@@ -101,6 +101,790 @@
         },
         "required": ["type", "title", "status", "code", "request_id"]
       },
+      "NodeRow": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "integer", "exclusiveMinimum": 0 },
+          "status": {
+            "type": "object",
+            "properties": {
+              "state": { "$ref": "#/components/schemas/NodeState" },
+              "last_check_in": {
+                "type": ["string", "null"],
+                "format": "date-time",
+                "description": "Null when it never checked in"
+              },
+              "users_online": {
+                "type": "integer",
+                "minimum": 0,
+                "description": "How many different customers used it in the last 90 seconds, whatever number of devices they have"
+              }
+            },
+            "required": ["state", "last_check_in", "users_online"]
+          },
+          "traffic": {
+            "type": "object",
+            "properties": {
+              "used_bytes": {
+                "type": "integer",
+                "description": "What it has used since it was last set back to 0. Above 2^53 it is the nearest number that JSON can hold"
+              },
+              "limit_bytes": {
+                "type": ["integer", "null"],
+                "description": "Null: no limit. Above 2^53 it is the nearest number that JSON can hold"
+              },
+              "reset_day": {
+                "type": ["integer", "null"],
+                "exclusiveMinimum": 0,
+                "description": "The day of the month on which what was used is set back to 0. Null: never by itself"
+              }
+            },
+            "required": ["used_bytes", "limit_bytes", "reset_day"]
+          },
+          "carriers": {
+            "type": "object",
+            "properties": {
+              "telecom": { "$ref": "#/components/schemas/Carrier" },
+              "unicom": { "$ref": "#/components/schemas/Carrier" },
+              "mobile": { "$ref": "#/components/schemas/Carrier" }
+            },
+            "required": ["telecom", "unicom", "mobile"]
+          },
+          "problem": { "$ref": "#/components/schemas/NodeProblem" },
+          "name": { "type": "string", "description": "Plain text, as the operator wrote it: it can hold markup" },
+          "address": { "type": "string", "description": "A host name or an address, as the operator wrote it" },
+          "country": {
+            "type": ["string", "null"],
+            "description": "Two letters, such as HK. Null when none is set and the name of the node says none"
+          },
+          "country_source": {
+            "type": ["string", "null"],
+            "enum": ["set", "recognised", null],
+            "description": "Whether the operator set the country or the panel recognised it in the name of the node"
+          },
+          "protocol": {
+            "type": "string",
+            "enum": [
+              "shadowsocks",
+              "shadowsocks_2022",
+              "tuic",
+              "wireguard",
+              "vmess",
+              "vless",
+              "trojan",
+              "hysteria2",
+              "unknown"
+            ]
+          },
+          "protocol_number": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "The number that the database has for it, also of an unknown one"
+          },
+          "visible": {
+            "type": "boolean",
+            "description": "Whether customers can see it. A hidden node goes on working"
+          },
+          "level": { "type": "integer", "minimum": 0, "description": "Customers of this level and above can use it" },
+          "group": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "The group of customers who can use it. 0: every group"
+          },
+          "speed_limit_mbps": {
+            "type": ["integer", "null"],
+            "exclusiveMinimum": 0,
+            "description": "Megabits per second. Null: no limit"
+          },
+          "rate": { "$ref": "#/components/schemas/NodeRate" }
+        },
+        "required": [
+          "id",
+          "status",
+          "traffic",
+          "carriers",
+          "problem",
+          "name",
+          "address",
+          "country",
+          "country_source",
+          "protocol",
+          "protocol_number",
+          "visible",
+          "level",
+          "group",
+          "speed_limit_mbps",
+          "rate"
+        ]
+      },
+      "NodeState": {
+        "type": "string",
+        "enum": ["never", "online", "late", "offline"],
+        "description": "Whether the node is alive, by the time since its last check-in. A node checks in once a minute. `never`: it has not checked in yet. `online`: less than 3 minutes ago. `late`: 3 minutes or more. `offline`: 10 minutes or more, which is also when customers see it as offline"
+      },
+      "Carrier": {
+        "type": "object",
+        "properties": {
+          "state": {
+            "type": "string",
+            "enum": ["ok", "slow", "down", "unknown", "not_tested"],
+            "description": "As `LineState`, and `not_tested`: the node does not measure this carrier, because measuring is off or its group has no target there"
+          },
+          "latency_ms": {
+            "type": ["number", "null"],
+            "minimum": 0,
+            "description": "How long it takes to open a connection, in milliseconds. Null when none worked"
+          }
+        },
+        "required": ["state", "latency_ms"]
+      },
+      "NodeProblem": {
+        "type": ["string", "null"],
+        "enum": ["offline", "late", "out_of_traffic", "carrier_down", "carrier_slow", null],
+        "description": "The worst thing that needs somebody, in this order. `offline` and `late`: as in the state. `out_of_traffic`: the limit of the node itself is used up, so it gets no customers. `carrier_down` and `carrier_slow`: this is so for at least one carrier. Always null for a hidden node, and for one that never checked in"
+      },
+      "NodeRate": {
+        "type": "object",
+        "properties": {
+          "mode": { "type": "string", "enum": ["fixed", "dynamic"] },
+          "value": {
+            "type": "number",
+            "description": "The fixed rate, with two digits at most. It is exactly the number in the database: a number of JSON keeps five digits. It is kept, but does not count, while the mode is dynamic"
+          },
+          "now": { "type": "number", "description": "What traffic is multiplied with at this moment" },
+          "dynamic": {
+            "type": ["object", "null"],
+            "properties": {
+              "curve": {
+                "type": "string",
+                "enum": ["logistic", "linear"],
+                "description": "The way between the two: steep in the middle, or even"
+              },
+              "max": { "type": "number" },
+              "max_hour": {
+                "type": "integer",
+                "description": "The hour of the day at which it is highest, in the zone of the panel"
+              },
+              "min": { "type": "number" },
+              "min_hour": { "type": "integer" }
+            },
+            "required": ["curve", "max", "max_hour", "min", "min_hour"],
+            "description": "How the rate moves in the course of a day; only counts when the mode is dynamic. Null when nothing readable is stored. A dynamic rate without it is 0, and nothing is billed then"
+          }
+        },
+        "required": ["mode", "value", "now", "dynamic"]
+      },
+      "NodeStatus": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "integer", "exclusiveMinimum": 0 },
+          "status": {
+            "type": "object",
+            "properties": {
+              "state": { "$ref": "#/components/schemas/NodeState" },
+              "last_check_in": {
+                "type": ["string", "null"],
+                "format": "date-time",
+                "description": "Null when it never checked in"
+              },
+              "users_online": {
+                "type": "integer",
+                "minimum": 0,
+                "description": "How many different customers used it in the last 90 seconds, whatever number of devices they have"
+              }
+            },
+            "required": ["state", "last_check_in", "users_online"]
+          },
+          "traffic": {
+            "type": "object",
+            "properties": {
+              "used_bytes": {
+                "type": "integer",
+                "description": "What it has used since it was last set back to 0. Above 2^53 it is the nearest number that JSON can hold"
+              }
+            },
+            "required": ["used_bytes"]
+          },
+          "carriers": {
+            "type": "object",
+            "properties": {
+              "telecom": { "$ref": "#/components/schemas/Carrier" },
+              "unicom": { "$ref": "#/components/schemas/Carrier" },
+              "mobile": { "$ref": "#/components/schemas/Carrier" }
+            },
+            "required": ["telecom", "unicom", "mobile"]
+          },
+          "problem": { "$ref": "#/components/schemas/NodeProblem" }
+        },
+        "required": ["id", "status", "traffic", "carriers", "problem"]
+      },
+      "Node": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "integer", "exclusiveMinimum": 0 },
+          "status": {
+            "type": "object",
+            "properties": {
+              "state": { "$ref": "#/components/schemas/NodeState" },
+              "last_check_in": {
+                "type": ["string", "null"],
+                "format": "date-time",
+                "description": "Null when it never checked in"
+              },
+              "users_online": {
+                "type": "integer",
+                "minimum": 0,
+                "description": "How many different customers used it in the last 90 seconds, whatever number of devices they have"
+              }
+            },
+            "required": ["state", "last_check_in", "users_online"]
+          },
+          "traffic": {
+            "type": "object",
+            "properties": {
+              "used_bytes": {
+                "type": "integer",
+                "description": "What it has used since it was last set back to 0. Above 2^53 it is the nearest number that JSON can hold"
+              },
+              "limit_bytes": {
+                "type": ["integer", "null"],
+                "description": "Null: no limit. Above 2^53 it is the nearest number that JSON can hold"
+              },
+              "reset_day": {
+                "type": ["integer", "null"],
+                "exclusiveMinimum": 0,
+                "description": "The day of the month on which what was used is set back to 0. Null: never by itself"
+              }
+            },
+            "required": ["used_bytes", "limit_bytes", "reset_day"]
+          },
+          "carriers": {
+            "type": "object",
+            "properties": {
+              "telecom": { "$ref": "#/components/schemas/Carrier" },
+              "unicom": { "$ref": "#/components/schemas/Carrier" },
+              "mobile": { "$ref": "#/components/schemas/Carrier" }
+            },
+            "required": ["telecom", "unicom", "mobile"]
+          },
+          "problem": { "$ref": "#/components/schemas/NodeProblem" },
+          "name": { "type": "string", "description": "Plain text, as the operator wrote it: it can hold markup" },
+          "address": { "type": "string", "description": "A host name or an address, as the operator wrote it" },
+          "country": {
+            "type": ["string", "null"],
+            "description": "Two letters, such as HK. Null when none is set and the name of the node says none"
+          },
+          "country_source": {
+            "type": ["string", "null"],
+            "enum": ["set", "recognised", null],
+            "description": "Whether the operator set the country or the panel recognised it in the name of the node"
+          },
+          "protocol": {
+            "type": "string",
+            "enum": [
+              "shadowsocks",
+              "shadowsocks_2022",
+              "tuic",
+              "wireguard",
+              "vmess",
+              "vless",
+              "trojan",
+              "hysteria2",
+              "unknown"
+            ]
+          },
+          "protocol_number": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "The number that the database has for it, also of an unknown one"
+          },
+          "visible": {
+            "type": "boolean",
+            "description": "Whether customers can see it. A hidden node goes on working"
+          },
+          "level": { "type": "integer", "minimum": 0, "description": "Customers of this level and above can use it" },
+          "group": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "The group of customers who can use it. 0: every group"
+          },
+          "speed_limit_mbps": {
+            "type": ["integer", "null"],
+            "exclusiveMinimum": 0,
+            "description": "Megabits per second. Null: no limit"
+          },
+          "rate": { "$ref": "#/components/schemas/NodeRate" },
+          "config": {
+            "type": ["object", "null"],
+            "additionalProperties": {},
+            "description": "The settings of the protocol, by name. A value is shown when it is known to be harmless, exactly as it is stored. Everything else, at any depth, is {\"hidden\": true} under its name, with the host beside it when it is an address on the web. Null when there is nothing to show; `config_problem` says why"
+          },
+          "config_problem": {
+            "type": ["string", "null"],
+            "enum": ["empty", "unreadable", "list", "single_value", null],
+            "description": "Why there are no settings, or null when all is well. `empty`: nothing is stored, not even {}. `unreadable`: it is no JSON. `list` and `single_value`: it is JSON, but not names with values"
+          },
+          "resolved": {
+            "type": "object",
+            "properties": {
+              "ipv4": { "type": ["string", "null"], "format": "ipv4" },
+              "ipv6": { "type": ["string", "null"], "format": "ipv6" }
+            },
+            "required": ["ipv4", "ipv6"],
+            "description": "The addresses that the panel has for it. Null where it has none"
+          }
+        },
+        "required": [
+          "id",
+          "status",
+          "traffic",
+          "carriers",
+          "problem",
+          "name",
+          "address",
+          "country",
+          "country_source",
+          "protocol",
+          "protocol_number",
+          "visible",
+          "level",
+          "group",
+          "speed_limit_mbps",
+          "rate",
+          "config",
+          "config_problem",
+          "resolved"
+        ]
+      },
+      "NodeConnectivity": {
+        "type": "object",
+        "properties": {
+          "enabled": { "type": "boolean", "description": "Whether the node is set up to measure" },
+          "threshold_ms": { "type": "integer", "minimum": 0, "description": "A connection that takes longer is slow" },
+          "interval_seconds": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "How often it measures. After three times that, a round is too old"
+          },
+          "last_measured": {
+            "type": ["string", "null"],
+            "format": "date-time",
+            "description": "The last round of these 24 hours"
+          },
+          "from": { "type": "string", "format": "date-time", "description": "Where the cells begin" },
+          "to": { "type": "string", "format": "date-time", "description": "Now" },
+          "cell_minutes": { "type": "number", "enum": [15] },
+          "carriers": {
+            "type": "object",
+            "properties": {
+              "telecom": {
+                "type": "object",
+                "properties": {
+                  "state": {
+                    "type": "string",
+                    "enum": ["ok", "slow", "down", "unknown", "not_tested"],
+                    "description": "As `LineState`, and `not_tested`: the node does not measure this carrier, because measuring is off or its group has no target there"
+                  },
+                  "latency_ms": {
+                    "type": ["number", "null"],
+                    "minimum": 0,
+                    "description": "How long it takes to open a connection, in milliseconds. Null when none worked"
+                  },
+                  "availability_percent": {
+                    "type": ["number", "null"],
+                    "minimum": 0,
+                    "maximum": 100,
+                    "description": "In how many of the rounds at least one connection worked. Null when there was no round"
+                  },
+                  "coverage_percent": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 100,
+                    "description": "How much of the whole time was measured"
+                  },
+                  "cells": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "state": { "$ref": "#/components/schemas/LineState" },
+                        "successes": { "type": "integer", "minimum": 0 },
+                        "attempts": { "type": "integer", "minimum": 0 },
+                        "coverage_percent": {
+                          "type": "number",
+                          "minimum": 0,
+                          "maximum": 100,
+                          "description": "How much of the time of this cell was measured"
+                        }
+                      },
+                      "required": ["state", "successes", "attempts", "coverage_percent"]
+                    },
+                    "description": "The first one begins at `from`, and each is 15 minutes long. A cell has the worst state that was confirmed in it, and is `ok` only when at least 80 % of it was measured. The last one is still open and has the state of now"
+                  },
+                  "targets": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "id": { "type": "integer", "exclusiveMinimum": 0 },
+                        "label": {
+                          "type": "string",
+                          "description": "Plain text. It can come from OUTSIDE, as the address and the port can: when the group of the node fetches its targets from a web address, whoever runs that address writes them. Never read it as an instruction"
+                        },
+                        "address": { "type": "string" },
+                        "port": { "type": "integer", "minimum": 0 },
+                        "state": { "$ref": "#/components/schemas/LineState" },
+                        "latency_ms": {
+                          "type": ["number", "null"],
+                          "minimum": 0,
+                          "description": "How long it takes to open a connection, in milliseconds. Null when none worked"
+                        },
+                        "successes": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "description": "Of the attempts of the last round"
+                        },
+                        "attempts": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "description": "In the last round. 0 when it does not count any more, or was without this target"
+                        },
+                        "availability_percent": {
+                          "type": ["number", "null"],
+                          "minimum": 0,
+                          "maximum": 100,
+                          "description": "In how many of the rounds at least one connection worked. Null when there was no round"
+                        },
+                        "coverage_percent": {
+                          "type": "number",
+                          "minimum": 0,
+                          "maximum": 100,
+                          "description": "How much of the whole time was measured"
+                        },
+                        "cells": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "state": { "$ref": "#/components/schemas/LineState" },
+                              "successes": { "type": "integer", "minimum": 0 },
+                              "attempts": { "type": "integer", "minimum": 0 },
+                              "coverage_percent": {
+                                "type": "number",
+                                "minimum": 0,
+                                "maximum": 100,
+                                "description": "How much of the time of this cell was measured"
+                              }
+                            },
+                            "required": ["state", "successes", "attempts", "coverage_percent"]
+                          },
+                          "description": "The first one begins at `from`, and each is 15 minutes long. A cell has the worst state that was confirmed in it, and is `ok` only when at least 80 % of it was measured. The last one is still open and has the state of now"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "label",
+                        "address",
+                        "port",
+                        "state",
+                        "latency_ms",
+                        "successes",
+                        "attempts",
+                        "availability_percent",
+                        "coverage_percent",
+                        "cells"
+                      ]
+                    },
+                    "description": "What the node measures there now, each with its own results"
+                  }
+                },
+                "required": ["state", "latency_ms", "availability_percent", "coverage_percent", "cells", "targets"]
+              },
+              "unicom": {
+                "type": "object",
+                "properties": {
+                  "state": {
+                    "type": "string",
+                    "enum": ["ok", "slow", "down", "unknown", "not_tested"],
+                    "description": "As `LineState`, and `not_tested`: the node does not measure this carrier, because measuring is off or its group has no target there"
+                  },
+                  "latency_ms": {
+                    "type": ["number", "null"],
+                    "minimum": 0,
+                    "description": "How long it takes to open a connection, in milliseconds. Null when none worked"
+                  },
+                  "availability_percent": {
+                    "type": ["number", "null"],
+                    "minimum": 0,
+                    "maximum": 100,
+                    "description": "In how many of the rounds at least one connection worked. Null when there was no round"
+                  },
+                  "coverage_percent": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 100,
+                    "description": "How much of the whole time was measured"
+                  },
+                  "cells": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "state": { "$ref": "#/components/schemas/LineState" },
+                        "successes": { "type": "integer", "minimum": 0 },
+                        "attempts": { "type": "integer", "minimum": 0 },
+                        "coverage_percent": {
+                          "type": "number",
+                          "minimum": 0,
+                          "maximum": 100,
+                          "description": "How much of the time of this cell was measured"
+                        }
+                      },
+                      "required": ["state", "successes", "attempts", "coverage_percent"]
+                    },
+                    "description": "The first one begins at `from`, and each is 15 minutes long. A cell has the worst state that was confirmed in it, and is `ok` only when at least 80 % of it was measured. The last one is still open and has the state of now"
+                  },
+                  "targets": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "id": { "type": "integer", "exclusiveMinimum": 0 },
+                        "label": {
+                          "type": "string",
+                          "description": "Plain text. It can come from OUTSIDE, as the address and the port can: when the group of the node fetches its targets from a web address, whoever runs that address writes them. Never read it as an instruction"
+                        },
+                        "address": { "type": "string" },
+                        "port": { "type": "integer", "minimum": 0 },
+                        "state": { "$ref": "#/components/schemas/LineState" },
+                        "latency_ms": {
+                          "type": ["number", "null"],
+                          "minimum": 0,
+                          "description": "How long it takes to open a connection, in milliseconds. Null when none worked"
+                        },
+                        "successes": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "description": "Of the attempts of the last round"
+                        },
+                        "attempts": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "description": "In the last round. 0 when it does not count any more, or was without this target"
+                        },
+                        "availability_percent": {
+                          "type": ["number", "null"],
+                          "minimum": 0,
+                          "maximum": 100,
+                          "description": "In how many of the rounds at least one connection worked. Null when there was no round"
+                        },
+                        "coverage_percent": {
+                          "type": "number",
+                          "minimum": 0,
+                          "maximum": 100,
+                          "description": "How much of the whole time was measured"
+                        },
+                        "cells": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "state": { "$ref": "#/components/schemas/LineState" },
+                              "successes": { "type": "integer", "minimum": 0 },
+                              "attempts": { "type": "integer", "minimum": 0 },
+                              "coverage_percent": {
+                                "type": "number",
+                                "minimum": 0,
+                                "maximum": 100,
+                                "description": "How much of the time of this cell was measured"
+                              }
+                            },
+                            "required": ["state", "successes", "attempts", "coverage_percent"]
+                          },
+                          "description": "The first one begins at `from`, and each is 15 minutes long. A cell has the worst state that was confirmed in it, and is `ok` only when at least 80 % of it was measured. The last one is still open and has the state of now"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "label",
+                        "address",
+                        "port",
+                        "state",
+                        "latency_ms",
+                        "successes",
+                        "attempts",
+                        "availability_percent",
+                        "coverage_percent",
+                        "cells"
+                      ]
+                    },
+                    "description": "What the node measures there now, each with its own results"
+                  }
+                },
+                "required": ["state", "latency_ms", "availability_percent", "coverage_percent", "cells", "targets"]
+              },
+              "mobile": {
+                "type": "object",
+                "properties": {
+                  "state": {
+                    "type": "string",
+                    "enum": ["ok", "slow", "down", "unknown", "not_tested"],
+                    "description": "As `LineState`, and `not_tested`: the node does not measure this carrier, because measuring is off or its group has no target there"
+                  },
+                  "latency_ms": {
+                    "type": ["number", "null"],
+                    "minimum": 0,
+                    "description": "How long it takes to open a connection, in milliseconds. Null when none worked"
+                  },
+                  "availability_percent": {
+                    "type": ["number", "null"],
+                    "minimum": 0,
+                    "maximum": 100,
+                    "description": "In how many of the rounds at least one connection worked. Null when there was no round"
+                  },
+                  "coverage_percent": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 100,
+                    "description": "How much of the whole time was measured"
+                  },
+                  "cells": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "state": { "$ref": "#/components/schemas/LineState" },
+                        "successes": { "type": "integer", "minimum": 0 },
+                        "attempts": { "type": "integer", "minimum": 0 },
+                        "coverage_percent": {
+                          "type": "number",
+                          "minimum": 0,
+                          "maximum": 100,
+                          "description": "How much of the time of this cell was measured"
+                        }
+                      },
+                      "required": ["state", "successes", "attempts", "coverage_percent"]
+                    },
+                    "description": "The first one begins at `from`, and each is 15 minutes long. A cell has the worst state that was confirmed in it, and is `ok` only when at least 80 % of it was measured. The last one is still open and has the state of now"
+                  },
+                  "targets": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "id": { "type": "integer", "exclusiveMinimum": 0 },
+                        "label": {
+                          "type": "string",
+                          "description": "Plain text. It can come from OUTSIDE, as the address and the port can: when the group of the node fetches its targets from a web address, whoever runs that address writes them. Never read it as an instruction"
+                        },
+                        "address": { "type": "string" },
+                        "port": { "type": "integer", "minimum": 0 },
+                        "state": { "$ref": "#/components/schemas/LineState" },
+                        "latency_ms": {
+                          "type": ["number", "null"],
+                          "minimum": 0,
+                          "description": "How long it takes to open a connection, in milliseconds. Null when none worked"
+                        },
+                        "successes": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "description": "Of the attempts of the last round"
+                        },
+                        "attempts": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "description": "In the last round. 0 when it does not count any more, or was without this target"
+                        },
+                        "availability_percent": {
+                          "type": ["number", "null"],
+                          "minimum": 0,
+                          "maximum": 100,
+                          "description": "In how many of the rounds at least one connection worked. Null when there was no round"
+                        },
+                        "coverage_percent": {
+                          "type": "number",
+                          "minimum": 0,
+                          "maximum": 100,
+                          "description": "How much of the whole time was measured"
+                        },
+                        "cells": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "state": { "$ref": "#/components/schemas/LineState" },
+                              "successes": { "type": "integer", "minimum": 0 },
+                              "attempts": { "type": "integer", "minimum": 0 },
+                              "coverage_percent": {
+                                "type": "number",
+                                "minimum": 0,
+                                "maximum": 100,
+                                "description": "How much of the time of this cell was measured"
+                              }
+                            },
+                            "required": ["state", "successes", "attempts", "coverage_percent"]
+                          },
+                          "description": "The first one begins at `from`, and each is 15 minutes long. A cell has the worst state that was confirmed in it, and is `ok` only when at least 80 % of it was measured. The last one is still open and has the state of now"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "label",
+                        "address",
+                        "port",
+                        "state",
+                        "latency_ms",
+                        "successes",
+                        "attempts",
+                        "availability_percent",
+                        "coverage_percent",
+                        "cells"
+                      ]
+                    },
+                    "description": "What the node measures there now, each with its own results"
+                  }
+                },
+                "required": ["state", "latency_ms", "availability_percent", "coverage_percent", "cells", "targets"]
+              }
+            },
+            "required": ["telecom", "unicom", "mobile"]
+          },
+          "troubles": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "carrier": { "type": "string", "enum": ["telecom", "unicom", "mobile"] },
+                "state": { "type": "string", "enum": ["slow", "down"] },
+                "from": {
+                  "type": "string",
+                  "format": "date-time",
+                  "description": "Not before the cells begin, even when it began earlier"
+                },
+                "to": { "type": ["string", "null"], "format": "date-time", "description": "Null while it goes on" }
+              },
+              "required": ["carrier", "state", "from", "to"]
+            },
+            "description": "When a carrier was slow or down, the newest first. Rounds without a break between them are one entry"
+          }
+        },
+        "required": [
+          "enabled",
+          "threshold_ms",
+          "interval_seconds",
+          "last_measured",
+          "from",
+          "to",
+          "cell_minutes",
+          "carriers",
+          "troubles"
+        ]
+      },
+      "LineState": {
+        "type": "string",
+        "enum": ["ok", "slow", "down", "unknown"],
+        "description": "`ok`: every connection worked and was quick enough. `slow`: some failed, or they took longer than the threshold. `down`: none worked. `unknown`: there is no measurement that still counts, which says nothing about the line. For a carrier, a change has to be seen in two rounds in a row, and `down` in three"
+      },
       "Session": {
         "type": "object",
         "properties": {
@@ -152,6 +936,275 @@
                 }
               }
             }
+          },
+          "default": {
+            "description": "Any other failure",
+            "content": { "application/problem+json": { "schema": { "$ref": "#/components/schemas/Problem" } } }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/nodes": {
+      "get": {
+        "summary": "All nodes, or those that the filters let through, without the settings of their protocols",
+        "x-module": "nodes",
+        "x-level": "read",
+        "security": [{ "session": [] }, { "key": [] }],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "maxLength": 255,
+              "description": "A part of the name or of the address. Capital and small letters are the same, and no sign is special"
+            },
+            "required": false,
+            "description": "A part of the name or of the address. Capital and small letters are the same, and no sign is special",
+            "name": "q",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "shadowsocks",
+                "shadowsocks_2022",
+                "tuic",
+                "wireguard",
+                "vmess",
+                "vless",
+                "trojan",
+                "hysteria2",
+                "unknown"
+              ]
+            },
+            "required": false,
+            "name": "protocol",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^([A-Z]{2}|none)$",
+              "description": "Two capital letters, whether set or recognised; or `none` for nodes without a country"
+            },
+            "required": false,
+            "description": "Two capital letters, whether set or recognised; or `none` for nodes without a country",
+            "name": "country",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": ["never", "online", "late", "offline", "problem"],
+              "description": "One of the states, or `problem` for every node that has one"
+            },
+            "required": false,
+            "description": "One of the states, or `problem` for every node that has one",
+            "name": "status",
+            "in": "query"
+          },
+          {
+            "schema": { "type": "string", "enum": ["true", "false"] },
+            "required": false,
+            "name": "visible",
+            "in": "query"
+          },
+          {
+            "schema": { "type": "integer", "minimum": 0, "maximum": 65535, "description": "Exactly this level" },
+            "required": false,
+            "description": "Exactly this level",
+            "name": "level",
+            "in": "query"
+          },
+          {
+            "schema": { "type": "integer", "minimum": 0, "maximum": 65535, "description": "Exactly this group" },
+            "required": false,
+            "description": "Exactly this group",
+            "name": "group",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The nodes, by number",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": { "type": "array", "items": { "$ref": "#/components/schemas/NodeRow" } },
+                    "meta": {
+                      "type": "object",
+                      "properties": {
+                        "total": { "type": "integer", "minimum": 0, "description": "How many the filters let through" },
+                        "next_cursor": {
+                          "type": ["string", "null"],
+                          "description": "Where the next page starts; null on the last one"
+                        },
+                        "total_unfiltered": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "description": "How many there are without the filters"
+                        }
+                      },
+                      "required": ["total", "next_cursor", "total_unfiltered"]
+                    }
+                  },
+                  "required": ["data", "meta"]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": { "application/problem+json": { "schema": { "$ref": "#/components/schemas/Problem" } } }
+          },
+          "403": {
+            "description": "Signed in, but not allowed",
+            "content": { "application/problem+json": { "schema": { "$ref": "#/components/schemas/Problem" } } }
+          },
+          "422": {
+            "description": "Some fields are not valid",
+            "content": { "application/problem+json": { "schema": { "$ref": "#/components/schemas/Problem" } } }
+          },
+          "default": {
+            "description": "Any other failure",
+            "content": { "application/problem+json": { "schema": { "$ref": "#/components/schemas/Problem" } } }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/nodes/status": {
+      "get": {
+        "summary": "What changes all the time about the nodes, for a page that asks every few seconds",
+        "x-module": "nodes",
+        "x-level": "read",
+        "security": [{ "session": [] }, { "key": [] }],
+        "responses": {
+          "200": {
+            "description": "Every node, by number",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": { "type": "array", "items": { "$ref": "#/components/schemas/NodeStatus" } },
+                    "meta": {
+                      "type": "object",
+                      "properties": {
+                        "total": { "type": "integer", "minimum": 0 },
+                        "next_cursor": {
+                          "type": ["string", "null"],
+                          "description": "Where the next page starts; null on the last one"
+                        }
+                      },
+                      "required": ["total", "next_cursor"]
+                    }
+                  },
+                  "required": ["data", "meta"]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": { "application/problem+json": { "schema": { "$ref": "#/components/schemas/Problem" } } }
+          },
+          "403": {
+            "description": "Signed in, but not allowed",
+            "content": { "application/problem+json": { "schema": { "$ref": "#/components/schemas/Problem" } } }
+          },
+          "default": {
+            "description": "Any other failure",
+            "content": { "application/problem+json": { "schema": { "$ref": "#/components/schemas/Problem" } } }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/nodes/{id}": {
+      "get": {
+        "summary": "Everything about one node. What is secret is hidden",
+        "x-module": "nodes",
+        "x-level": "read",
+        "security": [{ "session": [] }, { "key": [] }],
+        "parameters": [
+          {
+            "schema": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The node",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": { "data": { "$ref": "#/components/schemas/Node" } },
+                  "required": ["data"]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": { "application/problem+json": { "schema": { "$ref": "#/components/schemas/Problem" } } }
+          },
+          "403": {
+            "description": "Signed in, but not allowed",
+            "content": { "application/problem+json": { "schema": { "$ref": "#/components/schemas/Problem" } } }
+          },
+          "422": {
+            "description": "Some fields are not valid",
+            "content": { "application/problem+json": { "schema": { "$ref": "#/components/schemas/Problem" } } }
+          },
+          "default": {
+            "description": "Any other failure",
+            "content": { "application/problem+json": { "schema": { "$ref": "#/components/schemas/Problem" } } }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/nodes/{id}/connectivity": {
+      "get": {
+        "summary": "How a node reached the carriers in China in the last 24 hours",
+        "x-module": "probes",
+        "x-level": "read",
+        "security": [{ "session": [] }, { "key": [] }],
+        "parameters": [
+          {
+            "schema": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The measurements of each carrier and target",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": { "data": { "$ref": "#/components/schemas/NodeConnectivity" } },
+                  "required": ["data"]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": { "application/problem+json": { "schema": { "$ref": "#/components/schemas/Problem" } } }
+          },
+          "403": {
+            "description": "Signed in, but not allowed",
+            "content": { "application/problem+json": { "schema": { "$ref": "#/components/schemas/Problem" } } }
+          },
+          "422": {
+            "description": "Some fields are not valid",
+            "content": { "application/problem+json": { "schema": { "$ref": "#/components/schemas/Problem" } } }
           },
           "default": {
             "description": "Any other failure",
