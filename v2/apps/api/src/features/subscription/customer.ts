@@ -1,6 +1,8 @@
 import type { Settings, Unit } from '@panel/db';
 import { z } from 'zod';
+import { canonicalAddress, networkOf } from '../../access/address.ts';
 import { withinLimits } from '../../access/limits.ts';
+import { refuseHungUp } from '../../load/turns.ts';
 import type { RawCall } from '../../routing/raw.ts';
 
 /** A whole number of 64 bits, which the database gives as text. */
@@ -20,6 +22,7 @@ const row = z.object({
   node_group: whole,
   entry_group: whole,
   is_admin: whole,
+  is_banned: whole,
   port: whole,
   passwd: z.string(),
   uuid: z.string(),
@@ -30,8 +33,11 @@ const row = z.object({
 /** Whose subscription it is. */
 export type Customer = z.infer<typeof row>;
 
-/** The database decides which token is the same: it does not tell capitals from small letters. */
-async function customerOf(db: Unit, token: string): Promise<Customer | undefined> {
+/**
+ * Whoever has this token, a banned one too. The database decides which token is the same: it does not tell capitals
+ * from small letters, nor é from e, and looks at no sign that takes no room.
+ */
+async function ownerOf(db: Unit, token: string): Promise<Customer | undefined> {
   const found = await db
     .selectFrom('link')
     .innerJoin('user', 'user.id', 'link.userid')
@@ -45,6 +51,7 @@ async function customerOf(db: Unit, token: string): Promise<Customer | undefined
       'user.node_group',
       'user.entry_group',
       'user.is_admin',
+      'user.is_banned',
       'user.port',
       'user.passwd',
       'user.uuid',
@@ -52,7 +59,6 @@ async function customerOf(db: Unit, token: string): Promise<Customer | undefined
       'link.token',
     ])
     .where('link.token', '=', token)
-    .where('user.is_banned', '=', 0)
     .limit(1)
     .executeTakeFirst();
   return found && row.parse(found);
@@ -84,8 +90,9 @@ export const accessSettings = [
  * has and one that was asked for too often cannot be told apart.
  *
  * The order is that of the old panel, because it decides what is counted: nothing while subscriptions are switched
- * off or for the wrong name of the host, and no token when the limit of the address refuses. A token is counted as it
- * was sent, also when nobody has it. Without Redis nothing can be counted, and the request fails.
+ * off or for the wrong name of the host, and no token when the limit of the address refuses. An address of IPv6 counts
+ * as its network, in which one sender has as many as they like. A token counts as it is stored, however it was written
+ * in the request, and as it was sent when nobody has it. Without Redis nothing can be counted, and the request fails.
  */
 export async function customerFor(
   { request, address, services, db }: RawCall,
@@ -93,22 +100,21 @@ export async function customerFor(
   settings: Settings<(typeof accessSettings)[number]>,
 ): Promise<Customer | undefined> {
   if (!settings.yesOrNo('subscribe_enabled', true) || !isHost(request, services.config.subUrl)) return undefined;
+  // both are read before anything is counted: a limit of 0 is a mistake of the operator, and fails as in the old panel
+  const limits = settings.yesOrNo('enable_rate_limit', true) && {
+    address: settings.number('rate_limit_sub_ip', 10, { min: 1 }),
+    token: settings.number('rate_limit_sub', 10, { min: 1 }),
+  };
+  const isWithin = (name: string, who: string, most: number): Promise<boolean> =>
+    withinLimits(services, [{ name, who, most }]);
+
+  const sender = networkOf(canonicalAddress(address));
+  if (limits && !(await isWithin('subscription-address', sender, limits.address))) return undefined;
+  refuseHungUp(request.signal);
   const text = utf8(token);
-  if (settings.yesOrNo('enable_rate_limit', true)) {
-    // a limit of 0 is a mistake of the operator, and fails as in the old panel
-    const limits = [
-      {
-        name: 'subscription-address',
-        who: address,
-        most: settings.number('rate_limit_sub_ip', 10, { min: 1 }),
-      },
-      {
-        name: 'subscription-token',
-        who: text ?? Buffer.from(token).toString('latin1'),
-        most: settings.number('rate_limit_sub', 10, { min: 1 }),
-      },
-    ];
-    if (!(await withinLimits(services, limits))) return undefined;
-  }
-  return text === undefined ? undefined : customerOf(db, text);
+  const owner = text === undefined ? undefined : await ownerOf(db, text);
+  refuseHungUp(request.signal);
+  const counted = owner?.token ?? text ?? Buffer.from(token).toString('latin1');
+  if (limits && !(await isWithin('subscription-token', counted, limits.token))) return undefined;
+  return owner?.is_banned === 0 ? owner : undefined;
 }
