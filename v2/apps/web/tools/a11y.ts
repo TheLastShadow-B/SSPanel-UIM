@@ -11,7 +11,7 @@ import { AxeBuilder } from '@axe-core/playwright';
 import type { Page, Request } from 'playwright';
 import { excusedAddresses, isExcused } from './first-page.ts';
 import { sayWhereWhenStopped } from './limits.ts';
-import { look, lookAtAll, openScenes, showWholePage, visit, type Look } from './look.ts';
+import { look, lookAtAll, openScenes, showWholePage, visit, whileStill, type Look } from './look.ts';
 import { openBrowser, serve } from './open.ts';
 import { readReport, type Part } from './report.ts';
 import type { Step } from './steps.ts';
@@ -36,7 +36,7 @@ async function violations(page: Page, step?: Step): Promise<string[]> {
     .withTags(rules)
     .setLegacyMode();
   if (step?.popUp) axe.disableRules('region');
-  const { violations: found } = await axe.analyze();
+  const { violations: found } = await whileStill(page, () => axe.analyze());
   return found.flatMap(({ id, help, nodes }) =>
     nodes.map(({ target, failureSummary = '' }) => {
       const why = failureSummary.split('\n')[1]?.trim() ?? '';

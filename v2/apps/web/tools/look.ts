@@ -59,6 +59,22 @@ export async function settle(page: Page): Promise<void> {
   ]).then(() => null)`);
 }
 
+/**
+ * Does something with the page while nothing on it moves, and gives what came of it. A message goes by itself after 8
+ * seconds, and it can begin to just then. What was found of a half faded message says nothing, so it is done again.
+ */
+export async function whileStill<Result>(page: Page, work: () => Promise<Result>): Promise<Result> {
+  await page.evaluate(`if (!('hasMoved' in window)) {
+    for (const begin of ['transitionrun', 'animationstart']) addEventListener(begin, () => { window.hasMoved = true; }, true);
+  }`);
+  for (;;) {
+    await page.evaluate('window.hasMoved = false');
+    await settle(page);
+    const result = await work();
+    if (!(await page.evaluate<boolean>('window.hasMoved'))) return result;
+  }
+}
+
 /** Makes the window as high as the page: what stays in place would else stand in the middle of the picture. */
 export async function showWholePage(page: Page, { width, height }: Device): Promise<void> {
   const whole = await page.evaluate<number>('document.documentElement.scrollHeight');
