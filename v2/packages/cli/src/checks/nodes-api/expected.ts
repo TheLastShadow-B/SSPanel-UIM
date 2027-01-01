@@ -21,7 +21,7 @@ function shown(value: unknown, place: string): unknown {
   if (!isKnown) return { hidden: true };
   if (Array.isArray(value)) return value.map((item: unknown) => shown(item, place));
   if (isObject(value)) {
-    return Object.fromEntries(Object.entries(value).map(([name, inner]) => [name, shown(inner, `${place}/${name}`)]));
+    return shownIn(value, `${place}/`);
   }
   if (value === null) return null;
   if (place === webAddress) {
@@ -32,6 +32,14 @@ function shown(value: unknown, place: string): unknown {
   if (typeof value === 'number') return Number.isFinite(value) ? value : { hidden: true };
   return typeof value === 'string' || typeof value === 'boolean' ? value : { hidden: true };
 }
+
+/** Nothing is called `__proto__`, so whoever writes it wants something else, and it is as if it were not there. */
+const shownIn = (settings: JsonObject, before: string): JsonObject =>
+  Object.fromEntries(
+    Object.entries(settings)
+      .filter(([name]) => name !== '__proto__')
+      .map(([name, value]) => [name, shown(value, before + name)]),
+  );
 
 /** What PHP does not take for JSON, though JavaScript or the database does, and the other way round. */
 const unreadable = (config: string): boolean => {
@@ -52,7 +60,7 @@ function settingsOf(config: string): JsonObject {
   if (Array.isArray(settings)) return nothing('list');
   if (!isObject(settings)) return nothing('single_value');
   return {
-    config: Object.fromEntries(Object.entries(settings).map(([name, value]) => [name, shown(value, name)])),
+    config: shownIn(settings, ''),
     config_problem: null,
   };
 }

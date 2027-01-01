@@ -154,6 +154,11 @@ export const ownNodes: readonly Row[] = [
   node(535, 'Tokyo, but set', { country: 'HK' }),
   node(536, 'Singapore, and nonsense is set', { country: '1x' }),
   node(537, 'Frankfurt, and half a code is set', { country: 'D' }),
+  // in capitals they would be two ordinary letters
+  node(538, 'Seoul, and \u00df is set', { country: '\u00df' }),
+  node(539, 'nowhere, and \ufb01 is set', { country: '\ufb01' }),
+  node(540, 'Osaka, and \u017fe is set', { country: '\u017fe' }),
+  node(608, 'Paris, and one capital is set', { country: 'dE' }),
 
   // settings
   node(541, 'every setting that is known', config(known)),
@@ -169,6 +174,11 @@ export const ownNodes: readonly Row[] = [
   node(547, 'an address without a host', config({ Hy2Opts: { masquerade: { url: `file:///${canary}` } } })),
   node(548, 'an address that is no text', config({ Hy2Opts: { masquerade: { url: null, type: null } } })),
   node(549, 'a name that JavaScript knows', { custom_config: `{"__proto__":{"host":"${canary}"},"host":"a"}` }),
+  node(607, 'a name that JavaScript knows, further in', {
+    custom_config:
+      `{"ws-opts":{"__proto__":{"path":"${canary}"},"path":"/a","headers":{"__proto__":["${canary}"]}},` +
+      `"plugin_option":[{"__proto__":"${canary}","mode":"tls"}],"unknown":{"__proto__":1}}`,
+  }),
   node(550, 'large and exact numbers', {
     custom_config: '{"offset_port_user":9223372036854775807,"offset_port_node":1e999,"tls":1.0,"verify_cert":-0.5}',
   }),

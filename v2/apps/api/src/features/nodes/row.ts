@@ -76,8 +76,9 @@ export function describeStatus(row: z.output<typeof statusRow>, around: Around):
 
 /** What the operator set counts. Anything that is no code of two letters is as good as nothing. */
 function countryOf({ country, name }: z.output<typeof listedRow>) {
-  const set = country.trim().toUpperCase();
-  if (/^[A-Z]{2}$/.test(set)) return { country: set, country_source: 'set' } as const;
+  const set = country.trim();
+  // looked at before they are capitals, because ß would become SS
+  if (/^[A-Za-z]{2}$/.test(set)) return { country: set.toUpperCase(), country_source: 'set' } as const;
   const recognised = regionOf(name);
   return recognised === undefined
     ? ({ country: null, country_source: null } as const)

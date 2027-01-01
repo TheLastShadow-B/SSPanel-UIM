@@ -8,12 +8,15 @@ import { secureCookies } from './sessions/cookie.ts';
 const failures: Readonly<Record<number, string>> = {
   401: 'Not signed in',
   403: 'Signed in, but not allowed',
+  404: 'There is none with this number or name',
   422: 'Some fields are not valid',
 };
 
 function failuresOf(route: Route): string[] {
   const codes: number[] = [];
   if (route.access !== 'public') codes.push(401, 403);
+  // what the address names can be missing
+  if (route.params) codes.push(404);
   if (route.params ?? route.query ?? route.body) codes.push(422);
   return [...codes.map(String), 'default'];
 }

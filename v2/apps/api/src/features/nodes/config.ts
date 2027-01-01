@@ -106,12 +106,12 @@ function shown(value: PhpValue, harmless: Harmless | undefined): unknown {
   return Number.isFinite(number) ? number : hidden;
 }
 
+/** `__proto__` is left out: in an object of JavaScript it is no name like the others, and no setting is called so. */
 const shownGroup = (settings: PhpMap, harmless: Group): Record<string, unknown> =>
   Object.fromEntries(
-    [...settings].map(([name, value]) => [
-      name,
-      shown(value, Object.hasOwn(harmless, name) ? harmless[name] : undefined),
-    ]),
+    [...settings]
+      .filter(([name]) => name !== '__proto__')
+      .map(([name, value]) => [name, shown(value, Object.hasOwn(harmless, name) ? harmless[name] : undefined)]),
   );
 
 export interface ShownConfig {

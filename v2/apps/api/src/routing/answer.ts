@@ -70,10 +70,6 @@ export function describedOnly(schema: Node, value: unknown, extra: string[]): un
   return keep(leaves(schema, definitions), value, 'body');
 }
 
-/** zod never returns a name `__proto__`, whatever the schema says, so such a name cannot be compared. */
-const withoutProto = (_: string, value: unknown): unknown =>
-  isRecord(value) ? Object.fromEntries(Object.entries(value).filter(([name]) => name !== '__proto__')) : value;
-
 export interface CheckedAnswer {
   readonly status: number;
   /** The body as it is sent: only what the route describes. */
@@ -103,14 +99,12 @@ export function answerChecker(route: Route): (answer: Answer) => CheckedAnswer {
     const wrong: string[] = [];
     const kept = describedOnly(own.json, sent, wrong);
     for (let index = 0; index < wrong.length; index++) wrong[index] = `${wrong[index] ?? ''}: not described`;
-    const text = JSON.stringify(kept);
-    const comparable: unknown = text.includes('"__proto__"') ? JSON.parse(text, withoutProto) : kept;
     const result = own.schema.safeParse(sent);
     if (!result.success) {
       wrong.push(...result.error.issues.map((issue) => `${['body', ...issue.path].join('.')}: ${issue.code}`));
-    } else if (wrong.length === 0 && !isDeepStrictEqual(result.data, comparable)) {
+    } else if (wrong.length === 0 && !isDeepStrictEqual(result.data, kept)) {
       wrong.push('body: the schema changes the answer; a schema of an answer must only describe it');
     }
-    return { status, text, wrong };
+    return { status, text: JSON.stringify(kept), wrong };
   };
 }

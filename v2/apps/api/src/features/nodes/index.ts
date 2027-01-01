@@ -1,4 +1,12 @@
-import { nodeConnectivity, nodeFilters, nodeId, nodeList, nodeStatusList, singleNode } from '@panel/contract';
+import {
+  nodeConnectivity,
+  nodeFilters,
+  nodeId,
+  nodeList,
+  nodeStatusList,
+  noQuestions,
+  singleNode,
+} from '@panel/contract';
 import { ProblemError } from '../../errors/problem.ts';
 import { turns } from '../../load/turns.ts';
 import type { Feature } from '../../routing/feature.ts';
@@ -36,6 +44,7 @@ const status = defineRoute(
     path: '/api/v1/admin/nodes/status',
     access: { module: 'nodes', level: 'read' },
     summary: 'What changes all the time about the nodes, for a page that asks every few seconds',
+    query: noQuestions,
     answers: { 200: { description: 'Every node, by number', schema: nodeStatusList } },
   },
   async ({ services }) => {
@@ -51,6 +60,7 @@ const one = defineRoute(
     access: { module: 'nodes', level: 'read' },
     summary: 'Everything about one node. What is secret is hidden',
     params: nodeId,
+    query: noQuestions,
     answers: { 200: { description: 'The node', schema: singleNode } },
   },
   async ({ params: { id }, db, services, log }) => {
@@ -71,6 +81,7 @@ const connectivity = defineRoute(
     access: { module: 'probes', level: 'read' },
     summary: 'How a node reached the carriers in China in the last 24 hours',
     params: nodeId,
+    query: noQuestions,
     answers: { 200: { description: 'The measurements of each carrier and target', schema: nodeConnectivity } },
   },
   async ({ params, db, services, log }) => ({

@@ -186,13 +186,14 @@ test.each([
   expect(shownConfig(text)).toEqual({ config: null, config_problem });
 });
 
-test('names that JavaScript has a use for are names like any other', () => {
-  const { config } = shownConfig(
-    '{"__proto__":{"host":"secret"},"constructor":"secret","toString":"secret","host":"a"}',
+test('names that JavaScript has a use for are names like any other, and only __proto__ is left out, at any depth', () => {
+  const { config } = shownConfig('{"constructor":"secret","toString":"secret","host":"a"}');
+  expect(JSON.stringify(config)).toBe('{"constructor":{"hidden":true},"toString":{"hidden":true},"host":"a"}');
+  const nested = shownConfig(
+    '{"__proto__":{"host":"secret"},"ws-opts":{"__proto__":{"path":"secret"},"path":"/a","headers":{"__proto__":1}},' +
+      '"plugin_option":[{"__proto__":["secret"],"mode":"tls"}]}',
   );
-  expect(JSON.stringify(config)).toBe(
-    '{"__proto__":{"hidden":true},"constructor":{"hidden":true},"toString":{"hidden":true},"host":"a"}',
-  );
+  expect(JSON.stringify(nested.config)).toBe('{"ws-opts":{"path":"/a","headers":{}},"plugin_option":[{"mode":"tls"}]}');
 });
 
 test('a number that JSON cannot hold is hidden, and a large one is the nearest', () => {

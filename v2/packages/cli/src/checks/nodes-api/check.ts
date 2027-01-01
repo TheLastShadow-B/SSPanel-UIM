@@ -285,6 +285,19 @@ function questionsFor(seed: (typeof seeds)[number]): {
       at: moment,
       judge: refused(422, 'validation_failed', field),
     })),
+    // these addresses take no questions, and whoever asks one must not think that it counted
+    ...(
+      [
+        ['nodes', '/status?status=offline', 'status'],
+        ['nodes', '/552?fields=id', 'fields'],
+        ['probes', '/552/connectivity?from=2026-01-01', 'from'],
+      ] as const
+    ).map(([as, path, field]): Question => ({
+      as,
+      path: list + path,
+      at: moment,
+      judge: refused(422, 'validation_failed', field),
+    })),
     ...['/0', '/987654', '/599', '/9', '/9007199254740991'].flatMap((id): readonly Question[] => [
       { as: 'nodes', path: list + id, at: moment, judge: refused(404, 'not_found') },
       { as: 'probes', path: `${list}${id}/connectivity`, at: moment, judge: refused(404, 'not_found') },

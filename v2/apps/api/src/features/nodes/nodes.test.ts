@@ -357,12 +357,13 @@ test('a node that is not there, and questions that make no sense', async () => {
     '?status=gone',
     '?colour=red',
     '?q=a&q=b',
-    '/status?q=a',
+    // these take no questions, and say so
+    '/status?status=offline',
+    '/1?x=1',
   ]) {
-    const response = await ask(path);
-    // an address that knows no questions does not look at them
-    expect([path, response.status]).toEqual([path, path.startsWith('/status') ? 200 : 422]);
+    expect([path, await problemOf(await ask(path))]).toEqual([path, '422 validation_failed']);
   }
+  expect(await problemOf(await ask('/1/connectivity?from=1', 'probes'))).toBe('422 validation_failed');
 });
 
 /** One connection, so that the database can say what it did for it. */
