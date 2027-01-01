@@ -1,0 +1,37 @@
+database: a database that is silent does not hold up the start
+database: a database that the user has no right to stops the start, with one line that names the key and holds no secret
+database: a prefix that is not empty stops the start, with one line that names the key and holds no secret
+database: a refusal that passes does not stop the start: too many connections
+database: a sorting rule that the server does not have stops the start, with one line that names the key and holds no secret
+database: a wrong password stops the start, with one line that names the key and holds no secret
+database: an unknown database stops the start, with one line that names the key and holds no secret
+database: an unknown user stops the start, with one line that names the key and holds no secret
+database: by host and port, with the name of the database, the user and the password
+database: by socket, and the host is then not used
+database: separate servers: a write goes to the one for writing, and so does what the same request reads afterwards
+database: separate servers: everything inside a transaction goes to the one for writing
+database: separate servers: one for reading that is away does not stop the panel
+database: separate servers: one for reading that is silent holds up one request, and not every second one
+database: separate servers: one for reading that refuses is a warning in the log, and the panel goes on
+database: separate servers: several for reading take turns, and a socket is not used
+database: separate servers: what may be old is read from the one for reading
+database: the character set and the sorting rule are the ones that are set, on every server
+database: the program starts with a socket too, and its health answer says that the database is there
+database: the time to wait for a connection, with a server that is silent
+database: the time to wait for an answer, with a server that falls silent and with a question that is slow
+database: without a sorting rule, the one of the character set counts
+redis: TLS is refused when the authority is not known
+redis: TLS is refused when the certificate is for another name
+redis: TLS with a certificate of an authority of our own
+redis: a database that the server does not have is an error, and the panel writes into no other one
+redis: a file without a certificate stops the start, and so does one that is not there
+redis: a password alone
+redis: a request during which Redis falls silent fails in time, those after it at once, and all is well afterwards
+redis: a user with a password, and a user without one does not count
+redis: by host and port, and every key begins with the prefix
+redis: by socket
+redis: the number of the database
+redis: the time to wait for a connection, with a server that is silent, with and without TLS
+redis: the time to wait for an answer, with a server that falls silent; the connection is then given up
+time-zone: a zone with an unknown name stops the start
+time-zone: the end of a plan in a subscription (expire=) is a time in the zone

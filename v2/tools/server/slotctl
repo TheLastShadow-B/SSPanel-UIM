@@ -130,6 +130,12 @@ take_whole() { # `panel check` without a name uses the whole machine: two at onc
   flock 4
 }
 
+needs_connections() { # `panel check connections`, and `panel check` without a name, which runs it too
+  case " $* " in *' v2/bin/panel check connections '*|*' v2/bin/panel check ') ;; *) return 1 ;; esac
+}
+
+connections() { bash "$slots/$1/src/v2/tools/server/connections.sh" "$2" "panel-$1-connections" "${@:3}"; } # connections <slot> up|options|down
+
 run() {
   local slot=$1 commit='' timeout=1200 memory=6g; shift
   while [ $# -gt 0 ]; do
@@ -147,10 +153,20 @@ run() {
   [ "${*: -1}" != check ] || take_whole
   take_run
   name=panel-$slot-run-$$
+  local servers=()
+  if needs_connections "$@"; then
+    # one run of a slot at a time; what a killed one left is removed by the next
+    exec 3>"$slots/$slot/connections.lock"; flock 3
+    PANEL_CONNECTIONS_PASSWORD=$(secret); export PANEL_CONNECTIONS_PASSWORD
+    trap "connections $slot down" EXIT
+    connections "$slot" up "$network" panel.slot="$slot"
+    read -ra servers <<<"$(connections "$slot" options)"
+  fi
   mkdir -p "$base/cache/pnpm"
   timeout --signal=TERM --kill-after=15 "$timeout" docker run --rm --init --name "$name" --network $network \
     --label panel.slot="$slot" --memory "$memory" --memory-swap "$memory" --pids-limit 2048 --shm-size 512m \
     --env-file "$(slot_file "$slot")" -e PANEL_INSIDE=1 -e PANEL_COMMIT="$commit" -e CI=1 \
+    ${servers[@]+"${servers[@]}"} \
     -v "$slots/$slot/src:/work" -v "$base/cache/pnpm:/pnpm" -w /work "$img" "$@" </dev/null &
   pid=$!
   # our input closes when the caller goes away: stop the container then

@@ -36,10 +36,14 @@ jobs:
           for name in panel-redis panel-mariadb; do
             timeout 60 sh -c 'until [ "$(docker inspect --format "{{.State.Health.Status}}" '$name')" = healthy ]; do sleep 1; done'
           done
+      - name: Start the servers that the check of the connections needs
+        run: PANEL_CONNECTIONS_PASSWORD=made-up bash v2/tools/server/connections.sh up panel-connections panel
       - name: panel check
+        env:
+          PANEL_CONNECTIONS_PASSWORD: made-up
         run: >-
           docker run --rm --init --shm-size 512m --env PANEL_INSIDE=1 --env PANEL_COMMIT="$GITHUB_SHA" --env CI=1
-          --network panel --env PANEL_REDIS_HOST=redis
+          $(bash v2/tools/server/connections.sh options panel-connections) --network panel --env PANEL_REDIS_HOST=redis
           --env PANEL_DB_HOST=mariadb --env PANEL_DB_PORT=3306 --env PANEL_DB_USER=root
           --env PANEL_DB_PASSWORD=made-up --env PANEL_DB_PREFIX=ci_
           --volume "$PWD:/work" --workdir /work panel-node v2/bin/panel check
