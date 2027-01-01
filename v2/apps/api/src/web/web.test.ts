@@ -152,12 +152,18 @@ test('all pages together ask the database for the name once in ten seconds', asy
   expect(questions()).toBe(3);
 });
 
-test('a page opens without the database, with the last name', async () => {
-  const { name, realTime, answerWith } = await watched();
+test('a page opens without the database, with the last name, and a database that fails is not asked more often', async () => {
+  const { name, realTime, questions, answerWith } = await watched();
   expect(await name()).toBe('Known');
   answerWith(() => Promise.reject(new Error('away')));
   realTime.advance(10_000);
+  for (let page = 0; page < 5; page++) expect(await name()).toBe('Known');
+  realTime.advance(9_999);
   expect(await name()).toBe('Known');
+  expect(questions()).toBe(2);
+  realTime.advance(1);
+  expect(await name()).toBe('Known');
+  expect(questions()).toBe(3);
 });
 
 test('a database that does not answer is asked once, and holds pages up for a second and no longer', async () => {
