@@ -1,6 +1,6 @@
 import { expect } from './stage/expect.ts';
 import { flow } from './stage/flow.ts';
-import { count, expectPage, hearAll, heading, signIn } from './stage/steps.ts';
+import { count, expectPage, hearAll, heading, signIn, signInAgain, signInWindow } from './stage/steps.ts';
 
 export default flow({
   goal: 'The session ends, and somebody goes back while the window is open. What they changed there is not sent behind their back, and they hear so.',
@@ -8,7 +8,7 @@ export default flow({
   run: async ({ person, account, picture, pass }) => {
     const [someone, own] = [await person(), await account()];
     const page = await someone.open('/');
-    const window = page.getByRole('dialog', { name: '登录已失效，请重新登录' });
+    const window = signInWindow(page);
     const lost = page.getByText('刚才的修改没有保存。', { exact: true });
     await signIn(page, own);
     await expectPage(page, '首页');
@@ -20,9 +20,7 @@ export default flow({
       await page.goBack();
       await expect(page.locator('h1')).toHaveText('首页');
       // the session has ended on this page as well
-      await expect(window).toBeVisible();
-      await window.getByLabel('密码', { exact: true }).fill(own.password);
-      await page.keyboard.press('Enter');
+      await signInAgain(page, own);
       await expect(window).toHaveCount(0);
       await expect(heading(page, '首页')).toBeFocused();
     };

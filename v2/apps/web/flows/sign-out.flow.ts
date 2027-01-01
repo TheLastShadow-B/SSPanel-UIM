@@ -5,6 +5,7 @@ import {
   count,
   expectInMemory,
   expectPage,
+  expectPath,
   expectSignInScreen,
   fillIn,
   hold,
@@ -49,7 +50,7 @@ export default flow({
     // the next try begins where the message is, and the message goes with it
     const again = await hold(page, request);
     await item.click();
-    await again.asked;
+    await again.asked();
     await expect(page.getByRole('menuitem', { name: '正在退出', exact: true })).toBeVisible();
     await expect(message).toHaveCount(0);
     again.release();
@@ -57,7 +58,7 @@ export default flow({
     await expect(accountMenu(page)).toHaveCount(0);
     expect(count(someone, request)).toBe(2);
     await expectInMemory(page, { email, name, note: '不给别人看的话' }, []);
-    expect(new URL(page.url()).pathname).toBe('/');
+    await expectPath(page, '/');
     expect((await someone.browser.cookies()).map((cookie) => cookie.name)).toEqual(['known']);
   },
 });

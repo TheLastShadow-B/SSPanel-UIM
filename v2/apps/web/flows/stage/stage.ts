@@ -6,7 +6,7 @@ import { addAccount } from './accounts.ts';
 import type { Flow, Size, Stage } from './flow.ts';
 import { withChineseLetters } from './letters.ts';
 import { Person } from './person.ts';
-import { panelName, type World } from './world.ts';
+import { longestMs, panelName, type World } from './world.ts';
 
 /** Everything on a page that a person reads or hears, but not what is typed into its fields. */
 const readAll = `[
@@ -77,15 +77,15 @@ export async function perform(
   // a flow that hangs must not take the time of the others
   const { promise: late, reject } = Promise.withResolvers<never>();
   const limit = setTimeout(() => {
-    reject(new Error('it was not done after 30 seconds'));
-  }, 30_000);
+    reject(new Error(`it was not done after ${longestMs / 1000} seconds`));
+  }, longestMs);
   try {
     await Promise.race([flow.run(stage), late]);
   } catch (error) {
     problems.push(`it stopped: ${sentence(error)}`);
     for (const [index, page] of people.flatMap(({ browser }) => browser.pages()).entries()) {
       const path = `${pictures}/failed-${name}-${size.width}-${index + 1}.png`;
-      await page.screenshot({ path, timeout: 2000 }).catch(() => null);
+      await page.screenshot({ path }).catch(() => null);
     }
   }
   clearTimeout(limit);

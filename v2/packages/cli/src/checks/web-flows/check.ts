@@ -64,8 +64,8 @@ const check: Check = {
       if (databases.length < servers) return { notRun: 'the databases for the flows could not be made' };
       await building;
       const { code, output } = await exec('timeout', [
-        // only for a run that hangs
-        '180',
+        // only for a run that hangs: 35 seconds on the test machine, and longer on the small one of the workflow
+        '300',
         'node',
         'apps/web/flows/stage/run.ts',
         ...['--web', web, '--example', example, '--report', report],
@@ -74,7 +74,7 @@ const check: Check = {
         ...['--moment', String(moment)],
         ...names,
       ]);
-      if (code === 124) return { notRun: 'the flows were not done after 180 seconds' };
+      if (code === 124) return { notRun: 'the flows were not done after 300 seconds' };
       if (code !== 0) return { notRun: `the flows failed with exit code ${code}: ${output.trim().slice(0, 2000)}` };
     } finally {
       await Promise.allSettled([building, ...databases.map(({ drop }) => drop())]);

@@ -1,6 +1,5 @@
-import { expect } from './stage/expect.ts';
 import { flow } from './stage/flow.ts';
-import { expectPage, expectSignInScreen, signIn, signInForm } from './stage/steps.ts';
+import { expectPage, expectPath, expectSignInScreen, signIn, signInForm } from './stage/steps.ts';
 
 export default flow({
   goal: 'Loading the page again keeps the session. Without "remember" it ends after an hour, with it after days.',
@@ -20,7 +19,7 @@ export default flow({
     await pass(61);
     await Promise.all([one.reload(), other.reload()]);
     await expectSignInScreen(one);
-    expect(new URL(one.url()).pathname).toBe('/lines');
+    await expectPath(one, '/lines');
     await expectPage(other, '线路');
     await pass(6 * 24 * 60);
     await other.reload();

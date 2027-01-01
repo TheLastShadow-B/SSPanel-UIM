@@ -1,6 +1,6 @@
 import { expect } from './stage/expect.ts';
 import { flow } from './stage/flow.ts';
-import { expectPage, signIn, signInForm } from './stage/steps.ts';
+import { expectPage, expectSignInWindow, signIn, signInForm } from './stage/steps.ts';
 
 export default flow({
   goal: 'A session that was remembered ends early. The window that asks again has the box chosen, and it is remembered again.',
@@ -18,6 +18,7 @@ export default flow({
     await world.database.unit().deleteFrom('session').where('user_id', '=', String(own.id)).execute();
     someone.expect('401 POST /api/v1/example');
     await page.getByRole('button', { name: '保存', exact: true }).click();
+    await expectSignInWindow(page);
     const form = signInForm(page);
     await expect(form.remember).toBeChecked();
     await form.password.fill(own.password);

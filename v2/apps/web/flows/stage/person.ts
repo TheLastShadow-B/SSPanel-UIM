@@ -1,4 +1,5 @@
 import type { Browser, BrowserContext, Page, Request } from 'playwright';
+import { patienceMs } from '../../tools/steps.ts';
 import { expect } from './expect.ts';
 import type { Size } from './flow.ts';
 import type { World } from './world.ts';
@@ -59,7 +60,7 @@ export class Person {
       hasTouch: isPhone,
       locale: 'zh-CN',
     });
-    context.setDefaultTimeout(8000);
+    context.setDefaultTimeout(patienceMs);
     const person = new Person(world, context, secrets);
     await context.setExtraHTTPHeaders({ 'x-forwarded-for': person.address });
     await context.addInitScript(shiftTime(world.ahead()));
@@ -89,10 +90,14 @@ export class Person {
    * takes the server away: what a page still loads at that moment would be missing by chance.
    */
   async hasFiles(...names: readonly string[]): Promise<void> {
-    const missing = (): string[] => [
-      ...names.filter((name) => !this.#requests.some((request) => nameOf(request).includes(`/assets/${name}-`))),
-      ...[...this.#underWay].map(nameOf).filter((request) => !request.includes('/api/')),
-    ];
+    const missing = async (): Promise<string[]> => {
+      // a page asks for a font only when it draws the first letter of it, which can be after the letter is found there
+      await Promise.all(this.browser.pages().map((page) => page.evaluate('document.fonts.ready.then(() => null)')));
+      return [
+        ...names.filter((name) => !this.#requests.some((request) => nameOf(request).includes(`/assets/${name}-`))),
+        ...[...this.#underWay].map(nameOf).filter((request) => !request.includes('/api/')),
+      ];
+    };
     await expect.poll(missing, 'files that are not there yet').toEqual([]);
   }
 

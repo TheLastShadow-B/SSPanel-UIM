@@ -1,6 +1,5 @@
-import { expect } from './stage/expect.ts';
 import { flow } from './stage/flow.ts';
-import { expectPage, expectSignInScreen, signIn, signOut } from './stage/steps.ts';
+import { expectPage, expectPath, expectSignInScreen, signIn, signOut } from './stage/steps.ts';
 
 export default flow({
   goal: 'Somebody has three tabs. They sign in in one and out in another, and the others follow without a click.',
@@ -19,6 +18,6 @@ export default flow({
 
     await signOut(lines);
     for (const page of [home, lines, nodes]) await expectSignInScreen(page);
-    expect(new URL(nodes.url()).pathname).toBe('/admin/');
+    await expectPath(nodes, '/admin/');
   },
 });
