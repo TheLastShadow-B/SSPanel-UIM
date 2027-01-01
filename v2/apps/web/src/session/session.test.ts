@@ -246,13 +246,36 @@ describe('a session that ends while a page is open', () => {
     const { session } = await browser.openTab();
     browser.end();
     const [sent, read] = [change(session), look(session)];
+    let given = 0;
+    session.onLeftBehind(() => given++);
     await settled();
     session.turnPage();
     await signIn(session, 1);
     await expect(sent).rejects.toMatchObject({ name: 'AbortError' });
     await expect(read).resolves.toEqual({ data: 1 });
+    expect(given).toBe(1);
     expect(browser.requests.filter((request) => request.startsWith('PATCH'))).toHaveLength(1);
     expect(session.request.isOpen()).toBe(false);
+  });
+
+  it('says so too when somebody has gone to another page and closes the window there, and not of what was only read', async () => {
+    const browser = openBrowser();
+    browser.enter({ id: 1 });
+    const { session } = await browser.openTab();
+    browser.end();
+    let given = 0;
+    session.onLeftBehind(() => given++);
+    for (const [ask, lost] of [
+      [look, 0],
+      [change, 1],
+    ] as const) {
+      const sent = ask(session);
+      await settled();
+      session.turnPage();
+      session.request.answer(false);
+      await expect(sent).rejects.toThrow();
+      expect(given).toBe(lost);
+    }
   });
 
   it('waits as long as the server said, also when the window is opened a second time', async () => {
@@ -361,7 +384,7 @@ describe('a tab that cannot find out who is signed in', () => {
     browser.enter({ id: 2 });
     browser.goAway(true);
     browser.say('signed in');
-    await expect(sent).rejects.toMatchObject({ code: 'not_signed_in' });
+    await expect(sent).rejects.toMatchObject({ name: 'AbortError' });
     expect(session.state()).toMatchObject({ kind: 'failed', error: { code: 'no_connection' } });
     expect(session.request.isOpen()).toBe(false);
     // what the page still wants does not go out with the cookie of somebody else

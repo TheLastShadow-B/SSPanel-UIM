@@ -24,6 +24,8 @@ export function SignInAgain({
   const wording = useComponentWording();
   const open = useSyncExternalStore(request.subscribe, request.isOpen);
   const passwordField = useRef<HTMLInputElement>(null);
+  /** What had the keyboard when the window opened, and the heading of the page. */
+  const before = useRef<readonly (Element | null)[]>([]);
   return (
     <Modal
       open={open}
@@ -32,7 +34,12 @@ export function SignInAgain({
       }}
       title={wording.signIn.title}
       // on a phone the keyboard waits until somebody touches the field
-      initialFocus={() => (hasPointer() ? passwordField.current : true)}
+      initialFocus={() => {
+        before.current = [document.activeElement, document.querySelector('h1')];
+        return hasPointer() ? passwordField.current : true;
+      }}
+      // somebody can have gone to another page under it: then the heading says where they are
+      finalFocus={() => before.current.every((one) => one?.isConnected) || document.querySelector<HTMLElement>('h1')}
     >
       <SignInForm account={account} isRemembered={isRemembered} signIn={signIn} passwordField={passwordField} />
     </Modal>

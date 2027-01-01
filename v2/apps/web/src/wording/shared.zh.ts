@@ -77,6 +77,7 @@ export const componentsZh: ComponentWording = {
     done: '已登录',
     over: '登录已失效。',
     again: '重新登录',
+    leftBehind: '刚才的修改没有保存。',
   },
 };
 

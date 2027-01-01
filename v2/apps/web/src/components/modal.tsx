@@ -8,6 +8,7 @@ export function Modal({
   onOpenChange,
   title,
   initialFocus,
+  finalFocus,
   children,
   footer,
 }: {
@@ -19,13 +20,15 @@ export function Modal({
    * would not know any more where the keyboard was, and could not bring it back.
    */
   readonly initialFocus?: ComponentProps<typeof DialogContent>['initialFocus'];
+  /** Where it goes afterwards, if not back to where it was. */
+  readonly finalFocus?: ComponentProps<typeof DialogContent>['finalFocus'];
   readonly children?: ReactNode;
   readonly footer?: ReactNode;
 }) {
   const wording = useComponentWording();
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent closeLabel={wording.close} initialFocus={initialFocus}>
+      <DialogContent closeLabel={wording.close} initialFocus={initialFocus} finalFocus={finalFocus}>
         <DialogHeader className="pr-10">
           <DialogTitle>{title}</DialogTitle>
         </DialogHeader>

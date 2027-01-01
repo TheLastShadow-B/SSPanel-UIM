@@ -35,6 +35,8 @@ const toastClasses = {
 export interface Messages {
   /** Something happened where the person cannot see it. */
   readonly tell: (text: string) => void;
+  /** Something did not happen, and its own page is gone. However often it is said at a time, it is there once. */
+  readonly warn: (text: string) => void;
   /**
    * `what` did not work, for a failure that does not explain itself. `again` tries the same again: when the session has
    * ended, a button does that, and it asks to sign in.
@@ -50,6 +52,8 @@ export interface Messages {
 export function useMessages(): Messages {
   const wording = useComponentWording();
   const fail = (error: unknown, what?: string, again?: () => void): void => {
+    // somebody has left the page of it; when a change was given up for that, the app says so itself
+    if (error instanceof DOMException && error.name === 'AbortError') return;
     const isOver = again !== undefined && failedWith(error, 'not_signed_in');
     const why = isOver ? wording.signIn.over : problemText(error, wording);
     toast.error(what === undefined ? why : wording.failed(what) + why, {
@@ -61,6 +65,9 @@ export function useMessages(): Messages {
     fail,
     tell: (text) => {
       toast.success(text);
+    },
+    warn: (text) => {
+      toast.error(text, { id: text, duration: 8000 });
     },
     undoable: (text, undo) => {
       const takeBack = (): void => {

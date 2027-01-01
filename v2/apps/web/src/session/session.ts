@@ -69,6 +69,8 @@ export interface AppSession {
   readonly signIn: (given: NewSession, signals: SignInSignals) => Promise<void>;
   /** Somebody goes to another page of the app. What they left unfinished on this one is not finished without them. */
   readonly turnPage: () => void;
+  /** Calls each time when a change was given up, because its page had been left. Nothing else says so. */
+  readonly onLeftBehind: (tell: () => void) => () => void;
   /** Says once that somebody has just come in, so that the page which opens can say where they are. */
   readonly hasComeIn: () => boolean;
   /** Fails while the session may still live. */
@@ -101,6 +103,7 @@ export function createSession({ fetch, channel, loadAnew, isAtWork }: Surroundin
   let cameIn = false;
 
   const watchers = new Set<() => void>();
+  const tellers = new Set<() => void>();
   const become = (next: SessionState): void => {
     state = next;
     for (const watcher of watchers) watcher();
@@ -212,6 +215,9 @@ export function createSession({ fetch, channel, loadAnew, isAtWork }: Surroundin
     ...own,
     csrfToken: token,
     page: () => page,
+    leftBehind: () => {
+      for (const tell of tellers) tell();
+    },
     signInAgain,
     renewSession,
   });
@@ -253,6 +259,12 @@ export function createSession({ fetch, channel, loadAnew, isAtWork }: Surroundin
     },
     turnPage: () => {
       page++;
+    },
+    onLeftBehind: (tell) => {
+      tellers.add(tell);
+      return () => {
+        tellers.delete(tell);
+      };
     },
     hasComeIn: () => {
       const did = cameIn;

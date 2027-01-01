@@ -22,6 +22,8 @@ export interface ClientOptions {
   readonly csrfToken?: () => string | null;
   /** Which page is open. What a page sent is not sent again when the person has gone to another one meanwhile. */
   readonly page?: () => number;
+  /** A change was given up, because the person had left the page that could have said so. */
+  readonly leftBehind?: () => void;
   /**
    * The session has ended. Ask the person to sign in again, on top of the page they are on, and say whether they did.
    * The request is then sent once more, so nothing they typed is lost. However many requests find out at a time, this is
@@ -95,7 +97,8 @@ export function createClient(options: ClientOptions = {}): ApiClient {
   async function byWindow(method: Method, sent: Circumstances): Promise<boolean> {
     const didSignIn = await signInAgain(method);
     // what somebody began on a page that they have left since is not finished behind their back
-    if (didSignIn && method !== 'GET' && options.page?.() !== sent.page) {
+    if (method !== 'GET' && options.page?.() !== sent.page) {
+      options.leftBehind?.();
       throw new DOMException('the page was left', 'AbortError');
     }
     return didSignIn;

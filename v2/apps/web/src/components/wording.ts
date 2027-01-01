@@ -89,6 +89,8 @@ export interface ComponentWording {
     /** The session has ended, before the button that asks to sign in again. */
     readonly over: string;
     readonly again: string;
+    /** A change was given up, because its page had been left when somebody signed in again. */
+    readonly leftBehind: string;
   };
 }
 

@@ -3,6 +3,8 @@ import { CatchBoundary } from '@tanstack/react-router';
 import { lazy, Suspense, useEffect, useState, useSyncExternalStore } from 'react';
 import User from 'reicon-react/icons/User';
 import { Icon } from '../components/icon.tsx';
+import { useMessages } from '../components/toaster.tsx';
+import { useComponentWording } from '../components/wording.ts';
 import { useSession } from '../session/context.ts';
 import { Button } from '../ui/button.tsx';
 import type { ShellWording } from '../wording/create.ts';
@@ -47,9 +49,14 @@ export function AccountCorner({ wording, otherApp }: { readonly wording: ShellWo
 const loadWindow = () => import('./sign-in-window.tsx');
 const SignInWindow = lazy(loadWindow);
 
-/** Opens the window that asks to sign in again, when a request finds out that the session has ended. */
+/**
+ * Opens the window that asks to sign in again, when a request finds out that the session has ended. Whoever goes to
+ * another page meanwhile hears that what they changed was not saved.
+ */
 export function AskAgain() {
-  const { request } = useSession();
+  const { request, onLeftBehind } = useSession();
+  const { warn } = useMessages();
+  const { leftBehind } = useComponentWording().signIn;
   const isOpen = useSyncExternalStore(request.subscribe, request.isOpen);
   const [wasOpen, setWasOpen] = useState(false);
   if (isOpen && !wasOpen) setWasOpen(true);
@@ -58,6 +65,13 @@ export function AskAgain() {
     // somebody has typed could then no longer be saved.
     loadWindow().catch(() => undefined);
   }, []);
+  useEffect(
+    () =>
+      onLeftBehind(() => {
+        warn(leftBehind);
+      }),
+    [onLeftBehind, warn, leftBehind],
+  );
   if (!wasOpen) return null;
   return (
     <CatchBoundary getResetKey={() => 0} errorComponent={GiveUp}>
