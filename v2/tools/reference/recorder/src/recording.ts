@@ -53,8 +53,8 @@ export type Recording = Doing & {
   readonly zone: Zone;
   /** Settings of the file config/.config.php that are not as the reference panel has them, as JSON. */
   readonly config: Readonly<Record<string, string>>;
-  /** Settings of the table `config` that are not as the dataset has them. */
-  readonly settings: Readonly<Record<string, string>>;
+  /** Settings of the table `config` that are not as the dataset has them. null: the table has no such row. */
+  readonly settings: Readonly<Record<string, string | null>>;
   /** The recording that was made just before, whose database and rate limits this one starts from. Otherwise: the dataset. */
   readonly after?: string;
   /** Seconds of real time that pass before the request. Everything else is done at once. */

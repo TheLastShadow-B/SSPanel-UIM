@@ -137,8 +137,12 @@ export class PanelDatabase {
     await loadDataset(this.#options, { tables: this.#dataset.tables.filter(({ table }) => tables.has(table)) });
   }
 
-  async setSetting(item: string, value: string): Promise<void> {
-    const { affected } = await this.#session.run('UPDATE config SET value = ? WHERE item = ?', [value, item]);
+  /** null takes the row away. `restore` brings it back, like everything else in the table. */
+  async setSetting(item: string, value: string | null): Promise<void> {
+    const { affected } =
+      value === null
+        ? await this.#session.run('DELETE FROM config WHERE item = ?', [item])
+        : await this.#session.run('UPDATE config SET value = ? WHERE item = ?', [value, item]);
     if (affected !== 1) throw new Error(`the setting ${item} is not there, or has this value already`);
   }
 
