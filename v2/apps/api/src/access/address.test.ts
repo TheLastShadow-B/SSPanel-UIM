@@ -13,6 +13,19 @@ test('without a trusted server the other end of the connection counts, whatever 
   expect(addressFinder(['192.0.2.1'])('192.0.2.7', '198.51.100.1')).toBe('192.0.2.7');
 });
 
+test('the other end of the connection loses its IPv6 clothes only when it is an IPv4 address', () => {
+  const addressOf = addressFinder([]);
+  for (const [peer, address] of [
+    ['::ffff:198.51.100.123', '198.51.100.123'],
+    ['::FFFF:198.51.100.123', '198.51.100.123'],
+    ['2001:db8::ffff:198.51.100.123', '2001:db8::ffff:198.51.100.123'],
+    ['::ffff:198.51.100.123%eth0', '::ffff:198.51.100.123%eth0'],
+    ['2001:db8::1', '2001:db8::1'],
+  ] as const) {
+    expect(addressOf(peer, null)).toBe(address);
+  }
+});
+
 test('behind trusted servers the last address that none of them has counts', () => {
   const addressOf = addressFinder(['127.0.0.1', '192.0.2.0/24', '2001:db8:1::/48']);
   expect(addressOf('127.0.0.1', '198.51.100.1')).toBe('198.51.100.1');
@@ -116,7 +129,18 @@ test('a web server in front that the configuration does not name is reported onc
 });
 
 test('a range is an address with or without a length, and never everything', () => {
-  for (const text of ['192.0.2.1', '192.0.2.0/24', '10.0.0.0/8', '2001:db8::/32', '::1']) {
+  for (const text of [
+    '192.0.2.1',
+    '192.0.2.0/24',
+    '10.0.0.0/8',
+    '2001:db8::/32',
+    '::1',
+    // the longest and the shortest
+    '192.0.2.1/32',
+    '10.0.0.0/1',
+    '2001:db8::1/128',
+    '8000::/1',
+  ]) {
     expect(isRange(text), text).toBe(true);
   }
   for (const text of [
@@ -128,8 +152,22 @@ test('a range is an address with or without a length, and never everything', () 
     '0.0.0.0/0',
     '::/0',
     '192.0.2.0/x',
+    '2001:db8::/129',
+    // what JavaScript would take for a number
+    '192.0.2.0/ 24',
+    '192.0.2.0/24 ',
+    '192.0.2.0/+24',
+    '192.0.2.0/1e1',
+    '192.0.2.0/0x8',
+    '192.0.2.0/0008',
   ]) {
     expect(isRange(text), text).toBe(false);
+  }
+});
+
+test('a list of trusted servers with something else in it is refused, and the reason does not repeat it', () => {
+  for (const text of ['panel.example.com', '0.0.0.0/0']) {
+    expect(() => addressFinder(['192.0.2.1', text])).toThrow(/^not an address or a range of addresses$/);
   }
 });
 

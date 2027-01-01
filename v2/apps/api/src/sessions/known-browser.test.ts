@@ -70,6 +70,13 @@ test('nothing in it says which account or which person', () => {
   expect(one?.split('.').filter((part) => other?.includes(part))).toEqual(['20000']);
 });
 
+test('what a browser was given before an update of the panel still counts', () => {
+  // worked out once without the code of the panel
+  const given = 'AbCdEfGhIjKlMnOpQrStUv.20000.jk49e-HHQ0vFdY_M8wgYPA';
+  expect(knows('the key of the tests', read(given), 'someone@example.com', today)).toBe(true);
+  expect(knows('the key of the tests', read(given), 'somebody@example.com', today)).toBe(false);
+});
+
 test('what does not have its form is nothing', () => {
   const good = remember(key, undefined, '7', today);
   const [number = '', day = '', mark = ''] = good.split('.');

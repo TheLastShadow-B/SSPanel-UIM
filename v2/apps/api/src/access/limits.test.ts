@@ -52,6 +52,8 @@ test('Redis holds no sender in the clear, and forgets a limit after its minute',
   const [key = '', ...more] = await redis.keys(`${prefix}limit:traces:*`);
   expect(more).toEqual([]);
   expect(key).not.toContain('a-secret-key');
+  // 256 bits that can be read, so two senders never share a limit
+  expect(key.slice(prefix.length)).toMatch(/^limit:traces:[\w-]{43}$/);
   const left = await redis.pttl(key.slice(prefix.length));
   expect(left).toBeGreaterThan(50_000);
   expect(left).toBeLessThanOrEqual(60_000);
