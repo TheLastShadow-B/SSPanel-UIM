@@ -1,12 +1,14 @@
 import { randomBytes } from 'node:crypto';
 import { stripVTControlCharacters } from 'node:util';
 import type { Browser, Page } from 'playwright';
+import { within } from '../../tools/limits.ts';
 import { settle } from '../../tools/look.ts';
+import { patienceMs } from '../../tools/steps.ts';
 import { addAccount } from './accounts.ts';
 import type { Flow, Size, Stage } from './flow.ts';
 import { withChineseLetters } from './letters.ts';
 import { Person } from './person.ts';
-import { panelName, type World } from './world.ts';
+import { longestMs, panelName, type World } from './world.ts';
 
 /** Everything on a page that a person reads or hears, but not what is typed into its fields. */
 const readAll = `[
@@ -74,23 +76,19 @@ export async function perform(
     },
   };
   await world.restore();
-  // a flow that hangs must not take the time of the others
-  const { promise: late, reject } = Promise.withResolvers<never>();
-  const limit = setTimeout(() => {
-    reject(new Error('it was not done after 30 seconds'));
-  }, 30_000);
   try {
-    await Promise.race([flow.run(stage), late]);
+    // a flow that hangs must not take the time of the others
+    await within(longestMs, flow.run(stage));
   } catch (error) {
     problems.push(`it stopped: ${sentence(error)}`);
     for (const [index, page] of people.flatMap(({ browser }) => browser.pages()).entries()) {
       const path = `${pictures}/failed-${name}-${size.width}-${index + 1}.png`;
-      await page.screenshot({ path, timeout: 2000 }).catch(() => null);
+      await page.screenshot({ path }).catch(() => null);
     }
   }
-  clearTimeout(limit);
   for (const person of people) {
-    problems.push(...(await person.leave().catch((error: unknown) => [`its end: ${sentence(error)}`])));
+    const left = within(patienceMs, person.leave());
+    problems.push(...(await left.catch((error: unknown) => [`its end: ${sentence(error)}`])));
   }
   return problems;
 }

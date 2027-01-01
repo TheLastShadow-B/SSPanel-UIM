@@ -24,7 +24,7 @@ export default flow({
       await fillIn(page, { ...own, password: first });
       const held = await hold(page, signInRequest);
       await form.password.press('Enter');
-      await held.asked;
+      await held.asked();
       await form.password.fill(second);
       await form.password.press('Enter');
       await form.password.press('Enter');

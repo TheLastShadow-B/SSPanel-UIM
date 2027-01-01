@@ -1,28 +1,28 @@
 kind	key	what	old_code	area	decision	new_code	check	status
-setting	alibabacloud_dm_access_key_id	Alibaba Cloud mail: access key number [email, text]	config/settings.json:570	M10	rebuild			open
-setting	alibabacloud_dm_access_key_secret	Alibaba Cloud mail: access key secret [email, text]	config/settings.json:579	M10	rebuild			open
-setting	alibabacloud_dm_account_name	Alibaba Cloud mail: sender's address [email, text]	config/settings.json:597	M10	rebuild			open
-setting	alibabacloud_dm_endpoint	Alibaba Cloud mail: server of the region [email, text]	config/settings.json:588	M10	rebuild			open
-setting	alibabacloud_dm_from_alias	Alibaba Cloud mail: sender's name [email, text]	config/settings.json:606	M10	rebuild			open
-setting	allow_to_join_new_groups	Telegram: the bot may join any group [im, yes or no]	config/settings.json:966	M10	rebuild			open
+setting	alibabacloud_dm_access_key_id	Alibaba Cloud mail: access key number [email, text]	config/settings.json:570	M10	drop			open
+setting	alibabacloud_dm_access_key_secret	Alibaba Cloud mail: access key secret [email, text]	config/settings.json:579	M10	drop			open
+setting	alibabacloud_dm_account_name	Alibaba Cloud mail: sender's address [email, text]	config/settings.json:597	M10	drop			open
+setting	alibabacloud_dm_endpoint	Alibaba Cloud mail: server of the region [email, text]	config/settings.json:588	M10	drop			open
+setting	alibabacloud_dm_from_alias	Alibaba Cloud mail: sender's name [email, text]	config/settings.json:606	M10	drop			open
+setting	allow_to_join_new_groups	Telegram: the bot may join any group [im, yes or no]	config/settings.json:966	M10	drop			open
 setting	anthropic_api_key	Anthropic: key [llm, text]	config/settings.json:1794	M8	rebuild			open
 setting	anthropic_model_id	Anthropic: model [llm, text]	config/settings.json:1803	M8	rebuild			open
-setting	aws_bedrock_access_key_id	Amazon Bedrock: access key number [llm, text]	config/settings.json:1812	M8	rebuild			open
-setting	aws_bedrock_access_key_secret	Amazon Bedrock: access key secret [llm, text]	config/settings.json:1821	M8	rebuild			open
-setting	aws_bedrock_model_id	Amazon Bedrock: model [llm, text]	config/settings.json:1839	M8	rebuild			open
-setting	aws_bedrock_region	Amazon Bedrock: region [llm, text]	config/settings.json:1830	M8	rebuild			open
-setting	aws_ses_access_key_id	Amazon SES: access key number [email, text]	config/settings.json:507	M10	rebuild			open
-setting	aws_ses_access_key_secret	Amazon SES: access key secret [email, text]	config/settings.json:516	M10	rebuild			open
-setting	aws_ses_region	Amazon SES: region [email, text]	config/settings.json:525	M10	rebuild			open
-setting	aws_ses_sender	Amazon SES: sender's address [email, text]	config/settings.json:534	M10	rebuild			open
+setting	aws_bedrock_access_key_id	Amazon Bedrock: access key number [llm, text]	config/settings.json:1812	M8	drop			open
+setting	aws_bedrock_access_key_secret	Amazon Bedrock: access key secret [llm, text]	config/settings.json:1821	M8	drop			open
+setting	aws_bedrock_model_id	Amazon Bedrock: model [llm, text]	config/settings.json:1839	M8	drop			open
+setting	aws_bedrock_region	Amazon Bedrock: region [llm, text]	config/settings.json:1830	M8	drop			open
+setting	aws_ses_access_key_id	Amazon SES: access key number [email, text]	config/settings.json:507	M10	drop			open
+setting	aws_ses_access_key_secret	Amazon SES: access key secret [email, text]	config/settings.json:516	M10	drop			open
+setting	aws_ses_region	Amazon SES: region [email, text]	config/settings.json:525	M10	drop			open
+setting	aws_ses_sender	Amazon SES: sender's address [email, text]	config/settings.json:534	M10	drop			open
 setting	balance_auto_renew_enabled	Pay renewals from the balance [billing, yes or no]	config/settings.json:120	M7	rebuild			open
 setting	captcha_provider	Captcha service in use [captcha, text]	config/settings.json:669	M5	rebuild			open
-setting	cf_workers_ai_account_id	Cloudflare Workers AI: account [llm, text]	config/settings.json:1767	M8	rebuild			open
-setting	cf_workers_ai_api_token	Cloudflare Workers AI: token [llm, text]	config/settings.json:1776	M8	rebuild			open
-setting	cf_workers_ai_model_id	Cloudflare Workers AI: model [llm, text]	config/settings.json:1785	M8	rebuild			open
-setting	checkin_max	Most traffic for a check-in [feature, whole number]	config/settings.json:1470	M6	rebuild			open
-setting	checkin_min	Least traffic for a check-in [feature, whole number]	config/settings.json:1461	M6	rebuild			open
-setting	crisp_id	Crisp chat: website number [support, text]	config/settings.json:1110	M8	rebuild			open
+setting	cf_workers_ai_account_id	Cloudflare Workers AI: account [llm, text]	config/settings.json:1767	M8	drop			open
+setting	cf_workers_ai_api_token	Cloudflare Workers AI: token [llm, text]	config/settings.json:1776	M8	drop			open
+setting	cf_workers_ai_model_id	Cloudflare Workers AI: model [llm, text]	config/settings.json:1785	M8	drop			open
+setting	checkin_max	Most traffic for a check-in [feature, whole number]	config/settings.json:1470	M6	drop			open
+setting	checkin_min	Least traffic for a check-in [feature, whole number]	config/settings.json:1461	M6	drop			open
+setting	crisp_id	Crisp chat: website number [support, text]	config/settings.json:1110	M8	drop			open
 setting	cryptomus_api_key	Cryptomus: key [billing, text]	config/settings.json:1623	M7	drop			open
 setting	cryptomus_currency	Cryptomus: currency charged [billing, text]	config/settings.json:1659	M7	drop			open
 setting	cryptomus_lifetime	Cryptomus: seconds a payment stays open [billing, text]	config/settings.json:1650	M7	drop			open
@@ -31,40 +31,40 @@ setting	cryptomus_uuid	Cryptomus: merchant number [billing, text]	config/setting
 setting	daily_job_hour	Hour the daily job runs [cron, whole number]	config/settings.json:1578	M10	rebuild			open
 setting	daily_job_minute	Minute the daily job runs [cron, whole number]	config/settings.json:1587	M10	rebuild			open
 setting	db_version	Version of the database structure [db, whole number]	config/settings.json:1614	M9	rebuild			open
-setting	detect_inactive_user_checkin_days	Days without a check-in before a customer is inactive [cron, whole number]	config/settings.json:1542	M10	rebuild			open
+setting	detect_inactive_user_checkin_days	Days without a check-in before a customer is inactive [cron, whole number]	config/settings.json:1542	M10	drop			open
 setting	detect_inactive_user_login_days	Days without a sign-in before a customer is inactive [cron, whole number]	config/settings.json:1551	M10	rebuild			open
 setting	detect_inactive_user_use_days	Days without use before a customer is inactive [cron, whole number]	config/settings.json:1560	M10	rebuild			open
-setting	discord_bot_token	Discord: bot token [im, text]	config/settings.json:1002	M10	rebuild			open
-setting	discord_channel_id	Discord: channel for group notices [im, whole number]	config/settings.json:1038	M10	rebuild			open
-setting	discord_client_id	Discord: client number for binding accounts [im, whole number]	config/settings.json:1011	M5	rebuild			open
-setting	discord_client_secret	Discord: client secret for binding accounts [im, text]	config/settings.json:1020	M5	rebuild			open
-setting	discord_guild_id	Discord: server that members are added to [im, whole number]	config/settings.json:1029	M5	rebuild			open
+setting	discord_bot_token	Discord: bot token [im, text]	config/settings.json:1002	M10	drop			open
+setting	discord_channel_id	Discord: channel for group notices [im, whole number]	config/settings.json:1038	M10	drop			open
+setting	discord_client_id	Discord: client number for binding accounts [im, whole number]	config/settings.json:1011	M5	drop			open
+setting	discord_client_secret	Discord: client secret for binding accounts [im, text]	config/settings.json:1020	M5	drop			open
+setting	discord_guild_id	Discord: server that members are added to [im, whole number]	config/settings.json:1029	M5	drop			open
 setting	display_detect_log	Show customers their audit hits [feature, yes or no]	config/settings.json:1353	M6	rebuild			open
 setting	display_docs	Show the help documents [feature, yes or no]	config/settings.json:1362	M6	rebuild			open
 setting	display_docs_only_for_paid_user	Show the help documents to paying customers only [feature, yes or no]	config/settings.json:1371	M6	rebuild			open
-setting	docs_url	Address of help pages elsewhere [feature, text]	config/settings.json:1380	M6	rebuild			open
+setting	docs_url	Address of help pages elsewhere [feature, text]	config/settings.json:1380	M6	drop			open
 setting	email_driver	Mail service in use [email, text]	config/settings.json:300	M10	rebuild			open
 setting	email_password_reset_ttl	Seconds a password reset link stays valid [email, whole number]	config/settings.json:642	M5	rebuild			open
 setting	email_request_address_limit	Mails that may be asked for in an hour for one email address [email, whole number]	config/settings.json:660	M5	rebuild			open
 setting	email_request_ip_limit	Mails that may be asked for in an hour from one IP address [email, whole number]	config/settings.json:651	M5	rebuild			open
 setting	email_verify_code_ttl	Seconds a mailed code stays valid [email, whole number]	config/settings.json:633	M5	rebuild			open
-setting	enable_checkin	Offer the daily check-in [feature, yes or no]	config/settings.json:1452	M6	rebuild			open
-setting	enable_checkin_captcha	Ask for a captcha at the daily check-in [captcha, yes or no]	config/settings.json:696	M6	rebuild			open
+setting	enable_checkin	Offer the daily check-in [feature, yes or no]	config/settings.json:1452	M6	drop			open
+setting	enable_checkin_captcha	Ask for a captcha at the daily check-in [captcha, yes or no]	config/settings.json:696	M6	drop			open
 setting	enable_daily_finance_mail	Send operators the daily finance report [cron, yes or no]	config/settings.json:1488	M10	rebuild			open
 setting	enable_detect_ban	Ban customers with too many audit hits [cron, yes or no]	config/settings.json:1524	M10	rebuild			open
-setting	enable_detect_gfw	Test every hour whether nodes are blocked [cron, yes or no]	config/settings.json:1515	M10	rebuild			open
+setting	enable_detect_gfw	Test every hour whether nodes are blocked [cron, yes or no]	config/settings.json:1515	M10	drop			open
 setting	enable_detect_inactive_user	Mark inactive customers [cron, yes or no]	config/settings.json:1533	M10	rebuild			open
-setting	enable_discord_channel_notify	Discord: send group notices [im, yes or no]	config/settings.json:1047	M10	rebuild			open
-setting	enable_forced_replacement	Replace the subscription link when the password changes [subscribe, yes or no]	config/settings.json:1479	M5	rebuild			open
+setting	enable_discord_channel_notify	Discord: send group notices [im, yes or no]	config/settings.json:1047	M10	drop			open
+setting	enable_forced_replacement	Replace the subscription link when the password changes [subscribe, yes or no]	config/settings.json:1479	M5	drop			open
 setting	enable_login_captcha	Ask for a captcha at sign-in [captcha, yes or no]	config/settings.json:687	M5	rebuild			open
 setting	enable_monthly_finance_mail	Send operators the monthly finance report [cron, yes or no]	config/settings.json:1506	M10	rebuild			open
 setting	enable_reg_captcha	Ask for a captcha at registration [captcha, yes or no]	config/settings.json:678	M5	rebuild			open
 setting	enable_reset_password_captcha	Ask for a captcha at a password reset [captcha, yes or no]	config/settings.json:705	M5	rebuild			open
-setting	enable_slack_channel_notify	Slack: send group notices [im, yes or no]	config/settings.json:1101	M10	rebuild			open
+setting	enable_slack_channel_notify	Slack: send group notices [im, yes or no]	config/settings.json:1101	M10	drop			open
 setting	enable_telegram_group_notify	Telegram: send group notices [im, yes or no]	config/settings.json:930	M10	rebuild			open
 setting	enable_ticket	Offer tickets [support, yes or no]	config/settings.json:1137	M8	rebuild			open
 setting	enable_weekly_finance_mail	Send operators the weekly finance report [cron, yes or no]	config/settings.json:1497	M10	rebuild			open
-setting	enable_welcome_message	Telegram: greet new group members [im, yes or no]	config/settings.json:993	M10	rebuild			open
+setting	enable_welcome_message	Telegram: greet new group members [im, yes or no]	config/settings.json:993	M10	drop			open
 setting	epay_alipay	EPay: offer Alipay [billing, yes or no]	config/settings.json:201	M7	drop			open
 setting	epay_key	EPay: merchant key [billing, text]	config/settings.json:183	M7	drop			open
 setting	epay_pid	EPay: merchant number [billing, text]	config/settings.json:174	M7	drop			open
@@ -80,26 +80,26 @@ setting	f2f_pay_private_key	Alipay face to face: private key [billing, text]	con
 setting	f2f_pay_public_key	Alipay face to face: public key [billing, text]	config/settings.json:30	M7	drop			open
 setting	free_user_reset_bandwidth	Free traffic given on that day, in GB [reg, whole number]	config/settings.json:1218	M5	rebuild			open
 setting	free_user_reset_day	Day of the month a new customer's free traffic starts again [reg, whole number]	config/settings.json:1209	M5	rebuild			open
-setting	geetest_id	Geetest: number used in the browser [captcha, text]	config/settings.json:732	M5	rebuild			open
-setting	geetest_key	Geetest: secret [captcha, text]	config/settings.json:741	M5	rebuild			open
-setting	google_ai_api_key	Google AI: key [llm, text]	config/settings.json:1695	M8	rebuild			open
-setting	google_ai_model_id	Google AI: model [llm, text]	config/settings.json:1704	M8	rebuild			open
-setting	group_id_allowed_to_join	Telegram: groups the bot may join [im, list]	config/settings.json:975	M10	rebuild			open
-setting	hcaptcha_secret	hCaptcha: secret [captcha, text]	config/settings.json:759	M5	rebuild			open
-setting	hcaptcha_sitekey	hCaptcha: key used in the browser [captcha, text]	config/settings.json:750	M5	rebuild			open
-setting	help_any_command	Telegram: answer unknown commands with the help text [im, yes or no]	config/settings.json:984	M10	rebuild			open
-setting	huggingface_api_key	Hugging Face: key [llm, text]	config/settings.json:1749	M8	rebuild			open
-setting	huggingface_endpoint_url	Hugging Face: address of the model [llm, text]	config/settings.json:1758	M8	rebuild			open
+setting	geetest_id	Geetest: number used in the browser [captcha, text]	config/settings.json:732	M5	drop			open
+setting	geetest_key	Geetest: secret [captcha, text]	config/settings.json:741	M5	drop			open
+setting	google_ai_api_key	Google AI: key [llm, text]	config/settings.json:1695	M8	drop			open
+setting	google_ai_model_id	Google AI: model [llm, text]	config/settings.json:1704	M8	drop			open
+setting	group_id_allowed_to_join	Telegram: groups the bot may join [im, list]	config/settings.json:975	M10	drop			open
+setting	hcaptcha_secret	hCaptcha: secret [captcha, text]	config/settings.json:759	M5	drop			open
+setting	hcaptcha_sitekey	hCaptcha: key used in the browser [captcha, text]	config/settings.json:750	M5	drop			open
+setting	help_any_command	Telegram: answer unknown commands with the help text [im, yes or no]	config/settings.json:984	M10	drop			open
+setting	huggingface_api_key	Hugging Face: key [llm, text]	config/settings.json:1749	M8	drop			open
+setting	huggingface_endpoint_url	Hugging Face: address of the model [llm, text]	config/settings.json:1758	M8	drop			open
 setting	im_bot_group_notify_add_node	Tell the group when a node is added [im, yes or no]	config/settings.json:795	M10	rebuild			open
 setting	im_bot_group_notify_ann_create	Post new announcements to the group [im, yes or no]	config/settings.json:876	M10	rebuild			open
 setting	im_bot_group_notify_ann_update	Post changed announcements to the group [im, yes or no]	config/settings.json:885	M10	rebuild			open
-setting	im_bot_group_notify_daily_job	Tell the group when the daily job has run [im, yes or no]	config/settings.json:858	M10	rebuild			open
+setting	im_bot_group_notify_daily_job	Tell the group when the daily job has run [im, yes or no]	config/settings.json:858	M10	drop			open
 setting	im_bot_group_notify_delete_node	Tell the group when a node is deleted [im, yes or no]	config/settings.json:813	M10	rebuild			open
-setting	im_bot_group_notify_diary	Send the group the figures of the day [im, yes or no]	config/settings.json:867	M10	rebuild			open
-setting	im_bot_group_notify_node_gfwed	Tell the group when a node is blocked [im, yes or no]	config/settings.json:822	M10	rebuild			open
+setting	im_bot_group_notify_diary	Send the group the figures of the day [im, yes or no]	config/settings.json:867	M10	drop			open
+setting	im_bot_group_notify_node_gfwed	Tell the group when a node is blocked [im, yes or no]	config/settings.json:822	M10	drop			open
 setting	im_bot_group_notify_node_offline	Tell the group when a node is offline [im, yes or no]	config/settings.json:849	M10	rebuild			open
 setting	im_bot_group_notify_node_online	Tell the group when a node is back [im, yes or no]	config/settings.json:840	M10	rebuild			open
-setting	im_bot_group_notify_node_ungfwed	Tell the group when a node is no longer blocked [im, yes or no]	config/settings.json:831	M10	rebuild			open
+setting	im_bot_group_notify_node_ungfwed	Tell the group when a node is no longer blocked [im, yes or no]	config/settings.json:831	M10	drop			open
 setting	im_bot_group_notify_update_node	Tell the group when a node is changed [im, yes or no]	config/settings.json:804	M10	rebuild			open
 setting	invite_mode	Whether invitations only register or also pay rebates [ref, text]	config/settings.json:1308	M7	rebuild			open
 setting	invite_reg_money_reward	Balance an invited customer starts with [ref, whole number]	config/settings.json:1290	M7	rebuild			open
@@ -109,18 +109,18 @@ setting	invite_reward_mode	Which limit applies to rebates [ref, text]	config/set
 setting	invite_reward_rate	Share of a payment that goes to the inviter [ref, text]	config/settings.json:1326	M7	rebuild			open
 setting	invite_reward_total_limit	Largest total rebate for one invited customer [ref, whole number]	config/settings.json:1344	M7	rebuild			open
 setting	last_daily_job_time	When the daily job last ran [cron, whole number]	config/settings.json:1596	M10	rebuild			open
-setting	live_chat	Live chat service in use [support, text]	config/settings.json:1128	M8	rebuild			open
-setting	livechat_license	LiveChat: licence number [support, text]	config/settings.json:1119	M8	rebuild			open
+setting	live_chat	Live chat service in use [support, text]	config/settings.json:1128	M8	drop			open
+setting	livechat_license	LiveChat: licence number [support, text]	config/settings.json:1119	M8	drop			open
 setting	llm_backend	AI service in use [llm, text]	config/settings.json:1668	M8	rebuild			open
 setting	login_log	Keep a log of sign-in attempts [feature, yes or no]	config/settings.json:1434	M2	rebuild	v2/apps/api/src/sessions/session.ts	sign-in	closed
 setting	mail_ticket	Tell operators about new tickets and replies [support, yes or no]	config/settings.json:1146	M8	rebuild			open
-setting	mailchimp_from_email	Mailchimp: sender's address [email, text]	config/settings.json:552	M10	rebuild			open
-setting	mailchimp_from_name	Mailchimp: sender's name [email, text]	config/settings.json:561	M10	rebuild			open
-setting	mailchimp_key	Mailchimp: key [email, text]	config/settings.json:543	M10	rebuild			open
-setting	mailgun_domain	Mailgun: sending domain [email, text]	config/settings.json:390	M10	rebuild			open
-setting	mailgun_key	Mailgun: key [email, text]	config/settings.json:381	M10	rebuild			open
-setting	mailgun_sender	Mailgun: sender's address [email, text]	config/settings.json:399	M10	rebuild			open
-setting	mailgun_sender_name	Mailgun: sender's name [email, text]	config/settings.json:408	M10	rebuild			open
+setting	mailchimp_from_email	Mailchimp: sender's address [email, text]	config/settings.json:552	M10	drop			open
+setting	mailchimp_from_name	Mailchimp: sender's name [email, text]	config/settings.json:561	M10	drop			open
+setting	mailchimp_key	Mailchimp: key [email, text]	config/settings.json:543	M10	drop			open
+setting	mailgun_domain	Mailgun: sending domain [email, text]	config/settings.json:390	M10	drop			open
+setting	mailgun_key	Mailgun: key [email, text]	config/settings.json:381	M10	drop			open
+setting	mailgun_sender	Mailgun: sender's address [email, text]	config/settings.json:399	M10	drop			open
+setting	mailgun_sender_name	Mailgun: sender's name [email, text]	config/settings.json:408	M10	drop			open
 setting	max_port	Highest port given to a customer [reg, whole number]	config/settings.json:1200	M5	rebuild			open
 setting	min_port	Lowest port given to a customer [reg, whole number]	config/settings.json:1191	M5	rebuild			open
 setting	notify_new_login	Tell customers about a sign-in from a new address [feature, yes or no]	config/settings.json:1443	M10	rebuild			open
@@ -133,17 +133,17 @@ setting	paypal_client_secret	PayPal: client secret [billing, text]	config/settin
 setting	paypal_currency	PayPal: currency charged [billing, text]	config/settings.json:264	M7	drop			open
 setting	paypal_locale	PayPal: language [billing, text]	config/settings.json:273	M7	drop			open
 setting	paypal_mode	PayPal: live or test mode [billing, text]	config/settings.json:237	M7	drop			open
-setting	postal_host	Postal: server address [email, text]	config/settings.json:471	M10	rebuild			open
-setting	postal_key	Postal: key [email, text]	config/settings.json:480	M10	rebuild			open
-setting	postal_name	Postal: sender's name [email, text]	config/settings.json:498	M10	rebuild			open
-setting	postal_sender	Postal: sender's address [email, text]	config/settings.json:489	M10	rebuild			open
-setting	postmark_key	Postmark: key [email, text]	config/settings.json:444	M10	rebuild			open
-setting	postmark_sender	Postmark: sender's address [email, text]	config/settings.json:453	M10	rebuild			open
-setting	postmark_stream	Postmark: message stream [email, text]	config/settings.json:462	M10	rebuild			open
+setting	postal_host	Postal: server address [email, text]	config/settings.json:471	M10	drop			open
+setting	postal_key	Postal: key [email, text]	config/settings.json:480	M10	drop			open
+setting	postal_name	Postal: sender's name [email, text]	config/settings.json:498	M10	drop			open
+setting	postal_sender	Postal: sender's address [email, text]	config/settings.json:489	M10	drop			open
+setting	postmark_key	Postmark: key [email, text]	config/settings.json:444	M10	drop			open
+setting	postmark_sender	Postmark: sender's address [email, text]	config/settings.json:453	M10	drop			open
+setting	postmark_stream	Postmark: message stream [email, text]	config/settings.json:462	M10	drop			open
 setting	random_group	Groups a new customer may be put in [reg, text]	config/settings.json:1182	M5	rebuild			open
-setting	recaptcha_enterprise_api_key	reCAPTCHA Enterprise: secret [captcha, text]	config/settings.json:786	M5	rebuild			open
-setting	recaptcha_enterprise_key_id	reCAPTCHA Enterprise: key used in the browser [captcha, text]	config/settings.json:768	M5	rebuild			open
-setting	recaptcha_enterprise_project_id	reCAPTCHA Enterprise: project [captcha, text]	config/settings.json:777	M5	rebuild			open
+setting	recaptcha_enterprise_api_key	reCAPTCHA Enterprise: secret [captcha, text]	config/settings.json:786	M5	drop			open
+setting	recaptcha_enterprise_key_id	reCAPTCHA Enterprise: key used in the browser [captcha, text]	config/settings.json:768	M5	drop			open
+setting	recaptcha_enterprise_project_id	reCAPTCHA Enterprise: project [captcha, text]	config/settings.json:777	M5	drop			open
 setting	reg_class	Level of a new customer [reg, whole number]	config/settings.json:1254	M5	rebuild			open
 setting	reg_class_time	Days until a new customer's level ends [reg, whole number]	config/settings.json:1263	M5	rebuild			open
 setting	reg_daily_report	Whether a new customer gets the daily traffic report [reg, yes or no]	config/settings.json:1281	M5	rebuild			open
@@ -153,17 +153,17 @@ setting	reg_method	Cipher of a new customer [reg, text]	config/settings.json:127
 setting	reg_mode	Who may register: anyone, only invited people, or nobody [reg, text]	config/settings.json:1164	M5	rebuild			open
 setting	reg_speed_limit	Speed limit of a new customer [reg, whole number]	config/settings.json:1245	M5	rebuild			open
 setting	reg_traffic	Traffic given at registration, in GB [reg, whole number]	config/settings.json:1227	M5	rebuild			open
-setting	remove_inactive_user_link_and_invite	Delete subscription links and invite codes of inactive customers [cron, yes or no]	config/settings.json:1569	M10	rebuild			open
-setting	resend_api_key	Resend: key [email, text]	config/settings.json:615	M10	rebuild			open
-setting	resend_from	Resend: sender's address [email, text]	config/settings.json:624	M10	rebuild			open
-setting	sendgrid_key	SendGrid: key [email, text]	config/settings.json:417	M10	rebuild			open
-setting	sendgrid_name	SendGrid: sender's name [email, text]	config/settings.json:435	M10	rebuild			open
-setting	sendgrid_sender	SendGrid: sender's address [email, text]	config/settings.json:426	M10	rebuild			open
-setting	slack_channel_id	Slack: channel for group notices [im, whole number]	config/settings.json:1092	M10	rebuild			open
-setting	slack_client_id	Slack: client number for binding accounts [im, type not set]	config/settings.json:1065	M5	rebuild			open
-setting	slack_client_secret	Slack: client secret for binding accounts [im, text]	config/settings.json:1074	M5	rebuild			open
-setting	slack_team_id	Slack: workspace accounts must belong to [im, text]	config/settings.json:1083	M5	rebuild			open
-setting	slack_token	Slack: app token [im, text]	config/settings.json:1056	M10	rebuild			open
+setting	remove_inactive_user_link_and_invite	Delete subscription links and invite codes of inactive customers [cron, yes or no]	config/settings.json:1569	M10	drop			open
+setting	resend_api_key	Resend: key [email, text]	config/settings.json:615	M10	drop			open
+setting	resend_from	Resend: sender's address [email, text]	config/settings.json:624	M10	drop			open
+setting	sendgrid_key	SendGrid: key [email, text]	config/settings.json:417	M10	drop			open
+setting	sendgrid_name	SendGrid: sender's name [email, text]	config/settings.json:435	M10	drop			open
+setting	sendgrid_sender	SendGrid: sender's address [email, text]	config/settings.json:426	M10	drop			open
+setting	slack_channel_id	Slack: channel for group notices [im, whole number]	config/settings.json:1092	M10	drop			open
+setting	slack_client_id	Slack: client number for binding accounts [im, type not set]	config/settings.json:1065	M5	drop			open
+setting	slack_client_secret	Slack: client secret for binding accounts [im, text]	config/settings.json:1074	M5	drop			open
+setting	slack_team_id	Slack: workspace accounts must belong to [im, text]	config/settings.json:1083	M5	drop			open
+setting	slack_token	Slack: app token [im, text]	config/settings.json:1056	M10	drop			open
 setting	smogate_app_id	Smogate: app number [billing, text]	config/settings.json:282	M7	drop			open
 setting	smogate_app_secret	Smogate: app secret [billing, text]	config/settings.json:291	M7	drop			open
 setting	smtp_bbc	SMTP: address that gets a blind copy of every mail [email, text]	config/settings.json:372	M10	rebuild			open
@@ -174,17 +174,17 @@ setting	smtp_port	SMTP: port [email, text]	config/settings.json:336	M10	rebuild	
 setting	smtp_sender	SMTP: sender's address [email, text]	config/settings.json:354	M10	rebuild			open
 setting	smtp_ssl	SMTP: use TLS [email, yes or no]	config/settings.json:363	M10	rebuild			open
 setting	smtp_username	SMTP: user name [email, text]	config/settings.json:318	M10	rebuild			open
-setting	stripe_alipay	Stripe: offer Alipay [billing, yes or no]	config/settings.json:147	M7	rebuild			open
+setting	stripe_alipay	Stripe: offer Alipay [billing, yes or no]	config/settings.json:147	M7	drop			open
 setting	stripe_api_key	Stripe: secret key [billing, text]	config/settings.json:57	M7	rebuild			open
 setting	stripe_auto_billing_enabled	Charge the saved card for renewals [billing, yes or no]	config/settings.json:111	M7	rebuild			open
-setting	stripe_card	Stripe: offer card payment [billing, yes or no]	config/settings.json:138	M7	rebuild			open
+setting	stripe_card	Stripe: offer card payment [billing, yes or no]	config/settings.json:138	M7	drop			open
 setting	stripe_currency	Stripe: currency charged [billing, text]	config/settings.json:75	M7	rebuild			open
 setting	stripe_endpoint_secret	Stripe: secret that proves a webhook is genuine [billing, text]	config/settings.json:66	M7	rebuild			open
 setting	stripe_grace_days	Days of service after an automatic renewal failed [billing, whole number]	config/settings.json:129	M7	rebuild			open
 setting	stripe_max_recharge	Stripe: largest amount per payment [billing, whole number]	config/settings.json:93	M7	rebuild			open
 setting	stripe_min_recharge	Stripe: smallest amount per payment [billing, whole number]	config/settings.json:84	M7	rebuild			open
 setting	stripe_publishable_key	Stripe: key used in the browser [billing, text]	config/settings.json:102	M7	rebuild			open
-setting	stripe_wechat	Stripe: offer WeChat Pay [billing, yes or no]	config/settings.json:156	M7	rebuild			open
+setting	stripe_wechat	Stripe: offer WeChat Pay [billing, yes or no]	config/settings.json:156	M7	drop			open
 setting	subscribe_log	Keep a log of subscription fetches [feature, yes or no]	config/settings.json:1407	M1	rebuild	v2/apps/api/src/features/subscription/log.ts	recordings	closed
 setting	subscribe_log_retention_days	Days the log of subscription fetches is kept [feature, whole number]	config/settings.json:1416	M10	rebuild			open
 setting	subscription_renewal_days	Days before the end of a subscription that its renewal bill is made [cron, whole number]	config/settings.json:1605	M7	rebuild			open
@@ -200,7 +200,7 @@ setting	traffic_log	Keep each customer's traffic by hour [feature, yes or no]	co
 setting	traffic_log_retention_days	Days the hourly traffic is kept [feature, whole number]	config/settings.json:1398	M10	rebuild			open
 setting	turnstile_secret	Turnstile: secret [captcha, text]	config/settings.json:723	M5	rebuild			open
 setting	turnstile_sitekey	Turnstile: key used in the browser [captcha, text]	config/settings.json:714	M5	rebuild			open
-setting	vertex_ai_access_token	Vertex AI: access token [llm, text]	config/settings.json:1713	M8	rebuild			open
-setting	vertex_ai_location	Vertex AI: region [llm, text]	config/settings.json:1722	M8	rebuild			open
-setting	vertex_ai_model_id	Vertex AI: model [llm, text]	config/settings.json:1740	M8	rebuild			open
-setting	vertex_ai_project_id	Vertex AI: project [llm, text]	config/settings.json:1731	M8	rebuild			open
+setting	vertex_ai_access_token	Vertex AI: access token [llm, text]	config/settings.json:1713	M8	drop			open
+setting	vertex_ai_location	Vertex AI: region [llm, text]	config/settings.json:1722	M8	drop			open
+setting	vertex_ai_model_id	Vertex AI: model [llm, text]	config/settings.json:1740	M8	drop			open
+setting	vertex_ai_project_id	Vertex AI: project [llm, text]	config/settings.json:1731	M8	drop			open

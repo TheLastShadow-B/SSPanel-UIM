@@ -10,7 +10,7 @@ effect	admin_subscription_cancel	Cancels a subscription and its open orders and 
 effect	admin_subscription_edit	Changes the renewal price or end date and updates the customer's expiry and unpaid renewal bill [End date not before today]	src/Controllers/Admin/SubscriptionController.php:101	M7	rebuild			open
 effect	admin_switch_back	Returns an operator from a customer's view to /admin/user, or to /auth/login when their own sign-in is over	src/Controllers/Admin/UserController.php:357	M9	rebuild			open
 effect	auto_renew_toggle	Turns the caller's automatic renewal off or on [/user/subscription/cancel and /enable]	src/Controllers/User/SubscriptionController.php:130	M7	rebuild			open
-effect	avatar	Gives each customer one of the pictures in /images/avatars, chosen from the email address	src/Models/User.php:103	M5	rebuild			open
+effect	avatar	Gives each customer one of the pictures in /images/avatars, chosen from the email address	src/Models/User.php:103	M5	drop			open
 effect	bandwidth_activate	Adds a bought traffic pack to the customer's quota [One per customer per run]	src/Services/Cron.php:322	M7	rebuild			open
 effect	banned_sub	Makes a banned customer's subscription link invalid [is_banned = 1]	src/Models/Link.php:28	M1	rebuild	v2/apps/api/src/features/subscription/customer.ts	recordings	closed
 effect	banned_user	Sends a banned customer to /user/banned from every other customer page [is_banned; /user/logout still works]	src/Middleware/User.php:35	M2	rebuild	v2/apps/web/src/shell/gate.tsx	web-flows	closed
@@ -28,12 +28,12 @@ effect	csrf_token	Accepts changes on the carrier test pages only with the header
 effect	detect_ban	Bans a customer who hit audit rules too often and logs the ban [enable_detect_ban, hourly; auto_detect_ban_number; exempt: auto_detect_ban_allow_admin, auto_detect_ban_allow_users]	src/Services/Detect.php:160	M10	rebuild			open
 effect	detect_log	Records audit rule hits reported by nodes [POST /mod_mu/users/detectlog]	src/Controllers/WebAPI/UserController.php:300	M1	rebuild	v2/apps/api/src/features/node-api/detect-log.ts	recordings	closed
 effect	detect_unban	Lifts an audit ban when its time is over [enable_detect_ban; auto_detect_ban_time minutes; only banned_reason = DetectBan]	src/Services/Detect.php:184	M10	rebuild			open
-effect	discord_guild_join	Adds a customer to the Discord server when they bind Discord [discord_guild_id not 0]	src/Controllers/OAuthController.php:204	M5	rebuild			open
+effect	discord_guild_join	Adds a customer to the Discord server when they bind Discord [discord_guild_id not 0]	src/Controllers/OAuthController.php:204	M5	drop			open
 effect	email_filter	Accepts or refuses email addresses by their provider [mail_filter, mail_filter_list; at registration and on a change of address]	src/Services/Filter.php:24	M5	rebuild			open
 effect	email_queue_send	Sends the mails that are waiting, each one once, for up to 299 s per run [every cron run]	src/Services/Cron.php:209	M10	rebuild			open
 effect	enter_grace	Keeps the service running for some days after an automatic renewal failed [stripe_grace_days; no second attempt in that time]	src/Services/SubscriptionService.php:721	M7	rebuild			open
 effect	error_pages	Answers 404, 405 and 500 with a page of its own [with debug on, 500 shows details; errors go to Sentry when sentry_dsn is set]	src/Middleware/ErrorHandler.php:45	M6	rebuild			open
-effect	forced_link_reset	Deletes the subscription link when the password changes [enable_forced_replacement; also InfoController.php:173 and Admin/UserController.php:193]	src/Controllers/PasswordController.php:145	M5	rebuild			open
+effect	forced_link_reset	Deletes the subscription link when the password changes [enable_forced_replacement; also InfoController.php:173 and Admin/UserController.php:193]	src/Controllers/PasswordController.php:145	M5	drop			open
 effect	free_order	Treats an order priced at zero as paid [Price 0 after coupon]	src/Controllers/User/OrderController.php:232	M7	rebuild			open
 effect	free_traffic_reset	Resets a free customer's used traffic and quota [Daily job; auto_reset_day = today; auto_reset_bandwidth]	src/Services/Cron.php:468	M10	rebuild			open
 effect	gateway_overpay_credit	Credits anything paid above the invoice price to the balance	src/Services/Gateway/Base.php:103	M7	rebuild			open
@@ -120,10 +120,10 @@ effect	subscription_activate	Creates the subscription with auto-renew on and giv
 effect	subscription_expire	Ends a due unpaid subscription, cancels its order and invoice, and sets the customer's level, group, quota, used traffic and limits to zero [auto_renew = 0, or any when both automatic payment switches are off]	src/Services/SubscriptionService.php:930	M7	rebuild			open
 effect	subscription_lapse	Ends a subscription still unpaid after the days of grace, cancels its bill, and sets the customer's level, group, quota, used traffic and limits to zero [money already put towards the bill is not returned]	src/Services/SubscriptionService.php:1013	M7	rebuild			open
 effect	subscription_traffic_reset	Resets a subscriber's traffic and quota on the monthly reset day [Daily job; active only; day clipped to month end; once per month]	src/Services/SubscriptionService.php:272	M7	rebuild			open
-effect	syslog_write	Writes an entry to the system log table [by the test command; src/Services/SysLog/DBHandler.php:16]	src/Command/Test.php:71	M9	rebuild			open
+effect	syslog_write	Writes an entry to the system log table [by the test command; src/Services/SysLog/DBHandler.php:16]	src/Command/Test.php:71	M9	drop			open
 effect	tabp_activate	Activates the next waiting time-and-traffic package and replaces quota, level, expiry, group and limits [Only when no other package is active]	src/Services/Cron.php:282	M7	rebuild			open
 effect	tabp_expire	Expires an active time-and-traffic package when its days are over [product_type tabp]	src/Services/Cron.php:273	M7	rebuild			open
-effect	theme_fallback	Shows the theme "cafe" to customers whose chosen theme does not exist	src/Services/View.php:50	M6	rebuild			open
+effect	theme_fallback	Shows the theme "cafe" to customers whose chosen theme does not exist	src/Services/View.php:50	M6	drop			open
 effect	ticket_reply	Adds a customer's reply to the ticket and sets it to waiting for an operator	src/Controllers/User/TicketController.php:139	M8	rebuild			open
 effect	ticket_status	Sets a ticket to waiting for the customer, or for an operator, after each reply [customer's side at User/TicketController.php:139]	src/Controllers/Admin/TicketController.php:82	M8	rebuild			open
 effect	time_activate	Extends the customer's level expiry with a time pack [Waits if a paid customer's level differs from the pack's]	src/Services/Cron.php:354	M7	rebuild			open

@@ -11,9 +11,15 @@ export default flow({
     const page = await someone.open('/');
     await expect(heading(page, 'Example Panel')).toBeVisible();
     await setSetting(world.database, 'app_name', name);
-    // the server reads it every ten seconds at most
+    // The server reads it every ten seconds at most, so it is time for that now. A page waits for the database only for a
+    // second: when that takes longer, this page has the last name, and a later one the new name. It is not asked for long,
+    // because a server that reads the name less often would have it after a while as well
     await pass(0.2);
-    await page.reload();
+    const given = async (): Promise<string | null> => {
+      await page.reload();
+      return page.locator('meta[name="panel-name"]').getAttribute('content');
+    };
+    await expect.poll(given, { message: 'the name that a page is given', timeout: 8000 }).toBe(name);
     await expect(heading(page, name)).toBeVisible();
     await expect(page).toHaveTitle(`登录 · ${name}`);
     await signIn(page, own);

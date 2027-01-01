@@ -45,6 +45,7 @@ Nothing is installed on your own machine: no Node, no packages, no database. Eve
 11. Three rounds without a better score means stop and report what you tried.
 12. Each feature lives in its own folder and adds one line to a registry, so that parallel work does not collide.
 13. Never push to, or open a pull request against, the project this panel was forked from. Nothing goes to any repository but this one, and only the coordinator of the work pushes.
+14. The subscription address of a customer never changes by itself. No job, setting, migration or other action replaces or deletes its token; only the customer or the operator does, on purpose, after being told that every device has to import it again.
 
 Where the new panel behaves differently from the old one on purpose, add a row to `v2/docs/differences.md`. Describe the new behaviour only.
 

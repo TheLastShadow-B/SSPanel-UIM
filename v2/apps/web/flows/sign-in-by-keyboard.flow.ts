@@ -1,6 +1,6 @@
 import { expect } from './stage/expect.ts';
 import { flow } from './stage/flow.ts';
-import { expectPage, expectSignInScreen, heading, signInForm } from './stage/steps.ts';
+import { expectPage, expectPath, expectSignInScreen, heading, signInForm } from './stage/steps.ts';
 
 export default flow({
   goal: 'Somebody opens "/lines" and signs in with the keyboard alone. The address stays the same.',
@@ -32,6 +32,6 @@ export default flow({
     await expectPage(page, '线路');
     await expect(heading(page, '线路')).toBeFocused();
     await expect(heading(page, '线路')).toHaveCSS('outline-style', 'none');
-    expect(new URL(page.url()).pathname).toBe('/lines');
+    await expectPath(page, '/lines');
   },
 });

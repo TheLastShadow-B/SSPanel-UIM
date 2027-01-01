@@ -4,6 +4,7 @@ import type { Person } from './stage/person.ts';
 import {
   count,
   expectPage,
+  expectPath,
   expectSignInScreen,
   heading,
   sessionRequest,
@@ -25,7 +26,8 @@ export default flow({
     await expect(form.password).toHaveAttribute('autocomplete', 'current-password');
     await expect(form.password).toHaveAttribute('type', 'password');
     await picture(page, 'sign-in');
-    // the same limit as for the page behind it, which web-build measures
+    // the same limit as for the page behind it, which web-build measures. Nothing of it is still to come
+    await someone.hasFiles('sign-in-screen');
     expect(await downloaded(someone)).toBeLessThanOrEqual(200_000);
     if (size.isPhone) {
       // what a keyboard leaves of the window of a phone: about 500 of its 844 pixels
@@ -35,7 +37,7 @@ export default flow({
 
     await signIn(page, own);
     await expectPage(page, '首页');
-    expect(new URL(page.url()).pathname).toBe('/');
+    await expectPath(page, '/');
     await expect(page).toHaveTitle('首页 · Example Panel');
     // the form had the keyboard and is gone; the name of the page has it, so that a screen reader says where one is
     await expect(heading(page, '首页')).toBeFocused();

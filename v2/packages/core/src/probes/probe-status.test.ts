@@ -61,3 +61,7 @@ test('people see red after three rounds in a row and another colour after two', 
     'gray 1 gray',
   ]);
 });
+
+test('a first round without a measurement is the first of its kind', () => {
+  expect(settle('gray', undefined)).toEqual({ raw: 'gray', status: 'gray', streak: 1 });
+});

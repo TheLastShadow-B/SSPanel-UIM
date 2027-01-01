@@ -12,7 +12,7 @@ export default flow({
     // the answer takes as long as the rest of this
     const sent = await hold(page, signInRequest);
     await form.button.dblclick();
-    await sent.asked;
+    await sent.asked();
     await expect(form.working).toBeVisible();
     // it says that it is not to be pressed now, and somebody does all the same
     await form.working.click({ force: true });

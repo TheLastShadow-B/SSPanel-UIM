@@ -123,7 +123,7 @@ test('where a list was expected and a text stands, its first byte counts, and ha
 
 test('Hysteria 2: the speeds, the hiding and the ports are written only when they are there', () => {
   const plain = proxy(hysteria2);
-  for (const options of ['{"up_mbps":0,"down_mbps":"-1"}', '{"obfs":"salamander"}', '{"hop_ports":" "}', '"text"']) {
+  for (const options of ['{"up_mbps":0,"down_mbps":"-1"}', '{"obfs":"gecko"}', '{"hop_ports":" "}', '"text"']) {
     expect([options, proxy(hysteria2, `{"Hy2Opts":${options}}`)]).toEqual([options, plain]);
   }
   const all =
@@ -160,6 +160,22 @@ test('the names of the nodes go into the groups that the profile names, which st
   expect(toPhpJson(clashConfig(subscription(node(3)), from))).toBe(
     '{"a":2,"proxies":[],"proxy-groups":[{"proxies":["DIRECT"]}]}',
   );
+  // without a group that they go into, the nodes add none
+  expect(toPhpJson(clashConfig(subscription(node(3), ...nodes), profile('{}', [], '{"a":1}')))).toMatch(
+    /^\{"proxies":\[.*"name":"two".*\],"a":1\}$/,
+  );
   const wrong = profile('{}', [0], '{"proxy-groups":["text"]}');
   expect(() => clashConfig(subscription(...nodes), wrong)).toThrow('something else');
+});
+
+test('where the profile has nothing for the groups, null or false, they begin there, and anything else fails', () => {
+  // PHP was asked what it makes of `$config['proxy-groups'][0]['proxies'][] = 'n'` for each of these
+  const groups = (json: string): PhpValue =>
+    clashConfig(subscription(node(trojan)), profile('{}', [0], json)).get('proxy-groups') ?? null;
+  for (const empty of ['[]', 'null', 'false', '[null]', '[false]', '[{"proxies":null}]', '[{"proxies":false}]']) {
+    expect([empty, toPhpJson(groups(`{"proxy-groups":${empty}}`))]).toEqual([empty, '[{"proxies":["n"]}]']);
+  }
+  for (const wrong of ['true', '""', '[true]', '[{"proxies":true}]']) {
+    expect(() => groups(`{"proxy-groups":${wrong}}`)).toThrow('something else');
+  }
 });
