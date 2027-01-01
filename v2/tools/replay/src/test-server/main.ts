@@ -78,19 +78,22 @@ for (const { steps } of chains) {
 }
 
 async function look(session: Session, doing: string): Promise<Seen> {
-  const settings: Record<string, string> = {};
+  const settings: Record<string, string | null> = {};
   const own: Record<string, string> = {};
   const counts = steady.map((name) => `(SELECT COUNT(*) FROM \`${name}\`)`).join(', ');
   const rows = await session.value(`SELECT CONCAT_WS(' ', ${counts})`);
   const data = known.find((one) => one.rows === rows);
   const prefix = ownSetting('');
+  const missing = new Set(data?.settings.keys());
   for (const row of await session.rows('SELECT item, value FROM config')) {
     const [item, value] = [String(row['item']), String(row['value'])];
+    missing.delete(item);
     if (item.startsWith(prefix)) {
       const old = item.slice(prefix.length);
       if (value !== 'not set') own[old] = asJson(value, old, [...(given.get(old) ?? [])]);
     } else if (data?.settings.has(item) && data.settings.get(item) !== value) settings[item] = value;
   }
+  for (const item of missing) settings[item] = null;
   return {
     data: data?.checksum ?? `none that is known, with ${String(rows)} rows`,
     doing,

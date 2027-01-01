@@ -3,7 +3,7 @@ group sub-request
 commit 9175298e1d1af187233d2b620628f6d8a3b5778f
 seed 1
 size sub
-dataset a93fe6070d284ad1804df2c2dbe1ef45173fd7c24d812d142cc0101d376ec1f7
+dataset bb0a8898b70cea8f2b455f636d8c08f5385d4b0de91f6167d0052b061ccd27f1
 version php = 8.4.29
 version yaml extension = 2.3.0
 version libyaml = 0.2.5
@@ -1369,6 +1369,39 @@ header Subscription-Userinfo: upload=2147483648; download=8589934592; total=1073
 | ...
 changes nothing
 
+=== log/setting-missing
+about no row either when the setting itself is not in the table
+shows sub-log-no-row
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+config Clash_Config = {"mode":"rule"}
+config Clash_Group_Indexes = [0]
+config Clash_Group_Config = {"proxy-groups":[{"name":"Example","type":"select","proxies":["DIRECT"]}],"rules":["MATCH,Example"]}
+setting subscribe_log is not there
+start dataset
+client 127.0.0.1
+request GET /sub/canary-sub-token-20803/clash
+header Host: panel.example.com
+header User-Agent: App/1.0
+answer 200
+header Content-Disposition: attachment; filename="SSPanel-UIM"; filename*=UTF-8''SSPanel-UIM
+header Content-Type: application/yaml
+header Profile-Update-Interval: 6
+header Profile-Web-Page-Url: https://panel.example.com
+header Subscription-Userinfo: upload=2147483648; download=8589934592; total=107374182400; expire=1782835199
+| ---
+| mode: rule
+| proxies: []
+| proxy-groups:
+| - name: Example
+|   type: select
+|   proxies:
+|   - DIRECT
+| rules:
+| - MATCH,Example
+| ...
+changes nothing
+
 === log/refused-token
 about an unknown token leaves no row
 shows sub-log-refused
@@ -1853,6 +1886,58 @@ header Content-Type: text/html; charset=UTF-8
 |
 | </html>
 changes nothing
+
+=== log/notify-setting-missing
+about nobody is told when the setting of the notice is not in the table
+shows sub-notify-no-row
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+config Clash_Config = {"mode":"rule"}
+config Clash_Group_Indexes = [0]
+config Clash_Group_Config = {"proxy-groups":[{"name":"Example","type":"select","proxies":["DIRECT"]}],"rules":["MATCH,Example"]}
+setting subscribe_log = 1
+setting notify_new_subscribe is not there
+start dataset
+client 192.0.2.10
+request GET /sub/canary-sub-token-21100/clash
+header Host: panel.example.com
+header User-Agent: App/1.0
+answer 200
+header Content-Disposition: attachment; filename="SSPanel-UIM"; filename*=UTF-8''SSPanel-UIM
+header Content-Type: application/yaml
+header Profile-Update-Interval: 6
+header Profile-Web-Page-Url: https://panel.example.com
+header Subscription-Userinfo: upload=2147483648; download=8589934592; total=107374182400; expire=1782835199
+| ---
+| mode: rule
+| proxies:
+| - name: The only one
+|   type: trojan
+|   server: node-80201.example.com
+|   sni: www.example.com
+|   port: 443
+|   password: ca9a4700-0000-4000-8000-000000021100
+|   network: tcp
+|   udp: true
+|   skip-cert-verify: false
+|   ws-opts: ~
+|   grpc-opts: ~
+| proxy-groups:
+| - name: Example
+|   type: select
+|   proxies:
+|   - DIRECT
+|   - The only one
+| rules:
+| - MATCH,Example
+| ...
+added subscribe_log id=1
++ id = 1
++ user_id = 21100
++ type = clash
++ request_ip = 192.0.2.10
++ request_time = 1772328600
++ request_user_agent = App/1.0
 
 === log/notify-without-log
 about nobody is told when the log is off

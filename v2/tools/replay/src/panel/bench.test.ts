@@ -52,3 +52,44 @@ test('the profiles are set and taken away, and are no change that a panel made',
   });
   // it fills the database four times, which takes long on a busy machine
 }, 60_000);
+
+test('the row of a setting is taken away, and comes back as it was', async () => {
+  const dataset = makeDataset(1, 'targets');
+  let options: Bench['options'] | undefined;
+  const stopped = Bench.with(dataset, [], async (bench) => {
+    options = bench.options;
+    const rows = () => inSession(bench.options, (session) => session.rows('SELECT * FROM config ORDER BY id'));
+    const values = async (item: string) =>
+      (await rows()).filter((row) => row['item'] === item).map(({ value }) => value);
+    const before = await rows();
+    const without = before.filter(({ item }) => item !== 'subscribe_log');
+    expect(without).toHaveLength(before.length - 1);
+
+    await bench.setSettings({ subscribe_log: null });
+    expect(await rows()).toEqual(without);
+    expect(await bench.changes()).toEqual([]);
+    await bench.setSettings({ subscribe_log: null, app_name: 'x' });
+    expect([await values('subscribe_log'), await values('app_name')]).toEqual([[], ['x']]);
+
+    // with the next value, without any, and when everything starts again
+    await bench.setSettings({ subscribe_log: '1' });
+    expect([await values('subscribe_log'), await bench.changes()]).toEqual([['1'], []]);
+    await bench.setSettings({ subscribe_log: null });
+    await bench.setSettings({});
+    expect(await rows()).toEqual(before);
+    await bench.setSettings({ subscribe_log: null });
+    await bench.startOver();
+    expect(await rows()).toEqual(before);
+
+    // one that cannot be set changes nothing at all
+    await expect(bench.setSettings({ subscribe_log: null, nothing: '1' })).rejects.toThrow(PlaceError);
+    expect(await rows()).toEqual(before);
+
+    await bench.setSettings({ subscribe_log: null });
+    throw new Error('the replay stops here');
+  });
+  await expect(stopped).rejects.toThrow('the replay stops here');
+  // nobody can find the table without its row: the whole database is gone
+  const gone = options && inSession(options, (session) => session.rows('SELECT 1'));
+  await expect(gone).rejects.toThrow(/ER_BAD_DB_ERROR/);
+}, 60_000);

@@ -81,6 +81,14 @@ const others: readonly Case[] = [
     config: profile,
     request: subscribe(nobody, 'clash', { 'User-Agent': 'App/1.0' }),
   },
+  {
+    name: 'setting-missing',
+    about: 'no row either when the setting itself is not in the table',
+    shows: ['sub-log-no-row'],
+    settings: { subscribe_log: null },
+    config: profile,
+    request: subscribe(nobody, 'clash', { 'User-Agent': 'App/1.0' }),
+  },
   ...(
     [
       ['token', 'an unknown token leaves no row', subscribe('canary-sub-token-0', 'clash')],
@@ -122,6 +130,10 @@ const notifications: readonly Case[] = [
   }),
   tells('messenger', 'a customer who wants messages and has a messenger', 21_102),
   tells('messenger-again', 'the same once more', 21_102, { follows: true }),
+  tells('setting-missing', 'nobody is told when the setting of the notice is not in the table', 21_100, {
+    shows: ['sub-notify-no-row'],
+    settings: { ...on, notify_new_subscribe: null },
+  }),
   tells('without-log', 'nobody is told when the log is off', 21_100, { settings: { notify_new_subscribe: '1' } }),
 ];
 

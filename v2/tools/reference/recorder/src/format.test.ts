@@ -58,7 +58,7 @@ const recording: Recording = {
   clock: 1_772_328_600,
   zone: 'Asia/Shanghai',
   config: { keep_connect: 'true' },
-  settings: { traffic_log: '1' },
+  settings: { traffic_log: '1', subscribe_log: null },
   client: '127.0.0.1',
   times: 1,
   request: {
@@ -137,6 +137,7 @@ clock 1772328600 = 2026-03-01T09:30:00+08:00
 zone Asia/Shanghai
 config keep_connect = true
 setting traffic_log = 1
+setting subscribe_log is not there
 start dataset
 client 127.0.0.1
 request POST /mod_mu/users?key=a

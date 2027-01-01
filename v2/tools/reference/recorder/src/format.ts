@@ -46,6 +46,10 @@ function changeLines({ table, key, before, after }: Change): string[] {
   return lines;
 }
 
+/** A setting whose row is not there. It is not the same as a value that is null. */
+const noRow = 'is not there';
+const writeSetting = (value: string | null): string => (value === null ? noRow : writeValue(value));
+
 const countLines = (counts: readonly Count[]): string[] =>
   counts.length === 0
     ? ['counted nothing']
@@ -60,7 +64,7 @@ function recordingLines(recording: Recording): string[] {
     `clock ${clock} = ${wallClock(clock, zone)}`,
     `zone ${zone}`,
     ...Object.entries(config).map(([key, value]) => `config ${key} ${writeValue(value)}`),
-    ...Object.entries(settings).map(([key, value]) => `setting ${key} ${writeValue(value)}`),
+    ...Object.entries(settings).map(([key, value]) => `setting ${key} ${writeSetting(value)}`),
     after === undefined ? 'start dataset' : `start after ${after}`,
     ...(waits === undefined ? [] : [`waits ${waits}`]),
     ...('request' in recording
@@ -137,8 +141,8 @@ class Lines {
   }
 
   /** All of the next lines that begin with this word, as name and value. */
-  pairs(word: string, value: (text: string) => string): Record<string, string> {
-    const found: Record<string, string> = {};
+  pairs<T>(word: string, value: (text: string) => T): Record<string, T> {
+    const found: Record<string, T> = {};
     for (let rest = this.take(word); rest !== undefined; rest = this.take(word)) {
       const [, name = '', text = ''] = /^(.*?) ((?:=|%|is) .*)$/.exec(rest) ?? this.fail(`"${word}" has no value`);
       found[name] = value(text);
@@ -231,7 +235,7 @@ function readRecording(lines: Lines): Recording {
   const zone = lines.need('zone');
   if (!isZone(zone)) return lines.fail(`the zone ${zone} is not one that is recorded`);
   const config = lines.pairs('config', (text) => notNull(readValue(text)));
-  const settings = lines.pairs('setting', (text) => notNull(readValue(text)));
+  const settings = lines.pairs('setting', (text) => (text === noRow ? null : notNull(readValue(text))));
   const start = lines.need('start');
   if (start !== 'dataset' && !start.startsWith('after ')) return lines.fail('it does not say what it starts from');
   const waits = lines.peek()?.startsWith('waits ') ? lines.needNumber('waits') : undefined;

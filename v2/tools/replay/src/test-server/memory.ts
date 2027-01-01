@@ -12,8 +12,8 @@ export interface Seen {
   readonly zone: string;
   /** Of the old configuration: every key that has a place in the start configuration, and others that were set. */
   readonly config: Readonly<Record<string, string>>;
-  /** The settings of the table `config` that are not as in the dataset. */
-  readonly settings: Readonly<Record<string, string>>;
+  /** The settings of the table `config` that are not as in the dataset. null: there is no such row. */
+  readonly settings: Readonly<Record<string, string | null>>;
 }
 
 /** What the program answered last, as it noted it in Redis: every recording that fitted, and how often it was asked. */
@@ -22,7 +22,7 @@ export interface Last {
   readonly count: number;
 }
 
-const sorted = (values: Readonly<Record<string, string>>): Readonly<Record<string, string>> =>
+const sorted = <T>(values: Readonly<Record<string, T>>): Readonly<Record<string, T>> =>
   Object.fromEntries(Object.entries(values).sort(([a], [b]) => (a < b ? -1 : 1)));
 
 /** The old names of what the new panel reads at its start, with the values that it understood. */
@@ -72,7 +72,7 @@ const seenIn = (recording: Recording, data: string): Seen => ({
   settings: recording.settings,
 });
 
-const textOf = (part: number | string | Readonly<Record<string, string>>): string =>
+const textOf = (part: number | string | Readonly<Record<string, string | null>>): string =>
   JSON.stringify(typeof part === 'object' ? sorted(part) : part);
 
 const groupPart = (name: string): string => name.slice(0, name.indexOf('/') + 1);

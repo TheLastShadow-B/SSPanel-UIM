@@ -3,7 +3,7 @@ group sub-request
 commit 9175298e1d1af187233d2b620628f6d8a3b5778f
 seed 1
 size sub
-dataset a93fe6070d284ad1804df2c2dbe1ef45173fd7c24d812d142cc0101d376ec1f7
+dataset bb0a8898b70cea8f2b455f636d8c08f5385d4b0de91f6167d0052b061ccd27f1
 version php = 8.4.29
 version yaml extension = 2.3.0
 version libyaml = 0.2.5
@@ -1255,6 +1255,75 @@ header Subscription-Userinfo: upload=2147483648; download=8589934592; total=1073
 | ...
 changes nothing
 
+=== entry-groups/groups-keys
+about groups with keys that hold a number and are none: only 2 is a group
+shows sub-entry-settings
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+config Clash_Config = {"mode":"rule"}
+config Clash_Group_Indexes = [0]
+config Clash_Group_Config = {"proxy-groups":[{"name":"Example","type":"select","proxies":["DIRECT"]}],"rules":["MATCH,Example"]}
+config entry_shared_domain = "entry.example.com"
+config entry_group_domains = {"2":"two.example.com","x1":"letter-before.example.com","1x":"letter-behind.example.com","01":"zero-before.example.com","1.0":"fraction.example.com"}
+start dataset
+client 127.0.0.1
+request GET /sub/canary-sub-token-20831/clash
+header Host: panel.example.com
+answer 200
+header Content-Disposition: attachment; filename="SSPanel-UIM"; filename*=UTF-8''SSPanel-UIM
+header Content-Type: application/yaml
+header Profile-Update-Interval: 6
+header Profile-Web-Page-Url: https://panel.example.com
+header Subscription-Userinfo: upload=2147483648; download=8589934592; total=107374182400; expire=1782835199
+| ---
+| mode: rule
+| proxies:
+| - name: Moves
+|   type: trojan
+|   server: two.example.com
+|   sni: www.example.com
+|   port: 443
+|   password: ca9a4700-0000-4000-8000-000000020831
+|   network: tcp
+|   udp: true
+|   skip-cert-verify: false
+|   ws-opts: ~
+|   grpc-opts: ~
+| - name: Stays
+|   type: trojan
+|   server: entry.example.com
+|   sni: ""
+|   port: 443
+|   password: ca9a4700-0000-4000-8000-000000020831
+|   network: tcp
+|   udp: true
+|   skip-cert-verify: false
+|   ws-opts: ~
+|   grpc-opts: ~
+| - name: Of its own
+|   type: trojan
+|   server: node.example.com
+|   sni: www.example.com
+|   port: 443
+|   password: ca9a4700-0000-4000-8000-000000020831
+|   network: tcp
+|   udp: true
+|   skip-cert-verify: false
+|   ws-opts: ~
+|   grpc-opts: ~
+| proxy-groups:
+| - name: Example
+|   type: select
+|   proxies:
+|   - DIRECT
+|   - Moves
+|   - Stays
+|   - Of its own
+| rules:
+| - MATCH,Example
+| ...
+changes nothing
+
 === entry-groups/groups-none-good
 about groups that are all wrong
 shows sub-entry-settings
@@ -1388,6 +1457,254 @@ header Subscription-Userinfo: upload=2147483648; download=8589934592; total=1073
 |   - Moves
 |   - Stays
 |   - Of its own
+| rules:
+| - MATCH,Example
+| ...
+changes nothing
+
+=== entry-groups/no-address-at-all
+about groups without a shared address, and a node whose address is empty: it stays empty
+shows sub-entry-settings
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+config Clash_Config = {"mode":"rule"}
+config Clash_Group_Indexes = [0]
+config Clash_Group_Config = {"proxy-groups":[{"name":"Example","type":"select","proxies":["DIRECT"]}],"rules":["MATCH,Example"]}
+config entry_group_domains = {"1":"one.example.com","2":"two.example.com","255":"last.example.com"}
+start dataset
+client 127.0.0.1
+request GET /sub/canary-sub-token-20815/clash
+header Host: panel.example.com
+answer 200
+header Content-Disposition: attachment; filename="SSPanel-UIM"; filename*=UTF-8''SSPanel-UIM
+header Content-Type: application/yaml
+header Profile-Update-Interval: 6
+header Profile-Web-Page-Url: https://panel.example.com
+header Subscription-Userinfo: upload=2147483648; download=8589934592; total=107374182400; expire=1782835199
+| ---
+| mode: rule
+| proxies:
+| - name: At "192.0.2.1"
+|   type: trojan
+|   server: 192.0.2.1
+|   sni: www.example.com
+|   port: 443
+|   password: ca9a4700-0000-4000-8000-000000020815
+|   network: tcp
+|   udp: true
+|   skip-cert-verify: false
+|   ws-opts: ~
+|   grpc-opts: ~
+| - name: At "2001:db8::1"
+|   type: trojan
+|   server: 2001:db8::1
+|   sni: www.example.com
+|   port: 443
+|   password: ca9a4700-0000-4000-8000-000000020815
+|   network: tcp
+|   udp: true
+|   skip-cert-verify: false
+|   ws-opts: ~
+|   grpc-opts: ~
+| - name: At "[2001:db8::1]"
+|   type: trojan
+|   server: '[2001:db8::1]'
+|   sni: www.example.com
+|   port: 443
+|   password: ca9a4700-0000-4000-8000-000000020815
+|   network: tcp
+|   udp: true
+|   skip-cert-verify: false
+|   ws-opts: ~
+|   grpc-opts: ~
+| - name: At "NODE.Example.COM"
+|   type: trojan
+|   server: NODE.Example.COM
+|   sni: www.example.com
+|   port: 443
+|   password: ca9a4700-0000-4000-8000-000000020815
+|   network: tcp
+|   udp: true
+|   skip-cert-verify: false
+|   ws-opts: ~
+|   grpc-opts: ~
+| - name: At "node.example.com:8443"
+|   type: trojan
+|   server: node.example.com:8443
+|   sni: www.example.com
+|   port: 443
+|   password: ca9a4700-0000-4000-8000-000000020815
+|   network: tcp
+|   udp: true
+|   skip-cert-verify: false
+|   ws-opts: ~
+|   grpc-opts: ~
+| - name: At "node.example.com."
+|   type: trojan
+|   server: node.example.com.
+|   sni: www.example.com
+|   port: 443
+|   password: ca9a4700-0000-4000-8000-000000020815
+|   network: tcp
+|   udp: true
+|   skip-cert-verify: false
+|   ws-opts: ~
+|   grpc-opts: ~
+| - name: At " node.example.com "
+|   type: trojan
+|   server: ' node.example.com '
+|   sni: www.example.com
+|   port: 443
+|   password: ca9a4700-0000-4000-8000-000000020815
+|   network: tcp
+|   udp: true
+|   skip-cert-verify: false
+|   ws-opts: ~
+|   grpc-opts: ~
+| - name: At ""
+|   type: trojan
+|   server: ""
+|   sni: www.example.com
+|   port: 443
+|   password: ca9a4700-0000-4000-8000-000000020815
+|   network: tcp
+|   udp: true
+|   skip-cert-verify: false
+|   ws-opts: ~
+|   grpc-opts: ~
+| - name: At "1"
+|   type: trojan
+|   server: "1"
+|   sni: www.example.com
+|   port: 443
+|   password: ca9a4700-0000-4000-8000-000000020815
+|   network: tcp
+|   udp: true
+|   skip-cert-verify: false
+|   ws-opts: ~
+|   grpc-opts: ~
+| - name: At "1.5"
+|   type: trojan
+|   server: "1.5"
+|   sni: www.example.com
+|   port: 443
+|   password: ca9a4700-0000-4000-8000-000000020815
+|   network: tcp
+|   udp: true
+|   skip-cert-verify: false
+|   ws-opts: ~
+|   grpc-opts: ~
+| - name: At "0x7f000001"
+|   type: trojan
+|   server: "0x7f000001"
+|   sni: www.example.com
+|   port: 443
+|   password: ca9a4700-0000-4000-8000-000000020815
+|   network: tcp
+|   udp: true
+|   skip-cert-verify: false
+|   ws-opts: ~
+|   grpc-opts: ~
+| - name: At "节点.example.com"
+|   type: trojan
+|   server: 节点.example.com
+|   sni: www.example.com
+|   port: 443
+|   password: ca9a4700-0000-4000-8000-000000020815
+|   network: tcp
+|   udp: true
+|   skip-cert-verify: false
+|   ws-opts: ~
+|   grpc-opts: ~
+| - name: At "xn--3px729e.example.com"
+|   type: trojan
+|   server: xn--3px729e.example.com
+|   sni: www.example.com
+|   port: 443
+|   password: ca9a4700-0000-4000-8000-000000020815
+|   network: tcp
+|   udp: true
+|   skip-cert-verify: false
+|   ws-opts: ~
+|   grpc-opts: ~
+| - name: At "a.example.com, b.example.com"
+|   type: trojan
+|   server: a.example.com, b.example.com
+|   sni: www.example.com
+|   port: 443
+|   password: ca9a4700-0000-4000-8000-000000020815
+|   network: tcp
+|   udp: true
+|   skip-cert-verify: false
+|   ws-opts: ~
+|   grpc-opts: ~
+| - name: At "https://node.example.com/"
+|   type: trojan
+|   server: https://node.example.com/
+|   sni: www.example.com
+|   port: 443
+|   password: ca9a4700-0000-4000-8000-000000020815
+|   network: tcp
+|   udp: true
+|   skip-cert-verify: false
+|   ws-opts: ~
+|   grpc-opts: ~
+| - name: At "::ffff:192.0.2.1"
+|   type: trojan
+|   server: ::ffff:192.0.2.1
+|   sni: www.example.com
+|   port: 443
+|   password: ca9a4700-0000-4000-8000-000000020815
+|   network: tcp
+|   udp: true
+|   skip-cert-verify: false
+|   ws-opts: ~
+|   grpc-opts: ~
+| - name: At "*.example.com"
+|   type: trojan
+|   server: '*.example.com'
+|   sni: www.example.com
+|   port: 443
+|   password: ca9a4700-0000-4000-8000-000000020815
+|   network: tcp
+|   udp: true
+|   skip-cert-verify: false
+|   ws-opts: ~
+|   grpc-opts: ~
+| - name: 'At "- a: b"'
+|   type: trojan
+|   server: '- a: b'
+|   sni: www.example.com
+|   port: 443
+|   password: ca9a4700-0000-4000-8000-000000020815
+|   network: tcp
+|   udp: true
+|   skip-cert-verify: false
+|   ws-opts: ~
+|   grpc-opts: ~
+| proxy-groups:
+| - name: Example
+|   type: select
+|   proxies:
+|   - DIRECT
+|   - At "192.0.2.1"
+|   - At "2001:db8::1"
+|   - At "[2001:db8::1]"
+|   - At "NODE.Example.COM"
+|   - At "node.example.com:8443"
+|   - At "node.example.com."
+|   - At " node.example.com "
+|   - At ""
+|   - At "1"
+|   - At "1.5"
+|   - At "0x7f000001"
+|   - At "节点.example.com"
+|   - At "xn--3px729e.example.com"
+|   - At "a.example.com, b.example.com"
+|   - At "https://node.example.com/"
+|   - At "::ffff:192.0.2.1"
+|   - At "*.example.com"
+|   - 'At "- a: b"'
 | rules:
 | - MATCH,Example
 | ...
