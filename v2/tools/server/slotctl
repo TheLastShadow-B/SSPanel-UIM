@@ -199,6 +199,7 @@ leftovers() { # prints what is still there of a slot; nothing when it is gone
   [ ! -e "$slots/$slot" ] || echo "folder $slots/$slot"
   docker ps -aq --filter label=panel.slot="$slot" | sed 's/^/container /'
   docker volume ls -q --filter label=panel.slot="$slot" | sed 's/^/volume /'
+  docker network ls -q --filter label=panel.slot="$slot" | sed 's/^/network /'
   [ -n "$n" ] || return 0
   echo "show databases" | sql | grep "^slot${n}_" | sed 's/^/database /' || true
   redis --scan --pattern "slot$n:*" | sed '/^$/d; s/^/key /'
@@ -219,6 +220,9 @@ clean() {
   ids=$(docker volume ls -q --filter label=panel.slot="$slot")
   # shellcheck disable=SC2086
   [ -z "$ids" ] || docker volume rm -f $ids >/dev/null
+  ids=$(docker network ls -q --filter label=panel.slot="$slot")
+  # shellcheck disable=SC2086
+  [ -z "$ids" ] || docker network rm $ids >/dev/null
   if [ -n "$n" ]; then
     echo "show databases" | sql | sed -n "/^slot${n}_/s/.*/DROP DATABASE \`&\`;/p" | sql
     echo "DROP USER IF EXISTS 'slot$n'@'%';" | sql
@@ -232,7 +236,7 @@ clean() {
   left=$(leftovers "$slot" "$n")
   [ -z "$left" ] || { echo "$left"; die "slot $slot is not clean"; }
   rm -f "$f"
-  echo "slot $slot removed: no folder, container, volume, database, key or port left"
+  echo "slot $slot removed: no folder, container, volume, network, database, key or port left"
 }
 
 # --- doctor ----------------------------------------------------------------
