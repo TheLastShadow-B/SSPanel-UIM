@@ -82,6 +82,13 @@ const program = (name: string, text: string): string => {
   return join(folder, name);
 };
 
+test.concurrent('only from the new panel, a table that the old one does not have is accepted', async () => {
+  // that it is a difference with the test server is one of its faults above
+  const chosen = choose(all, [faults['new-table']?.breaks ?? '']);
+  expect(different(await replay(chosen, { ...testServer('new-table'), isNewPanel: true }))).toEqual([]);
+  expect(different(await replay(chosen, { ...testServer('other-table'), isNewPanel: true }))).toHaveLength(1);
+});
+
 test.concurrent('where less-strict.ts has an entry, the new panel may give the status in it and no other', async () => {
   const chosen = choose(all, ['mod_mu-read/limits/key-cleaned-2']);
   const requests = chosen.flatMap(({ steps }) => steps).reduce((sum, { recording }) => sum + recording.times, 0);

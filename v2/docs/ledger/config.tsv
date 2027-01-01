@@ -8,20 +8,20 @@ config	auto_detect_ban_time	Minutes such a ban lasts	config/.config.example.php:
 config	baseUrl	Address of the site	config/.config.example.php:10	M6	rebuild			open
 config	checkNodeIp	Accept nodes only from their known IP addresses	config/.config.example.php:16	M1	rebuild	v2/apps/api/src/features/node-api/guard.ts	recordings	closed
 config	class_expire_reset_traffic	Traffic left when a paid level ends, in GB; below zero leaves it as it is	config/.config.example.php:68	M10	rebuild			open
-config	db_charset	Database: character set	config/.config.example.php:33	M1	rebuild			open
-config	db_collation	Database: sorting rule	config/.config.example.php:34	M1	rebuild			open
-config	db_database	Database: name	config/.config.example.php:24	M1	rebuild			open
-config	db_host	Database: server	config/.config.example.php:22	M1	rebuild			open
-config	db_password	Database: password	config/.config.example.php:26	M1	rebuild			open
-config	db_port	Database: port	config/.config.example.php:27	M1	rebuild			open
-config	db_prefix	Database: start of every table name	config/.config.example.php:35	M1	rebuild			open
-config	db_socket	Database: socket file, instead of a server	config/.config.example.php:23	M1	rebuild			open
-config	db_username	Database: user name	config/.config.example.php:25	M1	rebuild			open
+config	db_charset	Database: character set	config/.config.example.php:33	M1	rebuild	v2/apps/api/src/config/config.ts, v2/packages/db/src/connection/options.ts	connections	closed
+config	db_collation	Database: sorting rule	config/.config.example.php:34	M1	rebuild	v2/apps/api/src/config/config.ts, v2/packages/db/src/connection/options.ts	connections	closed
+config	db_database	Database: name	config/.config.example.php:24	M1	rebuild	v2/apps/api/src/config/config.ts, v2/packages/db/src/connection/options.ts	connections	closed
+config	db_host	Database: server	config/.config.example.php:22	M1	rebuild	v2/apps/api/src/config/config.ts, v2/packages/db/src/connection/options.ts	connections	closed
+config	db_password	Database: password	config/.config.example.php:26	M1	rebuild	v2/apps/api/src/config/config.ts, v2/packages/db/src/connection/options.ts	connections	closed
+config	db_port	Database: port	config/.config.example.php:27	M1	rebuild	v2/apps/api/src/config/config.ts, v2/packages/db/src/connection/options.ts	connections	closed
+config	db_prefix	Database: start of every table name	config/.config.example.php:35	M1	rebuild changed	v2/apps/api/src/config/config.ts, v2/packages/db/src/connection/options.ts	connections	closed
+config	db_socket	Database: socket file, instead of a server	config/.config.example.php:23	M1	rebuild	v2/apps/api/src/config/config.ts, v2/packages/db/src/connection/options.ts	connections	closed
+config	db_username	Database: user name	config/.config.example.php:25	M1	rebuild	v2/apps/api/src/config/config.ts, v2/packages/db/src/connection/options.ts	connections	closed
 config	debug	Show details on the error page	config/.config.example.php:8	M9	rebuild			open
 config	detect_gfw_port	Port that is tested to see whether a node is blocked	config/.config.example.php:90	M10	rebuild			open
 config	detect_gfw_url	Address of the service that tests it	config/.config.example.php:91	M10	rebuild			open
 config	enable_change_email	Customers may change their email address	config/.config.example.php:70	M5	rebuild			open
-config	enable_db_rw_split	Database: read from other servers than the one written to	config/.config.example.php:29	M1	rebuild			open
+config	enable_db_rw_split	Database: read from other servers than the one written to	config/.config.example.php:29	M1	rebuild	v2/apps/api/src/config/config.ts, v2/packages/db/src/connection/options.ts	connections	closed
 config	enable_detect_offline	Notice when a node goes offline or comes back	config/.config.example.php:93	M10	rebuild			open
 config	enable_kill	Customers may delete their own account	config/.config.example.php:69	M5	rebuild			open
 config	enable_login_bind_device	Tie a sign-in to the browser	config/.config.example.php:97	M2	rebuild	v2/apps/api/src/sessions/authenticate.ts	sign-in	closed
@@ -53,32 +53,32 @@ config	r2_bucket_name	R2 storage: bucket	config/.config.example.php:129	M6	rebui
 config	r2_client_download_timeout	R2 storage: minutes a download address stays valid	config/.config.example.php:133	M6	rebuild			open
 config	rate_limit_admin_api	Operator API calls per minute for one operator	config/.config.example.php:57	M9	rebuild			open
 config	rate_limit_admin_api_ip	Operator API calls per minute from one IP address	config/.config.example.php:56	M9	rebuild			open
-config	rate_limit_node_api	Calls per minute for one node to the first version of the node API	config/.config.example.php:59	M1	rebuild			open
-config	rate_limit_node_api_ip	Calls per minute from one IP address to the first version of the node API	config/.config.example.php:58	M1	rebuild			open
+config	rate_limit_node_api	Calls per minute for one node to the first version of the node API	config/.config.example.php:59	M1	not applicable		ledger	closed
+config	rate_limit_node_api_ip	Calls per minute from one IP address to the first version of the node API	config/.config.example.php:58	M1	not applicable		ledger	closed
 config	rate_limit_sub	Subscription fetches per minute for one link	config/.config.example.php:51	M1	rebuild	v2/apps/api/src/features/subscription/customer.ts	recordings	closed
 config	rate_limit_sub_ip	Subscription fetches per minute from one IP address	config/.config.example.php:50	M1	rebuild	v2/apps/api/src/features/subscription/customer.ts	recordings	closed
 config	rate_limit_user_api	Customer API calls per minute for one customer	config/.config.example.php:55	M6	rebuild			open
 config	rate_limit_user_api_ip	Customer API calls per minute from one IP address	config/.config.example.php:54	M6	rebuild			open
 config	rate_limit_webapi	Node calls per minute with one key	config/.config.example.php:53	M1	rebuild	v2/apps/api/src/features/node-api/guard.ts	recordings	closed
 config	rate_limit_webapi_ip	Node calls per minute from one IP address	config/.config.example.php:52	M1	rebuild	v2/apps/api/src/features/node-api/guard.ts	recordings	closed
-config	read_db_hosts	Database: servers to read from	config/.config.example.php:30	M1	rebuild			open
-config	redis_connect_timeout	Redis: seconds to wait for a connection	config/.config.example.php:41	M1	rebuild			open
-config	redis_db	Redis: number of the database	config/.config.example.php:40	M1	rebuild			open
-config	redis_host	Redis: server or socket file	config/.config.example.php:38	M1	rebuild			open
-config	redis_password	Redis: password	config/.config.example.php:44	M1	rebuild			open
-config	redis_port	Redis: port	config/.config.example.php:39	M1	rebuild			open
-config	redis_read_timeout	Redis: seconds to wait for an answer	config/.config.example.php:42	M1	rebuild			open
-config	redis_ssl	Redis: use TLS	config/.config.example.php:45	M1	rebuild			open
-config	redis_ssl_context	Redis: TLS options	config/.config.example.php:46	M1	rebuild			open
-config	redis_username	Redis: user name	config/.config.example.php:43	M1	rebuild			open
+config	read_db_hosts	Database: servers to read from	config/.config.example.php:30	M1	rebuild	v2/apps/api/src/config/config.ts, v2/packages/db/src/connection/options.ts	connections	closed
+config	redis_connect_timeout	Redis: seconds to wait for a connection	config/.config.example.php:41	M1	rebuild	v2/apps/api/src/config/config.ts, v2/apps/api/src/redis/client.ts	connections	closed
+config	redis_db	Redis: number of the database	config/.config.example.php:40	M1	rebuild	v2/apps/api/src/config/config.ts, v2/apps/api/src/redis/client.ts	connections	closed
+config	redis_host	Redis: server or socket file	config/.config.example.php:38	M1	rebuild	v2/apps/api/src/config/config.ts, v2/apps/api/src/redis/client.ts	connections	closed
+config	redis_password	Redis: password	config/.config.example.php:44	M1	rebuild	v2/apps/api/src/config/config.ts, v2/apps/api/src/redis/client.ts	connections	closed
+config	redis_port	Redis: port	config/.config.example.php:39	M1	rebuild	v2/apps/api/src/config/config.ts, v2/apps/api/src/redis/client.ts	connections	closed
+config	redis_read_timeout	Redis: seconds to wait for an answer	config/.config.example.php:42	M1	rebuild	v2/apps/api/src/config/config.ts, v2/apps/api/src/redis/client.ts	connections	closed
+config	redis_ssl	Redis: use TLS	config/.config.example.php:45	M1	rebuild	v2/apps/api/src/config/config.ts, v2/apps/api/src/redis/client.ts	connections	closed
+config	redis_ssl_context	Redis: TLS options	config/.config.example.php:46	M1	rebuild changed	v2/apps/api/src/config/config.ts, v2/apps/api/src/redis/client.ts	connections	closed
+config	redis_username	Redis: user name	config/.config.example.php:43	M1	rebuild	v2/apps/api/src/config/config.ts, v2/apps/api/src/redis/client.ts	connections	closed
 config	rememberMeDuration	Days a remembered sign-in lasts	config/.config.example.php:98	M2	rebuild	v2/packages/db/migrations/0003-add-session.sql	sign-in	closed
 config	salt	Text mixed into passwords stored in the older ways	config/.config.example.php:6	M2	rebuild	v2/apps/api/src/passwords/password.ts	sign-in	closed
 config	sentry_dsn	Address of the error reporting service	config/.config.example.php:119	M9	rebuild			open
 config	subUrl	Address of the subscription links	config/.config.example.php:77	M1	rebuild	v2/apps/api/src/features/subscription/customer.ts	recordings	closed
 config	sub_token_len	Length of the secret in a subscription link	config/.config.example.php:78	M6	rebuild			open
-config	tcp_concurrent	Set aside for a Clash option that opens several connections at once	config/.config.example.php:135	M1	rebuild			open
+config	tcp_concurrent	Set aside for a Clash option that opens several connections at once	config/.config.example.php:135	M1	not applicable		ledger	closed
 config	theme	Page theme for visitors and new customers	config/.config.example.php:100	M6	rebuild			open
-config	timeZone	Time zone of all dates and jobs	config/.config.example.php:99	M1	rebuild			open
+config	timeZone	Time zone of all dates and jobs	config/.config.example.php:99	M1	rebuild	v2/apps/api/src/config/config.ts	recordings	closed
 config	webAPI	Offer the interface for nodes	config/.config.example.php:13	M1	rebuild	v2/apps/api/src/features/node-api/guard.ts	recordings	closed
 config	webAPIUrl	Address nodes must call	config/.config.example.php:14	M1	rebuild	v2/apps/api/src/features/node-api/guard.ts	recordings	closed
-config	write_db_host	Database: server to write to	config/.config.example.php:31	M1	rebuild			open
+config	write_db_host	Database: server to write to	config/.config.example.php:31	M1	rebuild	v2/apps/api/src/config/config.ts, v2/packages/db/src/connection/options.ts	connections	closed

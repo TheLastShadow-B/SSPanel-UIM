@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { PhpMap } from '../value/value.ts';
-import { fromPhpJson } from './from-json.ts';
+import { decodePhpJson, fromPhpJson, PhpDecodeError } from './from-json.ts';
 import { toPhpJson } from './json.ts';
 
 /** What json_encode() makes of what json_decode() made of it. */
@@ -106,4 +106,65 @@ test('a report of 50,000 rows is read', () => {
   const read = fromPhpJson(JSON.stringify({ data: rows }));
   const data = read instanceof PhpMap ? read.get('data') : undefined;
   expect(data).toHaveLength(50_000);
+});
+
+// json_last_error_msg() of PHP 8.4.29 after json_decode($json, true, 3)
+describe('what is wrong with a text', () => {
+  const syntax = 'Syntax error';
+  const bracket = 'State mismatch (invalid or malformed JSON)';
+  const control = 'Control character error, possibly incorrectly encoded';
+  const surrogate = 'Single unpaired UTF-16 surrogate in unicode escape';
+  const bytes = 'Malformed UTF-8 characters, possibly incorrectly encoded';
+  const depth = 'Maximum stack depth exceeded';
+  const messageFor = (json: string | Uint8Array): string => {
+    try {
+      decodePhpJson(json, { depth: 3 });
+      return 'nothing';
+    } catch (error) {
+      if (error instanceof PhpDecodeError) return error.message;
+      throw error;
+    }
+  };
+
+  test.each([
+    ['', syntax],
+    [' ', syntax],
+    ['{', syntax],
+    ['[', syntax],
+    ['[1,]', syntax],
+    ['1 2', syntax],
+    ['{"a" 1}', syntax],
+    ['nul', syntax],
+    [String.raw`"\x"`, syntax],
+    [String.raw`"\u12"`, syntax],
+    ['[1}', bracket],
+    ['{"a":1]', bracket],
+    ['[}', bracket],
+    ['{]', bracket],
+    ['"a', control],
+    ['\u0001', control],
+    ['"a\n"', control],
+    ['1\0', control],
+    [String.raw`"\ud800"`, surrogate],
+    [String.raw`"\udc00"`, surrogate],
+    [String.raw`"\ud800\u0041"`, surrogate],
+    ['[[[1]]]', depth],
+    ['{"a":[{}]}', depth],
+    ['[[1]]', 'nothing'],
+  ])('%j: %s', (json, message) => {
+    expect(messageFor(json)).toBe(message);
+    expect(messageFor(Buffer.from(json))).toBe(message);
+  });
+
+  test('bytes that are no UTF-8, wherever they are, but not before something else is wrong', () => {
+    const placeholder = '\uFFFD';
+    for (const before of ['', '["', '"ab', `["${placeholder}","`]) {
+      for (const bad of [[0xff], [0xc3], [0xed, 0xa0, 0x80], [0xef, 0xbf, 0x41]]) {
+        expect(messageFor(Buffer.concat([Buffer.from(before), Buffer.from(bad), Buffer.from('"]')]))).toBe(bytes);
+      }
+    }
+    expect(messageFor(Buffer.concat([Buffer.from('[1}'), Buffer.from([0xff])]))).toBe(bracket);
+    expect(messageFor(`["${placeholder}"]`)).toBe('nothing');
+    expect(messageFor(Buffer.from(`["${placeholder}"]`))).toBe('nothing');
+  });
 });

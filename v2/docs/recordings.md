@@ -67,7 +67,7 @@ Each recorded request goes over a socket to the real server of `apps/api`, on a 
 
 - the status and the body;
 - every header, with its spelling. One that is missing counts, and so does one too many. Only those in `headers-left-out.json` are not looked at. The order of different headers is not in the recordings, so it is not compared;
-- every changed row in every table, also in tables that the recording does not name. A table or column that only the new panel has counts too.
+- every changed row in every table, also in tables that the recording does not name. A table or column that only the new panel has counts too, unless the table is in `tools/replay/src/only-new.ts`, with the reason why the new panel writes there. A table of the old panel cannot be in it.
 
 It takes a few seconds for all of them, except where a recording waits: about a minute with `mod_mu-read/limit-window`, with `sub-window`, or with both. The result counts recordings: one is identical or it is not.
 

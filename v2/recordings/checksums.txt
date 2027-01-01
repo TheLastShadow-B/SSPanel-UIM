@@ -534,8 +534,8 @@ b260994d705de372 mod_mu-write/traffic/rate-209
 c13c81c06fe4b43c mod_mu-write/traffic/rate-211
 1ccb128d15cc596f mod_mu-write/traffic/rate-212
 778d2de324817ade mod_mu-write/traffic/log-first
-5d921d2215d667f6 mod_mu-write/traffic/log-second
-8c63505856871393 mod_mu-write/traffic/log-next-hour
+f51d10ec49d667a9 mod_mu-write/traffic/log-second
+203b81bbf26a9d60 mod_mu-write/traffic/log-next-hour
 6ecd697fc71d4f42 mod_mu-write/traffic/log-next-day
 98ada9b36e4716cc mod_mu-write/traffic/log-utc
 5ac04009249814f8 mod_mu-write/traffic/log-utc-other-day
@@ -878,7 +878,7 @@ d35e520a7d72400e mod_mu-write/detect-log/request-entry-map-empty
 7a2e6cdcae2b6879 mod_mu-write/detect-log/request-wrong-body-and-node
 22efdaf49c41b350 mod_mu-write/detect-log/request-other-content-type
 70b405495b1f1ce6 mod_mu-write/detect-log/one
-96c55606a9482846 mod_mu-write/detect-log/again
+cd94ca64805fcc7f mod_mu-write/detect-log/again
 673397bdec18134f mod_mu-write/detect-log/same-twice
 711b7de32d21e8c8 mod_mu-write/detect-log/unknown-customer
 442a84835a4041e6 mod_mu-write/detect-log/unknown-rule

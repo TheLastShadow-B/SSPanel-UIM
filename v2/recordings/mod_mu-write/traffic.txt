@@ -6350,7 +6350,7 @@ changed user id=2
 === traffic/log-second
 about the second report changes it
 shows report-updates
-clock 1772328600 = 2026-03-01T09:30:00+08:00
+clock 1772328660 = 2026-03-01T09:31:00+08:00
 zone Asia/Shanghai
 setting traffic_log = 1
 start after traffic/log-first
@@ -6377,6 +6377,8 @@ changed user id=2
 + transfer_today = 1073749804
 - transfer_total = 75161930680
 + transfer_total = 75161933680
+- last_use_time = 1772328600
++ last_use_time = 1772328660
 
 === traffic/log-next-hour
 about an hour later the next number changes
@@ -6408,7 +6410,7 @@ changed user id=2
 + transfer_today = 1073753794
 - transfer_total = 75161933680
 + transfer_total = 75161936680
-- last_use_time = 1772328600
+- last_use_time = 1772328660
 + last_use_time = 1772332200
 
 === traffic/log-next-day

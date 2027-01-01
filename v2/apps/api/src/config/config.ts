@@ -1,5 +1,7 @@
+import { X509Certificate } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { parseEnv } from 'node:util';
+import { usualLimits } from '@panel/db';
 import { z } from 'zod';
 import { isRange } from '../access/address.ts';
 
@@ -25,6 +27,12 @@ const seconds = z
   .regex(/^\d+(\.\d+)?$/, 'must be a number of seconds, such as 2.5')
   .transform((value) => Math.round(Number(value) * 1000))
   .refine((value) => value > 0, 'must be more than 0 seconds');
+
+/**
+ * The database's own limits are set in whole seconds and have to stay below this one. Above a minute the web server in
+ * front has given up, and readings that several nodes share could take up all connections (load/shared.ts).
+ */
+const answerSeconds = seconds.refine((value) => value >= 2000 && value <= 60_000, 'must be from 2 to 60 seconds');
 
 /** The old panel's example file came with this value for both keys and asked for it to be changed. */
 const secretKey = text().refine((value) => value !== 'ChangeMe', 'must be changed from the value of the example file');
@@ -60,6 +68,10 @@ const ranges = text()
   .transform((value) => value.split(',').map((one) => one.trim()))
   .refine((list) => list.every(isRange), 'must be addresses or ranges such as 192.0.2.0/24, with commas between them');
 const path = text().startsWith('/', 'must be a path that starts with /');
+// the same rules as in packages/db, but named here by their keys
+const charset = text().regex(/^utf8(mb[34])?$/, 'must be utf8mb4 or utf8mb3');
+const collation = text().regex(/^\w+$/, 'must be the name of a collation, such as utf8mb4_unicode_ci');
+const nothing = z.string().max(0, 'must be empty: a table prefix is not supported');
 
 /**
  * Every key, by the name it has in the environment or the file. An empty value counts as not given.
@@ -91,9 +103,11 @@ const settings = z.object({
   PANEL_DB_USER: text(),
   PANEL_DB_PASSWORD: z.string().default(''),
   PANEL_DB_READ_HOSTS: hosts.optional(),
-  PANEL_DB_CHARSET: text().default('utf8mb4'),
-  PANEL_DB_COLLATION: text().default('utf8mb4_unicode_ci'),
-  PANEL_DB_TABLE_PREFIX: z.string().default(''),
+  PANEL_DB_CHARSET: charset.default('utf8mb4'),
+  PANEL_DB_COLLATION: collation.optional(),
+  PANEL_DB_TABLE_PREFIX: nothing.default(''),
+  PANEL_DB_CONNECT_TIMEOUT: seconds.default(usualLimits.connectTimeoutMs),
+  PANEL_DB_READ_TIMEOUT: answerSeconds.default(usualLimits.readTimeoutMs),
 
   PANEL_REDIS_HOST: z
     .union([host, path], 'must be a host name, an address, or the path of a socket')
@@ -145,6 +159,10 @@ export interface Config {
     readonly charset: string;
     readonly collation: string;
     readonly tablePrefix: string;
+    /** For a free or a new connection. */
+    readonly connectTimeoutMs: number;
+    /** For the answer to one question. */
+    readonly readTimeoutMs: number;
   };
   readonly redis: {
     readonly server: { readonly socket: string } | { readonly host: string; readonly port: number };
@@ -153,7 +171,8 @@ export interface Config {
     readonly prefix: string;
     readonly connectTimeoutMs: number;
     readonly readTimeoutMs: number;
-    readonly tls: { readonly caFile: string | undefined } | undefined;
+    /** `authority`: the certificate that the server's one is checked against. Without it, those that Node knows. */
+    readonly tls: { readonly authority: string | undefined } | undefined;
   };
 }
 
@@ -183,6 +202,23 @@ function rulesBetweenKeys(value: z.output<typeof settings>): string[] {
     }
   }
   return wrong;
+}
+
+/** A file that is of no use is found here, and not each time when Redis is connected to. */
+function readAuthority(file: string | undefined): string | undefined {
+  if (file === undefined) return undefined;
+  let content: string;
+  try {
+    content = readFileSync(file, 'utf8');
+  } catch {
+    throw new ConfigError('PANEL_REDIS_TLS_CA_FILE: names a file that cannot be read');
+  }
+  try {
+    new X509Certificate(content);
+  } catch {
+    throw new ConfigError('PANEL_REDIS_TLS_CA_FILE: names a file without a certificate');
+  }
+  return content;
 }
 
 /** Turns the values of the environment or the file into the one object that the code uses. */
@@ -221,8 +257,10 @@ export function parseConfig(values: Values): Config {
       user: value.PANEL_DB_USER,
       password: value.PANEL_DB_PASSWORD,
       charset: value.PANEL_DB_CHARSET,
-      collation: value.PANEL_DB_COLLATION,
+      collation: value.PANEL_DB_COLLATION ?? `${value.PANEL_DB_CHARSET}_unicode_ci`,
       tablePrefix: value.PANEL_DB_TABLE_PREFIX,
+      connectTimeoutMs: value.PANEL_DB_CONNECT_TIMEOUT,
+      readTimeoutMs: value.PANEL_DB_READ_TIMEOUT,
     },
     redis: {
       server: redisHost.startsWith('/') ? { socket: redisHost } : { host: redisHost, port: value.PANEL_REDIS_PORT },
@@ -235,7 +273,7 @@ export function parseConfig(values: Values): Config {
       prefix: value.PANEL_REDIS_PREFIX,
       connectTimeoutMs: value.PANEL_REDIS_CONNECT_TIMEOUT,
       readTimeoutMs: value.PANEL_REDIS_READ_TIMEOUT,
-      tls: value.PANEL_REDIS_TLS ? { caFile: value.PANEL_REDIS_TLS_CA_FILE } : undefined,
+      tls: value.PANEL_REDIS_TLS ? { authority: readAuthority(value.PANEL_REDIS_TLS_CA_FILE) } : undefined,
     },
   };
 }

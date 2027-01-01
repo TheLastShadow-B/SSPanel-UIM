@@ -4,6 +4,8 @@ import type { DatabaseOptions } from '../connection/options.ts';
 import { readMigrations } from '../migrations/files.ts';
 import { createThrowaway, testServer } from './throwaway.ts';
 
+export { relayTo, type Relay } from './relay.ts';
+
 export interface TestDatabase {
   readonly database: Database;
   /** How to reach it, for a program that connects by itself. */

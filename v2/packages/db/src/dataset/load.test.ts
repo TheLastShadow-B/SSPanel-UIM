@@ -54,7 +54,8 @@ test('50,000 rows are read back as they were written, and a second time gives th
   const loaded = await loadDataset(options, dataset);
   const seconds = (performance.now() - start) / 1000;
   console.log(`50,001 rows in ${seconds.toFixed(1)} s`);
-  expect(seconds).toBeLessThan(10);
+  // about three seconds alone; the test machine is shared, and four runs at once have taken ten
+  expect(seconds).toBeLessThan(20);
   expect(loaded).toEqual({ rows: 50_001, untouched: ['config', 'tcp_probe_group', 'tcp_probe_source'] });
 
   const { columns, rows: written } = users(50_000);

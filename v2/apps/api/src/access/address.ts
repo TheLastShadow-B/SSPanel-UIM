@@ -40,6 +40,13 @@ export function canonicalAddress(address: string): string {
 export const networkOf = (address: string): string =>
   isIP(address) === 6 ? `${groupsOf(address).slice(0, 4).join(':')}::/64` : address;
 
+/**
+ * The IPv6 network of 48 bits around an address: 65,536 of the networks above, and often given to one person. Wider
+ * ones belong to a provider with many customers. An IPv4 address has nothing like it: its neighbours are strangers.
+ */
+export const siteOf = (address: string): string | undefined =>
+  isIP(address) === 6 ? `${groupsOf(address).slice(0, 3).join(':')}::/48` : undefined;
+
 /** An address, or a range such as 192.0.2.0/24. Undefined when it is neither. A range that holds everything is not one. */
 function parseRange(text: string): { readonly address: string; readonly bits: number } | undefined {
   const [address = '', bits, ...more] = text.split('/');

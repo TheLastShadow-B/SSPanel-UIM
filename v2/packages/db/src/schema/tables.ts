@@ -265,6 +265,17 @@ export interface NodeTable {
   country: HasDefault<string>;
 }
 
+export interface NodeReportTable {
+  /** bigint(20) unsigned: The node; it may be gone */
+  node_id: Int64;
+  /** varchar(16): traffic or detectlog, as in the address */
+  kind: string;
+  /** char(64): SHA-256 of the bytes that the node sent */
+  body_hash: string;
+  /** int(11) unsigned: Unix time at which it arrived for the first time */
+  arrived_at: number;
+}
+
 export interface OnlineLogTable {
   /** bigint(20) unsigned: 记录ID */
   id: HasDefault<Int64>;
@@ -757,6 +768,7 @@ export interface Tables {
   login_ip: LoginIpTable;
   mfa_devices: MfaDevicesTable;
   node: NodeTable;
+  node_report: NodeReportTable;
   online_log: OnlineLogTable;
   order: OrderTable;
   payback: PaybackTable;

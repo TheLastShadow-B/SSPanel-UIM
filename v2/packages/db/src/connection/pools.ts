@@ -1,26 +1,23 @@
-import { createPool, type Pool, type PoolConnection } from 'mysql2';
 import { DatabaseError } from './errors.ts';
-import { checkOptions, driverOptions, setUp, type DatabaseOptions, type ServerAddress } from './options.ts';
-import { send } from './send.ts';
+import type { Link } from './link.ts';
+import { checkOptions, type DatabaseOptions } from './options.ts';
+import { Pool } from './pool.ts';
+
+/** How long a server for reading that was away is asked last. */
+const avoidedMs = 10_000;
 
 /** The open connections to the server that is written to and to those that only answer questions. */
 export class Pools {
   readonly #writer: Pool;
   readonly #readers: readonly Pool[];
-  readonly #setUp: string;
-  readonly #ready = new WeakSet<PoolConnection>();
+  /** Until when each of them is asked last. */
+  readonly #avoided = new Map<Pool, number>();
   #turn = 0;
 
   constructor(options: DatabaseOptions) {
     checkOptions(options);
-    const open = (server: ServerAddress): Pool =>
-      createPool({
-        ...driverOptions(options, server, options.name),
-        connectionLimit: options.maxConnections ?? 10,
-      });
-    this.#writer = open(options.server);
-    this.#readers = (options.readServers ?? []).map(open);
-    this.#setUp = setUp(options);
+    this.#writer = new Pool(options, options.server);
+    this.#readers = (options.readServers ?? []).map((server) => new Pool(options, server));
   }
 
   get separate(): boolean {
@@ -32,52 +29,44 @@ export class Pools {
     return this.#turn++;
   }
 
-  writer(): Promise<PoolConnection> {
-    return this.#acquire(this.#writer);
+  writer(limitMs?: number): Promise<Link> {
+    return this.#writer.take(limitMs);
   }
 
-  /** A connection to the server whose turn it is, or to the next one that answers, and whose turn that was. */
-  async reader(turn: number): Promise<{ connection: PoolConnection; turn: number }> {
+  /**
+   * A connection to the server whose turn it is, or to the next one that answers, and whose turn that was. One that was
+   * away a moment ago comes last: otherwise every second request would wait for a server that is silent.
+   */
+  async reader(turn: number, limitMs?: number): Promise<{ link: Link; turn: number }> {
     let failure = new DatabaseError('there is no server for reading');
-    for (let next = turn; next < turn + this.#readers.length; next++) {
-      const pool = this.#readers[next % this.#readers.length];
-      if (!pool) break;
+    for (const { pool, next } of this.#inOrder(turn)) {
       try {
-        return { connection: await this.#acquire(pool), turn: next };
+        const link = await pool.take(limitMs);
+        this.#avoided.delete(pool);
+        return { link, turn: next };
       } catch (error) {
         failure = DatabaseError.from(error);
+        // one that is only busy is there
+        if (failure.isAway && failure.code !== 'ENOTFREE') this.#avoided.set(pool, performance.now() + avoidedMs);
       }
     }
     throw failure;
   }
 
-  async close(): Promise<void> {
-    const end = (pool: Pool): Promise<void> =>
-      new Promise((resolve, reject) => {
-        pool.end((error) => {
-          if (error) reject(DatabaseError.from(error));
-          else resolve();
-        });
-      });
-    await Promise.all([this.#writer, ...this.#readers].map(end));
+  #inOrder(turn: number): readonly { readonly pool: Pool; readonly next: number }[] {
+    const first = turn % Math.max(1, this.#readers.length);
+    const all = [...this.#readers.slice(first), ...this.#readers.slice(0, first)].map((pool, index) => ({
+      pool,
+      next: turn + index,
+    }));
+    const now = performance.now();
+    const isAvoided = ({ pool }: { readonly pool: Pool }): boolean => (this.#avoided.get(pool) ?? 0) > now;
+    return [...all.filter((one) => !isAvoided(one)), ...all.filter(isAvoided)];
   }
 
-  async #acquire(pool: Pool): Promise<PoolConnection> {
-    const connection = await new Promise<PoolConnection>((resolve, reject) => {
-      pool.getConnection((error, given) => {
-        if (error) reject(DatabaseError.from(error));
-        else resolve(given);
-      });
-    });
-    if (!this.#ready.has(connection)) {
-      try {
-        await send(connection, this.#setUp);
-      } catch (error) {
-        connection.destroy();
-        throw error;
-      }
-      this.#ready.add(connection);
-    }
-    return connection;
+  /** Says how many connections had to be broken off. */
+  async close(): Promise<number> {
+    const cut = await Promise.all([this.#writer, ...this.#readers].map((pool) => pool.close()));
+    return cut.reduce((sum, one) => sum + one, 0);
   }
 }

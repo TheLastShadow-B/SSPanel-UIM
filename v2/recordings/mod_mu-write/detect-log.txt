@@ -1198,9 +1198,9 @@ added detect_log id=4
 + status = 0
 
 === detect-log/again
-about the same once more in the same second: another row
+about the same once more a minute later: another row
 shows report-inserts
-clock 1772328600 = 2026-03-01T09:30:00+08:00
+clock 1772328660 = 2026-03-01T09:31:00+08:00
 zone Asia/Shanghai
 start after detect-log/one
 client 127.0.0.1
@@ -1215,7 +1215,7 @@ added detect_log id=5
 + id = 5
 + user_id = 2
 + list_id = 1
-+ datetime = 1772328600
++ datetime = 1772328660
 + node_id = 5
 + status = 0
 

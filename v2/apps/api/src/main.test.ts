@@ -7,7 +7,7 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { json } from 'node:stream/consumers';
 import { systemClock } from '@panel/core';
-import { testDatabase } from '@panel/db/testing';
+import { relayTo, testDatabase } from '@panel/db/testing';
 import { afterAll, afterEach, expect, test } from 'vitest';
 import { fetchFrom } from './testing/harness.ts';
 
@@ -164,6 +164,30 @@ test('a database that stops is reported, and used again when it is back', async 
   server.child.kill('SIGTERM');
   expect(await server.ended).toEqual([0, null]);
   await between.stop();
+});
+
+test('a database that has fallen silent does not keep it from stopping', async () => {
+  const between = await relayTo(options.server);
+  const server = start({ ...values, ...real, PANEL_DB_HOST: '127.0.0.1', PANEL_DB_PORT: String(between.address.port) });
+  const [, port] = await server.until(/"port":(\d+),"msg":"listening"/);
+  expect(await json(await fetchFrom(Number(port), '/api/v1/health'))).toMatchObject({ data: { database: true } });
+  between.silence();
+  const heard = between.heard('config');
+  const leaving = new AbortController();
+  const asked = fetchFrom(Number(port), '/mod_mu/func/ping?key=n', { signal: leaving.signal });
+  await heard;
+  // whoever asked has gone, and the question is still there
+  leaving.abort();
+  await expect(asked).rejects.toThrow();
+
+  const from = systemClock.now().getTime();
+  server.child.kill('SIGTERM');
+  expect(await server.ended).toEqual([0, null]);
+  expect(systemClock.now().getTime() - from).toBeLessThan(10_000);
+  expect(server.output()).toMatch(/"level":40,.*"connections":1,"msg":"the database gave no answer/);
+  expect(server.output()).toContain('"msg":"stopped"');
+  expect(server.output()).not.toContain('"level":60');
+  await between.close();
 });
 
 const folder = mkdtempSync(join(tmpdir(), 'panel-main-'));

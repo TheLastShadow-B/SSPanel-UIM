@@ -2,9 +2,9 @@ import { Kysely, type Transaction } from 'kysely';
 import type { Tables } from '../schema/tables.ts';
 import { unitDialect } from './driver.ts';
 import { DatabaseError } from './errors.ts';
+import type { Link } from './link.ts';
 import type { DatabaseOptions } from './options.ts';
 import { Pools } from './pools.ts';
-import { send } from './send.ts';
 
 /** The query builder for one unit of work. Inside `transaction` it is the transaction. */
 export type Unit = Kysely<Tables>;
@@ -18,28 +18,34 @@ export interface Database {
    * session was ended or an account banned: a server for reading can be behind.
    */
   unit(options?: { readonly newest?: boolean }): Unit;
-  /** Resolves when the server that is written to answers and, if there are any, one of those for reading. */
-  ping(): Promise<void>;
-  /** Closes every connection, after the statements that are running. */
-  close(): Promise<void>;
+  /**
+   * Resolves when the server that is written to answers and, if there are any, one of those for reading. The limit is
+   * for the connection and for the answer, each.
+   */
+  ping(limitMs?: number): Promise<void>;
+  /**
+   * Closes every connection, after the statements that are running. After a second it breaks off those that have not
+   * ended, and resolves with their number.
+   */
+  close(): Promise<number>;
 }
 
 /** Connects when the first statement is sent, so it succeeds without a server too. */
 export function openDatabase(options: DatabaseOptions): Database {
   const pools = new Pools(options);
-  const answers = async (acquiring: ReturnType<Pools['writer']>): Promise<void> => {
-    const connection = await acquiring;
+  const answers = async (taking: Promise<Link>, limitMs: number | undefined): Promise<void> => {
+    const link = await taking;
     try {
-      await send(connection, 'SELECT 1');
+      await link.ask('SELECT 1', [], limitMs);
     } finally {
-      connection.release();
+      link.release();
     }
   };
   return {
     unit: ({ newest = false } = {}) => new Kysely<Tables>({ dialect: unitDialect(pools, newest) }),
-    ping: async () => {
-      const reader = pools.separate ? pools.reader(pools.nextTurn()).then(({ connection }) => connection) : undefined;
-      await Promise.all([answers(pools.writer()), reader && answers(reader)]);
+    ping: async (limitMs) => {
+      const reader = pools.separate ? pools.reader(pools.nextTurn(), limitMs).then(({ link }) => link) : undefined;
+      await Promise.all([answers(pools.writer(limitMs), limitMs), reader && answers(reader, limitMs)]);
     },
     close: () => pools.close(),
   };

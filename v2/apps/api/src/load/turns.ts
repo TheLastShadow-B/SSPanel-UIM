@@ -4,7 +4,8 @@ export type TakeTurn = <T>(work: () => Promise<T>) => Promise<T>;
 
 /**
  * Lets so many pieces of work run at the same time. The others wait in the order in which they came, and before each
- * of them the program sees to whatever else has arrived.
+ * of them the program sees to whatever else has arrived. It is for work that is long in itself and that many ask for at
+ * the same moment: the reports of the nodes, and the subscriptions.
  *
  * A subscription of 500 nodes takes some 30 ms in which this process can do nothing else, and a few MB. Without turns,
  * 200 apps that ask at the same moment would keep everybody else waiting for seconds, and take a GB.
