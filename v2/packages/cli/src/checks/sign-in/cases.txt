@@ -1,5 +1,6 @@
 Redis holds neither the email address nor the network address, and forgets by itself
 X-CSRF-Token missing or wrong: nothing is changed; the right one is in the session
+a body of exactly 8 KB is not either, and one of a single byte more is
 a body of more than 8 KB is refused before it is read
 a body of nearly 8 KB is not
 a body that lacks something or has too much is refused by the names of the fields
@@ -20,8 +21,11 @@ a flood from one network of 48 bits 2,000 networks, one try each, that wait: eve
 a flood from one network of 48 bits 2,000 networks, one try each, that wait: so does everybody who mistypes once
 a flood from one network of 48 bits nearly all networks in turn that hammer: every new customer gets in within 5 seconds
 a flood from one network of 48 bits nearly all networks in turn that hammer: so does everybody who mistypes once
+a hash with something before or behind it cannot be read
 a mark cannot be moved to another browser
 a mark counts for 180 days, to the end of the last one, and its day cannot be changed
+a place in the line that was lost to a better one is free for nobody else: the line is as long as before
+a place in the line that was lost to a better one is no failure of the program when its try has not asked for its turn yet, and it hears it then
 a request from another website and one of the panel itself is let through without Sec-Fetch-Site too
 a request from another website signs nobody in, with a cookie, and the session there is goes on
 a request from another website signs nobody in, without a cookie
@@ -36,6 +40,7 @@ a second step of the kind null: no session, and only the right password hears wh
 a sender that goes away before it comes gets no place, and during its check changes nothing
 a sender that goes away while it waits leaves the line, and that is held against it
 a sender that many customers share has ten
+a sender whose 15 minutes were over begins anew, also in the order in which senders are forgotten
 a server for reading that is behind: a ban counts at once
 a server for reading that is behind: a new password counts at once, and the old one no longer
 a server for reading that is behind: a second step counts from the moment it is there
@@ -52,18 +57,26 @@ a session ends when the password changes
 a session ends when the same password is stored again, because the stored text is another one
 a session ends with "remember": 7 days after the sign-in, used or not
 a session ends with "remember": after as many days as the operator says
+a session ends with "remember": after one day at the least and ten years at the most
 a session that ends between two looks at it is a 401, not an error
 a setting with a text that does not fit for the days of "remember": the default counts, and the log names the setting and not the text
 a setting with a text that does not fit for yes or no: every text but 0 and an empty one is yes, and nobody is kept out
+a sign-in that the database breaks off, because it and another change wait for each other, is done again
+a token is called by its SHA-256, and a text that only contains one has no name
 a try that fails, or leaves before its turn, gives its place back
 a try that is refused only because others are under way hears to come again in 2 seconds, and then gets in
 a try that is refused only because others are under way one that never ended, because the program did, is forgotten after a minute
 a try that is refused only because others are under way the same when it is the limit that leaves no more room for the moment
 a wrong password and an unknown account get the same answer, byte for byte
 a wrong password and an unknown account leave the session alone that the browser has
+a wrong password is checked once, and nothing is pretended on top of it
 an account signs in, and hears who it is
 an account that does not exist reaches the limit in the same way, with the same answer
 an unknown account, or one whose password cannot be read, takes as long as a wrong password, within a factor of 1.3
+argon2 is read with the least and with the most work that is allowed, and not with any more or less
+bcrypt is read with 4 to 16 rounds, and not with any more or less
+for an account whose stored password cannot be read it is the same, once
+for an unknown account the typed password is checked like that of accounts that exist
 honest customers in one network of 48 bits, each with a network of 64 bits get in at once while nobody attacks, also when they mistype
 honest customers in one network of 48 bits, each with a network of 64 bits get in when a neighbour attacks from 60 networks: what they do themselves counts for more
 it remembers a bounded number of senders, and forgets first the one that it has known longest
@@ -83,6 +96,8 @@ one address after 50 failures nobody signs in from it, until 15 minutes are over
 one address of IPv6: a network of 64 bits is one address in every limit
 one address of a node: 500 failures, because many customers share it
 one sender has three tries under way at most, until they are over and not only checked
+only a wrong password is held against somebody, and not a right one, with a second step or without
+pretending is the same work as a check of the first account that can be read
 pretending works with the hash of any account, a damaged one, or none
 says of a password what PHP says of it
 signing in again renews the day of that account alone
@@ -92,6 +107,7 @@ somebody who goes away during the check has no session either
 somebody who goes away while they wait leaves the line, and no session is started
 successes and so does a right password that lacks the second step, which is no failure
 successes count as well: 30 for one account in 15 minutes, from wherever they come
+texts of different lengths are not the same, and that is no error
 that cookie gives no access: without the password it is worth nothing
 that cookie made up, changed, of another account or of another panel makes nobody known
 the address and the browser another address changes nothing when nobody asked for that
@@ -103,14 +119,18 @@ the cookie on https: it goes away with the browser, and only the panel itself ca
 the cookie with "remember": it says for how many seconds, and never until when
 the email address an accent makes it another one, typed or stored
 the email address capital letters and spaces around it make no difference, typed or stored
+the fingerprint of an account is the same after an update of the panel, so that no session ends by it
 the line has an end, and says so at once
+the memory holds who did something wrong, and nobody else once they have gone
 the network of 48 bits around an IPv6 address does not matter for a node, which is one of ours
 the network of 48 bits around an IPv6 address is held to account in part for each network of 64 bits in it
 the network of 48 bits around an IPv6 address is no wider: the next one is a stranger, and so is the next IPv4 address
+the next one begins when a check is over, also while that try still goes on, and only one does
 the rows of the sessions are written once a minute at most
 the rows of the sessions say when it began, was last used and ends, from where, with what, and whether it is remembered
 the rows of the sessions that are over go away when the account signs in again, and no others
 the salt counts for the kinds that have none of their own, and only for them
+the same accounts stand in for the same address every time, and others for other addresses
 the settings of the sessions are there from the start, with the defaults of the code
 the stored password is not written again
 the stored password of every kind that PHP made can be used, whatever kind the configuration names
@@ -122,14 +142,36 @@ three tries under way are ten for the address of a node
 three tries under way are the most for all known browsers of one account together
 three tries under way are the most for one IPv6 network of 64 bits
 three tries under way are the most for one address, whatever accounts they are for
+three tries under way of the known browsers of one account are no matter to those of another
 two checks at a time for everybody, and among equals the one that came first is next
 very many senders in one site do not make the program forget the site
+what a browser was given before an update of the panel still counts
 what does not have its form is nothing
 what is damaged, unknown, or would take the server hours cannot be read
+what is held against a sender a right password is nothing, however often
+what is held against a sender after "come again in 2 seconds", coming after 0 ms: little is false
+what is held against a sender after "come again in 2 seconds", coming after 1499 ms: little is false
+what is held against a sender after "come again in 2 seconds", coming after 1500 ms: little is true
+what is held against a sender after "come again in 2 seconds", coming after 2000 ms: little is true
+what is held against a sender after "come again in 3 seconds", coming after 0 ms: little is false
+what is held against a sender after "come again in 3 seconds", coming after 2499 ms: little is false
+what is held against a sender after "come again in 3 seconds", coming after 2500 ms: little is true
+what is held against a sender after "come again in 3 seconds", coming after 3000 ms: little is true
+what is held against a sender whoever goes away while it waits: little is false
+what is held against a sender whoever goes away while it works: little is true
+what is held against a sender whoever lost a place and comes again after 0 ms: little is false
+what is held against a sender whoever lost a place and comes again after 2500 ms: little is true
 what is written down every try, as the old panel writes it, when the operator wants that
 what is written down no try, when the setting is off or not there
 what is written down the time of the last sign-in, and only of one that worked
+what was counted beyond a limit, as when a node was taken away, counts until there is room again
+what was counted by several limits keeps somebody waiting for the one that takes longest
+what was counted from elsewhere, or for others, is not forgotten by a success
+what was counted is not forgotten by a try of which nobody knows how it would have ended
+what was counted longer than 15 minutes ago gives no room to tries at the same moment either
 whatever comes, goes, fails and leaves in whatever order, nobody waits while a place is free
+when Redis fails, or answers with something that is no answer, nobody signs in, and the log says what failed
+when Redis goes away during the check, the answer comes all the same, and the log says that nothing was counted
 when the line is full a better one takes the place of the worst, who hears it at once
 when the line is full a check that has begun is never stopped
 when the line is full among those that did nothing wrong, one that was never refused is better than one that was
@@ -141,6 +183,7 @@ while too many sign in one more is refused at once with 503, and nothing is coun
 while too many sign in refusing one asks neither the database nor Redis
 while too many sign in somebody who never failed takes the place of somebody who did, who hears it at once
 who goes first a sender that is alone in its site is held to account like one without
+who goes first and not any sooner
 who goes first every fourth turn is for the one that has waited longest, so nobody waits for ever
 who goes first of the address that many customers share a tenth is held against it
 who goes first of what others in the same site did a tenth is held against it, and all of what it did itself
@@ -150,6 +193,9 @@ who goes first what is held against a sender is forgotten after 15 minutes
 who may do what, looked up for each request a banned account can sign in, and a banned operator has no module
 who may do what, looked up for each request a customer reaches their own things and no module; an operator reaches every module
 who may do what, looked up for each request an operator who is one no longer has no module from that moment
+who may do what, looked up for each request the rest of the panel is told the account, its rights and its session
 who may do what, looked up for each request whoever is banned may ask why and sign out, and nothing else
+whoever is not signed in hears how to: every 401 says it, as HTTP wants it
 without Redis nobody signs in, and whoever is signed in goes on
+without an account to be like it is the work of what PHP writes for the configured kind
 without the database it is a 503 for everybody, and no try is counted
