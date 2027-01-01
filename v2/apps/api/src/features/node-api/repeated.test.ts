@@ -33,19 +33,30 @@ describe.each([
     times: timesRules,
   },
 ])('the same report to $what', ({ what, entries, others, times }) => {
-  test('counts once for 30 seconds from the first time on, however often it comes, and then again', async () => {
+  test('counts once for 25 seconds from the first time on, however often it comes, and then again', async () => {
     const panel = program();
     const steps = [
       { later: 0, booked: 1 },
       { later: 20, booked: 1 },
-      { later: 10, booked: 1 },
+      { later: 5, booked: 1 },
       { later: 1, booked: 2 },
-      { later: 29, booked: 2 },
+      { later: 24, booked: 2 },
     ];
     for (const { later, booked } of steps) {
       panel.clock.advance(later * 1000);
       expect(await send(panel, what, entries)).toBe(ok);
       expect(await times()).toBe(booked);
+    }
+  });
+
+  test('counts each time when the node sends one every 30 seconds', async () => {
+    const panel = program();
+    // so that the first one comes at the end of a second
+    panel.clock.advance(999);
+    for (let count = 1; count <= 3; count++) {
+      expect(await send(panel, what, entries)).toBe(ok);
+      expect(await times()).toBe(count);
+      panel.clock.advance(30_000);
     }
   });
 
@@ -120,13 +131,13 @@ describe('while a report is being booked', () => {
     expect(begun).toHaveLength(2);
   });
 
-  test('one with the same bytes that comes after 30 seconds is another one', async () => {
+  test('one with the same bytes that comes 30 seconds later is another one', async () => {
     const panel = program();
     const { sent } = await whileHeld(async ({ trx, waiting }) => {
       await trx.selectFrom('user').select('id').where('id', '=', '1').forUpdate().execute();
       const first = send(panel, 'traffic', traffic);
       await waiting(1, lockCustomers);
-      panel.clock.advance(31_000);
+      panel.clock.advance(30_000);
       const next = send(panel, 'traffic', traffic);
       await waiting(1, 'insert into `node_report`%');
       return { sent: [first, next] };
