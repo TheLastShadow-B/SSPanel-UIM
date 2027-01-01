@@ -41,4 +41,8 @@ test('a group for a region has the nodes with the region in their name, and lead
 test('groups of the operator that hold a list of proxies replace the nodes, and anything else there fails', () => {
   expect(write(cmfa, { ...own, groupConfig: { proxies: [{ name: 'x' }] } })).toContain('proxies:\n- name: x\n');
   expect(() => write(cmfa, { ...own, groupConfig: { proxies: 'text' } })).toThrow('something else than a list');
+  // one without a name is in no region, and costs the others nothing
+  const some = write(calshHako, { ...own, groupConfig: { proxies: [{ type: 'direct' }, { name: 'HK x' }] } });
+  expect(some).toContain('\nproxies:\n- type: direct\n- name: HK x\n');
+  expect(some).toContain('  proxies:\n  - HK x\n');
 });

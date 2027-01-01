@@ -8,7 +8,9 @@ v2/bin/panel run --pull v2/.out/mutation -- node v2/tools/mutation/src/main.ts l
 v2/bin/panel run --pull v2/.out/mutation -- node v2/tools/mutation/src/main.ts legacy --fresh  # forget the last run
 ```
 
-It is not part of `panel check`, because it takes minutes: `core` half a one, `legacy` about four, on four cores. For a part that takes longer, give the run more time with `--timeout`.
+It is not part of `panel check`, because it takes minutes: `core` a little more than one, `legacy` about four and a half, `sub-formats` and `sub-request` about eight each, on four cores. For a part that takes longer, give the run more time with `--timeout`.
+
+The subscriptions are two parts: `sub-formats` is what stands in the file of an app, and `sub-request` is who gets one and what surrounds it.
 
 ## What it does
 

@@ -123,6 +123,11 @@ test('two kinds read a switch by its word, and two by whether anything stands th
     ['1.0', true, true],
     ['" Yes\\n"', true, true],
     ['"ON"', true, true],
+    ['"\\u000b1"', true, true],
+    ['"1\\u000b"', true, true],
+    ['"V1"', false, true],
+    ['"1V"', false, true],
+    ['"not on"', false, true],
     ['"false"', false, true],
     ['"off"', false, true],
     ['2', false, true],
@@ -148,7 +153,8 @@ test('a text where a list of names was expected gives its first byte, which can 
     node(vless, '{"security":"tls","header":{"request":{"headers":{"Host":"香港"}}}}', '香港'),
     node(shadowsocks),
   );
-  const bytes = Buffer.concat([Buffer.from(', tls=true, sni='), Buffer.of(0xe9), Buffer.from(', skip-cert-verify')]);
+  const start = `\n[Proxy]\n香港 = vless, node.example.com, 443, username=${uuid}, tls=true, sni=`;
+  const bytes = Buffer.concat([Buffer.from(start), Buffer.of(0xe9), Buffer.from(', skip-cert-verify=false\nn = ss')]);
   expect(Buffer.from(file).includes(bytes)).toBe(true);
   expect(String(file)).toContain('\nn = ss, node.example.com, 10007, ');
   expect(String(file)).toContain('\nHK = select, 香港\n');
@@ -201,4 +207,11 @@ test('a name belongs to the first region that it tells, and nothing in it is cha
     ].join('\n'),
   );
   expect(file).not.toContain('left out');
+});
+
+test('the options of a plugin are split at the first = alone, as explode() with a limit of two does', () => {
+  const given = (options: string) => line(shadowsocks, JSON.stringify({ plugin: 'obfs', plugin_option: options }));
+  expect(given('obfs=http;obfs-host=a=b')).toContain(', obfs=http, obfs-host=a=b, ');
+  // so the mode is `http=` here, which is none
+  expect(given('obfs=http=;obfs-host=a')).toBeUndefined();
 });

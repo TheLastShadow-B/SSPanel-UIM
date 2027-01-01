@@ -11,6 +11,7 @@ const db = database.unit();
 /** What goes wrong when the database has answered, such as `Select subscribe_log`, and what the error says more. */
 let broken: string | undefined;
 let detail = '';
+const asked: string[] = [];
 const answered = (what: string): void => {
   if (what === broken) throw new Error(`broken: ${what}${detail}`);
 };
@@ -18,7 +19,7 @@ const panel = testApp({
   features: [plainSubscription],
   config: testConfig({ PANEL_TRUSTED_PROXIES: '127.0.0.1' }),
   redis: await testRedis(),
-  database: watched(database, { answered }),
+  database: watched(database, { sent: (what) => void asked.push(what), answered }),
 });
 const now = panel.clock.now().getTime() / 1000;
 const set = (item: string, value: string): Promise<void> => setSetting(db, item, value);
@@ -47,14 +48,14 @@ beforeEach(async () => {
   await set('notify_new_subscribe', '0');
 });
 
-/** Fetches with this name of the client program, whose characters are sent as UTF-8. */
-const fetchAs = (agent: string | Uint8Array, { id = 7, from = '192.0.2.10' } = {}): Promise<Response> =>
+/** Fetches with this name of the client program, whose characters are sent as UTF-8, or without any. */
+const fetchAs = (agent: string | Uint8Array | undefined, { id = 7, from = '192.0.2.10' } = {}): Promise<Response> =>
   Promise.resolve(
     panel.app.request(`/sub/token-${id}/plain`, {
       headers: {
         host: 'panel.example.com',
         'x-forwarded-for': from,
-        'user-agent': Buffer.from(agent).toString('latin1'),
+        ...(agent !== undefined && { 'user-agent': Buffer.from(agent).toString('latin1') }),
       },
     }),
   );
@@ -113,8 +114,11 @@ test.each([
 test('a name without markup is stored as it came', async () => {
   // one old page writes the text into HTML, where &lt; becomes < as a letter; the other shows it as it is
   const names = ['', 'App/1.0', 'App &lt;b&gt; &amp; "x" \'y\'', '应用/1.0 🚀', 'a'.repeat(1024), '香'.repeat(1024)];
+  // the sign that some programs put in front of a text belongs to it as well
+  names.push('\uFEFFApp/1.0');
   for (const name of names) expect((await fetchAs(name)).status).toBe(200);
-  expect((await rows()).map((stored) => stored.request_user_agent)).toEqual(names);
+  expect((await fetchAs(undefined)).status).toBe(200);
+  expect((await rows()).map((stored) => stored.request_user_agent)).toEqual([...names, '']);
 });
 
 test('a name is as long as it has characters, whatever they are', async () => {
@@ -129,11 +133,14 @@ test('a name that does not fit fails and leaves nothing, also when only its mark
   expect((await fetchAs('<'.repeat(256))).status).toBe(200);
   expect((await rows()).map((stored) => stored.request_user_agent)).toEqual(['&lt;'.repeat(256)]);
   await db.deleteFrom('subscribe_log').execute();
+  asked.length = 0;
   for (const name of ['a'.repeat(1025), '<'.repeat(257), `${'a'.repeat(1021)}<`, Uint8Array.of(65, 0xff)]) {
     const response = await fetchAs(name);
     expect([response.status, response.headers.get('content-type')]).toEqual([500, 'text/html; charset=UTF-8']);
   }
   expect(await rows()).toEqual([]);
+  // the database is not even asked to take it: there are some that would cut it and say nothing
+  expect(asked).not.toContain('Insert subscribe_log');
   // the name is not looked at when nothing is written down
   await set('subscribe_log', '0');
   expect((await fetchAs('a'.repeat(1025))).status).toBe(200);
@@ -146,7 +153,8 @@ test('a new address is told by mail, once', async () => {
   await fetchAs('App');
   await fetchAs('App', { from: '192.0.2.1' }); // a part of the one before, which the old panel takes for known
   await fetchAs('App', { from: '192.0.2.20' });
-  await fetchAs('App', { id: 8 });
+  // wants messages and has named no messenger, so mail is what is left, and nobody has to hear of it
+  expect(await loggedWhile(() => fetchAs('App', { id: 8 }))).toEqual([]);
   expect((await mails()).map(({ to_email: to }) => to)).toEqual(['7@example.com', '7@example.com', '8@example.com']);
   expect(await rows()).toEqual([
     row('App'),
@@ -158,7 +166,9 @@ test('a new address is told by mail, once', async () => {
   const [mail] = await mails();
   expect(mail).toMatchObject({ subject: 'SSPanel-UIM-新订阅通知', template: 'warn.tpl', time: now });
   expect(mail?.array).toMatch(/^\{"user":\{"id":7,"user_name":"Customer 7",.*,"entry_group":0\},"title":"SSPanel/);
-  expect(mail?.array).toContain('"u":9007199254740993,"d":2,');
+  expect(mail?.array).toContain(
+    '"u":9007199254740993,"d":2,"transfer_today":0,"transfer_total":0,"transfer_enable":9007199254740993,',
+  );
   expect(mail?.array).toContain('"money":12.5,"ref_by":0,');
   expect(mail?.array).toContain('"auto_reset_bandwidth":"0.00"');
   expect(JSON.parse(mail?.array ?? '')).toMatchObject({
@@ -175,6 +185,22 @@ async function loggedWhile(work: () => Promise<unknown>): Promise<readonly Recor
   return lines.map((text) => line.parse(JSON.parse(text))).filter(({ msg }) => msg !== 'request');
 }
 const file = (id: number): string => `https://panel.example.com/sub/token-${id}\n`;
+
+test('without a row in the settings nothing is written down, nobody is told, and the panel has its first name', async () => {
+  const forget = (item: string) => db.deleteFrom('config').where('item', '=', item).execute();
+  await set('notify_new_subscribe', '1');
+  await forget('subscribe_log');
+  await fetchAs('App');
+  expect([await rows(), await mails()]).toEqual([[], []]);
+  await set('subscribe_log', '1');
+  await forget('notify_new_subscribe');
+  await fetchAs('App');
+  expect([await rows(), await mails()]).toEqual([[row('App')], []]);
+  await set('notify_new_subscribe', '1');
+  await forget('app_name');
+  await fetchAs('App', { from: '192.0.2.20' });
+  expect((await mails()).map(({ subject }) => subject)).toEqual(['SSPanel-UIM-新订阅通知']);
+});
 
 test('who wants to be told by messenger is told by mail until there is one', async () => {
   await set('notify_new_subscribe', '1');
