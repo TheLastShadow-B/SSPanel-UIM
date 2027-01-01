@@ -6,12 +6,12 @@
 
 | Folder | What belongs there | State |
 | --- | --- | --- |
-| `packages/core` | business rules: no HTTP, no SQL, no system time | started: the clock, exact money, what counts as a customer's device, the keys for Shadowsocks 2022, how the rate of a node changes in a day, and what the probes of the nodes mean |
+| `packages/core` | business rules: no HTTP, no SQL, no system time | started: the clock, exact money, what counts as a customer's device, the keys for Shadowsocks 2022, how the rate of a node changes in a day, what the probes of the nodes mean, the state of a node, and the country in its name |
 | `packages/cli` | the `panel` command and the checks | started |
 | `packages/db` | table types, queries, migrations | started: the baseline, connections, migrations, test databases; see `database.md` |
-| `packages/contract` | schemas shared by the server and the web apps, and the published description of the API (`openapi.json`) | started: modules, failures, health, the session |
+| `packages/contract` | schemas shared by the server and the web apps, and the published description of the API (`openapi.json`) | started: modules, failures, health, the session, the operator's nodes |
 | `packages/legacy` | JSON, ETags, YAML and times whose text is the same as the old panel's, byte for byte | complete; see `legacy.md` |
-| `apps/api` | the HTTP server: the API, `/mod_mu`, `/sub`, incoming messages from other services | started: the foundation, the health answer and the sign-in; see `api.md` and `sign-in.md` |
+| `apps/api` | the HTTP server: the API, `/mod_mu`, `/sub`, incoming messages from other services | started: the foundation, the health answer, the sign-in and the operator's nodes (reading); see `api.md` and `sign-in.md` |
 | `apps/worker` | scheduled jobs and queues | not created yet |
 | `apps/web` | the customers' app and the operator's app | started: the frame, the components and sample pages |
 | `recordings/` | recorded answers of the old panel, which the new one is compared with | `/mod_mu`, `/sub` and one job; see `recordings.md` |
@@ -68,6 +68,7 @@ What the present ones make sure of is printed by `panel check --list`. Some thin
 - **legacy** compares with what PHP printed once. The comparison with PHP itself is `v2/bin/panel host v2/tools/legacy/compare.sh`; run it after every change to `packages/legacy`.
 - **sign-in** signs in with the passwords of `checks/sign-in/hashes.txt`, for which PHP said whether they are right, and runs the tests of the sign-in, each of which is one case. `cases.txt` names those that must be there, so a case that is lost is noticed; add a line for a new one.
 - **connections** goes from the environment to real servers: two MariaDB and two Redis of its own, which `tools/server/connections.sh` starts before the run and removes after it. Its cases are `*.case.ts` in `apps/api/src/config/connections`, which **unit** does not see; `cases.txt` names those that must be there. With a part of a name it runs the cases that have it in theirs: `panel check connections TLS`.
+- **nodes-api** fills three databases, asks the panel about the nodes as the page would, in a program of its own (`apps/api/dev/ask-nodes.ts`), and compares every number and word with what it works out by itself from the rows (`expected.ts`). Nothing in there may come from the feature. Two of the databases are made-up data with the cases of `own-rows.ts`; the third holds what PHP was asked once: in which country more than 2,000 names are, and what days of measurements look like. `ask-php.php` says how its answers are made anew, which is needed after a change to `names.ts`, `histories.ts` or the nodes of the made-up data. Then it asks as everybody who may not, and looks for secrets in every answer and in the log.
 
 The tests of `apps/api` need a Redis, and those of `packages/db` and `apps/api` a MariaDB on which they can make databases. In a slot, the addresses are in the environment (`PANEL_REDIS_*`, `PANEL_DB_*`).
 
