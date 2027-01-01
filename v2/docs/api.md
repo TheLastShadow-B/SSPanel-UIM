@@ -24,7 +24,7 @@ export const nodes: Feature = { name: 'nodes', routes: [list] };
 - **The size of a body**: 1 MiB, unless the route says `bodyLimit`. It is refused before it is read when the request says how long it is.
 - **A password** is only checked through `services.passwordQueue`, which keeps slow checks from taking the whole program (`sign-in.md`).
 - **A route that signs somebody in** needs `onlyFromOwnPages: true`, so that another website cannot sign a visitor in to an account of its own.
-- **Input** is checked before the handler runs, and every wrong field is reported at once. Use `z.strictObject` for a body, so that a misspelt field is refused instead of ignored.
+- **Input** is checked before the handler runs, and every wrong field is reported at once. Use `z.strictObject` for a body, so that a misspelt field is refused instead of ignored. An address that takes no questions says so with `query: noQuestions`, and then refuses one that comes.
 - **The database** is `db` in the call, one unit for each request; see `database.md`. Open another from `services.database` only for what must be the newest state (`{ newest: true }`), or for what several requests share (below). When the database cannot be reached, or gives no answer in time, the answer is 503 `unavailable`; no question waits longer than 20 seconds.
 - **Failures**: `throw new ProblemError('not_found')`. The codes are in `packages/contract/src/problems.ts`; a new one is one line there. Any other exception becomes a 500 that says nothing about its cause, and a line in the log.
 - **Order**: list an address without parameters before one that would match it too, such as `/things/new` before `/things/{id}`.
@@ -90,18 +90,43 @@ export const nodes: Feature = { name: 'nodes', routes: [list] };
 - **An app that hangs up** leaves the line at once. `mount.ts` and `customer.ts` look at `request.signal` before each step that costs something, so there is no further question, no file and no row for it. The status in the log is 499.
 - **Every failure** is an exception and becomes the page for 500: a limit of 0, a method of Shadowsocks 2022 that is no text, a name of a program that is too long or not UTF-8, and a profile that is broken.
 
+## The operator's nodes
+
+`src/features/nodes/` answers what the operator's app, and later agents, want to know about the nodes. It only reads.
+
+| Address below `/api/v1/admin` | What it is for |
+| --- | --- |
+| `GET /nodes` | all nodes at once, or those that the filters let through; `meta.total_unfiltered` says how many there are |
+| `GET /nodes/status` | only what changes all the time, for a page that asks every 15 seconds |
+| `GET /nodes/{id}` | everything about one node, its settings among it |
+| `GET /nodes/{id}/connectivity` | the last 24 hours to each carrier and target. It belongs to the module `probes` |
+
+What the words and numbers mean is in the description of the API (`packages/contract/src/nodes.ts`), because that is what an agent reads. What they are made of:
+
+- **The state of a node and its problem** are decided in one place, `packages/core/src/nodes/node-state.ts`, by the time of the clock that the program is given. A node asks for its customers once a minute, and that is its check-in. So a node that is `late`, after 3 minutes, has missed two and is due with the third.
+- **The carriers**: `packages/core/src/probes/` has the rules, `lines.ts` finds the newest round of each node and says whether it still counts, and `connectivity.ts` reads the rounds of a day. A round counts until three times the time between two rounds of the node's own group have passed. One whose stamp is ahead of the panel's clock counts at once when it is at most 30 seconds ahead, which is what the panel takes from a node, and not at all before its time when it is further ahead. `rounds.ts` reads what is stored: what cannot be read costs only the carrier or the target that it is about. Both answers go by the same rules. What is not known is `unknown` and never `down`; when a node that should measure has no round that counts, its problem is `not_measured`.
+- **The country** is what the operator has set, or else what the name says (`packages/core/src/regions/region.ts`).
+- **The settings** (`config.ts`): a value is shown when its name stands on a list of harmless ones, at its place, and everything else is `{"hidden": true}`. A new setting is therefore hidden until somebody adds it, to the list and to `config.test.ts`, which says for each who reads it. Ask whether it can ever be a secret, and whether it is free text: both stay hidden. The check has a list of its own (`harmless.ts` there), which is not to be a copy of this one. The list of columns in `row.ts` is the other half: `password` is not on it, so it is never read.
+- **Who asks at about the same moment gets the same reading** (`reading.ts`), whether for the list or for the status. Whether somebody may ask is decided for each request before that. The days of two nodes at most are worked out at a time.
+- **The cost**: a reading is four statements, however many nodes there are and however many people share it, and the measurements are read through the index by node and minute, only the newest of each. Write the question for the newest with `ORDER BY minute DESC LIMIT 1` and ask for nothing but the minute in it: for `MAX(minute)` the database reads every round of every node, and with a condition for another column it does so as long as it has not counted what is in the table, as after an import. `nodes.test.ts` notices both, and `v2/bin/panel run -- node v2/apps/api/dev/nodes-cost.ts` shows what the database does and how long it takes with 25 nodes and a week of rounds.
+- **Text from outside**: the label, the address and the port of a target can come from a web address that somebody else runs. Everything else was written by the operator. All of it is plain data, and the description says so.
+
+`panel check nodes-api` is the proof; `structure.md` says how it works.
+
 ## Long work
 
 The program has one thread, so whatever it does for one request, all others wait for. `src/load/` has what helps:
 
 - `shared(work)` lets everybody who asks at about the same moment share one piece of work that begins after they asked. One runs and one waits at most. The work belongs to no single request, so it opens a unit of its own, `services.database.unit({ newest: true })`.
 
-  Work that is not done after 10 seconds is abandoned, because everybody who asks later waits for it: those who share it get an error, and the next one begins. The work itself goes on until the question it is at has ended, which has a limit too (`database.md`). So no more than two or three that were abandoned are open at a time, besides the one that runs, each with at most one of the ten connections. Work gets an `AbortSignal` that says it was abandoned. Look at it before each further question to the database.
+  Work that is not done after 10 seconds is abandoned, because everybody who asks later waits for it: those who share it get a `LateError`, for which the API answers 503, and the next one begins. The work itself goes on until the question it is at has ended, which has a limit too (`database.md`). So no more than two or three that were abandoned are open at a time, besides the one that runs. Each has one connection, or as many as it asks for at the same moment. Work gets an `AbortSignal` that says it was abandoned. Look at it before each further question to the database.
 - `inPieces(items, each)` goes through a long list and lets others have a turn after every few hundred items. Use it for everything that can be thousands of rows.
 - `turns(most)` lets so many pieces of work run at the same time. The others wait in the order in which they came, without a connection to the database if they ask for theirs only when it is their turn, and before each of them everybody else has a turn. Use it for work that is long in itself and that many ask for at once. Everybody who is to wait in the same line needs the same `turns`, so make it once.
 
-  `mostWaiting` bounds the line: who comes then gets `LineIsFull`. Give the work the signal of its request, and whoever hangs up leaves the line with `HungUp`. `rounds` is how often the program goes through its loop before each piece. It takes one new connection in each round, so with one round and pieces of 30 ms no more than 30 new connections get in within a second, and all others wait: give work of that length 20.
+  `mostWaiting` bounds the line: who comes then gets `LineIsFull`. Give the work the signal of its request, and whoever hangs up leaves the line with `HungUp`. `rounds` is how often the program goes through its loop before each piece. It takes one new connection in each round, so with one round and pieces of 30 ms no more than 30 new connections get in within a second, and all others wait: give work of that length 20. With `patienceMs`, whoever has waited that long gets a `LateError`: for what programs ask for again by themselves.
 - `oneByOne()` is `turns(1)` without the work: it lets those who are ready at the same moment go on one after the other, with a turn for others in between.
+
+**The pages never hold up the nodes.** Everything that a request under `/api/v1` asks of the database, the question for its session included, stands in the second line: all such requests together have at most half of the connections, and the rest waits apart from the nodes and the customers' apps (`database.md`). `app.ts` puts them there, in one place, and no feature has to do anything for it. The health address is the exception: whoever watches the panel asks it, and busy pages are no reason to say that the database does not answer. Only one thing can undo it: a page that begins shared work for which a node then waits too. Give the pages a `shared` of their own.
 
 `request.signal` says whether the caller has gone away. Look at it before long work that only the caller needs.
 

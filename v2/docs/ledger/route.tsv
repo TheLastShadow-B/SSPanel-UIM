@@ -63,8 +63,8 @@ route	GET /admin/setting/support	Support settings page	app/routes.php:303	M9	reb
 route	GET /admin/subscribe	List of subscription fetches	app/routes.php:248	M9	rebuild			open
 route	GET /admin/subscription	List of subscriptions	app/routes.php:328	M7	rebuild			open
 route	GET /admin/subscription/{id:[0-9]+}/edit	Page to change a subscription	app/routes.php:329	M7	rebuild			open
-route	GET /admin/syslog	List of system log entries	app/routes.php:260	M9	rebuild			open
-route	GET /admin/syslog/{id:[0-9]+}/view	One system log entry	app/routes.php:261	M9	rebuild			open
+route	GET /admin/syslog	List of system log entries	app/routes.php:260	M9	drop			open
+route	GET /admin/syslog/{id:[0-9]+}/view	One system log entry	app/routes.php:261	M9	drop			open
 route	GET /admin/system	Page with the version, the database version and the last daily job	app/routes.php:264	M9	rebuild			open
 route	GET /admin/ticket	List of all tickets	app/routes.php:189	M8	rebuild			open
 route	GET /admin/ticket/{id:[0-9]+}/view	One ticket, operator's view	app/routes.php:191	M8	rebuild			open
@@ -185,15 +185,15 @@ route	POST /admin/setting/ref	Saves the referral settings	app/routes.php:298	M9	
 route	POST /admin/setting/reg	Saves the registration settings	app/routes.php:300	M9	rebuild			open
 route	POST /admin/setting/sub	Saves the subscription settings	app/routes.php:302	M9	rebuild			open
 route	POST /admin/setting/support	Saves the support settings	app/routes.php:304	M9	rebuild			open
-route	POST /admin/setting/test/discord	Sends a test message to Discord	app/routes.php:314	M9	rebuild			open
+route	POST /admin/setting/test/discord	Sends a test message to Discord	app/routes.php:314	M9	drop			open
 route	POST /admin/setting/test/email	Sends a test mail	app/routes.php:306	M9	rebuild			open
-route	POST /admin/setting/test/slack	Sends a test message to Slack	app/routes.php:318	M9	rebuild			open
+route	POST /admin/setting/test/slack	Sends a test message to Slack	app/routes.php:318	M9	drop			open
 route	POST /admin/setting/test/telegram	Sends a test message to Telegram	app/routes.php:310	M9	rebuild			open
 route	POST /admin/subscribe/ajax	Subscription fetches, as data for the table	app/routes.php:249	M9	rebuild			open
 route	POST /admin/subscription/ajax	Subscriptions, as data for the table	app/routes.php:332	M7	rebuild			open
 route	POST /admin/subscription/{id:[0-9]+}/cancel	Cancels a subscription	app/routes.php:331	M7	rebuild			open
-route	POST /admin/syslog/ajax	System log entries, as data for the table	app/routes.php:262	M9	rebuild			open
-route	POST /admin/system/check_update	Asks whether a newer version exists	app/routes.php:265	M9	rebuild			open
+route	POST /admin/syslog/ajax	System log entries, as data for the table	app/routes.php:262	M9	drop			open
+route	POST /admin/system/check_update	Asks whether a newer version exists	app/routes.php:265	M9	drop			open
 route	POST /admin/ticket	Address set aside for opening a ticket as an operator	app/routes.php:190	M8	rebuild			open
 route	POST /admin/ticket/ajax	Tickets, as data for the table	app/routes.php:196	M8	rebuild			open
 route	POST /admin/ticket/{id:[0-9]+}	Replies to a ticket as an operator	app/routes.php:193	M8	rebuild			open
@@ -229,7 +229,7 @@ route	POST /user/edit/method	Changes the Shadowsocks cipher	app/routes.php:69	M5
 route	POST /user/edit/passwd_reset	Gives a new connection password and UUID	app/routes.php:67	M5	rebuild			open
 route	POST /user/edit/password	Changes the sign-in password	app/routes.php:66	M5	rebuild			open
 route	POST /user/edit/send	Sends a code to a new email address before it is changed	app/routes.php:77	M5	rebuild			open
-route	POST /user/edit/theme	Changes the page theme	app/routes.php:73	M5	rebuild			open
+route	POST /user/edit/theme	Changes the page theme	app/routes.php:73	M5	drop			open
 route	POST /user/edit/theme_mode	Changes light, dark or automatic mode	app/routes.php:74	M5	rebuild			open
 route	POST /user/edit/unbind_im	Removes the bound chat account	app/routes.php:65	M5	rebuild			open
 route	POST /user/edit/url_reset	Replaces the subscription link	app/routes.php:70	M5	rebuild			open

@@ -15,6 +15,12 @@ test.each([
   [33.333333333333336, 33.33],
   [0, 0],
   [-0, -0],
+  // times 100 these fall just below a whole number
+  [0.29, 0.29],
+  [1037.59, 1037.59],
+  // here two floats lie a hundredth or two apart, and PHP moves some of them
+  [75257061417132.19, 75257061417132.19],
+  [81487414956037.95, 81487414956037.97],
   // no digits behind the point are left
   [1e15 + 0.25, 1e15 + 0.25],
   [1e17, 1e17],

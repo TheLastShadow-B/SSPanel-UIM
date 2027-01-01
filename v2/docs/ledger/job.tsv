@@ -9,20 +9,20 @@ job	Cron::processPendingOrder	Every run: moves paid orders on and cancels unpaid
 job	Cron::processTabpOrderActivation	Every run: ends and starts packages of time and traffic	src/Command/Cron.php:38	M7	rebuild			open
 job	Cron::processTimeOrderActivation	Every run: adds bought time	src/Command/Cron.php:40	M7	rebuild			open
 job	Cron::processTopupOrderActivation	Every run: adds paid top-ups to the balance	src/Command/Cron.php:41	M7	rebuild			open
-job	Cron::removeInactiveUserLinkAndInvite	Daily, if switched on: deletes links and invite codes of inactive customers	src/Command/Cron.php:82	M10	rebuild			open
+job	Cron::removeInactiveUserLinkAndInvite	Daily, if switched on: deletes links and invite codes of inactive customers	src/Command/Cron.php:82	M10	drop			open
 job	Cron::resetFreeUserBandwidth	Daily: gives free customers new traffic on their day of the month	src/Command/Cron.php:74	M10	rebuild			open
 job	Cron::resetNodeBandwidth	Daily: sets a node's used traffic to zero on its day of the month	src/Command/Cron.php:73	M4	rebuild			open
 job	Cron::resetTodayBandwidth	Daily: sets every customer's traffic of today to zero	src/Command/Cron.php:89	M10	rebuild			open
 job	Cron::sendDailyFinanceMail	At midnight, if switched on: sends the daily finance report	src/Command/Cron.php:121	M10	rebuild			open
-job	Cron::sendDailyJobNotification	Daily, if switched on: tells the group the daily job ran	src/Command/Cron.php:100	M10	rebuild			open
+job	Cron::sendDailyJobNotification	Daily, if switched on: tells the group the daily job ran	src/Command/Cron.php:100	M10	drop			open
 job	Cron::sendDailyTrafficReport	Daily: sends customers their traffic report	src/Command/Cron.php:75	M10	rebuild			open
-job	Cron::sendDiaryNotification	Daily, if switched on: sends the group the figures of the day	src/Command/Cron.php:86	M10	rebuild			open
+job	Cron::sendDiaryNotification	Daily, if switched on: sends the group the figures of the day	src/Command/Cron.php:86	M10	drop			open
 job	Cron::sendMonthlyFinanceMail	First of the month at midnight, if switched on: sends the monthly finance report	src/Command/Cron.php:141	M10	rebuild			open
 job	Cron::sendPaidUserUsageLimitNotification	Every run: tells customers their traffic is nearly used up	src/Command/Cron.php:49	M10	rebuild			open
 job	Cron::sendWeeklyFinanceMail	Monday at midnight, if switched on: sends the weekly finance report	src/Command/Cron.php:131	M10	rebuild			open
 job	Cron::updateNodeIp	Every run: looks up the IP addresses of the nodes	src/Command/Cron.php:52	M4	rebuild			open
 job	Detect::ban	Every hour, if switched on: bans customers with too many audit hits and lifts bans that are over	src/Command/Cron.php:157	M10	rebuild			open
-job	Detect::gfw	Every hour, if switched on: tests whether nodes are blocked	src/Command/Cron.php:149	M10	rebuild			open
+job	Detect::gfw	Every hour, if switched on: tests whether nodes are blocked	src/Command/Cron.php:149	M10	drop			open
 job	SubscriptionService::expireSubscription	Daily: ends subscriptions that are not renewed	src/Command/Cron.php:94	M7	rebuild			open
 job	SubscriptionService::generateRenewalOrder	Daily: makes renewal bills	src/Command/Cron.php:92	M7	rebuild			open
 job	SubscriptionService::processAutoRenew	Daily: pays renewals from the balance or the saved card	src/Command/Cron.php:93	M7	rebuild			open

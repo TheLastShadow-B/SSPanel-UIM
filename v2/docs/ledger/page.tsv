@@ -45,8 +45,8 @@ page	admin/setting/sub.tpl	Subscription settings	resources/views/cafe/admin/sett
 page	admin/setting/support.tpl	Support settings	resources/views/cafe/admin/setting/support.tpl	M9	rebuild			open
 page	admin/subscription/edit.tpl	Change a subscription	resources/views/cafe/admin/subscription/edit.tpl	M7	rebuild			open
 page	admin/subscription/index.tpl	Subscriptions	resources/views/cafe/admin/subscription/index.tpl	M7	rebuild			open
-page	admin/syslog/index.tpl	System log	resources/views/cafe/admin/syslog/index.tpl	M9	rebuild			open
-page	admin/syslog/view.tpl	One system log entry	resources/views/cafe/admin/syslog/view.tpl	M9	rebuild			open
+page	admin/syslog/index.tpl	System log	resources/views/cafe/admin/syslog/index.tpl	M9	drop			open
+page	admin/syslog/view.tpl	One system log entry	resources/views/cafe/admin/syslog/view.tpl	M9	drop			open
 page	admin/system.tpl	Version and system information	resources/views/cafe/admin/system.tpl	M9	rebuild			open
 page	admin/ticket/index.tpl	Tickets, operator's view	resources/views/cafe/admin/ticket/index.tpl	M8	rebuild			open
 page	admin/ticket/view.tpl	One ticket, operator's view	resources/views/cafe/admin/ticket/view.tpl	M8	rebuild			open

@@ -25,6 +25,7 @@ test.each([
   ['key[x=a', { key_x: 'a' }],
   ['key[x.y[z=a', { key_x_y_z: 'a' }],
   ['[x]=a', {}],
+  ['[x=a', {}],
   ['KEY=a', { KEY: 'a' }],
 ])('%s', (query, expected) => {
   expect(Object.fromEntries(phpQuery(query))).toEqual(expected);

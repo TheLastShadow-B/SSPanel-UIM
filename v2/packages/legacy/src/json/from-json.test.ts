@@ -68,14 +68,22 @@ test.each([
   String.raw`"\u12"`,
   String.raw`"\ud83d"`,
   String.raw`"\ude00\ud83d"`,
+  ',}',
 ])('no JSON: %j', (json) => {
   expect(fromPhpJson(json)).toBeNull();
+  expect(fromPhpJson(Buffer.from(json))).toBeNull();
 });
 
 test('bytes that are no UTF-8, and half of a surrogate pair, are no JSON', () => {
   expect(fromPhpJson(new Uint8Array([0x22, 0xff, 0x22]))).toBeNull();
   expect(fromPhpJson(new Uint8Array([0x22, 0xc3, 0xa4, 0x22]))).toBe('ä');
   expect(fromPhpJson('"\uD83D"')).toBeNull();
+  expect(fromPhpJson('1\uD83D')).toBeNull();
+});
+
+test('what is no text at all is a mistake of the caller, and not a text that is no JSON', () => {
+  // @ts-expect-error the compiler refuses it too
+  expect(() => fromPhpJson(5)).toThrow(TypeError);
 });
 
 test('511 levels are read, and one more is not', () => {
@@ -92,12 +100,16 @@ test('the kinds stay apart: a map is not a list, and an int is a number or a big
   expect(fromPhpJson('[]')).toEqual([]);
   expect(fromPhpJson('9007199254740991')).toBe(9_007_199_254_740_991);
   expect(fromPhpJson('9007199254740992')).toBe(9_007_199_254_740_992n);
+  // an int has no zero with a sign
+  expect(fromPhpJson('-0')).toBe(0);
 });
 
 test('as objects, a name that begins with a NUL spoils the whole text', () => {
   const json = String.raw`[{"\u0000a":1}]`;
   expect(again(json)).toBe(json);
   expect(fromPhpJson(json, { objects: true })).toBeNull();
+  expect(() => decodePhpJson(json, { objects: true })).toThrow('The decoded property name is invalid');
+  expect(toPhpJson(fromPhpJson('{"a":1}', { objects: true }))).toBe('{"a":1}');
   expect(fromPhpJson(String.raw`"\u0000a"`, { objects: true })).toBe('\0a');
 });
 
@@ -133,6 +145,7 @@ describe('what is wrong with a text', () => {
     ['[', syntax],
     ['[1,]', syntax],
     ['1 2', syntax],
+    ['[1 2]', syntax],
     ['{"a" 1}', syntax],
     ['nul', syntax],
     [String.raw`"\x"`, syntax],
@@ -142,6 +155,16 @@ describe('what is wrong with a text', () => {
     ['[}', bracket],
     ['{]', bracket],
     ['"a', control],
+    [' "a', control],
+    // a string without an end, after everything that can stand in one
+    [String.raw`"\nab`, control],
+    [String.raw`"\u00e4x`, control],
+    [String.raw`"\ud7ffx`, control],
+    [String.raw`"\ud83d\ude00x`, control],
+    // the first thing that is wrong counts, and here that is not the end
+    [String.raw`"\u00eg`, syntax],
+    [String.raw`"\ud800x`, surrogate],
+    [String.raw`"\ud83d\ude0g`, surrogate],
     ['\u0001', control],
     ['"a\n"', control],
     ['1\0', control],
@@ -156,6 +179,10 @@ describe('what is wrong with a text', () => {
     expect(messageFor(Buffer.from(json))).toBe(message);
   });
 
+  test('the error has its own name', () => {
+    expect(() => decodePhpJson('')).toThrow(expect.objectContaining({ name: 'PhpDecodeError' }));
+  });
+
   test('bytes that are no UTF-8, wherever they are, but not before something else is wrong', () => {
     const placeholder = '\uFFFD';
     for (const before of ['', '["', '"ab', `["${placeholder}","`]) {
@@ -163,7 +190,12 @@ describe('what is wrong with a text', () => {
         expect(messageFor(Buffer.concat([Buffer.from(before), Buffer.from(bad), Buffer.from('"]')]))).toBe(bytes);
       }
     }
-    expect(messageFor(Buffer.concat([Buffer.from('[1}'), Buffer.from([0xff])]))).toBe(bracket);
+    for (const before of ['[1}', `["${placeholder}${placeholder}ä"}`]) {
+      expect(messageFor(Buffer.concat([Buffer.from(before), Buffer.from([0xff])]))).toBe(bracket);
+    }
+    expect(messageFor('"\uD83D"')).toBe(bytes);
+    // a byte order mark is a character that JSON does not have
+    expect(messageFor(new Uint8Array([0xef, 0xbb, 0xbf, 0xff]))).toBe(syntax);
     expect(messageFor(`["${placeholder}"]`)).toBe('nothing');
     expect(messageFor(Buffer.from(`["${placeholder}"]`))).toBe('nothing');
   });

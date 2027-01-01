@@ -19,6 +19,11 @@ describe('reading and writing', () => {
     expect(() => Money.parse(text)).toThrow(RangeError);
   });
 
+  test('goes in and out as a whole number of the smallest unit', () => {
+    expect(Money.ofMinor(-1234n).toString()).toBe('-12.34');
+    expect(Money.parse('-12.34').minor).toBe(-1234n);
+  });
+
   test('is a decimal string in JSON', () => {
     expect(JSON.stringify({ price: Money.parse('19.9') })).toBe('{"price":"19.90"}');
   });
@@ -52,7 +57,7 @@ describe('arithmetic', () => {
     expect(Money.parse(amount).share(numerator, denominator, rounding).toString()).toBe(result);
   });
 
-  test('refuses a denominator that is not positive', () => {
-    expect(() => Money.parse('1').share(1n, 0n, 'down')).toThrow(RangeError);
+  test.each([0n, -3n])('refuses the denominator %s, because it is not positive', (denominator) => {
+    expect(() => Money.parse('1').share(1n, denominator, 'down')).toThrow('the denominator must be positive');
   });
 });

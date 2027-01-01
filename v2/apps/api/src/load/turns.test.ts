@@ -1,5 +1,6 @@
 import { setImmediate } from 'node:timers/promises';
 import { expect, test } from 'vitest';
+import { LateError } from './late.ts';
 import { HungUp, LineIsFull, turns } from './turns.ts';
 
 test('so many run at the same time, in their order, and one that fails keeps nobody waiting', async () => {
@@ -122,4 +123,17 @@ test('so many can wait, and the next one is told at once', async () => {
   }
   expect(await Promise.all([a, c, e])).toEqual(['a', 'c', 'e']);
   expect(begun()).toEqual(['a', 'c', 'e']);
+});
+
+test('whoever has waited as long as was asked for is told so, and is not in the line any more', async () => {
+  const takeTurn = turns(1, { patienceMs: 50, mostWaiting: 1 });
+  const { begun, end, work } = slowWork();
+  const a = takeTurn(work('a'));
+  await expect(takeTurn(work('b'), new AbortController().signal)).rejects.toThrow(LateError);
+  expect(takeTurn.isFull()).toBe(false);
+  end('a');
+  // whoever has the turn can take as long as it needs
+  expect(await a).toBe('a');
+  expect(await takeTurn(() => Promise.resolve('c'))).toBe('c');
+  expect(begun()).toEqual(['a']);
 });

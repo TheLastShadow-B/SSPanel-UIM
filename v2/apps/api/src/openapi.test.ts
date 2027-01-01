@@ -29,7 +29,7 @@ test('the description names access, input, answers and failures of every route',
       '/api/v1/admin/things/{id}': {
         delete: {
           parameters: [{ name: 'id', in: 'path', required: true }],
-          responses: { 204: { description: 'It is gone' } },
+          responses: { 204: { description: 'It is gone' }, 404: {} },
         },
       },
       '/api/v1/me/thing': { get: { 'x-access': 'customer', security: [{ session: [] }] } },
