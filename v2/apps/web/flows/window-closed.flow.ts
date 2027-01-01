@@ -1,4 +1,4 @@
-import { expect } from 'playwright/test';
+import { expect } from './stage/expect.ts';
 import { flow } from './stage/flow.ts';
 import { count, expectPage, signIn } from './stage/steps.ts';
 

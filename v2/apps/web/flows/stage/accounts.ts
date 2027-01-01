@@ -12,15 +12,30 @@ const quick = (password: string): string =>
     .update(password + salt)
     .digest('hex');
 
-/** As argon2id, with the memory that PHP takes and as many passes as the panel accepts. */
+const hash = promisify(argon2);
+const memory = 65_536;
+
+/** How often argon2 has to go over its memory to take about a second on this machine. The panel accepts 16 at most. */
+async function passesOfASecond(): Promise<number> {
+  const begin = performance.now();
+  await hash('argon2id', { message: 'x', nonce: randomBytes(16), memory, passes: 4, parallelism: 1, tagLength: 32 });
+  return Math.min(16, Math.max(1, Math.round(4000 / (performance.now() - begin))));
+}
+let passes: Promise<number> | undefined;
+
+/** As argon2id, with the memory that PHP takes. It is made in a thread, so the other flows do not stand still. */
 async function slow(password: string): Promise<string> {
-  const [memory, passes, parallelism] = [65_536, 16, 1];
-  const nonce = randomBytes(16);
-  const given = { message: password, nonce, memory, passes, parallelism, tagLength: 32 };
-  // in a thread of its own: the other flows must not stand still meanwhile
-  const digest = await promisify(argon2)('argon2id', given);
+  passes ??= passesOfASecond();
+  const given = {
+    message: password,
+    nonce: randomBytes(16),
+    memory,
+    passes: await passes,
+    parallelism: 1,
+    tagLength: 32,
+  };
   const text = (bytes: Buffer): string => bytes.toString('base64').replaceAll('=', '');
-  return `$argon2id$v=19$m=${memory},t=${passes},p=${parallelism}$${text(nonce)}$${text(digest)}`;
+  return `$argon2id$v=19$m=${memory},t=${given.passes},p=1$${text(given.nonce)}$${text(await hash('argon2id', given))}`;
 }
 
 /** Adds an account to the database, as the old panel would have written it. */

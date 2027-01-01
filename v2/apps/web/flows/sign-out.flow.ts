@@ -1,4 +1,4 @@
-import { expect } from 'playwright/test';
+import { expect } from './stage/expect.ts';
 import { flow } from './stage/flow.ts';
 import { accountMenu, expectPage, expectSignInScreen, memoryOf, signIn, signOut } from './stage/steps.ts';
 
@@ -30,9 +30,9 @@ export default flow({
 
     await signOut(page);
     await expectSignInScreen(page);
-    expect(new URL(page.url()).pathname).toBe('/');
     const after = await memoryOf(page);
     expect([own.email, own.name, '不给别人看的话'].filter(after)).toEqual([]);
+    expect(new URL(page.url()).pathname).toBe('/');
     expect((await someone.browser.cookies()).map(({ name }) => name)).toEqual(['known']);
   },
 });

@@ -1,5 +1,6 @@
-import { expect } from 'playwright/test';
+import { expect } from './stage/expect.ts';
 import { flow } from './stage/flow.ts';
+import type { Person } from './stage/person.ts';
 import {
   count,
   expectPage,
@@ -23,6 +24,8 @@ export default flow({
     await expect(form.password).toHaveAttribute('autocomplete', 'current-password');
     await expect(form.password).toHaveAttribute('type', 'password');
     await picture(page, 'sign-in');
+    // the same limit as for the page behind it, which web-build measures
+    expect(await downloaded(someone)).toBeLessThanOrEqual(200_000);
     if (size.isPhone) {
       // what a keyboard leaves of the window of a phone: about 500 of its 844 pixels
       const box = await form.button.boundingBox();
@@ -36,3 +39,11 @@ export default flow({
     expect([count(someone, sessionRequest), count(someone, signInRequest)]).toEqual([1, 1]);
   },
 });
+
+/** How many bytes this browser had to load so far, without the answers of the API, when they are compressed with gzip. */
+async function downloaded({ requests, browser }: Person): Promise<number> {
+  const files = requests.filter((request) => !request.includes('/api/')).map((request) => request.replace('GET ', ''));
+  const headers = { 'accept-encoding': 'gzip' };
+  const answers = await Promise.all(files.map((file) => browser.request.get(file, { headers })));
+  return answers.reduce((bytes, answer) => bytes + Number(answer.headers()['content-length']), 0);
+}

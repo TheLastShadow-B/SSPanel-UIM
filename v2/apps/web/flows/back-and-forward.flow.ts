@@ -1,5 +1,5 @@
-import { expect } from 'playwright/test';
 import type { Page } from 'playwright';
+import { expect } from './stage/expect.ts';
 import { flow, type Account } from './stage/flow.ts';
 import { expectPage, expectSignInScreen, signIn, signOut } from './stage/steps.ts';
 

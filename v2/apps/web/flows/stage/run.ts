@@ -11,7 +11,6 @@ import { globSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { basename, dirname, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import { chromium } from 'playwright';
-import { expect } from 'playwright/test';
 import type { Flow, Size } from './flow.ts';
 import { perform } from './stage.ts';
 import { openWorld } from './world.ts';
@@ -65,15 +64,13 @@ const reportFile = resolve(need('report'));
 const pictures = resolve(dirname(reportFile), 'pictures');
 rmSync(pictures, { recursive: true, force: true });
 mkdirSync(pictures, { recursive: true });
-// everything here is on this machine; what is not there after this long will not come
-expect.configure({ timeout: 8000 });
 
 const jobs = await readFlows();
 const databases = need('databases').split(',');
 const browser = await chromium.launch();
 const done: { name: string; goal: string; seconds: number; problems: readonly string[] }[] = [];
 
-/** Several servers at once, each with one flow at a time. Two of them serve the app that has the example page. */
+/** Several servers at once, each with one flow at a time. Every third serves the app that has the example page. */
 async function work(database: string, isExample: boolean): Promise<void> {
   const left = (): Job | undefined => {
     const index = jobs.findIndex(({ flow }) => (flow.example ?? false) === isExample);
@@ -97,7 +94,7 @@ async function work(database: string, isExample: boolean): Promise<void> {
 }
 
 try {
-  await Promise.all(databases.map((database, index) => work(database, index % 3 === 2)));
+  await Promise.all(databases.map((database, index) => work(database, index % 3 === 1)));
 } finally {
   await browser.close();
 }

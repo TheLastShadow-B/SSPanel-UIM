@@ -1,6 +1,6 @@
 /** What people do in many flows. The words are written out here and not read from the wording, so a wrong one is seen. */
 import type { Locator, Page } from 'playwright';
-import { expect } from 'playwright/test';
+import { expect } from './expect.ts';
 import type { Account } from './flow.ts';
 import type { Person } from './person.ts';
 

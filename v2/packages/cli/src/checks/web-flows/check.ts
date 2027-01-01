@@ -1,4 +1,5 @@
 import { cpSync, mkdirSync, readFileSync, rmSync } from 'node:fs';
+import { availableParallelism } from 'node:os';
 import { resolve } from 'node:path';
 import { makeDataset, moment } from '@panel/dataset';
 import { createThrowaway, loadDataset, migrate, readMigrations, testServer, type Dataset } from '@panel/db/tools';
@@ -14,8 +15,8 @@ const report = resolve(folder, 'report.json');
 const web = resolve(out, 'web');
 /** The same, but the customers' app has the example page. */
 const example = resolve(folder, 'example');
-/** How many servers run at the same time, each with a database of its own and one flow at a time. */
-const servers = 6;
+/** How many servers run at the same time, each with a database of its own and one flow at a time. Two at least: one of each kind. */
+const servers = Math.min(6, Math.max(2, Math.ceil(availableParallelism() * 0.75)));
 
 type Throwaway = Awaited<ReturnType<typeof createThrowaway>>;
 
