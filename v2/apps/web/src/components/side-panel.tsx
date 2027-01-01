@@ -73,16 +73,18 @@ export function SidePanel({
             data-slot="side-panel"
             className="reveal-area fixed inset-0 z-40 flex flex-col bg-background text-sm outline-none lg:inset-y-4 lg:right-4 lg:left-auto lg:w-108 lg:rounded-xl lg:bg-popover lg:shadow-float"
           >
-            <div className="flex min-h-16 items-center gap-2 py-3 pr-6 pl-3 lg:pt-7 lg:pr-5 lg:pl-8">
+            <div className="flex min-h-16 items-start gap-2 py-3 pr-6 pl-3 lg:pt-7 lg:pr-5 lg:pl-8">
               <Dialog.Close render={<Button variant="ghost" size="icon" className="lg:hidden" />}>
                 <Icon of={ArrowLeft} />
                 <span className="sr-only">{wording.back}</span>
               </Dialog.Close>
-              {/* read out each time when another item takes the place of the one before */}
-              <Dialog.Title aria-live="polite" className="min-w-0 flex-1 text-lg font-bold wrap-anywhere">
-                {title}
-              </Dialog.Title>
-              {status}
+              <div className="flex min-h-10 min-w-0 flex-1 flex-wrap content-center items-center gap-x-4 gap-y-1">
+                {/* read out each time when another item takes the place of the one before */}
+                <Dialog.Title aria-live="polite" className="text-lg font-bold wrap-anywhere">
+                  {title}
+                </Dialog.Title>
+                {status}
+              </div>
               {neighbours && (
                 <div className="reveal flex max-lg:hidden">
                   <Step to={neighbours.previous} name={wording.previous} keys="K" glyph={ChevronUp} />

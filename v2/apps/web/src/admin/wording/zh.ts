@@ -1,4 +1,5 @@
 import { componentsZh, shellZh } from '../../wording/shared.zh.ts';
+import { nodesZh } from './nodes.zh.ts';
 
 /** Every word the operator's app says. */
 export const zh = {
@@ -15,4 +16,5 @@ export const zh = {
     settings: '设置',
   },
   empty: { title: '这个页面正在制作中。' },
+  nodes: nodesZh,
 };

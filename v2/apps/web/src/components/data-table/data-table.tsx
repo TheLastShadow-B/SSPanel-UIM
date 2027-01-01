@@ -363,8 +363,12 @@ function Rows<Row extends object>({
       <p id={keysId} className="sr-only">
         {wording.table.keys}
       </p>
-      {/* the boxes stand in the margin of the page, so that the names line up with its title */}
-      <div ref={frame} className={cn(selectionActions && 'lg:-ml-10', rowMenu && 'lg:-mr-10')} {...somebody.handlers}>
+      {/* the boxes, or else the edges of the rows, stand in the margin of the page: the names line up with its title */}
+      <div
+        ref={frame}
+        className={cn(selectionActions ? 'lg:-ml-10' : !phone && '-ml-4', rowMenu ? 'lg:-mr-10' : !phone && '-mr-4')}
+        {...somebody.handlers}
+      >
         {rows.length === 0 ? (
           <EmptyState title={wording.table.noMatch} />
         ) : phone ? (
@@ -523,9 +527,8 @@ function TableRows<Row extends object>({
             <HeaderCell
               key={column.id}
               column={column}
-              // the names line up with the title of the page
-              flushLeft={onSelect !== undefined && column === columns[0]}
-              flushRight={rowMenu !== undefined && column === columns.at(-1)}
+              left={column !== columns[0] ? 'pl-2' : onSelect ? 'pl-0' : 'pl-4'}
+              right={column !== columns.at(-1) ? 'pr-2' : rowMenu ? 'pr-0' : 'pr-4'}
               list={list}
               onListChange={onListChange}
             />
@@ -657,15 +660,15 @@ function Gap({ height, span }: { readonly height: number; readonly span: number 
 
 function HeaderCell<Row extends object>({
   column,
-  flushLeft,
-  flushRight,
+  left,
+  right,
   list,
   onListChange,
 }: {
   readonly column: Column<Row>;
-  /** Without a margin at that side. */
-  readonly flushLeft: boolean;
-  readonly flushRight: boolean;
+  /** The room at each side, the same as in the cells below. */
+  readonly left: 'pl-0' | 'pl-2' | 'pl-4';
+  readonly right: 'pr-0' | 'pr-2' | 'pr-4';
   readonly list: ListState;
   readonly onListChange: (list: ListState) => void;
 }) {
@@ -675,9 +678,9 @@ function HeaderCell<Row extends object>({
       scope="col"
       aria-sort={sorted ? (sorted.descending ? 'descending' : 'ascending') : undefined}
       className={cn(
-        'sticky top-0 z-20 h-11 bg-background px-2 text-left font-normal text-muted-foreground',
-        flushLeft && 'pl-0',
-        flushRight && 'pr-0',
+        'sticky top-0 z-20 h-11 bg-background text-left font-normal text-muted-foreground',
+        left,
+        right,
         column.numeric && 'text-right',
       )}
     >

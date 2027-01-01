@@ -59,7 +59,7 @@ export function ListTools<Row extends object>({
 
   return (
     <div className="reveal-area flex flex-wrap items-center gap-2" data-busy={isFiltered(list) || undefined}>
-      <div className="relative flex basis-full items-center @min-[600px]:max-w-72 @min-[600px]:min-w-48 @min-[600px]:flex-1 @min-[600px]:basis-0">
+      <div className="relative flex basis-full items-center @min-[600px]:max-w-72 @min-[600px]:min-w-40 @min-[600px]:flex-1 @min-[600px]:basis-0">
         <Icon of={Search} className="absolute left-3 text-muted-foreground" />
         <Input
           ref={search}
@@ -74,7 +74,7 @@ export function ListTools<Row extends object>({
           }}
         />
       </div>
-      <div className="-ml-3 flex min-w-0 grow basis-full flex-wrap items-center @min-[600px]:ml-0 @min-[600px]:basis-0">
+      <div className="-ml-3 flex min-w-0 grow basis-full flex-wrap items-center @min-[600px]:ml-0 @min-[600px]:basis-auto">
         {filters.map((filter) => {
           const chosen = list.filters[filter.id] ?? [];
           const words = filter.options.filter(({ value }) => chosen.includes(value)).map(({ label }) => label);
@@ -83,7 +83,7 @@ export function ListTools<Row extends object>({
           return (
             <DropdownMenu key={filter.id}>
               <DropdownMenuTrigger
-                render={<Button variant="ghost" className="reveal pr-1 pl-3 @min-[600px]:pr-3 @min-[600px]:pl-4" />}
+                render={<Button variant="ghost" className="reveal pr-1 pl-3 @min-[800px]:pr-3 @min-[800px]:pl-4" />}
               >
                 {filter.label}
                 {words.length > 0 && <span className="text-primary">{shown}</span>}
@@ -113,7 +113,7 @@ export function ListTools<Row extends object>({
         {sortable.length > 0 && (
           <DropdownMenu>
             <DropdownMenuTrigger render={<Button variant="ghost" className="reveal pr-1 pl-3 @min-[600px]:hidden" />}>
-              {wording.table.sortBy}
+              <span>{wording.table.sortBy}</span>
               <Icon of={ChevronDown} className="text-muted-foreground" />
             </DropdownMenuTrigger>
             <DropdownMenuContent>

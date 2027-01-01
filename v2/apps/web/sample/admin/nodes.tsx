@@ -62,7 +62,7 @@ const filters: readonly Filter<Node>[] = [
     value: (node) => node.state,
     options: [
       { value: 'offline', label: '离线' },
-      { value: 'late', label: '延迟' },
+      { value: 'late', label: '上报中断' },
       { value: 'online', label: '在线' },
     ],
   },

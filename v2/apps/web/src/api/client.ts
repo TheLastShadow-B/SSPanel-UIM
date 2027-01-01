@@ -56,7 +56,7 @@ const noConnection = (cause: unknown): ApiProblem =>
   );
 
 /** The same answer that the server gives, without asking it. */
-const nobodyHere = (): ApiProblem =>
+export const nobodyHere = (): ApiProblem =>
   new ApiProblem({ title: 'nobody is signed in', status: 401, code: 'not_signed_in', errors: [], request_id: null });
 
 const unreadable = (status: number, cause: unknown): ApiProblem =>

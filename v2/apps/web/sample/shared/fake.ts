@@ -37,7 +37,7 @@ export const makeNodes = (count: number): Node[] =>
 export const stateOf: Record<Node['state'], { readonly state: State; readonly word: string; readonly order: number }> =
   {
     offline: { state: 'down', word: '离线', order: 0 },
-    late: { state: 'slow', word: '延迟', order: 1 },
+    late: { state: 'slow', word: '上报中断', order: 1 },
     online: { state: 'normal', word: '在线', order: 2 },
   };
 
@@ -51,10 +51,10 @@ export const countryNames: Record<Node['country'], string> = {
 
 export const wait = (milliseconds: number): Promise<void> => new Promise((done) => setTimeout(done, milliseconds));
 
-const answer = (status: number, body: unknown, headers: Record<string, string> = {}): Response =>
+export const answer = (status: number, body: unknown, headers: Record<string, string> = {}): Response =>
   new Response(JSON.stringify(body), { status, headers });
 
-const problem = (
+export const problem = (
   status: number,
   code: string,
   errors: readonly object[] = [],
@@ -110,6 +110,9 @@ async function answerSignIn(body: unknown): Promise<Response> {
   return session();
 }
 
+/** What one of the apps answers besides, by the end of the address. */
+export const answers = new Map<string, () => Response | Promise<Response>>();
+
 /** A server that knows a few addresses, each with one kind of answer. */
 const fakeFetch: typeof fetch = async (address, init) => {
   const path = typeof address === 'string' ? address : '';
@@ -118,6 +121,8 @@ const fakeFetch: typeof fetch = async (address, init) => {
     if (init?.method === 'POST') return answerSignIn(init.body);
     return signedIn ? session() : problem(401, 'not_signed_in');
   }
+  const own = [...answers].find(([end]) => path.endsWith(end))?.[1];
+  if (own && signedIn) return own();
   await wait(400);
   if (!signedIn) return problem(401, 'not_signed_in');
   if (path.endsWith('/broken')) return problem(500, 'internal_error');
