@@ -28,7 +28,9 @@ export async function admit(
   const principal = credentials && (await services.authenticate(credentials, sender));
   if (!principal && access === 'session') return undefined;
   if (!principal) throw new ProblemError('not_signed_in', { headers: { 'www-authenticate': 'Bearer' } });
-  if (credentials.kind === 'cookies' && changesState(context.req.method)) {
+  // Reading needs no token. One that comes along says which login the page means, and the browser can have another one
+  // by now: somebody else signed in in a second tab. Without this the page would show their data as its own.
+  if (credentials.kind === 'cookies' && (changesState(context.req.method) || headers.has('x-csrf-token'))) {
     // a login without a session cannot have a token, so it cannot change anything
     if (principal.session === undefined) throw new ProblemError('invalid_csrf_token');
     refuseWrongCsrfToken(headers, services.config.key, principal.session);

@@ -14,7 +14,10 @@ async function visit(): Promise<{ page: Page; problems: string[] }> {
   const page = await browser.newPage({ locale: 'zh-CN' });
   const problems: string[] = [];
   page.on('console', (message) => {
-    if (message.type() === 'error' || message.type() === 'warning') problems.push(message.text());
+    if (message.type() !== 'error' && message.type() !== 'warning') return;
+    // that nobody is signed in is a refusal, and the browser writes a line for each of those by itself
+    const isNobody = message.location().url === `${url}/api/v1/session` && message.text().includes('status of 401');
+    if (!isNobody) problems.push(message.text());
   });
   page.on('pageerror', (error) => problems.push(error.message));
   page.on('request', (request) => {
@@ -23,11 +26,11 @@ async function visit(): Promise<{ page: Page; problems: string[] }> {
   return { page, problems };
 }
 
-test.each(['/', '/admin/'])('%s opens in a browser, with nothing in its console', async (path) => {
+test.each(['/', '/admin/'])('%s opens in a browser and asks to sign in, with nothing in its console', async (path) => {
   const { page, problems } = await visit();
   const response = await page.goto(url + path, { waitUntil: 'networkidle' });
   expect(response?.status()).toBe(200);
-  await page.locator('h1').waitFor();
+  await page.getByLabel('密码', { exact: true }).waitFor();
   expect(problems).toEqual([]);
 });
 

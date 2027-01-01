@@ -2,11 +2,9 @@ import { useEffect, useRef, useState, type ComponentProps, type ReactNode } from
 import AlertTriangle from 'reicon-react/icons/AlertTriangle';
 import Check from 'reicon-react/icons/Check';
 import { Button } from '../ui/button.tsx';
-import { FieldError } from '../ui/field.tsx';
 import { Spinner } from '../ui/spinner.tsx';
 import { Icon } from './icon.tsx';
-import { problemText } from './problem-text.ts';
-import { useComponentWording } from './wording.ts';
+import { ProblemMessage } from './problem-message.tsx';
 
 export type Progress = 'idle' | 'working' | 'done' | 'failed';
 
@@ -32,13 +30,16 @@ const icons: Record<Progress, ReactNode> = {
 export function ProgressButton({
   progress,
   labels,
+  takesMore = false,
   onClick,
   ...props
 }: Omit<ComponentProps<typeof Button>, 'children'> & {
   readonly progress: Progress;
   readonly labels: ProgressLabels;
+  /** What it sends was changed since, so a press means something while it works as well. */
+  readonly takesMore?: boolean;
 }) {
-  const working = progress === 'working';
+  const working = progress === 'working' && !takesMore;
   return (
     <Button
       {...props}
@@ -59,6 +60,8 @@ export function useAction(work: () => Promise<unknown>): {
   readonly progress: Progress;
   readonly error: unknown;
   readonly run: () => void;
+  /** Takes back how it ended, once nobody needs to see that any more. */
+  readonly forget: () => void;
 } {
   const [state, setState] = useState<{ progress: Progress; error: unknown }>({ progress: 'idle', error: null });
   const busy = useRef(false);
@@ -90,20 +93,25 @@ export function useAction(work: () => Promise<unknown>): {
         busy.current = false;
       });
   };
-  return { ...state, run };
+  const forget = (): void => {
+    if (!busy.current) setState({ progress: 'idle', error: null });
+  };
+  return { ...state, run, forget };
 }
 
 /** A button for one piece of work. When the work fails, the reason stands below it. */
 export function ActionButton({
   action,
   ...props
-}: Omit<ComponentProps<typeof ProgressButton>, 'progress' | 'onClick'> & { readonly action: () => Promise<unknown> }) {
-  const wording = useComponentWording();
+}: Omit<ComponentProps<typeof ProgressButton>, 'progress' | 'onClick' | 'ref'> & {
+  readonly action: () => Promise<unknown>;
+}) {
   const { progress, error, run } = useAction(action);
+  const button = useRef<HTMLButtonElement>(null);
   return (
     <div className="inline-flex flex-col items-start gap-2">
-      <ProgressButton {...props} progress={progress} onClick={run} />
-      {progress === 'failed' && <FieldError>{problemText(error, wording)}</FieldError>}
+      <ProgressButton {...props} ref={button} progress={progress} onClick={run} />
+      {progress === 'failed' && <ProblemMessage error={error} again={{ run, from: button }} />}
     </div>
   );
 }

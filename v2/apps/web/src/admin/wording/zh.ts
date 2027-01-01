@@ -4,6 +4,7 @@ import { componentsZh, shellZh } from '../../wording/shared.zh.ts';
 export const zh = {
   components: componentsZh,
   shell: shellZh,
+  otherApp: '用户中心',
   menu: {
     today: '今天',
     nodes: '节点',

@@ -1,4 +1,4 @@
-import { useId, type ComponentProps, type ReactNode } from 'react';
+import { useId, useState, type ComponentProps, type FocusEvent, type ReactNode } from 'react';
 import { Checkbox } from '../ui/checkbox.tsx';
 import { Field, FieldContent, FieldError, FieldLabel } from '../ui/field.tsx';
 import { Input } from '../ui/input.tsx';
@@ -23,27 +23,54 @@ interface Wiring {
   readonly 'aria-invalid': true | undefined;
 }
 
-function useWiring({ error }: FieldProps): Wiring & { readonly errorId: string } {
+/**
+ * A message is told to a screen reader once. Usually the keyboard goes to the field that is wrong, and the message is
+ * told with it, as its description. When the keyboard is in the field already, that says nothing, so the message speaks
+ * for itself then, and becomes the description once the field has been left.
+ */
+function useWiring({ error }: FieldProps): {
+  readonly control: Wiring;
+  readonly message: Pick<ComponentProps<typeof FieldError>, 'id' | 'role'>;
+  readonly area: Pick<ComponentProps<typeof Field>, 'onFocus' | 'onBlur'>;
+} {
   const id = useId();
   const errorId = `${id}-error`;
+  const [isHere, setIsHere] = useState(false);
+  /** What was wrong when the keyboard came to the field, and still is. */
+  const [known, setKnown] = useState<string>();
+  if (error === undefined && known !== undefined) setKnown(undefined);
+  const isNews = isHere && error !== known;
+  const isControl = (event: FocusEvent): boolean => event.target.id === id;
   return {
-    id,
-    errorId,
-    'aria-describedby': error === undefined ? undefined : errorId,
-    'aria-invalid': error === undefined ? undefined : true,
+    control: {
+      id,
+      'aria-describedby': error === undefined || isNews ? undefined : errorId,
+      'aria-invalid': error === undefined ? undefined : true,
+    },
+    message: { id: errorId, role: isNews ? 'alert' : undefined },
+    area: {
+      onFocus: (event) => {
+        if (!isControl(event)) return;
+        setIsHere(true);
+        setKnown(error);
+      },
+      onBlur: (event) => {
+        if (isControl(event)) setIsHere(false);
+      },
+    },
   };
 }
 
 /** Label above, control, then what is wrong with it. For a control that has no field of its own below. */
 export function FieldFrame({ children, ...props }: FieldProps & { readonly children: (control: Wiring) => ReactNode }) {
   const wording = useComponentWording();
-  const { errorId, ...control } = useWiring(props);
+  const { control, message, area } = useWiring(props);
   const { label, error, optional, disabled } = props;
   return (
-    <Field data-invalid={error !== undefined} data-disabled={disabled}>
+    <Field data-invalid={error !== undefined} data-disabled={disabled} {...area}>
       <FieldLabel htmlFor={control.id}>{optional ? wording.optional(label) : label}</FieldLabel>
       {children(control)}
-      {error !== undefined && <FieldError id={errorId}>{error}</FieldError>}
+      {error !== undefined && <FieldError {...message}>{error}</FieldError>}
     </Field>
   );
 }
@@ -162,12 +189,11 @@ export function CheckboxField({
   readonly onCheckedChange: (checked: boolean) => void;
 }) {
   const { label, error, disabled = false } = props;
-  const { errorId, id, ...control } = useWiring(props);
+  const { control, message, area } = useWiring(props);
   return (
-    <Field orientation="horizontal" data-invalid={error !== undefined} data-disabled={disabled}>
+    <Field orientation="horizontal" data-invalid={error !== undefined} data-disabled={disabled} {...area}>
       <Checkbox
         {...control}
-        id={id}
         checked={checked}
         disabled={disabled}
         onCheckedChange={(next) => {
@@ -175,10 +201,10 @@ export function CheckboxField({
         }}
       />
       <FieldContent>
-        <FieldLabel htmlFor={id} className="leading-6">
+        <FieldLabel htmlFor={control.id} className="leading-6">
           {label}
         </FieldLabel>
-        {error !== undefined && <FieldError id={errorId}>{error}</FieldError>}
+        {error !== undefined && <FieldError {...message}>{error}</FieldError>}
       </FieldContent>
     </Field>
   );

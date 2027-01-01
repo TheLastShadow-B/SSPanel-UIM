@@ -402,6 +402,9 @@ describe('X-CSRF-Token', () => {
       someone.csrf = token;
       expect(await problemOf(await someone.send('DELETE', '/api/v1/session'))).toBe('403 invalid_csrf_token');
       expect(await problemOf(await someone.send('POST', '/api/v1/me/x'))).toBe('403 invalid_csrf_token');
+      // without any it may read, with that of another session it may not
+      const reading = token === '' ? '200' : '403 invalid_csrf_token';
+      expect([token, await problemOf(await someone.send('GET', '/api/v1/me/x'))]).toEqual([token, reading]);
     }
     expect((await someone.session()).csrf_token).toBe(right);
     someone.csrf = right;

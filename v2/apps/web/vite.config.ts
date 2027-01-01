@@ -5,8 +5,11 @@ import tailwindcss from '@tailwindcss/vite';
 import react, { reactCompilerPreset } from '@vitejs/plugin-react';
 import type { InlineConfig, Plugin } from 'vite';
 
-/** The two apps, and for each the pages that show every component with made-up data. Each is built by itself. */
-export const targets = ['customer', 'admin', 'customer-sample', 'admin-sample'] as const;
+/**
+ * The two apps, and for each the pages that show every component with made-up data. The last one is the customers' app
+ * with a page more, for the flows. Each is built by itself.
+ */
+export const targets = ['customer', 'admin', 'customer-sample', 'admin-sample', 'customer-example'] as const;
 export type Target = (typeof targets)[number];
 
 const web = import.meta.dirname;
@@ -17,6 +20,7 @@ export const places: Readonly<Record<Target, { root: string; base: string; first
   admin: { root: 'src/admin', base: '/admin/', firstPage: 'src/admin/pages/today.tsx' },
   'customer-sample': { root: 'sample/customer', base: '/', firstPage: 'src/customer/pages/home.tsx' },
   'admin-sample': { root: 'sample/admin', base: '/admin/', firstPage: 'src/admin/pages/today.tsx' },
+  'customer-example': { root: 'flows/app', base: '/', firstPage: 'src/customer/pages/home.tsx' },
 };
 
 /**

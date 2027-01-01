@@ -3,9 +3,14 @@
   "private": true,
   "license": "MIT",
   "type": "module",
+  "sideEffects": [
+    "**/*.css",
+    "**/main.tsx"
+  ],
   "dependencies": {
     "@base-ui/react": "catalog:",
     "@fontsource-variable/geist": "catalog:",
+    "@panel/contract": "workspace:*",
     "@tanstack/react-form": "catalog:",
     "@tanstack/react-query": "catalog:",
     "@tanstack/react-router": "catalog:",
@@ -22,6 +27,7 @@
     "@axe-core/playwright": "catalog:",
     "@babel/core": "catalog:",
     "@fontsource-variable/noto-sans-sc": "catalog:",
+    "@panel/db": "workspace:*",
     "@rolldown/plugin-babel": "catalog:",
     "@tailwindcss/vite": "catalog:",
     "@testing-library/dom": "catalog:",

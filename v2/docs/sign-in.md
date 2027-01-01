@@ -43,6 +43,19 @@ A check of a password is slow on purpose, about a quarter of a second, so `src/p
 - Whoever closes the page while they wait leaves the line, and no session is started for them.
 - The body of a sign-in is 8 KB at most, and a larger one is refused before it is read.
 
+## What the page does
+
+`src/components/sign-in-form.tsx` in `apps/web` is the form of the sign-in screen and of the window over a page whose session has ended.
+
+- **It comes back by itself, and never sooner than `Retry-After` said.** With 429 or 503 `too_busy` and a wait of 5 seconds or less, it waits that long and a tenth of a second more, and sends the same again, twice at most. Coming back sooner is held against the sender, see above. Meanwhile the button shows that it works. Changing a field or leaving the page ends it.
+- **The time holds for the whole page**, whatever is typed meanwhile. Somebody who corrects a letter and presses again waits for the rest of it, with the button as before, and then the new text is sent. After a longer wait, such as 15 minutes, nothing is sent for the same email address until it is over: the page says how many minutes are left. Another address may be tried. A page that is loaded anew does not know of it any more and asks once. A wait is over as soon as one of two clocks says so: that of the device, which can be put right meanwhile, or the one of the browser that only goes on, which can stand still while the device sleeps. `src/session/patience.ts` decides all this.
+- **One try is under way at most**, however often the button is pressed. Whoever corrects something and presses again meanwhile is not forgotten: the form keeps the last such press, with the text of that moment. It is sent when the try is refused, after the wait that the server asked for, if any. It is dropped when the try succeeds and when somebody goes on typing. Pressing again without a change sends nothing, because the answer that is on its way is the answer to that too.
+- Its words go by the `code` of the answer, never by the status: 401 is a wrong password as well as an ended session.
+- The email address and the password stay as typed after every refusal. After a wrong password the password has the focus and is selected.
+- The password is in the form and in the body of the request, and nowhere else. When the form goes, it takes the text out of the field, because a browser can keep a field that is no longer on the page. `web-flows` looks for it everywhere else afterwards, in the memory of the page too, right after signing in with Enter.
+- The window has the box for `remember` as well. It is chosen when the last sign-in on this page chose it. After the page was loaded anew nobody knows that, so a session that ends more than two hours from now counts as one with `remember`, because without it an hour is the most. The person can change it.
+- Whoever goes to another page while the window is open still has it there. Once they have signed in, the keyboard is at the heading of the page that is shown. What they changed on the page before is not sent, and a message at the top says that it was not saved, also when they close the window without signing in.
+
 ## Second steps
 
 An account with any row in `mfa_devices` whose type is not `passkey` gets `second_step_required`, once the password is right. Until second steps are built it cannot sign in.
@@ -53,6 +66,7 @@ Every way to sign in ends in `startSession` (`src/sessions/session.ts`), after i
 
 - The cookie holds 256 random bits and nothing else: `__Host-session`, or `session` when `PANEL_BASE_URL` is http, where `__Host-known` is `known`. The table `session` holds the SHA-256 of them. Cookies have `Max-Age` and never `Expires`, because the clock of a local copy is not that of the browser.
 - Without `remember` a session ends an hour after its last use and 24 hours after the sign-in at the latest. "Last used" is written once a minute at most, so it can end up to a minute early. With `remember` it ends some days after the sign-in.
+- The session has a token, which the page sends in `X-CSRF-Token`. What changes something needs it. What reads does not, but when it comes along it has to belong to the cookie as well, or the answer is 403 `invalid_csrf_token`: then the page is that of another session, perhaps of another account. Only `/api/v1/session` is asked without it, to find out who it is.
 - It also ends when the password or the email address changes, by whatever means: the row holds a keyed fingerprint of both. A new `PANEL_KEY` ends all sessions.
 - The account, its rights and the settings are read for every request, so a change counts at once. A banned account can ask for its session and sign out, and gets `account_banned` everywhere else.
 - Signing in ends the session that the browser had, and removes those of the account that are over. Rows of deleted accounts stay; they are of no use to anybody.
