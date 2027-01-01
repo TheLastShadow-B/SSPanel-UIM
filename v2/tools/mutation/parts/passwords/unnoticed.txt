@@ -1,0 +1,19 @@
+# file, place, change and why nothing can notice it, with tabs between them: v2/docs/mutation.md
+apps/api/src/passwords/password.ts	const [, bcryptStart = '', rounds] = bcryptForm.exec(stored) ?? [];	'' → "Stryker was here!"	used only when the pattern does not match; then there are no rounds either, and the value is not read
+apps/api/src/passwords/password.ts	const [, bcryptStart = '', rounds] = bcryptForm.exec(stored) ?? [];	[] → ["Stryker was here"]	the first item of the result is never read, and there are no others, as in an empty list
+apps/api/src/passwords/password.ts	const [, start = '', variant, m, t, p, nonce = '', digest = ''] = argon2Form.exec(stored) ?? [];	'' → "Stryker was here!"	used only when the pattern does not match; the next line has returned then
+apps/api/src/passwords/password.ts	const [, start = '', variant, m, t, p, nonce = '', digest = ''] = argon2Form.exec(stored) ?? []; (no. 2)	'' → "Stryker was here!"	used only when the pattern does not match; the next line has returned then
+apps/api/src/passwords/password.ts	const [, start = '', variant, m, t, p, nonce = '', digest = ''] = argon2Form.exec(stored) ?? []; (no. 3)	'' → "Stryker was here!"	used only when the pattern does not match; the next line has returned then
+apps/api/src/passwords/password.ts	const [, start = '', variant, m, t, p, nonce = '', digest = ''] = argon2Form.exec(stored) ?? [];	[] → ["Stryker was here"]	the first item of the result is never read, and there are no others, as in an empty list
+apps/api/src/passwords/password.ts	if (variant === undefined) return undefined;	variant === undefined → false	without a match all the numbers below are NaN, which is not at least 1, so the hash does not fit and the answer is undefined too
+apps/api/src/passwords/password.ts	const bytes = Buffer.from(password, 'utf8');	'utf8' → ""	Node takes an empty name of an encoding for UTF-8
+apps/api/src/passwords/password.ts	timingSafeEqual(createHash(name).update(bytes).update(salt, 'utf8').digest(), stored.digest),	'utf8' → ""	Node takes an empty name of an encoding for UTF-8
+apps/api/src/passwords/queue.ts	override readonly name = 'OutOfLine';	'OutOfLine' → ""	only the name of an error for whoever reads it; the code asks with instanceof, and signIn() turns it into too_busy before anything is logged
+apps/api/src/passwords/queue.ts	if (oldest !== undefined && this.#conduct.size >= mostRecords) this.#conduct.delete(oldest);	oldest !== undefined → true	the question is only there for the compiler: a map with 10,000 entries has a first one
+apps/api/src/passwords/queue.ts	gone?.addEventListener('abort', hasGone, { once: true });	{ once: true } → {}	a signal is aborted once at most, so its listener is called once at most
+apps/api/src/passwords/queue.ts	gone?.addEventListener('abort', hasGone, { once: true });	true → false	a signal is aborted once at most, so its listener is called once at most
+apps/api/src/passwords/queue.ts	if (turn.place) this.#taken[turn.place]--;	turn.place → true	without a place it counts under the name "undefined", which nobody reads; the two real numbers stay as they are
+apps/api/src/passwords/queue.ts	gone?.removeEventListener('abort', hasGone);	'abort' → ""	hasGone() does nothing for a try that does not wait any more, and the signal goes away with its request
+apps/api/src/passwords/queue.ts	if (!line || !turn) return;	!line || !turn → !line && !turn	a line is only found when somebody waits in it, and then #nextOf() always gives a turn: there are both or neither
+apps/api/src/passwords/queue.ts	line.turns++;	line.turns++ → line.turns--	counted downwards every fourth turn is a multiple of four as well, and -0 === 0
+apps/api/src/passwords/queue.ts	const together = site === undefined ? own : (this.#sites.of(site, now)?.count ?? 0);	site === undefined → false	a site is then looked up under the name undefined, under which #hold() keeps nothing, so the others did nothing and the result is what it did itself
