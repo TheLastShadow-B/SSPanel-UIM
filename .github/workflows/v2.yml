@@ -22,9 +22,18 @@ jobs:
         with:
           persist-credentials: false
       - name: Build the container the checks run in
-        run: docker build --tag panel-node - < v2/tools/server/images/node.Dockerfile
+        # the registry does not answer now and then, which says nothing about the code
+        run: |
+          for pause in 10 30 0; do
+            docker build --tag panel-node - < v2/tools/server/images/node.Dockerfile && exit 0
+            sleep $pause
+          done
+          exit 1
       - name: Start the Redis and the MariaDB that the tests need
         run: |
+          for image in $(grep -oE '(redis|mariadb):[^ ]+@sha256:[0-9a-f]{64}' .github/workflows/v2.yml); do
+            docker pull --quiet "$image" || { sleep 20; docker pull --quiet "$image"; }
+          done
           docker network create panel
           docker run --detach --name panel-redis --network panel --network-alias redis --health-cmd 'redis-cli ping' \
             --health-interval 1s --health-retries 30 \
