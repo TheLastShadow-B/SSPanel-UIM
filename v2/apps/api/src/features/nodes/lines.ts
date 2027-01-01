@@ -71,13 +71,10 @@ export async function linesOfNodes(
   db: Unit,
   { now, log, node }: { readonly now: number; readonly log: Log; readonly node?: number },
 ): Promise<(node: number) => Record<Carrier, Line>> {
-  const targets = (
-    await db
-      .selectFrom('tcp_probe_target')
-      .select(['group_id', 'carrier', (row) => row.fn.countAll().as('targets')])
-      .groupBy(['group_id', 'carrier'])
-      .execute()
-  ).map((found) => target.parse(found));
+  const targetsOfGroups = db
+    .selectFrom('tcp_probe_target')
+    .select(['group_id', 'carrier', (row) => row.fn.countAll().as('targets')])
+    .groupBy(['group_id', 'carrier']);
 
   // the last entry of each node in the index. MAX(minute) is the same, but the database would read every round for it
   const newest = sql<number>`(
@@ -92,9 +89,11 @@ export async function linesOfNodes(
     .where('tcp_probe.enabled', '<>', 0);
   if (node !== undefined) query = query.where('tcp_probe.node_id', '=', node);
 
+  const [found, measured] = await Promise.all([targetsOfGroups.execute(), query.execute()]);
+  const targets = found.map((row) => target.parse(row));
   const lines = new Map<number, Record<Carrier, Line>>();
-  for (const found of await query.execute()) {
-    const { node_id, group_id, measured_at, states } = measuring.parse(found);
+  for (const row of measured) {
+    const { node_id, group_id, measured_at, states } = measuring.parse(row);
     const own = targets.filter((one) => one.group_id === group_id);
     const seconds = secondsBetweenRounds(own.reduce((sum, one) => sum + one.targets, 0));
     const counts = measured_at !== null && states !== null && isFresh(measured_at, now, seconds);

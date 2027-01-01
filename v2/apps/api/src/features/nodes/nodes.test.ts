@@ -1,9 +1,9 @@
 import { nodeConnectivity, nodeList, nodeStatusList, singleNode } from '@panel/contract';
 import { openDatabase, sql, type Unit } from '@panel/db';
 import { testDatabase } from '@panel/db/testing';
-import { afterAll, beforeAll, beforeEach, expect, test } from 'vitest';
+import { afterAll, afterEach, beforeAll, beforeEach, expect, test, vi } from 'vitest';
 import type { Principal } from '../../access/principal.ts';
-import { watched } from '../../testing/database.ts';
+import { watched, whileLocked } from '../../testing/database.ts';
 import { testApp } from '../../testing/harness.ts';
 import { problemOf } from '../../testing/visitor.ts';
 import { nodes } from './index.ts';
@@ -87,6 +87,9 @@ beforeAll(async () => {
 });
 beforeEach(() => {
   sent.length = 0;
+});
+afterEach(() => {
+  vi.useRealTimers();
 });
 
 const status = {
@@ -239,6 +242,52 @@ test.each(['', '/status', '/1', '/1/connectivity'])(
     }
   },
 );
+
+const stopTime = (): unknown => vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+
+test('pages that ask together get the same reading, each what it asked for, and hear when it takes too long', async () => {
+  const times = (what: string): number => sent.filter((one) => one === what).length;
+  await whileLocked(options, 'node', async ({ waiting, end }) => {
+    const first = ask('/status');
+    await expect.poll(waiting).toBe(1);
+    const others = ['', '/status', '?visible=false', '/status'].map((path) => ask(path));
+    expect(await problemOf(await ask('', 'probes'))).toBe('403 insufficient_scope');
+    expect(times('Select node')).toBe(1);
+    await end();
+    expect(nodeStatusList.parse(await (await first).json()).data).toHaveLength(2);
+    const [all, statuses, hidden] = await Promise.all(others);
+    expect(nodeList.parse(await all?.json()).data[0]).toEqual(row);
+    expect(nodeStatusList.parse(await statuses?.json()).data[0]).toEqual(status);
+    expect(nodeList.parse(await hidden?.json()).data.map(({ id }) => id)).toEqual([2]);
+    expect(times('Select node')).toBe(2);
+  });
+
+  await whileLocked(options, 'node', async ({ waiting }) => {
+    stopTime();
+    const late = [ask('/status'), ask('')];
+    await expect.poll(waiting).toBe(1);
+    await vi.advanceTimersByTimeAsync(10_000);
+    for (const answer of await Promise.all(late)) {
+      expect(answer.headers.get('retry-after')).toBe('5');
+      expect(await problemOf(answer)).toBe('503 unavailable');
+    }
+  });
+});
+
+test('the days of two nodes are worked out at a time, and nobody waits for a turn without end', async () => {
+  await whileLocked(options, 'tcp_probe_round', async ({ waiting, end }) => {
+    stopTime();
+    const days = Array.from({ length: 5 }, () => ask('/1/connectivity'));
+    await expect.poll(waiting).toBe(2);
+    await vi.advanceTimersByTimeAsync(10_000);
+    const late = await Promise.all(days.slice(2));
+    for (const answer of late) expect(await problemOf(answer)).toBe('503 unavailable');
+    expect(await waiting()).toBe(2);
+    await end();
+    for (const answer of await Promise.all(days.slice(0, 2))) expect(await problemOf(answer)).toBe('200');
+    expect(await problemOf(await ask('/1/connectivity'))).toBe('200');
+  });
+});
 
 test('a node that is not there, and questions that make no sense', async () => {
   for (const path of ['/3', '/3/connectivity', '/0']) expect(await problemOf(await ask(path))).toBe('404 not_found');
