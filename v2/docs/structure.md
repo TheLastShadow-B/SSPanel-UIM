@@ -15,8 +15,8 @@
 | `apps/worker` | scheduled jobs and queues | not created yet |
 | `apps/web` | the customers' app and the operator's app | started: the frame, the components and sample pages |
 | `recordings/` | recorded answers of the old panel, which the new one is compared with | `/mod_mu`, `/sub` and one job; see `recordings.md` |
-| `tools/` | what runs beside the panel: the test machine's scripts, the reference panel and its recorder (`reference`), the generator of made-up data (`dataset`), the replay of the recordings against the new panel (`replay`), the comparison with PHP (`legacy`), the local copy (`copy`) and the stand-in node (`node`), see `local-copy.md`. A tool written in TypeScript is a package like the others; only `legacy` is not, because it reaches into the tests of `packages/legacy` | started |
-| `docs/` | this file, `api.md`, `configuration.md`, `database.md`, `differences.md`, `legacy.md`, `local-copy.md`, `recordings.md`, `sign-in.md`, `web.md`, and the ledger | started |
+| `tools/` | what runs beside the panel: the test machine's scripts, the reference panel and its recorder (`reference`), the generator of made-up data (`dataset`), the replay of the recordings against the new panel (`replay`), the comparison with PHP (`legacy`), the local copy (`copy`) and the stand-in node (`node`), see `local-copy.md`, and the test with the real program of the nodes (`node-program`), see `node-program.md`. A tool written in TypeScript is a package like the others; only `legacy` is not, because it reaches into the tests of `packages/legacy` | started |
+| `docs/` | this file, `api.md`, `configuration.md`, `database.md`, `differences.md`, `legacy.md`, `local-copy.md`, `node-program.md`, `recordings.md`, `sign-in.md`, `web.md`, and the ledger | started |
 
 A package is created by the task that has something to put in it, never ahead of time.
 
