@@ -5,11 +5,14 @@ import { nodeApi } from './index.ts';
 
 const { database } = await testDatabase();
 const db = database.unit();
-const panel = testApp({ features: [nodeApi], redis: await testRedis(), database });
+const redis = await testRedis();
+const program = () => testApp({ features: [nodeApi], redis, database });
+const panel = program();
 const now = panel.clock.now().getTime() / 1000;
 
 beforeEach(async () => {
-  for (const table of ['node', 'online_log', 'detect_log'] as const) await db.deleteFrom(table).execute();
+  for (const table of ['node', 'online_log', 'detect_log', 'node_report'] as const)
+    await db.deleteFrom(table).execute();
   await db
     .insertInto('node')
     .values([
@@ -20,17 +23,17 @@ beforeEach(async () => {
   panel.realTime.advance(60_000);
 });
 
-const send = async (what: string, body: string, node = '1'): Promise<string> => {
+const send = async (what: string, body: string, node = '1', on = panel): Promise<string> => {
   const key = encodeURIComponent('the node key of the tests');
-  const answer = await panel.app.request(`/mod_mu/users/${what}?key=${key}&node_id=${encodeURIComponent(node)}`, {
+  const answer = await on.app.request(`/mod_mu/users/${what}?key=${key}&node_id=${encodeURIComponent(node)}`, {
     method: 'POST',
     headers: { host: 'panel.example.com' },
     body,
   });
   return `${answer.status} ${answer.status === 200 ? await answer.text() : ''}`.trim();
 };
-const report = (what: string, entries: readonly unknown[], node?: string): Promise<string> =>
-  send(what, JSON.stringify({ data: entries }), node);
+const report = (what: string, entries: readonly unknown[], node?: string, on?: typeof panel): Promise<string> =>
+  send(what, JSON.stringify({ data: entries }), node, on);
 const ok = '200 {"ret":1,"msg":"ok"}';
 
 describe.each(['aliveip', 'detectlog'])('a report to %s', (what) => {
@@ -84,12 +87,31 @@ test('an address that is known keeps its first time, and what is no address is l
 });
 
 test('the same addresses reported many times at once are one row each', async () => {
-  const entries = Array.from({ length: 40 }, (_, at) => ({ user_id: at + 1, ip: '192.0.2.1' }));
+  const entries = Array.from({ length: 200 }, (_, at) => ({ user_id: at + 1, ip: '192.0.2.1' }));
+  const lists = [entries, entries.toReversed()];
+  // programs of their own, because one would answer the same report only once
   const answers = await Promise.all(
-    Array.from({ length: 20 }, (_, at) => report('aliveip', at % 2 === 0 ? entries : entries.toReversed())),
+    Array.from({ length: 5 }, program).flatMap((on) => lists.map((list) => report('aliveip', list, '1', on))),
   );
-  expect(new Set(answers)).toEqual(new Set([ok]));
-  expect(await db.selectFrom('online_log').select('id').execute()).toHaveLength(40);
+  expect(answers).toEqual(Array(10).fill(ok));
+  expect(await db.selectFrom('online_log').select('id').execute()).toHaveLength(200);
+});
+
+test('addresses get their numbers in the order of the report, and one that is known uses up a number too', async () => {
+  const ips = ['192.0.2.1', '192.0.2.2', '192.0.2.1', '192.0.2.3'];
+  expect(
+    await report(
+      'aliveip',
+      ips.map((ip) => ({ user_id: 7, ip })),
+    ),
+  ).toBe(ok);
+  const rows = await db.selectFrom('online_log').select(['id', 'ip']).orderBy('id').execute();
+  const first = Number(rows[0]?.id);
+  expect(rows.map(({ id, ip }) => [Number(id) - first, ip])).toEqual([
+    [0, '::ffff:192.0.2.1'],
+    [1, '::ffff:192.0.2.2'],
+    [3, '::ffff:192.0.2.3'],
+  ]);
 });
 
 test('what a customer did is a row each, in the order of the report and with numbers that follow each other', async () => {

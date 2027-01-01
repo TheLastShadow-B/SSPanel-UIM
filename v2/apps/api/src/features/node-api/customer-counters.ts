@@ -2,7 +2,7 @@ import { sql, type Unit } from '@panel/db';
 import { isTrue, numberText, PhpFloat, type PhpValue } from '@panel/legacy';
 import { z } from 'zod';
 import { int64 } from './node.ts';
-import { inPieces } from './reports.ts';
+import { batches } from './reports.ts';
 import { withTraffic, type Counters, type Traffic } from './traffic-sums.ts';
 
 const row = z.object({ id: int64, u: int64, d: int64, transfer_total: int64, transfer_today: int64 });
@@ -48,15 +48,13 @@ export class CustomerCounters {
     const rows = new Map<bigint, Counters>();
     // everybody who locks several customers does it in this order, or they would wait for each other
     const sorted = [...new Set(ids.values())].sort((a, b) => (a < b ? -1 : 1));
-    for (const piece of inPieces(sorted, atOnce)) {
-      const found = await trx
-        .selectFrom('user')
-        .select(['id', 'u', 'd', 'transfer_total', 'transfer_today'])
-        .where('id', 'in', piece.map(String))
-        .orderBy('id')
-        .forUpdate()
-        .execute();
-      for (const { id, ...counters } of found.map((one) => row.parse(one))) rows.set(id, counters);
+    for (const piece of batches(sorted, atOnce)) {
+      // with few customers MariaDB would rather read all of them, and wait for those whom the report does not name
+      const found = await sql`
+        SELECT id, u, d, transfer_total, transfer_today FROM user FORCE INDEX (PRIMARY)
+        WHERE id IN (${sql.join(piece.map(String))}) ORDER BY id FOR UPDATE
+      `.execute(trx);
+      for (const { id, ...counters } of found.rows.map((one) => row.parse(one))) rows.set(id, counters);
     }
     return new CustomerCounters(ids, rows);
   }
@@ -75,7 +73,7 @@ export class CustomerCounters {
 
   async save(trx: Unit, seconds: number): Promise<void> {
     const rows = [...this.#changed].map((id) => ({ id, ...this.#rows.get(id) }));
-    for (const piece of inPieces(rows, atOnce)) {
+    for (const piece of batches(rows, atOnce)) {
       // numbers as text, because JSON has no whole numbers of 64 bits; the columns read them exactly
       const json = JSON.stringify(piece, (_, value: unknown) => (typeof value === 'bigint' ? String(value) : value));
       await sql`
@@ -86,7 +84,7 @@ export class CustomerCounters {
           transfer_total BIGINT UNSIGNED PATH '$.transfer_total',
           transfer_today BIGINT UNSIGNED PATH '$.transfer_today'
         )) AS report
-        STRAIGHT_JOIN user ON user.id = report.id
+        STRAIGHT_JOIN user FORCE INDEX (PRIMARY) ON user.id = report.id
         SET user.u = report.u, user.d = report.d, user.transfer_total = report.transfer_total,
           user.transfer_today = report.transfer_today, user.last_use_time = ${seconds}
       `.execute(trx);

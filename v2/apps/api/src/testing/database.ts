@@ -9,13 +9,16 @@ export interface Watcher {
 
 const tableName = /"table":\{"kind":"SchemableIdentifierNode","identifier":\{"kind":"IdentifierNode","name":"([^"]+)"/;
 
+/** JSON has no whole numbers of 64 bits, and only the name of the table is looked for in it. */
+const withoutBigints = (_: string, value: unknown): unknown => (typeof value === 'bigint' ? String(value) : value);
+
 /** The same database, with somebody who sees every statement. */
 export function watched(database: Database, { sent, answered }: Watcher): Database {
   const plugin = (newest: boolean): Parameters<Unit['withPlugin']>[0] => {
     const running = new WeakMap<object, string>();
     return {
       transformQuery: ({ node, queryId }) => {
-        const what = `${node.kind.replace('QueryNode', '')} ${tableName.exec(JSON.stringify(node))?.[1] ?? '?'}`;
+        const what = `${node.kind.replace('QueryNode', '')} ${tableName.exec(JSON.stringify(node, withoutBigints))?.[1] ?? '?'}`;
         running.set(queryId, what);
         sent?.(what, newest);
         return node;

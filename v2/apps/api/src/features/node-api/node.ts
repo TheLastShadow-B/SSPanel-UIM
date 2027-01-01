@@ -24,6 +24,10 @@ const row = z.object({
   node_speedlimit: whole,
   node_bandwidth: int64,
   node_bandwidth_limit: int64,
+  traffic_rate: z.string().regex(/^[0-9]+(\.[0-9]+)?$/),
+  is_dynamic_rate: whole,
+  dynamic_rate_type: whole,
+  dynamic_rate_config: z.string(),
 });
 export type NodeRow = z.infer<typeof row>;
 
@@ -54,6 +58,10 @@ export async function forNode(
             'node_speedlimit',
             'node_bandwidth',
             'node_bandwidth_limit',
+            'traffic_rate',
+            'is_dynamic_rate',
+            'dynamic_rate_type',
+            'dynamic_rate_config',
           ])
           .where('id', '=', id)
           .executeTakeFirst();

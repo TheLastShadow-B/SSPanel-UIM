@@ -1,4 +1,5 @@
 import { isIPv4, isIPv6 } from 'node:net';
+import { sql } from '@panel/db';
 import { PhpMap, phpTime, toPhpInt, type PhpValue } from '@panel/legacy';
 import { field, reportOf } from './reports.ts';
 
@@ -16,19 +17,26 @@ export function storedAddress(ip: PhpValue): string | undefined {
  * POST /mod_mu/users/aliveip: from which addresses customers are connected. The limit of devices counts them. One that
  * is known already keeps its first time.
  */
-export const aliveIp = reportOf(async ({ entries, nodeId, call: { db, services } }) => {
-  const now = phpTime(services.clock.now());
-  // Each by itself, and not in one transaction: writing one twice does no harm when the node sends a report again, and
-  // reports that hold many of these rows block each other. Not in one statement either, because then the rows that are
-  // new would get other numbers.
-  for (const entry of entries) {
+export const aliveIp = reportOf(async ({ entries, nodeId, arrived, call: { db } }) => {
+  const now = phpTime(arrived);
+  const rows = entries.flatMap((entry) => {
     const ip = storedAddress(field(entry, 'ip'));
-    if (ip === undefined) continue;
-    const user_id = toPhpInt(field(entry, 'user_id'));
-    await db
-      .insertInto('online_log')
-      .values({ user_id, ip, node_id: nodeId, first_time: now, last_time: now })
-      .onDuplicateKeyUpdate({ last_time: now })
-      .execute();
-  }
+    return ip === undefined ? [] : [{ user_id: String(toPhpInt(field(entry, 'user_id'))), ip }];
+  });
+  // One INSERT for each address, which the database repeats by itself: in one for all of them, the rows that are new
+  // would get other numbers. Each takes effect at once and not in one transaction, because reports that hold many of
+  // these rows block each other, and it does no harm when the node sends a report again and one is written twice.
+  await sql`
+    FOR report IN (
+      SELECT user_id, ip FROM JSON_TABLE(${JSON.stringify(rows)}, '$[*]' COLUMNS (
+        place FOR ORDINALITY,
+        user_id VARCHAR(20) PATH '$.user_id',
+        ip VARCHAR(45) PATH '$.ip'
+      )) AS entry ORDER BY place
+    ) DO
+      INSERT INTO online_log (user_id, ip, node_id, first_time, last_time)
+        VALUES (report.user_id, report.ip, ${nodeId}, ${now}, ${now})
+        ON DUPLICATE KEY UPDATE last_time = ${now};
+    END FOR
+  `.execute(db);
 });

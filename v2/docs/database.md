@@ -24,6 +24,7 @@ await db.selectFrom('user').select(['id', 'money']).where('email', '=', email).e
 - **Dates.** `DATETIME` columns hold local time in the zone of `PANEL_TIME_ZONE`. Nothing converts them.
 - **Changes** report how many rows were changed. Rows that already had the value do not count.
 - **Transactions.** Use `transaction(db, work)`. It runs at READ COMMITTED: lock the row with `.forUpdate()`, then read, then decide. `{ retryDeadlocks: 2 }` starts the work again after a deadlock; allow it only when the work does nothing outside the database.
+- **The binary log** of the server, if it writes one, has to have the format ROW or MIXED (`binlog_format`). With STATEMENT the server refuses every change in a transaction at READ COMMITTED.
 - **Separate servers for reading.** A unit reads from one of them until its first write, then from the server it wrote to. Raw SQL, locks and transactions go to that server as well, and count as a write. `database.unit({ newest: true })` reads from that server from the start: for what must count at once, such as a ban.
 - **Failures** are a `DatabaseError` with a `code` such as `ER_DUP_ENTRY` and, where the server names one, the key or column in `about`. They hold no values and no SQL. The stack shows which query it was. `isAway` says that the server could not be reached; the API then answers 503.
 

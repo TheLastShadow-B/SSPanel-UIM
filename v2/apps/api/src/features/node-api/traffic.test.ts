@@ -1,76 +1,23 @@
-import { openDatabase, sql, transaction } from '@panel/db';
-import { testDatabase } from '@panel/db/testing';
-import { afterAll, beforeEach, describe, expect, test } from 'vitest';
-import type { Feature } from '../../routing/feature.ts';
-import { testApp, testRedis } from '../../testing/harness.ts';
-import { nodeApi } from './index.ts';
+import { sql } from '@panel/db';
+import { beforeEach, describe, expect, test } from 'vitest';
+import { ok, reportBench } from './fixture.ts';
 import { nodeMount } from './mount.ts';
 import { trafficReport, type UnknownCustomer } from './traffic.ts';
 
-const { database, options } = await testDatabase();
-const db = database.unit();
-const redis = await testRedis();
+const { db, program, send: sendTo, begin, people, whileHeld } = await reportBench();
 // 20:00 in Shanghai on 31 January 2026
-const panel = testApp({ features: [nodeApi], redis, database });
+const panel = program();
 const now = panel.clock.now().getTime() / 1000;
-// somebody else who works with the same tables
-const other = openDatabase(options);
-afterAll(() => other.close());
 
-const people = (count: number, more: object = {}): Promise<unknown> =>
-  db
-    .insertInto('user')
-    .values(
-      Array.from({ length: count }, (_, at) => ({
-        id: BigInt(at + 1),
-        email: `${at + 1}@example.com`,
-        pass: 'p',
-        method: 'm',
-        port: at + 1,
-        class_expire: '2027-01-01 00:00:00',
-        passwd: `passwd-${at + 1}`,
-        uuid: `00000000-0000-4000-8000-${String(at + 1).padStart(12, '0')}`,
-        api_token: `token-${at + 1}`,
-        ...more,
-      })),
-    )
-    .execute();
-const log = async (on: boolean): Promise<void> => {
-  const value = on ? '1' : '0';
-  await db.deleteFrom('config').where('item', '=', 'traffic_log').execute();
-  await db.insertInto('config').values({ item: 'traffic_log', value, type: 'bool' }).execute();
-};
-
-beforeEach(async () => {
-  for (const table of ['user', 'node', 'hourly_usage'] as const) await db.deleteFrom(table).execute();
-  await db
-    .insertInto('node')
-    .values(
-      ['1.00', '1.50', '0.00'].map((traffic_rate, at) => ({
-        id: BigInt(at + 1),
-        name: 'n',
-        password: `${at}`,
-        traffic_rate,
-      })),
-    )
-    .execute();
-  await log(true);
-  panel.realTime.advance(60_000);
-});
+beforeEach(() => begin(['1.00', '1.50', '0.00']));
 
 interface Entry {
   readonly user_id?: unknown;
   readonly u: unknown;
   readonly d: unknown;
 }
-const send = async (entries: readonly Entry[], node = 1, on = panel): Promise<string> => {
-  const answer = await on.app.request(
-    `/mod_mu/users/traffic?key=${encodeURIComponent('the node key of the tests')}&node_id=${node}`,
-    { method: 'POST', headers: { host: 'panel.example.com' }, body: JSON.stringify({ data: entries }) },
-  );
-  return `${answer.status} ${answer.status === 200 ? await answer.text() : ''}`.trim();
-};
-const ok = '200 {"ret":1,"msg":"ok"}';
+const send = (entries: readonly Entry[], node = 1, on = panel): Promise<string> =>
+  sendTo(on, 'traffic', entries, { node });
 
 /** Each customer: id, u, d, total, today. */
 const booked = async (): Promise<string[]> =>
@@ -132,26 +79,124 @@ test('large numbers are added exactly where the old panel did, and with 14 digit
   expect((await nodes())[0]).toBe('9007199254740995 0');
 });
 
-describe('at the same moment', () => {
-  test('50 reports for the same customers all count, from several nodes and in any order', async () => {
-    await people(30);
-    const entries = Array.from({ length: 30 }, (_, at) => ({ user_id: at + 1, u: at + 1, d: 1000 }));
-    const answers = await Promise.all(
-      Array.from({ length: 50 }, (_, at) => send(at % 2 === 0 ? entries : entries.toReversed(), (at % 2) + 1)),
-    );
-    expect(answers).toEqual(Array(50).fill(ok));
-    // 25 with the rate 1, and 25 with the rate 1.5, where a half is rounded up each time
-    expect(await booked()).toEqual(
-      entries.map(({ user_id, u, d }) => {
-        const billed = 25 * u + 25 * Math.ceil(u * 1.5);
-        return [user_id, billed, 25 * d + 25 * d * 1.5, 50 * (u + d), billed + 62_500].join(' ');
-      }),
-    );
-    const bytes = entries.reduce((sum, { u, d }) => sum + u + d, 0);
-    expect(await nodes()).toEqual([`${25 * bytes} 29`, `${25 * bytes} 29`, '0 0']);
-    // one row each, not one for each report
-    const usage = (await logged()).sort((a, b) => Number(a.user_id) - Number(b.user_id));
-    expect(usage.map((row) => row.usage)).toEqual(entries.map(({ u, d }) => at20(50 * (u + d))));
+test('50 reports at the same moment for the same customers all count, from several nodes and in any order', async () => {
+  await begin(Array.from({ length: 50 }, (_, at) => (at % 2 === 0 ? '1.00' : '1.50')));
+  await people(30);
+  const entries = Array.from({ length: 30 }, (_, at) => ({ user_id: at + 1, u: at + 1, d: 1000 }));
+  // each of them books two at a time
+  const programs = Array.from({ length: 5 }, () => program());
+  const answers = await Promise.all(
+    Array.from({ length: 50 }, (_, at) =>
+      send(at % 3 === 0 ? entries : entries.toReversed(), at + 1, programs[at % programs.length]),
+    ),
+  );
+  expect(answers).toEqual(Array(50).fill(ok));
+  // 25 with the rate 1, and 25 with the rate 1.5, where a half is rounded up each time
+  expect(await booked()).toEqual(
+    entries.map(({ user_id, u, d }) => {
+      const billed = 25 * u + 25 * Math.ceil(u * 1.5);
+      return [user_id, billed, 25 * d + 25 * d * 1.5, 50 * (u + d), billed + 62_500].join(' ');
+    }),
+  );
+  const bytes = entries.reduce((sum, { u, d }) => sum + u + d, 0);
+  expect(await nodes()).toEqual(Array(50).fill(`${bytes} 29`));
+  // one row each, not one for each report
+  const usage = (await logged()).sort((a, b) => Number(a.user_id) - Number(b.user_id));
+  expect(usage.map((row) => row.usage)).toEqual(entries.map(({ u, d }) => at20(50 * (u + d))));
+});
+
+describe('what others do with the same rows meanwhile', () => {
+  const lockCustomers = '%from user%for update%';
+
+  test('customers are locked in the order of their ids, whatever the order of the report', async () => {
+    // more than are locked with one statement
+    await people(700);
+    const entries = Array.from({ length: 700 }, (_, at) => ({ user_id: 700 - at, u: 1, d: 1 }));
+    const { answer } = await whileHeld(async ({ trx, waiting }) => {
+      await trx.selectFrom('user').select('id').where('id', '=', '600').forUpdate().execute();
+      const sent = send(entries);
+      await waiting(1, lockCustomers);
+      const isFree = async (id: number): Promise<boolean> => {
+        const free = await db
+          .selectFrom('user')
+          .select('id')
+          .where('id', '=', String(id))
+          .forUpdate()
+          .skipLocked()
+          .execute();
+        return free.length === 1;
+      };
+      // it waits for number 600, so it has those before and none of those behind
+      expect(await Promise.all([1, 599, 601, 700].map(isFree))).toEqual([false, false, true, true]);
+      return { answer: sent };
+    });
+    expect(await answer).toBe(ok);
+  });
+
+  test('a report that a deadlock has ended is booked once after it', async () => {
+    await people(100);
+    const entries = [1, 2].map((user_id) => ({ user_id, u: 5, d: 6 }));
+    const { answer } = await whileHeld(async ({ trx, waiting }) => {
+      // the database ends whoever has changed less
+      await trx.updateTable('user').set({ port: 1 }).where('id', '>', '2').execute();
+      await trx.selectFrom('user').select('id').where('id', '=', '2').forUpdate().execute();
+      const sent = send(entries);
+      await waiting(1, lockCustomers);
+      await trx.selectFrom('user').select('id').where('id', '=', '1').forUpdate().execute();
+      return { answer: sent };
+    });
+    expect(await answer).toBe(ok);
+    expect((await booked()).slice(0, 3)).toEqual(['1 5 6 11 11', '2 5 6 11 11', '3 0 0 0 0']);
+    expect((await nodes())[0]).toBe('22 1');
+  });
+
+  test('what they write into the day of a customer or for the node is not lost', async () => {
+    await people(1);
+    await db
+      .insertInto('hourly_usage')
+      .values({ user_id: 1n, date: '2026-01-31', usage: at20(1) })
+      .execute();
+    for (const { change, like, count } of [
+      {
+        change: sql`UPDATE hourly_usage SET \`usage\` = ${at20(1000)}`,
+        like: '%from hourly_usage%for update%',
+        count: 1,
+      },
+      {
+        change: sql`UPDATE node SET node_bandwidth = 1000 WHERE id = 1`,
+        like: 'select%node_bandwidth%for update',
+        count: 2,
+      },
+    ]) {
+      const { answer } = await whileHeld(async ({ trx, waiting }) => {
+        await change.execute(trx);
+        const sent = send([{ user_id: 1, u: count, d: 0 }]);
+        await waiting(1, like);
+        return { answer: sent };
+      });
+      expect(await answer).toBe(ok);
+    }
+    expect((await logged()).map(({ usage }) => usage)).toEqual([at20(1003)]);
+    expect((await nodes())[0]).toBe('1002 0');
+  });
+
+  test('when the node is removed, its customers are booked all the same', async () => {
+    await people(2);
+    const { answer } = await whileHeld(async ({ trx, waiting }) => {
+      await trx.selectFrom('user').select('id').where('id', '=', '1').forUpdate().execute();
+      const sent = send(
+        [1, 2].map((user_id) => ({ user_id, u: 5, d: 6 })),
+        2,
+      );
+      await waiting(1, lockCustomers);
+      await db.deleteFrom('node').where('id', '=', '2').execute();
+      return { answer: sent };
+    });
+    expect(await answer).toBe(ok);
+    // with the rate that it had
+    expect(await booked()).toEqual(['1 8 9 11 17', '2 8 9 11 17']);
+    expect(await logged()).toHaveLength(2);
+    expect(await nodes()).toEqual(['0 0', '0 0']);
   });
 });
 
@@ -159,7 +204,7 @@ test('a report of 5,000 customers counts each of them', async () => {
   await people(5000);
   const entries = Array.from({ length: 5000 }, (_, at) => ({ user_id: 5000 - at, u: at, d: 1 }));
   expect(await send(entries)).toBe(ok);
-  expect(await send(entries)).toBe(ok);
+  expect(await send(entries.toReversed())).toBe(ok);
   expect(await booked()).toEqual(
     entries.toReversed().map(({ user_id, u }) => [user_id, 2 * u, 2, 2 * (u + 1), 2 * (u + 1)].join(' ')),
   );
@@ -173,19 +218,12 @@ test('when the database goes away in the middle nothing is booked, and the same 
   await people(3);
   const entries = [1, 2, 3].map((user_id) => ({ user_id, u: 5, d: 6 }));
   // the report books the customers, and then waits for the row of the node, which somebody else holds
-  const answer = await transaction(other.unit(), async (trx) => {
+  const answer = await whileHeld(async ({ trx, waiting, end }) => {
     await trx.selectFrom('node').select('id').where('id', '=', '1').forUpdate().execute();
-    const sending = send(entries);
-    for (;;) {
-      const waiting = await sql<{ id: string }>`
-        SELECT id FROM information_schema.PROCESSLIST
-        WHERE db = DATABASE() AND id <> CONNECTION_ID() AND info LIKE 'select%node_bandwidth%for update'
-      `.execute(trx);
-      const [found] = waiting.rows;
-      if (!found) continue;
-      await sql`KILL CONNECTION ${sql.raw(String(Number(found.id)))}`.execute(trx);
-      return sending;
-    }
+    const sent = send(entries);
+    const [connection = ''] = await waiting(1, 'select%node_bandwidth%for update');
+    await end(connection);
+    return sent;
   });
   expect(answer).toBe('500');
   expect(await booked()).toEqual(['1 0 0 0 0', '2 0 0 0 0', '3 0 0 0 0']);
@@ -210,13 +248,13 @@ test.each<[string, Entry]>([
 });
 
 describe('a customer who is not there', () => {
-  const books = (whenUnknown: UnknownCustomer) => {
-    const feature: Feature = {
-      name: 'test',
-      raw: [nodeMount([{ method: 'post', path: '/users/traffic', handle: trafficReport(whenUnknown) }])],
-    };
-    return testApp({ features: [feature], redis, database });
-  };
+  const books = (whenUnknown: UnknownCustomer) =>
+    program({
+      feature: {
+        name: 'test',
+        raw: [nodeMount([{ method: 'post', path: '/users/traffic', handle: trafficReport(whenUnknown) }])],
+      },
+    });
   const nobody = ['1 0 0 0 0', '2 0 0 0 0'];
   test.each<[UnknownCustomer, string, string[], string, number]>([
     ['leave out', ok, ['1 5 6 11 11', '2 5 6 11 11'], '33 2', 2],
@@ -229,6 +267,13 @@ describe('a customer who is not there', () => {
     expect(await booked()).toEqual(customers);
     expect((await nodes())[0]).toBe(node);
     expect(await logged()).toHaveLength(rows);
+  });
+
+  test('the operator chose: book nothing', async () => {
+    await people(2);
+    expect(await send([1, 9, 2].map((user_id) => ({ user_id, u: 5, d: 6 })))).toBe('500');
+    expect(await booked()).toEqual(nobody);
+    expect(await nodes()).toEqual(['0 0', '0 0', '0 0']);
   });
 });
 
@@ -259,7 +304,7 @@ test('what else is in the log of a day stays as it is', async () => {
 });
 
 test('without the log nothing is written there', async () => {
-  await log(false);
+  await db.updateTable('config').set({ value: '0' }).where('item', '=', 'traffic_log').execute();
   await people(1);
   expect(await send([{ user_id: 1, u: 1, d: 2 }])).toBe(ok);
   expect(await logged()).toEqual([]);

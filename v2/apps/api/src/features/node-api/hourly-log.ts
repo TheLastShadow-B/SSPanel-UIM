@@ -12,9 +12,12 @@ import {
 } from '@panel/legacy';
 import { z } from 'zod';
 import { int64 } from './node.ts';
-import { inPieces } from './reports.ts';
+import { batches } from './reports.ts';
 
-const hoursOfDay = 24;
+const newDay = `[${Array(24).fill(0).join(',')}]`;
+
+/** What nearly every day looks like: a list of whole numbers from 0 on, without a space. */
+const usualDay = /^\[(?:0|[1-9][0-9]{0,17})(?:,(?:0|[1-9][0-9]{0,17}))*\]$/;
 
 const isArray = (value: PhpValue): value is PhpMap | readonly PhpValue[] =>
   value instanceof PhpMap || Array.isArray(value);
@@ -27,7 +30,15 @@ const entriesOf = (value: PhpMap | readonly PhpValue[]) =>
  * the text holds something else.
  */
 export function withHour(usage: string | undefined, hour: number, bytes: bigint): string {
-  const read = usage === undefined ? Array<PhpValue>(hoursOfDay).fill(0) : fromPhpJson(usage);
+  const text = usage ?? newDay;
+  const numbers = usualDay.test(text) ? text.slice(1, -1).split(',') : [];
+  const number = numbers[hour];
+  if (number !== undefined) {
+    // the same as below, where reading and writing all of it would be a quarter of the work for a report
+    return `[${numbers.with(hour, toPhpJson(phpSum(BigInt(number), bytes))).join(',')}]`;
+  }
+
+  const read = fromPhpJson(text);
   const day = read === null || read === false ? [] : read;
   if (!isArray(day)) throw new TypeError('the log of a day is no list of hours');
   const hours = phpMap(entriesOf(day));
@@ -66,7 +77,7 @@ export class HourlyLog {
   static async lock(trx: Unit, customers: readonly bigint[], now: Date, zone: string): Promise<HourlyLog> {
     const date = phpDateTime(now, zone).slice(0, 10);
     const days = new Map<bigint, Day>();
-    for (const piece of inPieces([...new Set(customers)], atOnce)) {
+    for (const piece of batches([...new Set(customers)], atOnce)) {
       const first = await trx
         .selectFrom('hourly_usage')
         .select((table) => table.fn.min('id').as('id'))
@@ -75,18 +86,12 @@ export class HourlyLog {
         .groupBy('user_id')
         .execute();
       if (first.length === 0) continue;
-      const found = await trx
-        .selectFrom('hourly_usage')
-        .select(['id', 'user_id', 'usage'])
-        .where(
-          'id',
-          'in',
-          first.map(({ id }) => id),
-        )
-        .orderBy('id')
-        .forUpdate()
-        .execute();
-      for (const { id, user_id, usage } of found.map((one) => row.parse(one))) days.set(user_id, { id, usage });
+      // the index for the same reason as for the customers
+      const found = await sql`
+        SELECT id, user_id, \`usage\` FROM hourly_usage FORCE INDEX (PRIMARY)
+        WHERE id IN (${sql.join(first.map(({ id }) => id))}) ORDER BY id FOR UPDATE
+      `.execute(trx);
+      for (const { id, user_id, usage } of found.rows.map((one) => row.parse(one))) days.set(user_id, { id, usage });
     }
     return new HourlyLog(date, Number(phpHour(now, zone)), days);
   }
@@ -103,19 +108,19 @@ export class HourlyLog {
       return day ? [{ user_id, ...day }] : [];
     });
     const known = changed.flatMap(({ id, usage }) => (id === undefined ? [] : [{ id: String(id), usage }]));
-    for (const piece of inPieces(known, atOnce)) {
+    for (const piece of batches(known, atOnce)) {
       await sql`
         UPDATE JSON_TABLE(${JSON.stringify(piece)}, '$[*]' COLUMNS (
           id BIGINT UNSIGNED PATH '$.id',
           hours LONGTEXT PATH '$.usage'
         )) AS report
-        STRAIGHT_JOIN hourly_usage ON hourly_usage.id = report.id
+        STRAIGHT_JOIN hourly_usage FORCE INDEX (PRIMARY) ON hourly_usage.id = report.id
         SET hourly_usage.usage = report.hours
       `.execute(trx);
     }
     // in the order of the report, so that they get their numbers in it
     const added = changed.filter(({ id }) => id === undefined);
-    for (const piece of inPieces(added, atOnce)) {
+    for (const piece of batches(added, atOnce)) {
       await trx
         .insertInto('hourly_usage')
         .values(piece.map(({ user_id, usage }) => ({ user_id, date: this.#date, usage })))

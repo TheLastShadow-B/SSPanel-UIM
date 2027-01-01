@@ -1,28 +1,12 @@
 import { rateAt } from '@panel/core';
-import type { Unit } from '@panel/db';
 import { fromPhpJson, phpHour, toPhpFloat, toPhpInt } from '@panel/legacy';
-import { z } from 'zod';
-import { whole } from './node.ts';
+import type { NodeRow } from './node.ts';
 import { field } from './reports.ts';
-
-const row = z.object({
-  traffic_rate: z.string().regex(/^[0-9]+(\.[0-9]+)?$/),
-  is_dynamic_rate: whole,
-  dynamic_rate_type: whole,
-  dynamic_rate_config: z.string(),
-});
 
 const linear = 1;
 
 /** With what the node multiplies traffic now: always the same, or by the hour of the day in the panel's zone. */
-export async function rateOf(db: Unit, nodeId: string, now: Date, zone: string): Promise<number> {
-  const node = row.parse(
-    await db
-      .selectFrom('node')
-      .select(['traffic_rate', 'is_dynamic_rate', 'dynamic_rate_type', 'dynamic_rate_config'])
-      .where('id', '=', nodeId)
-      .executeTakeFirst(),
-  );
+export function rateOf(node: NodeRow, now: Date, zone: string): number {
   if (node.is_dynamic_rate === 0) return Number(node.traffic_rate);
 
   // what is not there is 0, and where everything is 0 nothing is billed
