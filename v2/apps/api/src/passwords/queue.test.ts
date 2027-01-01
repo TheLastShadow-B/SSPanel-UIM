@@ -20,10 +20,11 @@ function lab(room: Partial<Room> = {}) {
       known = false,
       shared = false,
       sender = name,
+      site,
       gone,
-    }: { known?: boolean; shared?: boolean; sender?: string; gone?: AbortSignal } = {},
+    }: { known?: boolean; shared?: boolean; sender?: string; site?: string; gone?: AbortSignal } = {},
   ): string => {
-    const place = queue.enter({ name: sender, isKnown: known, isShared: shared }, gone && (() => gone));
+    const place = queue.enter({ name: sender, isKnown: known, isShared: shared, site }, gone && (() => gone));
     if (typeof place === 'string') return place;
     places.set(name, place);
     place
@@ -60,7 +61,7 @@ function lab(room: Partial<Room> = {}) {
     /** The check ends, and the try is over. */
     end,
     /** So many wrong passwords of this sender, one after the other, while nobody else is there. */
-    fail: async (sender: string, times: number, more: { known?: boolean; shared?: boolean } = {}) => {
+    fail: async (sender: string, times: number, more: { known?: boolean; shared?: boolean; site?: string } = {}) => {
       for (let i = 0; i < times; i++) {
         expect(enter(`${sender} fails`, { ...more, sender })).toBe('in');
         await settle();
@@ -144,6 +145,40 @@ describe('who goes first', () => {
       await end(name);
     }
     expect(order).toEqual(['busy', 'one', 'node', 'two']);
+  });
+
+  test('of what others in the same site did a tenth is held against it, and all of what it did itself', async () => {
+    const { enter, running, end, fail } = lab({ shared: 1, longestEvery });
+    const site = 'a site';
+    for (let i = 0; i < 4; i++) await fail(`neighbour ${i}`, 3, { site });
+    await fail('one', 1);
+    await fail('two', 2);
+    await fail('one in the site', 1, { site });
+    enter('busy');
+    enter('one in the site', { site });
+    enter('two');
+    enter('new in the site', { site });
+    enter('one');
+    enter('new');
+    const order: string[] = [];
+    for (let i = 0; i < 6; i++) {
+      const [name = ''] = await running();
+      order.push(name);
+      await end(name);
+    }
+    // 0, 1, 13 / 10, 2, and 1 + 12 / 10
+    expect(order).toEqual(['busy', 'new', 'one', 'new in the site', 'two', 'one in the site']);
+  });
+
+  test('a sender that is alone in its site is held to account like one without', async () => {
+    const { enter, running, end, fail } = lab({ shared: 1, longestEvery });
+    await fail('alone', 1, { site: 'its own' });
+    await fail('without', 1);
+    enter('busy');
+    enter('alone', { site: 'its own' });
+    enter('without');
+    await end('busy');
+    expect(await running()).toEqual(['alone']);
   });
 
   test('what is held against a sender is forgotten after 15 minutes', async () => {
@@ -319,6 +354,26 @@ describe('a sender that goes away', () => {
   });
 });
 
+test('very many senders in one site do not make the program forget the site', async () => {
+  const { queue, enter, end, fail, out } = lab({ shared: 1, waiting: 1 });
+  const site = 'a site';
+  for (let i = 0; i < 20; i++) await fail(`attacker ${i}`, 1, { site });
+  for (const name of ['busy', 'waits']) enter(name);
+  // each of them is refused, and leaves something to remember
+  for (let i = 0; i < 11_000; i++) {
+    expect(queue.enter({ name: `refused ${i}`, isKnown: false, isShared: false, site })).toBe('full');
+  }
+  for (const name of ['busy', 'waits']) await end(name);
+  // after them, because a single sender can be forgotten
+  await fail('failed once', 1);
+
+  // a tenth of 20 failures of others is worse than one of its own
+  enter('busy again');
+  expect(enter('new in the site', { site })).toBe('in');
+  expect(enter('somebody else', { sender: 'failed once' })).toBe('in');
+  expect(await out()).toEqual(['new in the site']);
+});
+
 test('it remembers a bounded number of senders, and forgets first the one that it has known longest', async () => {
   const { fail, enter, running, end } = lab({ shared: 1, longestEvery: Number.POSITIVE_INFINITY });
   await fail('oldest', 5);
@@ -327,4 +382,77 @@ test('it remembers a bounded number of senders, and forgets first the one that i
   for (const name of ['busy', 'second', 'oldest']) enter(name);
   await end('busy');
   expect(await running()).toEqual(['oldest']);
+}, 60_000);
+
+test('whatever comes, goes, fails and leaves in whatever order, nobody waits while a place is free', async () => {
+  const clock = fixedClock(new Date('2027-01-01T00:00:00Z'));
+  const queue = new PasswordQueue(clock);
+  // the same numbers every time
+  let seed = 20_270_101;
+  const below = (n: number): number => {
+    seed = (seed * 48_271) % 2_147_483_647;
+    return seed % n;
+  };
+  interface Try {
+    readonly known: boolean;
+    readonly page: AbortController;
+    readonly place: Place;
+    state: 'waits' | 'works' | 'is out';
+    end: () => void;
+  }
+  const open = new Set<Try>();
+  const leave = (one: Try): void => {
+    open.delete(one);
+    one.place.leave(below(2) === 0 ? 'wrong password' : 'anything else');
+  };
+  const count = (state: Try['state'], known: boolean): number =>
+    [...open].filter((one) => one.state === state && one.known === known).length;
+
+  for (let i = 0; i < 20_000; i++) {
+    clock.advance(below(200));
+    const one = [...open][below(Math.max(1, open.size))];
+    const what = below(10);
+    if (what < 6 || !one) {
+      const known = below(4) === 0;
+      const page = new AbortController();
+      const site = below(3) === 0 ? undefined : `site ${below(3)}`;
+      const sender = { name: `sender ${String(known)} ${below(60)}`, isKnown: known, isShared: below(5) === 0, site };
+      const place = queue.enter(sender, () => page.signal);
+      if (typeof place === 'string') continue;
+      const entered: Try = { known, page, place, state: 'waits', end: () => undefined };
+      open.add(entered);
+      // some are refused by a limit before they ask for their turn
+      if (below(8) === 0) leave(entered);
+      else {
+        place
+          .check(() => {
+            entered.state = 'works';
+            return new Promise<void>((end, fail) => {
+              const breaks = (): void => {
+                fail(new Error('the database went away'));
+              };
+              entered.end = below(5) === 0 ? breaks : end;
+            });
+          })
+          .catch(() => undefined)
+          .finally(() => {
+            entered.state = 'is out';
+            leave(entered);
+          });
+      }
+    } else if (what < 9) one.end();
+    else one.page.abort();
+    await settle();
+    const [known, others] = [count('works', true), count('works', false)];
+    expect(known + others).toBeLessThanOrEqual(3);
+    expect(others).toBeLessThanOrEqual(2);
+    if (count('waits', false) > 0) expect(known + others).toBeGreaterThanOrEqual(2);
+    if (count('waits', true) > 0) expect(known).toBeGreaterThanOrEqual(1);
+  }
+  // and when nobody new comes, everybody has their turn
+  for (let i = 0; i < 100 && open.size > 0; i++) {
+    for (const one of open) one.end();
+    await settle();
+  }
+  expect(open.size).toBe(0);
 }, 60_000);

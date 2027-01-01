@@ -26,7 +26,28 @@ await db.selectFrom('user').select(['id', 'money']).where('email', '=', email).e
 - **Transactions.** Use `transaction(db, work)`. It runs at READ COMMITTED: lock the row with `.forUpdate()`, then read, then decide. `{ retryDeadlocks: 2 }` starts the work again after a deadlock; allow it only when the work does nothing outside the database.
 - **The binary log** of the server, if it writes one, has to have the format ROW or MIXED (`binlog_format`). With STATEMENT the server refuses every change in a transaction at READ COMMITTED.
 - **Separate servers for reading.** A unit reads from one of them until its first write, then from the server it wrote to. Raw SQL, locks and transactions go to that server as well, and count as a write. `database.unit({ newest: true })` reads from that server from the start: for what must count at once, such as a ban.
-- **Failures** are a `DatabaseError` with a `code` such as `ER_DUP_ENTRY` and, where the server names one, the key or column in `about`. They hold no values and no SQL. The stack shows which query it was. `isAway` says that the server could not be reached; the API then answers 503.
+- **Failures** are a `DatabaseError` with a `code` such as `ER_DUP_ENTRY` and, where the server names one, the key or column in `about`. They hold no values and no SQL. The stack shows which query it was. `isAway` says that the server could not be reached, or gave no answer; the API then answers 503.
+
+## Limits
+
+Nothing that a feature asks of the database waits without end, whatever happens to a connection:
+
+| What takes too long | Limit | What happens then |
+| --- | --- | --- |
+| Waiting for a connection: until one of the ten is free, or a new one is open | 10 s, `PANEL_DB_CONNECT_TIMEOUT` | `ENOTFREE`, or `ENOANSWER` when the server takes a connection and says nothing |
+| Waiting for a row or a table that somebody else has locked | half the limit of a question, 10 s | The server refuses with `ER_LOCK_WAIT_TIMEOUT`, and the connection goes on |
+| A question that the server is working on | nine tenths of it, 18 s | The server stops it and undoes its change: `ER_STATEMENT_TIMEOUT` |
+| A question without an answer | 20 s, `PANEL_DB_READ_TIMEOUT` | `ENOANSWER` |
+| A transaction in which nothing more is asked | the same, 20 s | The server undoes it and ends the connection, so that its locks are free although the network broke |
+
+- **A connection whose question ran out of time is broken off**, and the next one who needs one opens another. When nothing was heard at all, those that lay idle are given up too, because they are seldom better off.
+- **A transaction is over** when one of its questions ran out of time. What the work still asks fails with the same error, and nothing of it is written.
+- **When the answer to `COMMIT` is lost**, nobody knows whether the work took effect, and the error is the same as for every other lost answer. A change outside a transaction is its own `COMMIT`. So `isAway` does not say that nothing has happened: before such work is done again, look whether it is there, or give it something that the database lets in only once, such as a unique key.
+- **The server keeps these limits itself** (`serverLimits` in `src/connection/options.ts`), and does so when nothing reaches it any more. A `KILL` from the panel would need another connection at the very moment when the database is in trouble. They are settings of MariaDB, from version 10.3 on. MySQL does not know them, so the panel cannot connect to it.
+- **Migrations, the loader of datasets** and everything else that uses a `Session` have no limit.
+- `Database.close` waits for a second, breaks off what has not ended, and says how many connections that were.
+
+In tests `relayTo(options.server)` from `@panel/db/testing` stands between the program and the database, and can make connections fall silent.
 
 ## Settings
 

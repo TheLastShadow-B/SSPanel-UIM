@@ -31,7 +31,9 @@ const read = defineRoute(
     answers: { 200: { description: 'The panel is up', schema: answer } },
   },
   async ({ services }) => {
-    const [database, redis] = await Promise.all([answers(services.database), answers(services.redis)]);
+    // a question that nobody waits for any more should not keep one of the few connections busy
+    const asked: Probe = { ping: () => services.database.ping(patienceMs) };
+    const [database, redis] = await Promise.all([answers(asked), answers(services.redis)]);
     return { status: 200, body: { data: { up: true, database, redis } } };
   },
 );

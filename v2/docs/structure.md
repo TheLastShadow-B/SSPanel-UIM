@@ -67,6 +67,7 @@ What the present ones make sure of is printed by `panel check --list`. Some thin
 - **recordings** without arguments checks the recorded files and replays the groups of `tools/replay/src/must-pass.ts` against the new panel. With the name of a group, or the beginning of a name, it replays those, on the list or not. `recordings.md` describes the replay.
 - **legacy** compares with what PHP printed once. The comparison with PHP itself is `v2/bin/panel host v2/tools/legacy/compare.sh`; run it after every change to `packages/legacy`.
 - **sign-in** signs in with the passwords of `checks/sign-in/hashes.txt`, for which PHP said whether they are right, and runs the tests of the sign-in, each of which is one case. `cases.txt` names those that must be there, so a case that is lost is noticed; add a line for a new one.
+- **connections** goes from the environment to real servers: two MariaDB and two Redis of its own, which `tools/server/connections.sh` starts before the run and removes after it. Its cases are `*.case.ts` in `apps/api/src/config/connections`, which **unit** does not see; `cases.txt` names those that must be there. With a part of a name it runs the cases that have it in theirs: `panel check connections TLS`.
 
 The tests of `apps/api` need a Redis, and those of `packages/db` and `apps/api` a MariaDB on which they can make databases. In a slot, the addresses are in the environment (`PANEL_REDIS_*`, `PANEL_DB_*`).
 

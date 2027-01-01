@@ -1,6 +1,7 @@
 import { openDatabase, sql } from '@panel/db';
-import { testDatabase } from '@panel/db/testing';
-import { afterAll, beforeEach, expect, test } from 'vitest';
+import { relayTo, testDatabase } from '@panel/db/testing';
+import { afterAll, beforeEach, expect, test, vi } from 'vitest';
+import { watched } from '../../testing/database.ts';
 import { testApp, testConfig, testRedis, type TestApp } from '../../testing/harness.ts';
 import { addCustomer, addNode, plainSubscription, setSetting } from './testing.ts';
 
@@ -254,4 +255,35 @@ test('without the database everything fails, and without Redis what has to be co
   await sql`RENAME TABLE away TO node`.execute(db);
   expect(await got(right)).toBe('yes');
   for (const lines of [alone.logged(), uncounted.logged(), panel.logged()]) expect(lines).not.toMatch(/token-\d/);
+});
+
+test('two files whose questions get no answer hold up the others until the limit, and no longer', async () => {
+  const relay = await relayTo(options.server);
+  const between = openDatabase({ ...options, server: relay.address });
+  let answered = 0;
+  const count = (): void => {
+    answered++;
+  };
+  const watching = watched(between, { answered: count });
+  const on = testApp({ features, config, redis, database: watching });
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+  try {
+    relay.silenceAt('from `node`', 2);
+    const lost = [got(right, { on }), got(right, { on })];
+    await expect.poll(() => relay.silent).toBe(2);
+    // both turns are taken, and the third app waits for one once the settings and its customer are known
+    const waited: string[] = [];
+    const third = got(right, { on }).then((found) => waited.push(found));
+    await expect.poll(() => answered).toBe(3 * 2);
+    await vi.advanceTimersByTimeAsync(19_000);
+    expect(waited).toEqual([]);
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(await Promise.all(lost)).toEqual(['500', '500']);
+    await third;
+    expect(waited).toEqual(['yes']);
+  } finally {
+    vi.useRealTimers();
+    await between.close();
+    await relay.close();
+  }
 });

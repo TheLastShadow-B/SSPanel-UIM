@@ -30,20 +30,33 @@ What belongs here is what the program needs before it can reach its database, an
 | `PANEL_DB_NAME` | The name of the database | required |
 | `PANEL_DB_USER` | The database user | required |
 | `PANEL_DB_PASSWORD` | The password of that user | none |
-| `PANEL_DB_READ_HOSTS` | Servers that only answer questions, with commas between them. `PANEL_DB_HOST` is then the one that is written to, and a socket is not used | none |
+| `PANEL_DB_READ_HOSTS` | Servers that only answer questions, with commas between them. `PANEL_DB_HOST` is then the one that is written to, and a socket is not used. All have the same port, user and password | none |
 | `PANEL_DB_CHARSET` | The character set of the connection: `utf8mb4` or `utf8mb3` | `utf8mb4` |
-| `PANEL_DB_COLLATION` | The collation of the connection | `utf8mb4_unicode_ci` |
+| `PANEL_DB_COLLATION` | The collation of the connection: the rule by which texts are compared and sorted | the `_unicode_ci` one of the character set, such as `utf8mb4_unicode_ci` |
 | `PANEL_DB_TABLE_PREFIX` | Must stay empty: table names have no prefix | nothing |
+| `PANEL_DB_CONNECT_TIMEOUT` | Seconds to wait for a connection to the database: until one is free, or a new one is open | `10` |
+| `PANEL_DB_READ_TIMEOUT` | Seconds to wait for the answer to one question, from 2 to 60. The database ends a question a little earlier by itself, and waiting for a lock after half of this time; see `database.md` | `20` |
 | `PANEL_REDIS_HOST` | The Redis server, or the path of its socket | `127.0.0.1` |
 | `PANEL_REDIS_PORT` | The port; not used with a socket | `6379` |
 | `PANEL_REDIS_DB` | The number of the Redis database | `0` |
 | `PANEL_REDIS_USER` | The Redis user. Counts only together with a password | none |
 | `PANEL_REDIS_PASSWORD` | The Redis password | none |
 | `PANEL_REDIS_PREFIX` | What every key in Redis begins with | `panel:` |
-| `PANEL_REDIS_CONNECT_TIMEOUT` | Seconds to wait for a connection | `2` |
-| `PANEL_REDIS_READ_TIMEOUT` | Seconds to wait for an answer | `8` |
+| `PANEL_REDIS_CONNECT_TIMEOUT` | Seconds to wait for a connection, until it is ready for a command | `2` |
+| `PANEL_REDIS_READ_TIMEOUT` | Seconds to wait for an answer. Then the connection is given up, and until there is another one everything that needs Redis fails at once | `8` |
 | `PANEL_REDIS_TLS` | `true` or `false`: whether the connection is encrypted | `false` |
-| `PANEL_REDIS_TLS_CA_FILE` | The certificate that the Redis server's one is checked against | the ones Node knows |
+| `PANEL_REDIS_TLS_CA_FILE` | A file with the certificate of the authority that the Redis server's one is checked against. The name in the server's certificate has to be the one in `PANEL_REDIS_HOST`, too | the ones Node knows |
+
+### What the database and Redis say at the start
+
+At the start the panel asks every database server once whether it can be used, and listens meanwhile.
+
+- **The server that is written to refuses, and waiting will not help**: a wrong user or password, a database that does not exist or that the user has no right to, a collation that it does not have. The panel stops and names the key.
+- **It is away, silent, or refuses only for now**, such as with too many connections: a line in the log, and the panel goes on. It uses the database as soon as it can.
+- **A server of `PANEL_DB_READ_HOSTS` cannot be used**, whatever the reason: a warning in the log that says which one. The others do its work. One that was away is asked last for ten seconds, so that a silent one does not hold up every request.
+- **Redis cannot be used**: a line in the log with a short code, such as `WRONGPASS`, `ECONNREFUSED` or `ERR_TLS_CERT_ALTNAME_INVALID`, and the panel goes on and tries again. That holds for a `PANEL_REDIS_DB` which the server does not have as well: nothing is ever written into another one.
+
+`panel check connections` proves every key that begins with `PANEL_DB_` or `PANEL_REDIS_` on real servers.
 
 ### A web server in front
 

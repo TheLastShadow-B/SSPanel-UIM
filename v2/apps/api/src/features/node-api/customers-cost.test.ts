@@ -20,12 +20,20 @@ const db = database.unit();
 
 /** The statements that were sent. */
 const sent: string[] = [];
+/** Told about each statement at the moment when it is sent. */
+let note: ((what: string) => void) | undefined;
 /** What has to happen before the database's answer to a statement is given out. */
 let hold: ((what: string) => Promise<void> | void) | undefined;
 const panel = testApp({
   features: [nodeApi],
   config: testConfig({ PANEL_NODE_KEY: 'the-node-key-of-the-tests' }),
-  database: watched(database, { sent: (what) => void sent.push(what), answered: (what) => hold?.(what) }),
+  database: watched(database, {
+    sent: (what) => {
+      sent.push(what);
+      note?.(what);
+    },
+    answered: (what) => hold?.(what),
+  }),
 });
 const now = panel.clock.now().getTime() / 1000;
 
@@ -120,6 +128,29 @@ test('however many nodes ask at once, the customers are read twice at most', asy
   expect(sent.length).toBeLessThanOrEqual(3 * nodes + 2 * 3);
 });
 
+test('others have their turns while the rows of a reading are gone through, and while a list is written', async () => {
+  let turns = 0;
+  let counting = true;
+  const count = (): void => {
+    turns++;
+    if (counting) setImmediate(count);
+  };
+  /** How many turns there had been when the rows of a table arrived, and when they were asked for. */
+  const [came, asked] = [new Map<string, number>(), new Map<string, number>()];
+  hold = (what) => void came.set(what, turns);
+  note = (what) => void asked.set(what, turns);
+  setImmediate(count);
+  await ask(1);
+  counting = false;
+  hold = note = undefined;
+  const turnAt = (when: ReadonlyMap<string, number>, table: string): number => when.get(`Select ${table}`) ?? NaN;
+  // Only while nobody waits for the database: others have their turns then in any case. 500 rows in one go, so 5,000
+  // customers have 9 breaks
+  expect(turnAt(asked, 'online_log') - turnAt(came, 'user')).toBeGreaterThanOrEqual(9);
+  // and then 10,000 addresses 19, the customers 9 when they are chosen, and those who are let in 6 when they are written
+  expect(turns - turnAt(came, 'online_log')).toBeGreaterThanOrEqual(19 + 9 + 6);
+});
+
 test('a list waits for the database and for nothing else', async () => {
   // A timer that is set is no waiting yet: the limit of the reading is one, and it is taken away when the reading is
   // done. Whoever waits goes on when a timer has run out. So no timer that a list sets may do that.
@@ -173,7 +204,8 @@ test('a list costs little processor time, and many at once not much more than on
     for (let times = 0; times < 10; times++) JSON.parse(JSON.stringify(rows));
   };
   const [fixed = 0, one = 0] = await costOf(5, [3, yardstick], [3, () => ask(3)]);
-  expect(one / fixed).toBeLessThan(2.1);
+  // 1.6 to 1.9 on the test machine and up to 2.2 on GitHub's; 2.6 before nodes shared their readings
+  expect(one / fixed).toBeLessThan(2.35);
   const [many = 0] = await costOf(3, [1, () => askTogether(nodes)]);
   expect(many / one).toBeLessThan(11);
 });

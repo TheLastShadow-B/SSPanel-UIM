@@ -62,6 +62,9 @@ function limitTo(places: number): <T>(work: () => Promise<T>) => Promise<T> {
   };
 }
 
+/** All checks together take three to six minutes. GitHub stops them after fifteen, and then nothing is known. */
+const lateMs = 10 * 60 * 1000;
+
 /** Runs checks that are in order (see withNeeds). One waits for those it needs, and a heavy one for a place. */
 export async function runChecks(
   ordered: readonly Check[],
@@ -77,8 +80,18 @@ export async function runChecks(
     }
     return check.heavy ? heavy(() => measure(check, argsOf(check))) : measure(check, argsOf(check));
   };
-  for (const check of startOrder(ordered)) running.set(check.name, runOne(check));
+  const open = new Set(ordered.map(({ name }) => name));
+  for (const check of startOrder(ordered)) {
+    running.set(
+      check.name,
+      runOne(check).finally(() => open.delete(check.name)),
+    );
+  }
+  const timer = setTimeout(() => {
+    console.error(`panel: no result yet after ${lateMs / 60_000} minutes: ${[...open].join(', ')}`);
+  }, lateMs);
   const outcomes = await Promise.all(running.values());
+  clearTimeout(timer);
   return ordered.flatMap((check) => outcomes.filter((outcome) => outcome.check === check));
 }
 

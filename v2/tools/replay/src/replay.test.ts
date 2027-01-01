@@ -8,8 +8,9 @@ import { replay, type Outcome } from './replay.ts';
 import { faults } from './test-server/faults.ts';
 import { testServer } from './test-server/index.ts';
 
-// only for a run that hangs: these start many servers beside all other checks, and the time grows with the recordings
-vi.setConfig({ testTimeout: 60_000 });
+// only for a run that hangs: these start many servers beside all other checks, and the time grows with the recordings.
+// With 1,617 of them it is 40 seconds on the test machine and more than a minute on GitHub's.
+vi.setConfig({ testTimeout: 240_000 });
 
 const all = readRecordings();
 const different = (outcomes: readonly Outcome[]): readonly Outcome[] =>
@@ -57,7 +58,7 @@ test.concurrent('a state that the new panel does not know is said, not passed ov
 });
 
 test.concurrent('the new panel gets the time that a recording waits', async () => {
-  // the test server gets none: with it, the first test here would take more than its minute
+  // the test server gets none: with it, the first test here would take minutes
   const quick = choose(all, ['mod_mu-read/limit-window']).map(({ data, steps }) => ({
     data,
     steps: steps.map((step) =>

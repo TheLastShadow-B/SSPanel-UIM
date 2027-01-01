@@ -30,6 +30,8 @@ export interface Sender {
   readonly isKnown: boolean;
   /** Many customers share it, such as the address of a node. It may do more, and less is held against it. */
   readonly isShared: boolean;
+  /** The larger network that it lies in, if one person may have many senders there. */
+  readonly site?: string | undefined;
 }
 
 /** After how many seconds a try that was refused may come again. */
@@ -40,12 +42,18 @@ const heldForMs = 15 * 60 * 1000;
 /** How many customers a shared sender stands for. */
 const sharedBy = 10;
 /**
+ * How many senders a whole site is worth: a tenth of what the others there did is held against each of them. So
+ * somebody who owns one gets no further with its 65,536 networks than with ten. More would be hard on neighbours: with
+ * some providers a site holds many customers.
+ */
+const siteIsWorth = 10;
+/**
  * What a refusal weighs next to a wrong password. It is nobody's fault, so it only decides among those that are
  * otherwise equal: an attack from many addresses that waits politely has been refused before, a new customer has not.
  */
 const refusal = 0.001;
-/** About how many senders something is held at one time. The one that began longest ago is forgotten first. */
-const mostSenders = 10_000;
+/** About how many senders something is held at one time, and about how many sites. */
+const mostRecords = 10_000;
 
 /** A try that waited lost its place, to a better one or because its sender has gone. */
 export class OutOfLine extends Error {
@@ -81,10 +89,33 @@ interface Conduct {
   notBefore: number;
 }
 
+/** What is held against whom. The one that began longest ago is forgotten first when there are too many. */
+class Records {
+  readonly #conduct = new Map<string, Conduct>();
+
+  of(name: string, now: number): Conduct | undefined {
+    const conduct = this.#conduct.get(name);
+    return conduct && now - conduct.since < heldForMs ? conduct : undefined;
+  }
+
+  toChange(name: string, now: number): Conduct {
+    const known = this.of(name, now);
+    if (known) return known;
+    // taken out first, so that the order is the one in which they began
+    this.#conduct.delete(name);
+    const [oldest] = this.#conduct.keys();
+    if (oldest !== undefined && this.#conduct.size >= mostRecords) this.#conduct.delete(oldest);
+    const conduct = { since: now, count: 0, notBefore: 0 };
+    this.#conduct.set(name, conduct);
+    return conduct;
+  }
+}
+
 /**
  * Keeps password checks from taking the whole program, and lets those go first who have done the least to be held
  * against them: wrong passwords, and coming again sooner than they were told. An attack does both all the time, and a
- * customer hardly ever. Among equals the one that was refused less often is better. When the line is full, a better one takes the place of the worst that waits.
+ * customer hardly ever. Among equals the one that was refused less often is better. When the line is full, a better
+ * one takes the place of the worst that waits.
  *
  * There are two lines, one for browsers that have signed in to the account before and one for everybody else. All of
  * this is only about who goes first; what refuses for longer are the limits in Redis.
@@ -98,7 +129,9 @@ export class PasswordQueue {
   };
   readonly #taken = { shared: 0, reserved: 0 };
   readonly #underWay = new Map<string, number>();
-  readonly #conduct = new Map<string, Conduct>();
+  readonly #senders = new Records();
+  /** Apart from the senders, so that somebody with very many of those cannot make the program forget their site. */
+  readonly #sites = new Records();
 
   constructor(realTime: Clock, room: Partial<Room> = {}) {
     this.#realTime = realTime;
@@ -112,20 +145,20 @@ export class PasswordQueue {
   enter(sender: Sender, whenGone?: () => AbortSignal): Place | 'under way' | 'full' {
     const { name, isKnown, isShared } = sender;
     const now = this.#realTime.now().getTime();
-    if (now < (this.#conductOf(name, now)?.notBefore ?? 0)) this.#hold(name, now);
+    if (now < (this.#senders.of(name, now)?.notBefore ?? 0)) this.#hold(sender, 1, now);
     const underWay = this.#underWay.get(name) ?? 0;
     if (underWay >= (isShared ? this.#room.eachShared : this.#room.each)) {
-      this.#tellToWait(name, comeAgain.underWay, now);
+      this.#tellToWait(sender, comeAgain.underWay, now);
       return 'under way';
     }
     const line = isKnown ? this.#lines.known : this.#lines.others;
     if (line.waiting.size >= this.#room.waiting * (isKnown ? this.#room.reserved : this.#room.shared)) {
       const worst = this.#worstOf(line, now);
       if (!worst || this.#held(sender, now) >= this.#held(worst.sender, now)) {
-        this.#tellToWait(name, comeAgain.full, now);
+        this.#tellToWait(sender, comeAgain.full, now);
         return 'full';
       }
-      this.#tellToWait(worst.sender.name, comeAgain.full, now);
+      this.#tellToWait(worst.sender, comeAgain.full, now);
       this.#putOut(line, worst);
     }
 
@@ -137,7 +170,7 @@ export class PasswordQueue {
     const hasGone = (): void => {
       if (!line.waiting.has(turn)) return;
       // otherwise coming and going would fill the line at no cost
-      this.#hold(name);
+      this.#hold(sender);
       this.#putOut(line, turn);
     };
     const gone = whenGone?.();
@@ -165,7 +198,7 @@ export class PasswordQueue {
         if (isOver) return;
         isOver = true;
         gone?.removeEventListener('abort', hasGone);
-        if (result === 'wrong password') this.#hold(name);
+        if (result === 'wrong password') this.#hold(sender);
         giveBack();
         const left = (this.#underWay.get(name) ?? 1) - 1;
         if (left > 0) this.#underWay.set(name, left);
@@ -222,36 +255,21 @@ export class PasswordQueue {
     turn.begins.reject(new OutOfLine());
   }
 
-  #conductOf(name: string, now: number): Conduct | undefined {
-    const conduct = this.#conduct.get(name);
-    return conduct && now - conduct.since < heldForMs ? conduct : undefined;
+  /** How much is held against a sender. One that is new to the program has done nothing, but its site may have. */
+  #held({ name, isShared, site }: Sender, now: number): number {
+    const own = this.#senders.of(name, now)?.count ?? 0;
+    const together = site === undefined ? own : (this.#sites.of(site, now)?.count ?? 0);
+    return (own + Math.max(0, together - own) / siteIsWorth) / (isShared ? sharedBy : 1);
   }
 
-  /** How much is held against a sender. One that is new to the program has done nothing. */
-  #held({ name, isShared }: Sender, now: number): number {
-    return (this.#conductOf(name, now)?.count ?? 0) / (isShared ? sharedBy : 1);
+  #hold({ name, site }: Sender, weight = 1, now = this.#realTime.now().getTime()): void {
+    this.#senders.toChange(name, now).count += weight;
+    if (site !== undefined) this.#sites.toChange(site, now).count += weight;
   }
 
-  #conductToChange(name: string, now: number): Conduct {
-    const known = this.#conductOf(name, now);
-    if (known) return known;
-    // taken out first, so that the order is the one in which they began
-    this.#conduct.delete(name);
-    const [oldest] = this.#conduct.keys();
-    if (oldest !== undefined && this.#conduct.size >= mostSenders) this.#conduct.delete(oldest);
-    const conduct = { since: now, count: 0, notBefore: 0 };
-    this.#conduct.set(name, conduct);
-    return conduct;
-  }
-
-  #hold(name: string, now = this.#realTime.now().getTime()): void {
-    this.#conductToChange(name, now).count++;
-  }
-
-  #tellToWait(name: string, seconds: number, now: number): void {
-    const conduct = this.#conductToChange(name, now);
-    conduct.count += refusal;
+  #tellToWait(sender: Sender, seconds: number, now: number): void {
+    this.#hold(sender, refusal, now);
     // half a second too soon is no matter: clocks and lines differ
-    conduct.notBefore = now + seconds * 1000 - 500;
+    this.#senders.toChange(sender.name, now).notBefore = now + seconds * 1000 - 500;
   }
 }

@@ -121,6 +121,43 @@ describe('while too many sign in', () => {
   });
 });
 
+describe('the network of 48 bits around an IPv6 address', () => {
+  /** Somebody at `failed` types a wrong password. Then one place is left to wait in, and `waits` has it. */
+  async function lastPlace(failed: string, waits: string) {
+    const passwordQueue = new PasswordQueue(fixedClock(new Date(0)), { shared: 1, waiting: 1 });
+    const { app } = start({ passwordQueue });
+    const { email } = await account();
+    const wrong = await new Visitor(app, failed).signIn('nobody@example.com', { password: 'x' });
+    expect(await heard(wrong)).toBe('401 wrong_email_or_password');
+    const atWork = passwordQueue.enter({ name: 'at work', isKnown: false, isShared: false });
+    if (typeof atWork === 'string') throw new Error(atWork);
+    const waiting = new Visitor(app, waits).signIn(email).then(heard);
+    expect(await Promise.race([waiting, patience(300)])).toBeUndefined();
+    // somebody else, from far away
+    const newcomer = new Visitor(app, '2001:db8:fa:1::1').signIn((await account()).email).then(heard);
+    const first = await Promise.race([waiting, newcomer]);
+    expect(first).toBe(tooBusy);
+    const lost = await Promise.race([waiting.then(() => 'the one that waited'), newcomer.then(() => 'the newcomer')]);
+    atWork.leave('anything else');
+    expect([await waiting, await newcomer].sort()).toEqual(['200', tooBusy]);
+    return lost;
+  }
+
+  test('is held to account in part for each network of 64 bits in it', async () => {
+    expect(await lastPlace('2001:db8:80:1::1', '2001:db8:80:2::1')).toBe('the one that waited');
+  });
+
+  test('is no wider: the next one is a stranger, and so is the next IPv4 address', async () => {
+    expect(await lastPlace('2001:db8:80:1::1', '2001:db8:81:1::1')).toBe('the newcomer');
+    expect(await lastPlace('192.0.2.80', '192.0.2.81')).toBe('the newcomer');
+  });
+
+  test('does not matter for a node, which is one of ours', async () => {
+    await db.insertInto('node').values({ ipv4: '192.0.2.82', ipv6: '2001:db8:82:2::1', password: 'node-82' }).execute();
+    expect(await lastPlace('2001:db8:82:1::1', '2001:db8:82:2::1')).toBe('the newcomer');
+  });
+});
+
 describe('three tries under way', () => {
   test('are the most for one address, whatever accounts they are for', async () => {
     const { visitor, goAway } = crowded();

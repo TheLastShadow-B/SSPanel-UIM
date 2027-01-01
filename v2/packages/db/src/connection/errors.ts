@@ -14,6 +14,15 @@ const namedAtTheEnd: Readonly<Record<string, RegExp>> = {
 /** What the server says when it takes no connection, or ends one: too many of them, or it is stopping. */
 const refusedForNow = new Set([1040, 1053, 1203, 1927]);
 
+/** What this program calls a failure that it found itself. */
+const inWords: Readonly<Record<string, string>> = {
+  ENOANSWER: 'it gave no answer in time',
+  ENOTFREE: 'no connection was free in time',
+};
+
+/** A question ran longer than the server lets it. The driver has no name for this number, which only MariaDB uses. */
+const statementTimeout = 1969;
+
 const textOf = (error: object, key: string): string | undefined => {
   const value: unknown = Reflect.get(error, key);
   return typeof value === 'string' ? value : undefined;
@@ -34,9 +43,10 @@ export class DatabaseError extends Error {
 
   constructor(code: string, number?: number, about?: string) {
     const where = about === undefined ? '' : `, ${about}`;
+    const words = inWords[code] === undefined ? '' : `, ${inWords[code]}`;
     super(
       number === undefined
-        ? `the database cannot be used: ${code}`
+        ? `the database cannot be used: ${code}${words}`
         : `the database refused: ${code} (${number}${where})`,
     );
     this.code = code;
@@ -47,19 +57,27 @@ export class DatabaseError extends Error {
   /**
    * Whether the server could not be reached, or the connection broke, so that the same work can succeed later.
    * Everything else is a statement or a value that the server refused.
+   *
+   * It does not say that nothing has happened. When the connection breaks, or falls silent, after a COMMIT or a change
+   * outside a transaction was sent, nobody knows whether it took effect.
    */
   get isAway(): boolean {
     if (this.number !== undefined) return refusedForNow.has(this.number);
     return /^(E(?!RR_)[A-Z_]+|PROTOCOL_\w+)$/.test(this.code);
   }
 
+  /** Whether a question took too long, be it that the server ended it or that nothing was heard of it. */
+  get isTimeout(): boolean {
+    return this.code === 'ENOANSWER' || this.number === statementTimeout;
+  }
+
   /** Turns whatever the driver threw into an error that is safe to log. */
   static from(error: unknown): DatabaseError {
     if (error instanceof DatabaseError) return error;
     if (!(error instanceof Error)) return new DatabaseError('unknown');
-    const code = textOf(error, 'code') ?? error.name;
     // an answer of the server has a state; a failure of the network has a number too, which means something else
     const number: unknown = Reflect.get(error, 'errno');
+    const code = textOf(error, 'code') ?? (number === statementTimeout ? 'ER_STATEMENT_TIMEOUT' : error.name);
     if (textOf(error, 'sqlState') === undefined || typeof number !== 'number') return new DatabaseError(code);
     const about = namedAtTheEnd[code]?.exec(textOf(error, 'sqlMessage') ?? '')?.[1];
     return new DatabaseError(code, number, about);

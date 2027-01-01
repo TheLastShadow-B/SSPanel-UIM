@@ -13,7 +13,7 @@ address	mail_button_subscription	Mail button to {baseUrl}/user/subscription [Als
 address	mail_button_user	Mail button to {baseUrl}/user [Also traffic_report.tpl:28]	resources/email/new_user.tpl:9	M6	rebuild			open
 address	mail_footer_edit	Mail footer link to {baseUrl}/user/edit for mail preferences [Every mail using the shared footer]	resources/email/components/footer.tpl:8	M5	rebuild			open
 address	mail_logo	Logo image loaded by mails: {baseUrl}/images/uim-logo-round_192x192.png [Old mails keep loading it]	resources/email/components/header.tpl:26	M6	rebuild			open
-address	node_api	Nodes call {webAPIUrl}/mod_mu/...?key={muKey} [webAPI, muKey; the Host must be the one of webAPIUrl; checkNodeIp]	src/Middleware/NodeToken.php:45	M1	rebuild			open
+address	node_api	Nodes call {webAPIUrl}/mod_mu/...?key={muKey} [webAPI, muKey; the Host must be the one of webAPIUrl; checkNodeIp]	src/Middleware/NodeToken.php:45	M1	rebuild	v2/apps/api/src/features/node-api/mount.ts	recordings	closed
 address	oauth_discord	Discord OAuth return address: {baseUrl}/oauth/discord [Registered in the Discord app]	src/Controllers/OAuthController.php:135	M5	rebuild			open
 address	oauth_slack	Slack OAuth return address: {baseUrl}/oauth/slack [Registered in the Slack app]	src/Controllers/OAuthController.php:63	M5	rebuild			open
 address	oauth_telegram	The Telegram sign-in widget sends its result to /oauth/telegram [the site's host name is registered with the bot at Telegram]	resources/views/cafe/user/edit.tpl:519	M5	rebuild			open

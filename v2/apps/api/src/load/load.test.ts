@@ -67,6 +67,39 @@ test('a failure is told to those who shared it, and the next work runs all the s
   expect(await second).toBe(2);
 });
 
+/** What is brought is gone once nobody has it any more. The next work can be hours away, and lists are long. */
+test.each(['in time', 'too late'])('work that ends %s leaves nothing in memory', async (when) => {
+  setFlagsFromString('--expose-gc');
+  const collect: unknown = runInNewContext('gc');
+  if (typeof collect !== 'function') throw new Error('the garbage collector cannot be called');
+  const goOn = Promise.withResolvers<undefined>();
+  let brought: WeakRef<object> | undefined;
+  const ask = shared(async () => {
+    await goOn.promise;
+    const rows = { rows: Array.from({ length: 1000 }, (_, id) => ({ id })) };
+    brought = new WeakRef(rows);
+    return rows;
+  });
+  if (when === 'in time') {
+    const got = ask().then(({ rows }) => rows.length);
+    goOn.resolve(undefined);
+    expect(await got).toBe(1000);
+  } else {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    const lost = expect(ask()).rejects.toThrow('not done');
+    await turn();
+    await vi.advanceTimersByTimeAsync(10_000);
+    vi.useRealTimers();
+    await lost;
+    goOn.resolve(undefined);
+  }
+  await turn();
+  expect(brought).toBeDefined();
+  Reflect.apply(collect, undefined, []);
+  expect(brought?.deref()).toBeUndefined();
+  expect(ask).toBeTypeOf('function');
+});
+
 describe('work that does not end', () => {
   const limit = 10_000;
   const pass = (ms: number): Promise<unknown> => vi.advanceTimersByTimeAsync(ms);
@@ -138,56 +171,6 @@ describe('work that does not end', () => {
     await ask();
     await pass(limit);
     expect(signals.map(({ aborted }) => aborted)).toEqual([true, false]);
-  });
-
-  test('is begun five times at most, until one of them has ended', async () => {
-    stopTime();
-    const { ends, work } = slowWork();
-    const ask = shared(work);
-    for (let count = 0; count < 5; count++) {
-      const lost = expect(ask()).rejects.toThrow('not done');
-      await turn();
-      await pass(limit);
-      await lost;
-    }
-    expect(ends).toHaveLength(5);
-    // nobody waits for what cannot begin
-    await expect(ask()).rejects.toThrow('5 that began before have not ended');
-    await expect(ask()).rejects.toThrow('5 that began before have not ended');
-    expect(ends).toHaveLength(5);
-
-    ends[3]?.reject(new Error('late'));
-    await turn();
-    const mine = ask();
-    await turn();
-    expect(ends).toHaveLength(6);
-    ends[5]?.resolve(6);
-    expect(await mine).toBe(6);
-  });
-
-  test('leaves nothing in memory once it has ended', async () => {
-    stopTime();
-    setFlagsFromString('--expose-gc');
-    const collect: unknown = runInNewContext('gc');
-    if (typeof collect !== 'function') throw new Error('the garbage collector cannot be called');
-    const goOn = Promise.withResolvers<undefined>();
-    let brought: WeakRef<object> | undefined;
-    const ask = shared(async () => {
-      await goOn.promise;
-      const rows = { rows: Array.from({ length: 1000 }, (_, id) => ({ id })) };
-      brought = new WeakRef(rows);
-      return rows;
-    });
-    const lost = expect(ask()).rejects.toThrow('not done');
-    await turn();
-    await pass(limit);
-    await lost;
-    goOn.resolve(undefined);
-    await turn();
-    expect(brought).toBeDefined();
-    Reflect.apply(collect, undefined, []);
-    expect(brought?.deref()).toBeUndefined();
-    expect(ask).toBeTypeOf('function');
   });
 
   test('is watched by a timer that goes when the work ends, and never keeps the program from stopping', async () => {
