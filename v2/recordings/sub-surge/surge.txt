@@ -3,7 +3,7 @@ group sub-surge
 commit 9175298e1d1af187233d2b620628f6d8a3b5778f
 seed 1
 size sub
-dataset a93fe6070d284ad1804df2c2dbe1ef45173fd7c24d812d142cc0101d376ec1f7
+dataset bb0a8898b70cea8f2b455f636d8c08f5385d4b0de91f6167d0052b061ccd27f1
 version php = 8.4.29
 version yaml extension = 2.3.0
 version libyaml = 0.2.5
@@ -6750,6 +6750,313 @@ header Subscription-Userinfo: upload=2147483648; download=8589934592; total=1073
 | [Proxy]
 | VMess over ws, type in header is http = vmess, node-89401.example.com, 443, username=ca9a4700-0000-4000-8000-000000020894, vmess-aead=true, ws=true, ws-path=/live, ws-headers=Host:cdn.example.com, tls=true, sni=cdn.example.com, skip-cert-verify=false, udp-relay=true
 | VLESS over ws, type in header is http = vless, node-89402.example.com, 443, username=ca9a4700-0000-4000-8000-000000020894, ws=true, ws-path=/live, ws-headers=Host:cdn.example.com, tls=true, sni=www.example.com, skip-cert-verify=false
+|
+| [Proxy Group]
+| Default Routing = select, Global, DIRECT, REJECT
+| Global = select, DIRECT
+| HK = select, DIRECT
+| JP = select, DIRECT
+| US = select, DIRECT
+| TW = select, DIRECT
+| Apple & MS = select, Default Routing, Global, DIRECT
+| AI Services = select, DIRECT
+|
+| [Rule]
+| DOMAIN-SET,https://nmslcf2.pages.dev/Rules/Clash/surge_apple_cdn_set,Apple & MS,extended-matching
+| RULE-SET,https://nmslcf2.pages.dev/Rules/Clash/surge_apple_services,Apple & MS,extended-matching
+| RULE-SET,https://nmslcf2.pages.dev/Rules/Clash/surge_microsoft_services,Apple & MS,extended-matching
+| # AI Services RULE-SET URL pending — routes AI traffic via AI Services group when added
+| GEOIP,CN,DIRECT,no-resolve
+| FINAL,Default Routing,dns-failed
+changes nothing
+
+=== surge/unread-method
+about the method of a Shadowsocks node, which does not count: it is the one of the customer
+shows surge-unread-method
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request GET /sub/canary-sub-token-20895/surge
+header Host: panel.example.com
+answer 200
+header Content-Disposition: attachment; filename="SSPanel-UIM"; filename*=UTF-8''SSPanel-UIM
+header Content-Type: text/plain;charset=UTF-8
+header Profile-Update-Interval: 6
+header Profile-Web-Page-Url: https://panel.example.com
+header Subscription-Userinfo: upload=2147483648; download=8589934592; total=107374182400; expire=1782835199
+| #!MANAGED-CONFIG https://panel.example.com/sub/canary-sub-token-20895/surge interval=43200 strict=true
+|
+| [General]
+| dns-server = system, 223.5.5.5, 119.29.29.29
+| encrypted-dns-server = https://doh.pub/dns-query
+| hijack-dns = 8.8.8.8:53, 8.8.4.4:53
+| always-real-ip = *.lan, *.local, *.msftncsi.com, *.msftconnecttest.com, *.srv.nintendo.net, *.stun.playstation.net, *.xboxlive.com, *.battle.net, *.battlenet.com, *.battlenet.com.cn, *.blzstatic.cn, stun.cloudflare.com, stun.miwifi.com, turn.cloudflare.com, xbox.*.microsoft.com
+| skip-proxy = 127.0.0.1, 192.168.0.0/16, 10.0.0.0/8, 172.16.0.0/12, 100.64.0.0/10, 169.254.0.0/16, 224.0.0.0/4, localhost, *.local
+| exclude-simple-hostnames = true
+| internet-test-url = http://www.apple.com/library/test/success.html
+| proxy-test-url = http://cp.cloudflare.com/generate_204
+| proxy-test-udp = apple.com@172.64.36.1
+| test-timeout = 5
+| udp-priority = true
+| ipv6 = true
+| ipv6-vif = auto
+| auto-suspend = false
+| compatibility-mode = 5
+| hybrid = true
+| allow-wifi-access = false
+| loglevel = notify
+|
+| [Proxy]
+| Shadowsocks, without a method = ss, node-89501.example.com, 30895, encrypt-method=aes-128-gcm, password=canary-passwd-20895, udp-relay=true
+| Shadowsocks, method is aes-256-gcm = ss, node-89502.example.com, 30895, encrypt-method=aes-128-gcm, password=canary-passwd-20895, udp-relay=true
+| Shadowsocks, method is empty = ss, node-89503.example.com, 30895, encrypt-method=aes-128-gcm, password=canary-passwd-20895, udp-relay=true
+| Shadowsocks, method is null = ss, node-89504.example.com, 30895, encrypt-method=aes-128-gcm, password=canary-passwd-20895, udp-relay=true
+| Shadowsocks, method is a number = ss, node-89505.example.com, 30895, encrypt-method=aes-128-gcm, password=canary-passwd-20895, udp-relay=true
+| Shadowsocks, method is a list = ss, node-89506.example.com, 30895, encrypt-method=aes-128-gcm, password=canary-passwd-20895, udp-relay=true
+|
+| [Proxy Group]
+| Default Routing = select, Global, DIRECT, REJECT
+| Global = select, DIRECT
+| HK = select, DIRECT
+| JP = select, DIRECT
+| US = select, DIRECT
+| TW = select, DIRECT
+| Apple & MS = select, Default Routing, Global, DIRECT
+| AI Services = select, DIRECT
+|
+| [Rule]
+| DOMAIN-SET,https://nmslcf2.pages.dev/Rules/Clash/surge_apple_cdn_set,Apple & MS,extended-matching
+| RULE-SET,https://nmslcf2.pages.dev/Rules/Clash/surge_apple_services,Apple & MS,extended-matching
+| RULE-SET,https://nmslcf2.pages.dev/Rules/Clash/surge_microsoft_services,Apple & MS,extended-matching
+| # AI Services RULE-SET URL pending — routes AI traffic via AI Services group when added
+| GEOIP,CN,DIRECT,no-resolve
+| FINAL,Default Routing,dns-failed
+changes nothing
+
+=== surge/left-out
+about VMess and VLESS without security, without network and without host
+shows surge-left-out
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request GET /sub/canary-sub-token-20896/surge
+header Host: panel.example.com
+answer 200
+header Content-Disposition: attachment; filename="SSPanel-UIM"; filename*=UTF-8''SSPanel-UIM
+header Content-Type: text/plain;charset=UTF-8
+header Profile-Update-Interval: 6
+header Profile-Web-Page-Url: https://panel.example.com
+header Subscription-Userinfo: upload=2147483648; download=8589934592; total=107374182400; expire=1782835199
+| #!MANAGED-CONFIG https://panel.example.com/sub/canary-sub-token-20896/surge interval=43200 strict=true
+|
+| [General]
+| dns-server = system, 223.5.5.5, 119.29.29.29
+| encrypted-dns-server = https://doh.pub/dns-query
+| hijack-dns = 8.8.8.8:53, 8.8.4.4:53
+| always-real-ip = *.lan, *.local, *.msftncsi.com, *.msftconnecttest.com, *.srv.nintendo.net, *.stun.playstation.net, *.xboxlive.com, *.battle.net, *.battlenet.com, *.battlenet.com.cn, *.blzstatic.cn, stun.cloudflare.com, stun.miwifi.com, turn.cloudflare.com, xbox.*.microsoft.com
+| skip-proxy = 127.0.0.1, 192.168.0.0/16, 10.0.0.0/8, 172.16.0.0/12, 100.64.0.0/10, 169.254.0.0/16, 224.0.0.0/4, localhost, *.local
+| exclude-simple-hostnames = true
+| internet-test-url = http://www.apple.com/library/test/success.html
+| proxy-test-url = http://cp.cloudflare.com/generate_204
+| proxy-test-udp = apple.com@172.64.36.1
+| test-timeout = 5
+| udp-priority = true
+| ipv6 = true
+| ipv6-vif = auto
+| auto-suspend = false
+| compatibility-mode = 5
+| hybrid = true
+| allow-wifi-access = false
+| loglevel = notify
+|
+| [Proxy]
+| vmess without security = vmess, node-89601.example.com, 443, username=ca9a4700-0000-4000-8000-000000020896, vmess-aead=true, ws=false, tls=false, udp-relay=true
+| vmess without network = vmess, node-89602.example.com, 443, username=ca9a4700-0000-4000-8000-000000020896, vmess-aead=true, ws=false, tls=true, sni=cdn.example.com, skip-cert-verify=false, udp-relay=true
+| vmess without host = vmess, node-89603.example.com, 443, username=ca9a4700-0000-4000-8000-000000020896, vmess-aead=true, ws=true, ws-path=/live, tls=true, skip-cert-verify=false, udp-relay=true
+| vless without security = vless, node-89604.example.com, 443, username=ca9a4700-0000-4000-8000-000000020896
+| vless without network = vless, node-89605.example.com, 443, username=ca9a4700-0000-4000-8000-000000020896, flow=xtls-rprx-vision, tls=true, sni=www.example.com, skip-cert-verify=false
+| vless without host = vless, node-89606.example.com, 443, username=ca9a4700-0000-4000-8000-000000020896, ws=true, tls=true, skip-cert-verify=false
+|
+| [Proxy Group]
+| Default Routing = select, Global, DIRECT, REJECT
+| Global = select, DIRECT
+| HK = select, DIRECT
+| JP = select, DIRECT
+| US = select, DIRECT
+| TW = select, DIRECT
+| Apple & MS = select, Default Routing, Global, DIRECT
+| AI Services = select, DIRECT
+|
+| [Rule]
+| DOMAIN-SET,https://nmslcf2.pages.dev/Rules/Clash/surge_apple_cdn_set,Apple & MS,extended-matching
+| RULE-SET,https://nmslcf2.pages.dev/Rules/Clash/surge_apple_services,Apple & MS,extended-matching
+| RULE-SET,https://nmslcf2.pages.dev/Rules/Clash/surge_microsoft_services,Apple & MS,extended-matching
+| # AI Services RULE-SET URL pending — routes AI traffic via AI Services group when added
+| GEOIP,CN,DIRECT,no-resolve
+| FINAL,Default Routing,dns-failed
+changes nothing
+
+=== surge/hysteria2-no-password
+about Hysteria 2 with gecko and no password for it: it hides nothing, and no size of a packet is said
+shows surge-hysteria2-no-password
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request GET /sub/canary-sub-token-20897/surge
+header Host: panel.example.com
+answer 200
+header Content-Disposition: attachment; filename="SSPanel-UIM"; filename*=UTF-8''SSPanel-UIM
+header Content-Type: text/plain;charset=UTF-8
+header Profile-Update-Interval: 6
+header Profile-Web-Page-Url: https://panel.example.com
+header Subscription-Userinfo: upload=2147483648; download=8589934592; total=107374182400; expire=1782835199
+| #!MANAGED-CONFIG https://panel.example.com/sub/canary-sub-token-20897/surge interval=43200 strict=true
+|
+| [General]
+| dns-server = system, 223.5.5.5, 119.29.29.29
+| encrypted-dns-server = https://doh.pub/dns-query
+| hijack-dns = 8.8.8.8:53, 8.8.4.4:53
+| always-real-ip = *.lan, *.local, *.msftncsi.com, *.msftconnecttest.com, *.srv.nintendo.net, *.stun.playstation.net, *.xboxlive.com, *.battle.net, *.battlenet.com, *.battlenet.com.cn, *.blzstatic.cn, stun.cloudflare.com, stun.miwifi.com, turn.cloudflare.com, xbox.*.microsoft.com
+| skip-proxy = 127.0.0.1, 192.168.0.0/16, 10.0.0.0/8, 172.16.0.0/12, 100.64.0.0/10, 169.254.0.0/16, 224.0.0.0/4, localhost, *.local
+| exclude-simple-hostnames = true
+| internet-test-url = http://www.apple.com/library/test/success.html
+| proxy-test-url = http://cp.cloudflare.com/generate_204
+| proxy-test-udp = apple.com@172.64.36.1
+| test-timeout = 5
+| udp-priority = true
+| ipv6 = true
+| ipv6-vif = auto
+| auto-suspend = false
+| compatibility-mode = 5
+| hybrid = true
+| allow-wifi-access = false
+| loglevel = notify
+|
+| [Proxy]
+| Hysteria 2 with gecko and no password = hysteria2, node-89701.example.com, 443, password=canary-passwd-20897, sni=www.example.com, skip-cert-verify=false
+|
+| [Proxy Group]
+| Default Routing = select, Global, DIRECT, REJECT
+| Global = select, DIRECT
+| HK = select, DIRECT
+| JP = select, DIRECT
+| US = select, DIRECT
+| TW = select, DIRECT
+| Apple & MS = select, Default Routing, Global, DIRECT
+| AI Services = select, DIRECT
+|
+| [Rule]
+| DOMAIN-SET,https://nmslcf2.pages.dev/Rules/Clash/surge_apple_cdn_set,Apple & MS,extended-matching
+| RULE-SET,https://nmslcf2.pages.dev/Rules/Clash/surge_apple_services,Apple & MS,extended-matching
+| RULE-SET,https://nmslcf2.pages.dev/Rules/Clash/surge_microsoft_services,Apple & MS,extended-matching
+| # AI Services RULE-SET URL pending — routes AI traffic via AI Services group when added
+| GEOIP,CN,DIRECT,no-resolve
+| FINAL,Default Routing,dns-failed
+changes nothing
+
+=== surge/plugin-equals
+about the options of a plugin as a text, in which a value has a second =: it belongs to the value
+shows surge-plugin-equals
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request GET /sub/canary-sub-token-20898/surge
+header Host: panel.example.com
+answer 200
+header Content-Disposition: attachment; filename="SSPanel-UIM"; filename*=UTF-8''SSPanel-UIM
+header Content-Type: text/plain;charset=UTF-8
+header Profile-Update-Interval: 6
+header Profile-Web-Page-Url: https://panel.example.com
+header Subscription-Userinfo: upload=2147483648; download=8589934592; total=107374182400; expire=1782835199
+| #!MANAGED-CONFIG https://panel.example.com/sub/canary-sub-token-20898/surge interval=43200 strict=true
+|
+| [General]
+| dns-server = system, 223.5.5.5, 119.29.29.29
+| encrypted-dns-server = https://doh.pub/dns-query
+| hijack-dns = 8.8.8.8:53, 8.8.4.4:53
+| always-real-ip = *.lan, *.local, *.msftncsi.com, *.msftconnecttest.com, *.srv.nintendo.net, *.stun.playstation.net, *.xboxlive.com, *.battle.net, *.battlenet.com, *.battlenet.com.cn, *.blzstatic.cn, stun.cloudflare.com, stun.miwifi.com, turn.cloudflare.com, xbox.*.microsoft.com
+| skip-proxy = 127.0.0.1, 192.168.0.0/16, 10.0.0.0/8, 172.16.0.0/12, 100.64.0.0/10, 169.254.0.0/16, 224.0.0.0/4, localhost, *.local
+| exclude-simple-hostnames = true
+| internet-test-url = http://www.apple.com/library/test/success.html
+| proxy-test-url = http://cp.cloudflare.com/generate_204
+| proxy-test-udp = apple.com@172.64.36.1
+| test-timeout = 5
+| udp-priority = true
+| ipv6 = true
+| ipv6-vif = auto
+| auto-suspend = false
+| compatibility-mode = 5
+| hybrid = true
+| allow-wifi-access = false
+| loglevel = notify
+|
+| [Proxy]
+| obfs=http = ss, node-89802.example.com, 30898, encrypt-method=aes-128-gcm, password=canary-passwd-20898, obfs=http, obfs-host=www.example.com, udp-relay=true
+|
+| [Proxy Group]
+| Default Routing = select, Global, DIRECT, REJECT
+| Global = select, DIRECT
+| HK = select, DIRECT
+| JP = select, DIRECT
+| US = select, DIRECT
+| TW = select, DIRECT
+| Apple & MS = select, Default Routing, Global, DIRECT
+| AI Services = select, DIRECT
+|
+| [Rule]
+| DOMAIN-SET,https://nmslcf2.pages.dev/Rules/Clash/surge_apple_cdn_set,Apple & MS,extended-matching
+| RULE-SET,https://nmslcf2.pages.dev/Rules/Clash/surge_apple_services,Apple & MS,extended-matching
+| RULE-SET,https://nmslcf2.pages.dev/Rules/Clash/surge_microsoft_services,Apple & MS,extended-matching
+| # AI Services RULE-SET URL pending — routes AI traffic via AI Services group when added
+| GEOIP,CN,DIRECT,no-resolve
+| FINAL,Default Routing,dns-failed
+changes nothing
+
+=== surge/switch-words
+about texts with a word for yes in them, as allow_insecure of TUIC: it counts alone, or with spaces around it
+shows surge-switch-words
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request GET /sub/canary-sub-token-20899/surge
+header Host: panel.example.com
+answer 200
+header Content-Disposition: attachment; filename="SSPanel-UIM"; filename*=UTF-8''SSPanel-UIM
+header Content-Type: text/plain;charset=UTF-8
+header Profile-Update-Interval: 6
+header Profile-Web-Page-Url: https://panel.example.com
+header Subscription-Userinfo: upload=2147483648; download=8589934592; total=107374182400; expire=1782835199
+| #!MANAGED-CONFIG https://panel.example.com/sub/canary-sub-token-20899/surge interval=43200 strict=true
+|
+| [General]
+| dns-server = system, 223.5.5.5, 119.29.29.29
+| encrypted-dns-server = https://doh.pub/dns-query
+| hijack-dns = 8.8.8.8:53, 8.8.4.4:53
+| always-real-ip = *.lan, *.local, *.msftncsi.com, *.msftconnecttest.com, *.srv.nintendo.net, *.stun.playstation.net, *.xboxlive.com, *.battle.net, *.battlenet.com, *.battlenet.com.cn, *.blzstatic.cn, stun.cloudflare.com, stun.miwifi.com, turn.cloudflare.com, xbox.*.microsoft.com
+| skip-proxy = 127.0.0.1, 192.168.0.0/16, 10.0.0.0/8, 172.16.0.0/12, 100.64.0.0/10, 169.254.0.0/16, 224.0.0.0/4, localhost, *.local
+| exclude-simple-hostnames = true
+| internet-test-url = http://www.apple.com/library/test/success.html
+| proxy-test-url = http://cp.cloudflare.com/generate_204
+| proxy-test-udp = apple.com@172.64.36.1
+| test-timeout = 5
+| udp-priority = true
+| ipv6 = true
+| ipv6-vif = auto
+| auto-suspend = false
+| compatibility-mode = 5
+| hybrid = true
+| allow-wifi-access = false
+| loglevel = notify
+|
+| [Proxy]
+| allow_insecure is "not on" = tuic-v5, node-89901.example.com, 443, uuid=ca9a4700-0000-4000-8000-000000020899, password=canary-passwd-20899, sni=www.example.com, skip-cert-verify=false
+| allow_insecure is "on or off" = tuic-v5, node-89902.example.com, 443, uuid=ca9a4700-0000-4000-8000-000000020899, password=canary-passwd-20899, sni=www.example.com, skip-cert-verify=false
+| allow_insecure is "\u000bon\u000b" = tuic-v5, node-89903.example.com, 443, uuid=ca9a4700-0000-4000-8000-000000020899, password=canary-passwd-20899, sni=www.example.com, skip-cert-verify=true
 |
 | [Proxy Group]
 | Default Routing = select, Global, DIRECT, REJECT

@@ -71,6 +71,28 @@ test.concurrent('the new panel gets the time that a recording waits', async () =
   expect(performance.now() - start).toBeGreaterThan(2100);
 });
 
+test.concurrent('a setting that is taken away is back for the next recording, also after one that fails', async () => {
+  const missing = choose(all, ['sub-request/log/setting-missing']);
+  // the test server answers as it was recorded, so what is demanded here is different
+  const fails = missing.map(({ data, steps }) => ({
+    data,
+    steps: steps.map((step) =>
+      'answer' in step.recording
+        ? { ...step, recording: { ...step.recording, answer: { ...step.recording.answer, status: 201 } } }
+        : step,
+    ),
+  }));
+  // one sets this setting, and the other is only found when it is as usual
+  const others = choose(all, ['sub-request/log/agent-usual', 'sub-request/access/host-right']);
+  const outcomes = await replay([...fails, ...others, ...missing], testServer(), { workers: 1 });
+  expect(outcomes.map(({ name, differences }) => [name.replace('sub-request/', ''), differences.length])).toEqual([
+    ['log/setting-missing', 1],
+    ['access/host-right', 0],
+    ['log/agent-usual', 0],
+    ['log/setting-missing', 0],
+  ]);
+});
+
 const folder = mkdtempSync(join(tmpdir(), 'panel-replay-test-'));
 afterAll(() => {
   rmSync(folder, { recursive: true, force: true });

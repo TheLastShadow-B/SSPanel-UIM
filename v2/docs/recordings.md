@@ -42,7 +42,7 @@ changed user id=2
 - **`size`** in the first lines says which data it was made from: `makeDataset(seed, size)` gives it. `small` is for the nodes, and for `sub-window`; `targets` is the same with more targets for their probes and without the rows from the seed, and `sub` is for the other recordings of the customers' apps.
 - **`shows`** names cases of `src/required.ts`. Each of them needs at least one recording.
 - **`clock`** is the moment on every clock of the panel. It stands still.
-- **`config <name>`** and **`setting <name>`** are there when a setting of `config/.config.php` (as JSON) or of the table `config` is not the usual one. The recorder refuses a case that sets a value of `config.php` which is there anyway.
+- **`config <name>`** and **`setting <name>`** are there when a setting of `config/.config.php` (as JSON) or of the table `config` is not the usual one. The recorder refuses a case that sets a value of `config.php` which is there anyway. `setting <name> is not there` means that the table has no row for it.
 - **`start`** is `dataset`, with nothing counted for the rate limits yet, or `after <name>`: the database and the limits are as the recording before left them.
 - **`waits 30`** means that 30 seconds of real time pass before the request. The clock of the recording goes on by as much.
 - **`client`** is the address that the request comes from. **`times 120`** means that the same request was sent so often, and every answer was this one.
@@ -167,6 +167,15 @@ Some rules that are easy to miss, each with the recordings that show it:
 | Shadowsocks has the port of the customer, whatever ports the node has in its settings. Every other kind has the port of the node, Shadowsocks 2022 too | `sub-clash/clash/unread-ports`, `sub-surge/surge/unread-ports` |
 | A kind reads only its own options. `sni` does not count for VLESS, TUIC and Hysteria 2, not even without `host`; for Trojan and VMess it counts in Surge | `sub-clash/clash/unread-options`, `sub-surge/surge/unread-options` |
 | In Surge, `http` as the type in `header` keeps VMess and VLESS out only over tcp. Over ws it does not count | `sub-surge/surge/unread-header`, `sub-surge/surge/vmess-header` |
+| The cipher of Shadowsocks is the one of the customer. A `method` in the settings of the node does not count, whatever it is | `sub-clash/clash/unread-method`, `sub-clash/stash/unread-method`, `sub-surge/surge/unread-method` |
+| VMess and VLESS without `security` are written without TLS, also when there are `reality-opts`. Without `network` they go over tcp, also when there are `ws-opts`; for VMess, Clash and Stash then say `network: ""` and write the `ws-opts` all the same | `sub-clash/clash/left-out`, `sub-clash/stash/left-out`, `sub-surge/surge/left-out` |
+| Hysteria 2 hides its traffic only with a password for it. Without one, nothing is said about `gecko`, not even its sizes | `sub-clash/clash/hysteria2-no-password`, `sub-clash/stash/hysteria2-no-password` |
+| In Surge, a text is a yes only if the word stands alone: `not on` and `on or off` are no. A vertical tab around it does not count | `sub-surge/surge/switch-words` |
+| The options of a plugin may be one text. What follows the first `=` is the value, with every other `=` in it, so `obfs=http=1` is no mode and the node is left out | `sub-surge/surge/plugin-equals` |
+| The key of an entry group is a whole number without anything around it: `x1`, `1x`, `01` and `1.0` are no groups | `sub-request/entry-groups/groups-keys` |
+| Without a shared address no node moves to an entry, also not one whose own address is empty | `sub-request/entry-groups/no-address-at-all` |
+| A node moves to an entry or stays because of the options that its own kind reads. An empty `sni` does not keep VLESS, and `network` does not keep Hysteria 2 | `sub-clash/clash/entry-unread` |
+| `subscribe_log` and `notify_new_subscribe` are off when the table has no row for them | `sub-request/log/setting-missing`, `sub-request/log/notify-setting-missing` |
 
 ### The limits of `/sub`
 
@@ -220,7 +229,7 @@ Never change a recording by hand: `checksums.txt` no longer fits then. When one 
 
 ## Adding a case
 
-1. Add an entry to a file in `src/groups/<group>/`: a name that will stay, `about`, `shows`, and `request`. Use `ask` for a GET and `report` for a POST. A request can use an earlier answer of the same file, as `etag.ts` does. `follows: true` starts from what the case before it left.
+1. Add an entry to a file in `src/groups/<group>/`: a name that will stay, `about`, `shows`, and `request`. Use `ask` for a GET and `report` for a POST. A request can use an earlier answer of the same file, as `etag.ts` does. `follows: true` starts from what the case before it left. A setting that is `null` in `settings` has no row in the table.
 2. Data that is missing goes into `tools/dataset`, under a number that was never used. For `/sub`, that is a theme, and it is recorded without a case of its own. New data changes the checksum, so every group of the same `size` is recorded again.
 3. A new kind of case that must not get lost gets a line in `src/required.ts`, and a rule in `src/labels.ts` if a recording of it can be told from others.
 4. Record, read what came out, and take it over.

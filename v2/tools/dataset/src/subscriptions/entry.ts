@@ -119,4 +119,16 @@ export const entryThemes: readonly Theme[] = [
       entry('Of its own', 'trojan', { host }, 'node.example.com'),
     ],
   },
+  {
+    number: 832,
+    name: 'entry-unread',
+    about: 'nodes whose address changes, with an option that keeps it for other kinds and does not count for theirs',
+    formats: ['clash'],
+    shows: ['entry-unread'],
+    config: entryConfig,
+    nodes: [
+      vless('VLESS with TLS, a host and an empty sni', { security: 'tls', host, sni: '' }),
+      entry('Hysteria 2 with a host, network is ws', 'hysteria2', { host, network: 'ws' }),
+    ],
+  },
 ];

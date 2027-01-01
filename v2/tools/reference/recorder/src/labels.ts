@@ -54,6 +54,12 @@ const config =
   (one) =>
     one.config[name] === json;
 
+/** The table `config` does not have this setting. */
+const noRow =
+  (name: string): Rule =>
+  (one) =>
+    one.settings[name] === null;
+
 /** The node that a request is about. */
 const node =
   (test: (row: Row) => boolean): Rule =>
@@ -211,7 +217,12 @@ const rules: Readonly<Record<string, Rule>> = {
   'sub-limit-off': config('enable_rate_limit', 'false'),
   'sub-log-on': ({ changes }) => changes.some(({ table, before }) => table === 'subscribe_log' && before === undefined),
   'sub-log-off': ({ changes }) => changes.length === 0,
+  'sub-log-no-row': both(noRow('subscribe_log'), ({ changes }) => changes.length === 0),
   'sub-log-refused': refused,
+  'sub-notify-no-row': both(
+    noRow('notify_new_subscribe'),
+    ({ changes }) => changes.length === 1 && changes[0]?.table === 'subscribe_log',
+  ),
 };
 
 /** Rules for many names that are built alike. */

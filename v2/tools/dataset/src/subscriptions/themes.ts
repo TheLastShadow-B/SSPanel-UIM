@@ -2,7 +2,7 @@ import { secret } from '../canaries.ts';
 import type { Random } from '../random.ts';
 import { entryThemes } from './entry.ts';
 import { nameThemes } from './names.ts';
-import { optionsOf, optionThemes, place, ways } from './options.ts';
+import { leftOutTheme, optionsOf, optionThemes, place, ways } from './options.ts';
 import {
   all,
   clashes,
@@ -362,6 +362,39 @@ const written: readonly Theme[] = [
     ),
   },
   ...unreadThemes,
+  leftOutTheme,
+  {
+    number: 897,
+    name: 'hysteria2-no-password',
+    about: 'Hysteria 2 with gecko and no password for it: it hides nothing, and no size of a packet is said',
+    formats: all,
+    shows: ['hysteria2-no-password'],
+    nodes: [node('Hysteria 2 with gecko and no password', 'hysteria2', { host, Hy2Opts: { obfs: 'gecko' } })],
+  },
+  {
+    number: 898,
+    name: 'plugin-equals',
+    about: 'the options of a plugin as a text, in which a value has a second =: it belongs to the value',
+    formats: ['surge'],
+    shows: ['plugin-equals'],
+    nodes: [
+      node('obfs=http=1, which is no mode', 'shadowsocks', {
+        plugin: 'obfs',
+        plugin_option: `obfs=http=1;obfs-host=${host}`,
+      }),
+      node('obfs=http', 'shadowsocks', { plugin: 'obfs', plugin_option: `obfs=http;obfs-host=${host}` }),
+    ],
+  },
+  {
+    number: 899,
+    name: 'switch-words',
+    about: 'texts with a word for yes in them, as allow_insecure of TUIC: it counts alone, or with spaces around it',
+    formats: ['surge'],
+    shows: ['switch-words'],
+    nodes: ['not on', 'on or off', '\u000bon\u000b'].map((allow_insecure) =>
+      node(`allow_insecure is ${JSON.stringify(allow_insecure)}`, 'tuic', { host, allow_insecure }),
+    ),
+  },
 ];
 
 const places: readonly [string, ...string[]] = [

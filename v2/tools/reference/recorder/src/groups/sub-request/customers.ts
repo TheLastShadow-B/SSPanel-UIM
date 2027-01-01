@@ -39,6 +39,7 @@ const credentials: CaseFile = {
 };
 
 const few = themeNamed('entry-few');
+const addresses = themeNamed('addresses');
 const domains = { '1': 'one.example.com', '2': 'two.example.com', '255': 'last.example.com' };
 const settings: readonly (readonly [name: string, about: string, config: Parameters<typeof given>[0]])[] = [
   [
@@ -76,6 +77,19 @@ const settings: readonly (readonly [name: string, about: string, config: Paramet
     },
   ],
   ['groups-names', 'groups with names', { entry_group_domains: { one: 'one.example.com', '2': 'two.example.com' } }],
+  [
+    'groups-keys',
+    'groups with keys that hold a number and are none: only 2 is a group',
+    {
+      entry_group_domains: {
+        '2': 'two.example.com',
+        x1: 'letter-before.example.com',
+        '1x': 'letter-behind.example.com',
+        '01': 'zero-before.example.com',
+        '1.0': 'fraction.example.com',
+      },
+    },
+  ],
   ['groups-none-good', 'groups that are all wrong', { entry_group_domains: { '1': '', '2': 5 } }],
   ['groups-spaces', 'spaces around the address of a group', { entry_group_domains: { '1': ' one.example.com ' } }],
 ];
@@ -103,6 +117,13 @@ const entry: CaseFile = {
       }),
       request: subscribe(customerOf(few), 'clash'),
     })),
+    {
+      name: 'no-address-at-all',
+      about: 'groups without a shared address, and a node whose address is empty: it stays empty',
+      shows: ['sub-entry-settings'],
+      config: { ...smallProfile('clash'), entry_group_domains: domains },
+      request: subscribe(customerOf(addresses), 'clash'),
+    },
   ],
 };
 

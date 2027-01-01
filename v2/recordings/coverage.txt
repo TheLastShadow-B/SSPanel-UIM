@@ -1,8 +1,8 @@
 coverage 1
 commit 9175298e1d1af187233d2b620628f6d8a3b5778f
 seed 1
-covered 1437 of 1534 lines
-checksum 09743c29bb0f4351
+covered 1438 of 1534 lines
+checksum 304b81c610ad6e08
 
 === src/Controllers/SubController.php
 lines 31,32,33,35,36,37,39,42,44,45,46,48,51,53,54,57,58,60,61,62,65,66,67,68,70,71,72,74,75,78,82,83,84,85,86,87,90
@@ -45,7 +45,7 @@ ran sub-window 71
 lines 32,34,35,38,39,40,41,42
 ran mod_mu-write 32-34,38-39,42
 ran sub-clash 32-34,38-39,42
-ran sub-request 32-34,38-39,42
+ran sub-request 32-39,42
 ran sub-surge 32-34,38-39,42
 ran sub-window 32-34,38-39,42
 

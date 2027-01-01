@@ -551,6 +551,12 @@ function place(config: Config, [first = '', ...rest]: readonly string[], value: 
   return { ...config, [first]: place(inner, rest, value) };
 }
 
+/** Whether the settings have something at this place. */
+function has(config: Config, [first = '', ...rest]: readonly string[]): boolean {
+  const inner = config[first];
+  return inner !== undefined && (rest.length === 0 || (isMap(inner) && has(inner, rest)));
+}
+
 const short = (value: Json): string => {
   const written = JSON.stringify(value);
   return written.length > 60 ? `${written.slice(0, 57)}...` : written;
@@ -580,6 +586,25 @@ export const optionThemes: readonly Theme[] = Object.values(byKind).flatMap((opt
     ],
   })),
 );
+
+/**
+ * Options that are in their own `base`. In the themes above, their node with the name "is not there" has the value of
+ * the base, so that only null shows a missing one. What was recorded stays as it is; here they are really left out. Do
+ * not add to these: the base of a new option must not have it.
+ */
+const inBase = Object.values(byKind)
+  .flat()
+  .filter(({ path, base }) => has(base, path.split('.')));
+export const leftOutTheme: Theme = {
+  number: 896,
+  name: 'left-out',
+  about: 'VMess and VLESS without security, without network and without host',
+  formats: all,
+  shows: ['left-out'],
+  nodes: inBase.map(({ kind, path, base }) =>
+    node(`${kind} without ${path}`, kind, Object.fromEntries(Object.entries(base).filter(([name]) => name !== path))),
+  ),
+};
 
 /** Settings with some options in one of the ways of the themes, for the nodes that the seed makes. */
 export const optionsOf = (kind: Kind): readonly Option[] => byKind[kind] ?? [];
