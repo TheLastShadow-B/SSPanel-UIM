@@ -1,3 +1,4 @@
+import { cn } from 'cn';
 import { useState, type ComponentProps } from 'react';
 import Eye from 'reicon-react/icons/Eye';
 import EyeOff from 'reicon-react/icons/EyeOff';
@@ -7,7 +8,11 @@ import { FieldFrame } from './fields.tsx';
 import { Icon } from './icon.tsx';
 import { useComponentWording } from './wording.ts';
 
-/** A password that somebody types, with a button that shows it. */
+/**
+ * A password that somebody types, with a button that shows it. The button is seen while the pointer is over the field or
+ * the keyboard is in it, and stays while the password is shown. Where no pointer can rest on anything, it is there as
+ * soon as there is something to show.
+ */
 export function PasswordField({
   label,
   error,
@@ -25,7 +30,7 @@ export function PasswordField({
   return (
     <FieldFrame label={label} error={error}>
       {(control) => (
-        <div className="relative">
+        <div className="reveal-area relative" data-busy={shown || undefined}>
           <Input
             {...input}
             {...control}
@@ -43,7 +48,10 @@ export function PasswordField({
           <Button
             variant="ghost"
             size="icon"
-            className="absolute top-0 right-0 text-muted-foreground"
+            className={cn(
+              'reveal absolute top-0 right-0 text-muted-foreground',
+              value === '' && !shown && 'touch:invisible',
+            )}
             aria-label={shown ? signIn.hidePassword : signIn.showPassword}
             onClick={() => {
               setShown(!shown);

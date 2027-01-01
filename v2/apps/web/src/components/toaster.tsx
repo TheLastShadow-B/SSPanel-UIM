@@ -1,6 +1,7 @@
 import CheckCircle from 'reicon-react/icons/CheckCircle';
 import AlertTriangle from 'reicon-react/icons/AlertTriangle';
 import { toast, Toaster as Sonner } from 'sonner';
+import { failedWith } from '../api/problem.ts';
 import { Icon } from './icon.tsx';
 import { problemText } from './problem-text.ts';
 import { useComponentWording } from './wording.ts';
@@ -34,8 +35,11 @@ const toastClasses = {
 export interface Messages {
   /** Something happened where the person cannot see it. */
   readonly tell: (text: string) => void;
-  /** `what` did not work, for a failure that does not explain itself. */
-  readonly fail: (error: unknown, what?: string) => void;
+  /**
+   * `what` did not work, for a failure that does not explain itself. `again` tries the same again: when the session has
+   * ended, a button does that, and it asks to sign in.
+   */
+  readonly fail: (error: unknown, what?: string, again?: () => void) => void;
   /**
    * A small change that is done at once and can be taken back. When taking it back fails, that is said too.
    */
@@ -45,9 +49,13 @@ export interface Messages {
 /** Short messages, only for a result that cannot be seen on the page itself. */
 export function useMessages(): Messages {
   const wording = useComponentWording();
-  const fail = (error: unknown, what?: string): void => {
-    const why = problemText(error, wording);
-    toast.error(what === undefined ? why : wording.failed(what) + why, { duration: 8000 });
+  const fail = (error: unknown, what?: string, again?: () => void): void => {
+    const isOver = again !== undefined && failedWith(error, 'not_signed_in');
+    const why = isOver ? wording.signIn.over : problemText(error, wording);
+    toast.error(what === undefined ? why : wording.failed(what) + why, {
+      duration: 8000,
+      ...(isOver && { action: { label: wording.signIn.again, onClick: again } }),
+    });
   };
   return {
     fail,
@@ -55,22 +63,17 @@ export function useMessages(): Messages {
       toast.success(text);
     },
     undoable: (text, undo) => {
-      toast(text, {
-        duration: 8000,
-        action: {
-          label: wording.undo,
-          onClick: () => {
-            undo().then(
-              () => {
-                toast.success(wording.undone);
-              },
-              (error: unknown) => {
-                fail(error);
-              },
-            );
+      const takeBack = (): void => {
+        undo().then(
+          () => {
+            toast.success(wording.undone);
           },
-        },
-      });
+          (error: unknown) => {
+            fail(error, undefined, takeBack);
+          },
+        );
+      };
+      toast(text, { duration: 8000, action: { label: wording.undo, onClick: takeBack } });
     },
   };
 }

@@ -1,3 +1,4 @@
+import { useRef } from 'react';
 import {
   AlertDialog,
   AlertDialogCancel,
@@ -7,8 +8,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '../ui/alert-dialog.tsx';
-import { FieldError } from '../ui/field.tsx';
-import { problemText } from './problem-text.ts';
+import { ProblemMessage } from './problem-message.tsx';
 import { ProgressButton, useAction, type ProgressLabels } from './progress-button.tsx';
 import { useComponentWording } from './wording.ts';
 
@@ -67,16 +67,18 @@ function Question({
 }) {
   const wording = useComponentWording();
   const { progress, error, run } = useAction(action);
+  const button = useRef<HTMLButtonElement>(null);
   return (
     <>
       <AlertDialogHeader>
         <AlertDialogTitle>{question}</AlertDialogTitle>
         <AlertDialogDescription>{effect}</AlertDialogDescription>
-        {progress === 'failed' && <FieldError>{problemText(error, wording)}</FieldError>}
+        {progress === 'failed' && <ProblemMessage error={error} again={{ run, from: button }} />}
       </AlertDialogHeader>
       <AlertDialogFooter>
         <AlertDialogCancel disabled={progress === 'working'}>{wording.cancel}</AlertDialogCancel>
         <ProgressButton
+          ref={button}
           variant={destructive ? 'strong' : 'default'}
           progress={progress}
           labels={labels}

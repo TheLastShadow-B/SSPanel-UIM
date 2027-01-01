@@ -57,8 +57,10 @@ export function NodePanel({ node, onClose }: { readonly node: Node | undefined; 
 }
 
 function NodeForm({ node, onDelete }: { readonly node: Node; readonly onDelete: () => void }) {
-  const save = useSave((values: { name: string; speed: string; level: string; hidden: boolean }) =>
-    fakeApi.send('PATCH', `/admin/nodes/${node.id}`, anything, { body: values }),
+  const save = useSave(
+    (values: { name: string; speed: string; level: string; hidden: boolean }) =>
+      fakeApi.send('PATCH', `/admin/nodes/${node.id}`, anything, { body: values }),
+    { name: { taken: '已经有叫 HK 02 的节点了。' } },
   );
   const form = useAppForm({
     defaultValues: { name: node.name, speed: '200', level: '1', hidden: false },

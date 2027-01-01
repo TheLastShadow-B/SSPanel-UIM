@@ -1,5 +1,5 @@
 import { CatchBoundary } from '@tanstack/react-router';
-import { lazy, Suspense, type ReactNode } from 'react';
+import { lazy, Suspense, use, type ReactNode } from 'react';
 import { problemText } from '../components/problem-text.ts';
 import { ProgressButton, useAction } from '../components/progress-button.tsx';
 import { useComponentWording } from '../components/wording.ts';
@@ -37,16 +37,14 @@ export function Gate({
   const state = useSessionState();
   const session = useSession();
   switch (state.kind) {
-    case 'asking':
-      return <Waiting />;
     case 'failed':
       return <Failed error={state.error} tryAgain={session.tryAgain} />;
+    case 'asking':
     case 'nobody':
       return (
         <CatchBoundary getResetKey={() => 0} errorComponent={({ error }) => <Failed error={error} tryAgain={reload} />}>
-          <Suspense fallback={<Waiting />}>
-            <SignInScreen />
-          </Suspense>
+          {/* one wait for both, the answer and then the code of the screen, so that it is said once */}
+          <Suspense fallback={<Waiting />}>{state.kind === 'asking' ? <NotYet /> : <SignInScreen />}</Suspense>
         </CatchBoundary>
       );
     case 'somebody': {
@@ -63,6 +61,11 @@ const reload = (): Promise<void> => {
   window.location.reload();
   return Promise.resolve();
 };
+
+const never = new Promise<never>(() => undefined);
+
+/** Something that is never there: as long as it is asked for, one waits. */
+const NotYet = (): ReactNode => use(never);
 
 /** Usually it takes a moment, and then nothing needs to be shown. */
 function Waiting() {

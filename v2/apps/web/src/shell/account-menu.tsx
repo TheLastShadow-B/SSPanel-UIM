@@ -1,10 +1,13 @@
+import { useId, useState } from 'react';
+import Alert from 'reicon-react/icons/AlertCircle';
 import ArrowRight from 'reicon-react/icons/ArrowRight';
 import Logout from 'reicon-react/icons/Logout';
 import User from 'reicon-react/icons/User';
 import { Icon } from '../components/icon.tsx';
+import { problemText } from '../components/problem-text.ts';
 import { useAction } from '../components/progress-button.tsx';
-import { useMessages } from '../components/toaster.tsx';
 import { useWideScreen } from '../components/use-media.ts';
+import { useComponentWording } from '../components/wording.ts';
 import { useAccount, useSession } from '../session/context.ts';
 import { Button } from '../ui/button.tsx';
 import {
@@ -33,17 +36,27 @@ export default function AccountMenu({
 }) {
   const account = useAccount();
   const { signOut } = useSession();
-  const messages = useMessages();
+  const words = useComponentWording();
   const isWide = useWideScreen();
-  // the menu closes with the choice, so what becomes of it is seen at its button, and a failure is told as a message
-  const { progress, run } = useAction(() =>
-    signOut().catch((error: unknown) => {
-      messages.fail(error, wording.notSignedOut);
+  const label = useId();
+  const [isOpen, setIsOpen] = useState(opensAtOnce);
+  // The menu stays while it signs out, and the message stands in it, below what was pressed. Whoever closed the menu
+  // meanwhile gets it back with the message: nobody may think that they are signed out.
+  const { progress, error, run, forget } = useAction(() =>
+    signOut().catch((reason: unknown) => {
+      setIsOpen(true);
+      throw reason;
     }),
   );
   const isLeaving = progress === 'working';
   return (
-    <DropdownMenu defaultOpen={opensAtOnce}>
+    <DropdownMenu
+      open={isOpen}
+      onOpenChange={(next) => {
+        setIsOpen(next);
+        if (!next) forget();
+      }}
+    >
       <DropdownMenuTrigger
         render={<Button variant="ghost" size="icon" aria-label={wording.account} aria-busy={isLeaving} />}
       >
@@ -61,9 +74,25 @@ export default function AccountMenu({
               {otherApp.label}
             </DropdownMenuLinkItem>
           )}
-          <DropdownMenuItem onClick={run}>
-            <Icon of={Logout} />
-            {wording.signOut}
+          <DropdownMenuItem
+            closeOnClick={false}
+            className="grid h-auto min-h-10 grid-cols-[auto_1fr] gap-x-2 gap-y-0 py-2 leading-6 whitespace-normal"
+            aria-labelledby={label}
+            aria-disabled={isLeaving || undefined}
+            onClick={run}
+          >
+            {isLeaving ? <Spinner /> : <Icon of={Logout} />}
+            <span id={label}>{isLeaving ? wording.signingOut : wording.signOut}</span>
+            {/* a menu may hold nothing but its items, so the message is a part of this one */}
+            {progress === 'failed' && <Icon of={Alert} className="self-start" />}
+            <span aria-live="polite" className="col-start-2 font-medium">
+              {progress === 'failed' && (
+                <>
+                  <span className="inline-block">{words.failed(wording.notSignedOut)}</span>
+                  <span className="inline-block">{problemText(error, words)}</span>
+                </>
+              )}
+            </span>
           </DropdownMenuItem>
         </DropdownMenuGroup>
       </DropdownMenuContent>

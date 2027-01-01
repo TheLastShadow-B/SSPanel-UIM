@@ -93,6 +93,9 @@ export function startApp<Wording extends AppWording>(
       />
     ),
   });
+  router.subscribe('onBeforeNavigate', ({ pathChanged }) => {
+    if (pathChanged) session.turnPage();
+  });
   const root = document.getElementById('root');
   if (!root) throw new Error('the page has no element "root"');
   createRoot(root).render(

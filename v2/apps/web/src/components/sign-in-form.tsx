@@ -1,10 +1,10 @@
 import type { NewSession } from '@panel/contract';
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { failedWith } from '../api/problem.ts';
 import { FieldError } from '../ui/field.tsx';
 import { CheckboxField, TextField } from './fields.tsx';
 import { PasswordField } from './password-field.tsx';
-import { problemText } from './problem-text.ts';
+import { fieldText, problemText } from './problem-text.ts';
 import { ProgressButton } from './progress-button.tsx';
 import { useComponentWording, type ComponentWording } from './wording.ts';
 
@@ -25,22 +25,34 @@ interface Faults {
 function faultsOf(error: unknown, wording: ComponentWording): Faults {
   const text = problemText(error, wording);
   if (failedWith(error, 'wrong_email_or_password')) return { password: text };
-  if (failedWith(error, 'validation_failed') && error.fields.has('email')) return { email: error.fields.get('email') };
+  if (failedWith(error, 'validation_failed')) {
+    const [email, password] = [error.fields.get('email'), error.fields.get('password')];
+    if (email !== undefined || password !== undefined) {
+      return {
+        email: email === undefined ? email : fieldText(email, wording, { too_large: wording.signIn.longEmail }),
+        password: password === undefined ? password : fieldText(password, wording),
+      };
+    }
+  }
   return { whole: text };
 }
 
 /** The keyboard on a phone covers half of the page, so it comes only when somebody asks for it. */
-const hasPointer = (): boolean => matchMedia('(pointer: fine)').matches;
+export const hasPointer = (): boolean => matchMedia('(pointer: fine)').matches;
 
 /**
  * Email address and password. The screen and the window that asks again are both this form, so they wait and speak alike.
  * The password is nowhere but in this form, and is gone with it.
+ *
+ * When it opens as a page, the keyboard goes to its first field by itself. A window has to say where it goes, because it
+ * brings the keyboard back to where it was afterwards: `passwordField` is for that.
  */
 export function SignInForm({
   account,
   isRemembered = false,
   signIn,
   size,
+  passwordField,
   children,
 }: {
   /** Only this account may sign in. Without it somebody types their own. */
@@ -48,6 +60,7 @@ export function SignInForm({
   readonly isRemembered?: boolean;
   readonly signIn: SignIn;
   readonly size?: 'lg';
+  readonly passwordField?: RefObject<HTMLInputElement | null>;
   /** What else has to be done before the button is pressed, such as a captcha. */
   readonly children?: ReactNode;
 }) {
@@ -59,23 +72,27 @@ export function SignInForm({
   const [faults, setFaults] = useState<Faults>({});
   const [working, setWorking] = useState(false);
   const emailField = useRef<HTMLInputElement>(null);
-  const passwordField = useRef<HTMLInputElement>(null);
+  const ownPasswordField = useRef<HTMLInputElement>(null);
+  const passwordInput = passwordField ?? ownPasswordField;
   /** The try that is under way. There is one at most, however often the button is pressed. */
   const underWay = useRef<{ readonly gone: AbortController; readonly stop: AbortController } | null>(null);
 
-  useEffect(
-    () => () => {
+  useEffect(() => {
+    const field = passwordInput.current;
+    return () => {
       underWay.current?.gone.abort();
-    },
-    [],
-  );
+      // A browser can keep a field that is no longer on the page for a long time, above all when the keyboard was in it.
+      // So the password is taken out of it; React has written it into the attribute as well.
+      if (field) field.value = field.defaultValue = '';
+    };
+  }, [passwordInput]);
   useEffect(() => {
     if (faults.email !== undefined) emailField.current?.focus();
     else if (faults.password !== undefined) {
-      passwordField.current?.focus();
-      passwordField.current?.select();
+      passwordInput.current?.focus();
+      passwordInput.current?.select();
     }
-  }, [faults]);
+  }, [faults, passwordInput]);
 
   const changed = (): void => {
     setFaults({});
@@ -117,7 +134,7 @@ export function SignInForm({
         // a window can open over a form of the page; that one must not be sent by this
         event.stopPropagation();
         // the browser may have filled in a field without telling anybody
-        const typed = { email: emailField.current?.value ?? email, password: passwordField.current?.value ?? password };
+        const typed = { email: emailField.current?.value ?? email, password: passwordInput.current?.value ?? password };
         setEmail(typed.email);
         setPassword(typed.password);
         send({ ...typed, remember });
@@ -142,11 +159,10 @@ export function SignInForm({
         }}
       />
       <PasswordField
-        ref={passwordField}
+        ref={passwordInput}
         label={words.password}
         name="password"
         autoComplete="current-password"
-        autoFocus={account !== undefined && hasPointer()}
         error={faults.password}
         value={password}
         onValueChange={(value) => {

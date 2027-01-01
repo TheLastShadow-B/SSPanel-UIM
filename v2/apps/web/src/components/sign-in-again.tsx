@@ -1,6 +1,6 @@
-import { useSyncExternalStore } from 'react';
+import { useRef, useSyncExternalStore } from 'react';
 import { Modal } from './modal.tsx';
-import { SignInForm, type SignIn } from './sign-in-form.tsx';
+import { hasPointer, SignInForm, type SignIn } from './sign-in-form.tsx';
 import type { SignInRequest } from './sign-in-request.ts';
 import { useComponentWording } from './wording.ts';
 
@@ -23,6 +23,7 @@ export function SignInAgain({
 }) {
   const wording = useComponentWording();
   const open = useSyncExternalStore(request.subscribe, request.isOpen);
+  const passwordField = useRef<HTMLInputElement>(null);
   return (
     <Modal
       open={open}
@@ -30,8 +31,10 @@ export function SignInAgain({
         if (!next) request.answer(false);
       }}
       title={wording.signIn.title}
+      // on a phone the keyboard waits until somebody touches the field
+      initialFocus={() => (hasPointer() ? passwordField.current : true)}
     >
-      <SignInForm account={account} isRemembered={isRemembered} signIn={signIn} />
+      <SignInForm account={account} isRemembered={isRemembered} signIn={signIn} passwordField={passwordField} />
     </Modal>
   );
 }

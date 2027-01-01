@@ -23,6 +23,24 @@ const byCode: Readonly<Partial<Record<KnownCode, Exclude<keyof Words, 'tooOften'
 };
 const known = new Map<string, Exclude<keyof Words, 'tooOften'>>(Object.entries(byCode));
 
+/** What the server can find wrong with one field. */
+const byFieldCode = new Map<string, keyof ComponentWording['fieldProblems']>([
+  ['required', 'required'],
+  ['too_large', 'tooLarge'],
+  ['too_small', 'tooSmall'],
+  ['invalid_format', 'format'],
+  ['not_allowed', 'choice'],
+]);
+
+/** Better words of a page for what can be wrong with a field of its own, by the code: `{ taken: '…' }`. */
+export type FieldWords = Readonly<Record<string, string>>;
+
+/** Says what is wrong with one field. */
+export function fieldText(code: string, wording: ComponentWording, own: FieldWords = {}): string {
+  const better = Object.hasOwn(own, code) ? own[code] : undefined;
+  return better ?? wording.fieldProblems[byFieldCode.get(code) ?? 'other'];
+}
+
 /** Says what went wrong in words for the person, never in those of the error itself. */
 export function problemText(error: unknown, wording: ComponentWording): string {
   const { problems } = wording;

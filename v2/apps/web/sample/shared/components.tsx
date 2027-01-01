@@ -188,14 +188,17 @@ export function Windows() {
           variant="secondary"
           onClick={() => {
             endSession();
-            void fakeApi.get('/me', anything).then(
-              () => {
-                messages.tell('请求已完成');
-              },
-              (error: unknown) => {
-                messages.fail(error);
-              },
-            );
+            const ask = (): void => {
+              void fakeApi.get('/me', anything).then(
+                () => {
+                  messages.tell('请求已完成');
+                },
+                (error: unknown) => {
+                  messages.fail(error, undefined, ask);
+                },
+              );
+            };
+            ask();
           }}
         >
           登录失效

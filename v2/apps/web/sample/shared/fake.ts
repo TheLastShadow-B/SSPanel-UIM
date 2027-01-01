@@ -123,7 +123,7 @@ const fakeFetch: typeof fetch = async (address, init) => {
   if (path.endsWith('/broken')) return problem(500, 'internal_error');
   if (path.endsWith('/offline')) throw new TypeError('failed to fetch');
   if (nameIn(init?.body) === 'HK 02') {
-    return problem(422, 'validation_failed', [{ field: 'name', code: 'taken', message: '已经有叫 HK 02 的节点了。' }]);
+    return problem(422, 'validation_failed', [{ field: 'name', code: 'taken', message: 'never shown' }]);
   }
   return answer(200, { data: {} });
 };

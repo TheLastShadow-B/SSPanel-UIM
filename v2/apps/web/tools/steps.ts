@@ -210,6 +210,41 @@ const windows: readonly Step[] = [
     },
   },
   {
+    // whoever closes the window is told why nothing came of it, and finds the way back where they are told
+    name: 'sign-in-later',
+    path: 'sample',
+    picture: true,
+    act: async (page) => {
+      await press('登录失效')(page);
+      await press('关闭')(page);
+      const again = page.getByRole('button', { name: '重新登录', exact: true });
+      await again.waitFor();
+      await press('保存')(page);
+      await press('关闭')(page);
+      await again.nth(1).waitFor();
+    },
+  },
+  {
+    name: 'sign-in-after-all',
+    path: 'sample',
+    act: async (page) => {
+      await press('登录失效')(page);
+      await press('关闭')(page);
+      await press('保存')(page);
+      await press('关闭')(page);
+      const save = page.getByRole('button', { name: '保存', exact: true });
+      await page.getByRole('alert').getByRole('button', { name: '重新登录', exact: true }).click();
+      await page.getByRole('textbox', { name: '密码' }).fill('example');
+      await press('登录')(page);
+      await page.getByRole('button', { name: '已保存', exact: true }).waitFor();
+      await save.waitFor();
+      expect(
+        await save.evaluate((one) => one === document.activeElement),
+        'the keyboard is not at the button any more',
+      );
+    },
+  },
+  {
     name: 'undo',
     path: 'sample',
     act: async (page) => {

@@ -32,12 +32,23 @@ export interface ComponentWording {
     readonly notFound: string;
     readonly conflict: string;
     readonly checkFields: string;
+    /** The server refuses a field that this page does not have. */
+    readonly hiddenField: string;
     readonly tooMany: string;
     readonly tooOften: (minutes: number) => string;
     readonly tooBusy: string;
     /** Something that the server needs does not answer. */
     readonly unavailable: string;
     readonly server: string;
+  };
+  /** What is wrong with one field, where the page that it is on has no better words. */
+  readonly fieldProblems: {
+    readonly required: string;
+    readonly tooLarge: string;
+    readonly tooSmall: string;
+    readonly format: string;
+    readonly choice: string;
+    readonly other: string;
   };
   readonly table: {
     readonly search: string;
@@ -66,6 +77,7 @@ export interface ComponentWording {
     readonly title: string;
     readonly email: string;
     readonly noEmail: string;
+    readonly longEmail: string;
     readonly password: string;
     readonly noPassword: string;
     readonly showPassword: string;
@@ -74,6 +86,9 @@ export interface ComponentWording {
     readonly submit: string;
     readonly working: string;
     readonly done: string;
+    /** The session has ended, before the button that asks to sign in again. */
+    readonly over: string;
+    readonly again: string;
   };
 }
 

@@ -27,11 +27,20 @@ export const componentsZh: ComponentWording = {
     notFound: '找不到这项内容，它可能已被删除。',
     conflict: '在你打开之后，有人改过这项内容。请刷新后再试。',
     checkFields: '有内容需要修改，请看标出的地方。',
+    hiddenField: '服务器不接受其中一项内容，而这个页面上没有它。请刷新后再试。',
     tooMany: '操作太频繁了，请稍等片刻再试。',
     tooOften: (minutes) => `尝试次数太多，请在 ${minutes} 分钟后再试。`,
     tooBusy: '现在登录的人太多，请稍后再试。',
     unavailable: '服务暂时不可用，请稍后再试。',
     server: '服务器出错了，请稍后再试。',
+  },
+  fieldProblems: {
+    required: '请填写这一项。',
+    tooLarge: '这个值太大或太长了。',
+    tooSmall: '这个值太小或太短了。',
+    format: '格式不正确，请检查一下。',
+    choice: '不能选这一项，请换一个。',
+    other: '这一项不能这样填，请修改。',
   },
   table: {
     search: '搜索',
@@ -57,6 +66,7 @@ export const componentsZh: ComponentWording = {
     title: '登录已失效，请重新登录',
     email: '邮箱',
     noEmail: '请填写邮箱。',
+    longEmail: '邮箱太长了，请检查一下。',
     password: '密码',
     noPassword: '请填写密码。',
     showPassword: '显示密码',
@@ -65,6 +75,8 @@ export const componentsZh: ComponentWording = {
     submit: '登录',
     working: '正在登录',
     done: '已登录',
+    over: '登录已失效。',
+    again: '重新登录',
   },
 };
 
