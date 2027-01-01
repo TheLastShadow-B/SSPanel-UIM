@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { parseEnv } from 'node:util';
+import { usualLimits } from '@panel/db';
 import { z } from 'zod';
 import { isRange } from '../access/address.ts';
 
@@ -25,6 +26,12 @@ const seconds = z
   .regex(/^\d+(\.\d+)?$/, 'must be a number of seconds, such as 2.5')
   .transform((value) => Math.round(Number(value) * 1000))
   .refine((value) => value > 0, 'must be more than 0 seconds');
+
+/**
+ * The database's own limits are set in whole seconds and have to stay below this one. Above a minute the web server in
+ * front has given up, and readings that several nodes share could take up all connections (load/shared.ts).
+ */
+const answerSeconds = seconds.refine((value) => value >= 2000 && value <= 60_000, 'must be from 2 to 60 seconds');
 
 /** The old panel's example file came with this value for both keys and asked for it to be changed. */
 const secretKey = text().refine((value) => value !== 'ChangeMe', 'must be changed from the value of the example file');
@@ -94,6 +101,8 @@ const settings = z.object({
   PANEL_DB_CHARSET: text().default('utf8mb4'),
   PANEL_DB_COLLATION: text().default('utf8mb4_unicode_ci'),
   PANEL_DB_TABLE_PREFIX: z.string().default(''),
+  PANEL_DB_CONNECT_TIMEOUT: seconds.default(usualLimits.connectTimeoutMs),
+  PANEL_DB_READ_TIMEOUT: answerSeconds.default(usualLimits.readTimeoutMs),
 
   PANEL_REDIS_HOST: z
     .union([host, path], 'must be a host name, an address, or the path of a socket')
@@ -145,6 +154,10 @@ export interface Config {
     readonly charset: string;
     readonly collation: string;
     readonly tablePrefix: string;
+    /** For a free or a new connection. */
+    readonly connectTimeoutMs: number;
+    /** For the answer to one question. */
+    readonly readTimeoutMs: number;
   };
   readonly redis: {
     readonly server: { readonly socket: string } | { readonly host: string; readonly port: number };
@@ -223,6 +236,8 @@ export function parseConfig(values: Values): Config {
       charset: value.PANEL_DB_CHARSET,
       collation: value.PANEL_DB_COLLATION,
       tablePrefix: value.PANEL_DB_TABLE_PREFIX,
+      connectTimeoutMs: value.PANEL_DB_CONNECT_TIMEOUT,
+      readTimeoutMs: value.PANEL_DB_READ_TIMEOUT,
     },
     redis: {
       server: redisHost.startsWith('/') ? { socket: redisHost } : { host: redisHost, port: value.PANEL_REDIS_PORT },

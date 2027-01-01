@@ -1,7 +1,7 @@
-import { connect, createServer } from 'node:net';
 import { inspect } from 'node:util';
 import { sql } from 'kysely';
 import { afterAll, beforeAll, describe, expect, test } from 'vitest';
+import { relayTo } from '../testing/relay.ts';
 import { testDatabase } from '../testing/test-database.ts';
 import { openDatabase, transaction, type Database } from './database.ts';
 import { DatabaseError } from './errors.ts';
@@ -264,36 +264,19 @@ describe('a transaction', () => {
 });
 
 describe('with separate servers for reading', () => {
-  /** Stands for another server: hands everything on to the real one and counts what passes. */
-  async function relay() {
-    const { server } = options;
-    if (!('host' in server)) throw new Error('the server for tests has no host');
-    let passed = 0;
-    const listener = createServer((client) => {
-      const upstream = connect(server.port, server.host);
-      client.on('data', () => passed++).pipe(upstream);
-      upstream.pipe(client);
-      for (const socket of [client, upstream]) socket.on('error', () => socket.destroy());
-      client.on('close', () => upstream.destroy());
-    });
-    await new Promise<void>((resolve) => listener.listen(0, '127.0.0.1', resolve));
-    const address = listener.address();
-    if (typeof address !== 'object' || address === null) throw new Error('the relay has no port');
-    const { port } = address;
-    return {
-      address: { host: '127.0.0.1', port },
-      /** Whether this work sends anything through here. */
-      used: async (work: () => Promise<unknown>): Promise<boolean> => {
-        const before = passed;
-        await work();
-        return passed > before;
-      },
-      close: () => listener.close(),
+  /** Stands for another server, and says whether some work sends anything there. */
+  async function readServer() {
+    const relay = await relayTo(options.server);
+    const used = async (work: () => Promise<unknown>): Promise<boolean> => {
+      const before = relay.passed;
+      await work();
+      return relay.passed > before;
     };
+    return { address: relay.address, used, close: relay.close };
   }
 
   test('a unit of work reads there until it writes, and then from the server it wrote to', async () => {
-    const reader = await relay();
+    const reader = await readServer();
     const own = openDatabase({ ...options, readServers: [reader.address] });
     const read = (db: ReturnType<Database['unit']>) => () => db.selectFrom('config').select('item').execute();
     const [first, second] = [own.unit(), own.unit()];
@@ -309,14 +292,14 @@ describe('with separate servers for reading', () => {
     // and what must not be old is never read from a server that can be behind
     expect(await reader.used(read(own.unit({ newest: true })))).toBe(false);
     await own.close();
-    reader.close();
+    await reader.close();
   });
 
   const setTheme = (db: ReturnType<Database['unit']>) =>
     db.updateTable('user').set({ theme: 'x' }).where('passwd', '=', 'nobody').execute();
 
   test('one that does not answer is passed over', async () => {
-    const reader = await relay();
+    const reader = await readServer();
     const dead = { host: '127.0.0.1', port: 1 };
     const own = openDatabase({ ...options, readServers: [dead, reader.address] });
     for (const db of [own.unit(), own.unit()]) {
@@ -324,7 +307,7 @@ describe('with separate servers for reading', () => {
     }
     await own.ping();
     await own.close();
-    reader.close();
+    await reader.close();
 
     const none = openDatabase({ ...options, readServers: [dead] });
     expect((await failureOf(none.ping())).code).toBe('ECONNREFUSED');

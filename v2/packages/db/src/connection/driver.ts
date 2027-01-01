@@ -10,10 +10,9 @@ import {
   type QueryResult,
   type TransactionSettings,
 } from 'kysely';
-import type { PoolConnection } from 'mysql2';
 import { DatabaseError } from './errors.ts';
+import type { Link } from './link.ts';
 import type { Pools } from './pools.ts';
-import { checkValues, send } from './send.ts';
 
 /** A SELECT made with the query builder that takes no locks. Raw SQL can be anything, so it counts as a write. */
 const onlyReads = ({ query }: CompiledQuery): boolean =>
@@ -56,8 +55,8 @@ class Unit {
 /** What the query builder takes for one connection. The real one is chosen when the statement is known. */
 class UnitConnection implements DatabaseConnection {
   readonly #unit: Unit;
-  #writer: PoolConnection | undefined;
-  #reader: PoolConnection | undefined;
+  #writer: Link | undefined;
+  #reader: Link | undefined;
   #lost: DatabaseError | undefined;
 
   constructor(unit: Unit) {
@@ -65,30 +64,30 @@ class UnitConnection implements DatabaseConnection {
   }
 
   async executeQuery<R>(compiled: CompiledQuery): Promise<QueryResult<R>> {
-    const connection = await this.#choose(compiled);
+    const link = await this.#choose(compiled);
     try {
-      return toResult<R>(await send(connection, compiled.sql, compiled.parameters));
+      return toResult<R>(await link.ask(compiled.sql, compiled.parameters));
     } catch (error) {
-      // a deadlock has ended the whole transaction; the statements after it would each take effect at once
-      if (error instanceof DatabaseError && error.code === 'ER_LOCK_DEADLOCK') this.#lost = error;
+      // a deadlock has ended the whole transaction, and so has the end of its connection; the statements after a
+      // deadlock would each take effect at once
+      if (error instanceof DatabaseError && (error.code === 'ER_LOCK_DEADLOCK' || !link.isOpen)) this.#lost = error;
       throw error;
     }
   }
 
   async *streamQuery<R>(compiled: CompiledQuery): AsyncIterableIterator<QueryResult<R>> {
-    const connection = await this.#choose(compiled);
-    checkValues(compiled.parameters);
-    const rows: AsyncIterable<unknown> = connection.query(compiled.sql, [...compiled.parameters]).stream();
-    try {
-      for await (const row of rows) yield toResult<R>([row]);
-    } catch (error) {
-      throw DatabaseError.from(error);
-    }
+    const link = await this.#choose(compiled);
+    for await (const row of link.stream(compiled.sql, compiled.parameters)) yield toResult<R>([row]);
   }
 
   async rollback(): Promise<void> {
     this.#lost = undefined;
-    await this.executeQuery(CompiledQuery.raw('rollback'));
+    try {
+      await this.executeQuery(CompiledQuery.raw('rollback'));
+    } catch (error) {
+      // without its connection a transaction is over too, and whoever began it should hear why it failed, not this
+      if (this.#writer?.isOpen !== false) throw error;
+    }
   }
 
   release(): void {
@@ -97,13 +96,13 @@ class UnitConnection implements DatabaseConnection {
     this.#writer = this.#reader = undefined;
   }
 
-  async #choose(compiled: CompiledQuery): Promise<PoolConnection> {
+  async #choose(compiled: CompiledQuery): Promise<Link> {
     if (this.#lost) throw this.#lost;
     const unit = this.#unit;
     if (!unit.wrote && onlyReads(compiled)) {
       if (!this.#reader) {
-        const { connection, turn } = await unit.pools.reader(unit.turn);
-        this.#reader = connection;
+        const { link, turn } = await unit.pools.reader(unit.turn);
+        this.#reader = link;
         unit.turn = turn;
       }
       return this.#reader;

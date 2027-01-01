@@ -35,7 +35,14 @@ test('the least that is needed, and what the rest becomes', () => {
     timeZone: 'Asia/Shanghai',
     nodeApi: { enabled: true, url: 'https://panel.example.com', key: 'n' },
     subUrl: 'https://panel.example.com',
-    database: { server: { host: 'localhost', port: 3306 }, readServers: [], charset: 'utf8mb4', tablePrefix: '' },
+    database: {
+      server: { host: 'localhost', port: 3306 },
+      readServers: [],
+      charset: 'utf8mb4',
+      tablePrefix: '',
+      connectTimeoutMs: 10_000,
+      readTimeoutMs: 20_000,
+    },
     redis: { server: { host: '127.0.0.1', port: 6379 }, db: 0, connectTimeoutMs: 2000, readTimeoutMs: 8000 },
     passwords: { method: 'bcrypt', salt: '' },
   });
@@ -83,6 +90,10 @@ test('a wrong value is refused by the name of its key, and never repeated', () =
     ['PANEL_DB_SOCKET', 'wrong-value'],
     ['PANEL_DB_PORT', '0'],
     ['PANEL_DB_READ_HOSTS', 'one,,wrong-value'],
+    ['PANEL_DB_CONNECT_TIMEOUT', '0'],
+    ['PANEL_DB_READ_TIMEOUT', 'wrong-value'],
+    ['PANEL_DB_READ_TIMEOUT', '1.9'],
+    ['PANEL_DB_READ_TIMEOUT', '60.1'],
     ['PANEL_REDIS_HOST', 'tls://wrong-value'],
     ['PANEL_REDIS_PORT', '-1'],
     ['PANEL_REDIS_CONNECT_TIMEOUT', '0'],
@@ -125,6 +136,11 @@ test('the values of the old panel keep their meaning', () => {
   expect(parseConfig({ ...minimum, PANEL_ENV: 'development', PANEL_BASE_URL: 'http://localhost:5173' }).baseUrl).toBe(
     'http://localhost:5173',
   );
+});
+
+test('the limits for the database are given in seconds, and are those of the program that asks it', () => {
+  const { database } = parseConfig({ ...minimum, PANEL_DB_CONNECT_TIMEOUT: '0.5', PANEL_DB_READ_TIMEOUT: '2' });
+  expect([database.connectTimeoutMs, database.readTimeoutMs]).toEqual([500, 2000]);
 });
 
 test('a file gives values too, and the environment wins', () => {

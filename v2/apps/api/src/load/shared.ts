@@ -1,16 +1,10 @@
 /**
- * How long shared work may take. Everybody who asks later waits for it, so it cannot be waited for without end, as
- * when a connection to the database is silent. A reading of 10,000 customers takes well under a second, also on a busy
+ * How long shared work may take. Everybody who asks later waits for it, so it gets less time than a question to the
+ * database, which costs only the one who asked. A reading of 10,000 customers takes well under a second, also on a busy
  * machine, and nodes stop waiting after 5 seconds unless they are told otherwise. So only what is broken takes this
  * long. A shorter limit would also end work that is merely slow, and then nobody would get anything.
  */
 const patienceMs = 10_000;
-
-/**
- * How many pieces of work may be open that nobody waits for any more. Each can hold one connection to the database,
- * and there are ten for the whole program.
- */
-const mostAbandoned = 5;
 
 /**
  * Lets everybody who asks at about the same moment share one piece of work, such as reading a long table.
@@ -20,37 +14,29 @@ const mostAbandoned = 5;
  * had done the work alone. One runs and one waits at most, however many ask, and nothing is kept for later.
  *
  * Work that is not done in time is abandoned: those who share it get an error, its signal is aborted, and the next one
- * begins. What it still brings is thrown away. It cannot be ended from here, so it is open until it ends by itself.
- * While too many are open, whoever asks gets an error at once.
+ * begins. What it still brings is thrown away. It ends with the question it is at, which has a limit too: 20 seconds
+ * unless the configuration says otherwise. So two or three that were abandoned can be open at a time, never more and
+ * more.
  */
 export function shared<T>(work: (signal: AbortSignal) => Promise<T>): () => Promise<T> {
   let running: Promise<unknown> = Promise.resolve();
   let next: Promise<T> | undefined;
-  let abandoned = 0;
 
   async function begin(): Promise<T> {
     next = undefined;
-    if (abandoned >= mostAbandoned) {
-      throw new Error(`the shared work cannot begin: ${abandoned} that began before have not ended`);
-    }
     const leaving = new AbortController();
     const late = Promise.withResolvers<never>();
     const timer = setTimeout(() => {
-      abandoned++;
       const error = new Error(`the shared work was not done after ${patienceMs / 1000} s`);
       leaving.abort(error);
       late.reject(error);
     }, patienceMs);
     timer.unref();
-    const finish = async (): Promise<T> => {
-      try {
-        return await work(leaving.signal);
-      } finally {
-        clearTimeout(timer);
-        if (leaving.signal.aborted) abandoned--;
-      }
-    };
-    return Promise.race([finish(), late.promise]);
+    try {
+      return await Promise.race([work(leaving.signal), late.promise]);
+    } finally {
+      clearTimeout(timer);
+    }
   }
 
   return () => {
