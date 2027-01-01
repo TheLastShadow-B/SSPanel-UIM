@@ -70,9 +70,11 @@ export const traffic = reportThatCounts('traffic', async (trx, { node, entries, 
     // it went through the node, whoever it was
     sum = phpSum(sum, bytes);
     const customer = field(entry, 'user_id');
-    const reason = isTrue(customer) ? customers.add(customer, traffic, rate) : undefined;
+    const isNamed = isTrue(customer);
+    const reason = isNamed ? customers.add(customer, traffic, rate) : 'customer-unknown';
     if (reason) aside.add(entry, reason);
-    else booked.push({ entry, customer: toPhpInt(customer), bytes: toPhpInt(bytes) });
+    // what names nobody at all has always had a day of its own in the log of the hours, under the number 0
+    if (!reason || !isNamed) booked.push({ entry, customer: toPhpInt(customer), bytes: toPhpInt(bytes) });
   }
   await customers.save(trx, phpTime(arrived));
 
@@ -84,7 +86,7 @@ export const traffic = reportThatCounts('traffic', async (trx, { node, entries, 
       timeZone,
     );
     for (const { entry, customer, bytes } of booked) {
-      if (!log.add(customer, bytes)) aside.add(entry, 'day-damaged');
+      if (!log.add(customer, bytes) && customer !== 0n) aside.add(entry, 'day-damaged');
     }
     await log.save(trx);
   }

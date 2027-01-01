@@ -103,6 +103,18 @@ describe('an entry that cannot be booked costs nobody else anything', () => {
     expect(entries.map((one) => `${one['reason']} ${one['customer']} ${one['u']} ${one['d']}`)).toEqual([said]);
   });
 
+  test.each([[0], [null], [''], [false], ['0'], [[]], [undefined]])(
+    'customer %j is nobody: the log says so, and everything else is as it always was',
+    async (nobody) => {
+      const panel = program();
+      expect(await send(panel, 'traffic', [entry(1), { user_id: nobody, u: 5, d: 6 }, entry(3)])).toBe(ok);
+      expect(await booked()).toEqual(['1 5 6 11 11', '2 0 0 0 0', '3 5 6 11 11']);
+      expect(await nodes()).toEqual(['33 2', '0 0']);
+      expect((await hours()).map(({ user_id }) => user_id)).toEqual(['1', '0', '3']);
+      expect(warnings(panel)).toMatchObject([{ count: 1, notBilled: 1, entries: [{ reason: 'customer-unknown' }] }]);
+    },
+  );
+
   test('when all of them are set aside, the node hears ok all the same', async () => {
     const panel = program();
     expect(await send(panel, 'traffic', [entry(missing), entry(1, 'x'), entry(2, -7, 1)])).toBe(ok);
@@ -231,13 +243,16 @@ describe('a record of a day that is damaged', () => {
     expect(warnings(panel)).toEqual([said, said]);
   });
 
+  // that it names nobody is told, and that is enough
   test('of traffic without a customer costs nobody anything either', async () => {
     await day('5', 0n);
     const panel = program();
     expect(await send(panel, 'traffic', [entry(1), { u: 5, d: 6 }])).toBe(ok);
     expect((await booked())[0]).toBe('1 5 6 11 11');
     expect((await hours()).map(({ usage }) => usage)).toEqual(['5', at20(11)]);
-    expect(warnings(panel)).toMatchObject([{ notBilled: 0, entries: [{ customer: null, reason: 'day-damaged' }] }]);
+    expect(warnings(panel)).toMatchObject([
+      { count: 1, notBilled: 1, entries: [{ customer: null, reason: 'customer-unknown' }] },
+    ]);
   });
 
   test('is not looked at while the log is off', async () => {

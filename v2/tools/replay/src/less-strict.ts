@@ -165,7 +165,7 @@ const takenTraffic = (reason: string, recordings: Readonly<Record<string, readon
 
 const reportsOfTraffic: readonly LessStrict[] = [
   ...takenTraffic(
-    'The report names a customer who is not there. The old panel gave up at that customer, and forgot the node and everybody behind them. In the new panel nobody is billed for this entry, everybody else is, and the node counts all of it. Decided by the operator, 1 January 2027.',
+    'The report names a customer who is not there. In the new panel nobody is billed for this entry, everybody else is, and the node counts all of it. Decided by the operator, 1 January 2027.',
     {
       // 10 and 20 bytes
       'customer-text-word': [node7('536870912030')],
@@ -186,7 +186,7 @@ const reportsOfTraffic: readonly LessStrict[] = [
     },
   ),
   ...takenTraffic(
-    'The bytes of the entry cannot be read, so neither the customer nor the node can be charged for them. The old panel failed, and the node sent the same again. The new panel takes the report without this entry. Decided by the operator, 1 January 2027.',
+    'The bytes of the entry cannot be read, so neither the customer nor the node can be charged for them. The new panel takes the report without this entry. Decided by the operator, 1 January 2027.',
     {
       'upload-text-word': [],
       'upload-text-empty': [],
@@ -197,11 +197,11 @@ const reportsOfTraffic: readonly LessStrict[] = [
     },
   ),
   ...takenTraffic(
-    'The numbers of the customer cannot take the bytes of the entry, and the total of the node cannot either, so both stay as they are. The old panel failed, and the node sent the same again. The new panel takes the report without this entry. Decided by the operator, 1 January 2027.',
+    'The numbers of the customer cannot take the bytes of the entry, and the total of the node cannot either, so both stay as they are. The new panel takes the report without this entry. Decided by the operator, 1 January 2027.',
     { 'upload-negative-too-much': [], 'upload-huge': [] },
   ),
   ...takenTraffic(
-    'The day of this customer in the log of the hours is no list of hours. The old panel billed the customer and then failed, so each repetition billed them again, and the node was forgotten. In the new panel the log never costs a booking: the customer and the node are charged, and the day stays as it is. Decided by the operator, 1 January 2027.',
+    'The day of this customer in the log of the hours is no list of hours. In the new panel the log never costs a booking: the customer and the node are charged, and the day stays as it is. Decided by the operator, 1 January 2027.',
     {
       // 5 and 6 bytes
       'log-customer-65': [
@@ -223,7 +223,7 @@ export const lessStrict: readonly LessStrict[] = [
       changes: after === undefined ? [mailOfMessenger, rowOfMessenger('1')] : [rowOfMessenger('2')],
     }),
     reason:
-      'The old panel had no messenger set up here, so its notice failed, and the customer got no subscription either. In the new panel a notice costs nobody the subscription: this customer gets the file, and a mail instead of the message. The address is known from then on, so the second request brings no mail.',
+      'No messenger is set up here. In the new panel a notice costs nobody the subscription: this customer gets the file, and a mail instead of the message. The address is known from then on, so the second request brings no mail.',
   },
   {
     shows: 'error-500',
