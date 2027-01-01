@@ -11,6 +11,7 @@ import { globSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { basename, dirname, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import { chromium } from 'playwright';
+import { named, sayWhereWhenStopped } from '../../tools/limits.ts';
 import type { Flow, Size } from './flow.ts';
 import { perform } from './stage.ts';
 import { openWorld } from './world.ts';
@@ -20,6 +21,7 @@ const sizes: readonly Size[] = [
   { width: 1440, height: 900, isPhone: false },
 ];
 
+sayWhereWhenStopped();
 const { values, positionals } = parseArgs({
   allowPositionals: true,
   options: {
@@ -80,16 +82,19 @@ async function work(database: string, isExample: boolean): Promise<void> {
   if (!job) return;
   const web = resolve(need(isExample ? 'example' : 'web'));
   const moment = Number(need('moment')) * 1000;
-  const world = await openWorld({ database, web, load: resolve(need('load')), moment });
+  const world = await named('the start of a server', () =>
+    openWorld({ database, web, load: resolve(need('load')), moment }),
+  );
   try {
     for (; job; job = left()) {
+      const current = job;
+      const name = `${current.name}-${current.size.width}`;
       const begin = performance.now();
-      const problems = await perform(browser, world, job, pictures);
-      const name = `${job.name}-${job.size.width}`;
-      done.push({ name, goal: job.flow.goal, seconds: (performance.now() - begin) / 1000, problems });
+      const problems = await named(name, () => perform(browser, world, current, pictures));
+      done.push({ name, goal: current.flow.goal, seconds: (performance.now() - begin) / 1000, problems });
     }
   } finally {
-    await world.close();
+    await named('the end of a server', () => world.close());
   }
 }
 

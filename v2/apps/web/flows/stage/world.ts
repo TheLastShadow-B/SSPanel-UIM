@@ -100,6 +100,8 @@ export async function openWorld({
       PANEL_REDIS_PREFIX: `${need('PANEL_REDIS_PREFIX')}flows-${randomBytes(6).toString('hex')}:`,
     },
   });
+  // when the flows are stopped before their end
+  process.once('exit', () => child.kill('SIGKILL'));
   const ended = new Promise<void>((done) => {
     child.on('exit', () => {
       done();

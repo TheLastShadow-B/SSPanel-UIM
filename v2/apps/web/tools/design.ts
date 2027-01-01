@@ -7,10 +7,12 @@
 import { writeFileSync } from 'node:fs';
 import type { Page } from 'playwright';
 import { spec } from './design-spec.ts';
+import { sayWhereWhenStopped } from './limits.ts';
 import { look, lookAtAll, openScenes, type Scene, showWholePage } from './look.ts';
 import { controlsNow, measure, outOfReach, partInColour, strokes, type Fault } from './measure.ts';
 import { openBrowser } from './open.ts';
 
+sayWhereWhenStopped();
 const [folder, reportFile, only = ''] = process.argv.slice(2);
 if (!folder || !reportFile) throw new Error('usage: design.ts <folder of the builds> <report> [part of a name]');
 
