@@ -122,8 +122,8 @@ The profiles of the subscriptions had a file of their own, `config/appprofile.ph
 | `redis_ssl` | `PANEL_REDIS_TLS` | |
 | `redis_ssl_context` | `PANEL_REDIS_TLS_CA_FILE` | Of its options only the certificate file; the server's certificate is always checked |
 | `enable_rate_limit` | database setting `enable_rate_limit` | Limits of requests |
-| `rate_limit_sub_ip` | database setting `rate_limit_sub_ip` | Limits of requests: subscriptions, for each address. At least 1 |
-| `rate_limit_sub` | database setting `rate_limit_sub` | Limits of requests: subscriptions, for each token. At least 1 |
+| `rate_limit_sub_ip` | database setting `rate_limit_sub_ip` | Limits of requests: subscriptions, for each address, and of IPv6 for each network of 64 bits. At least 1 |
+| `rate_limit_sub` | database setting `rate_limit_sub` | Limits of requests: subscriptions, for each token, however it is written. At least 1 |
 | `rate_limit_webapi_ip` | database setting `rate_limit_webapi_ip` | Limits of requests: nodes, for each address. At least 1 |
 | `rate_limit_webapi` | database setting `rate_limit_webapi` | Limits of requests: nodes, for the node key. At least 1 |
 | `rate_limit_user_api_ip` | database setting | Limits of requests: customers, for each address |
@@ -140,7 +140,7 @@ The profiles of the subscriptions had a file of their own, `config/appprofile.ph
 | `notify_limit_mode` | database setting | When a customer hears that little traffic is left |
 | `notify_limit_value` | database setting | When a customer hears that little traffic is left |
 | `Subscribe` | database setting `subscribe_enabled` | Whether subscriptions are answered |
-| `subUrl` | `PANEL_SUB_URL` | Not given: the same as `PANEL_BASE_URL` |
+| `subUrl` | `PANEL_SUB_URL` | Not given: the same as `PANEL_BASE_URL`. It is `https://` and the name in small letters, and the port when it is not 443. A value with capitals, with `:443`, with a path or a `/` at the end, or without `https://` has to be written anew when moving: the panel does not start with it |
 | `sub_token_len` | database setting | The length of new subscription tokens |
 | `auto_detect_ban_allow_admin` | database setting | Bans by the audit rules |
 | `auto_detect_ban_allow_users` | database setting | Bans by the audit rules |

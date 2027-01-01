@@ -1,9 +1,12 @@
-import { transaction, type Settings, type Unit } from '@panel/db';
+import type { Settings, Unit } from '@panel/db';
 import { phpDateTime, phpFloat, phpTime, toPhpJson, type PhpValue } from '@panel/legacy';
+import { secretsOf } from '../../config/config.ts';
+import { describeFailure, valuesOf } from '../../log/failure.ts';
 import type { RawCall } from '../../routing/raw.ts';
 import { utf8, type Customer } from './customer.ts';
 
 export const logSettings = ['subscribe_log', 'notify_new_subscribe', 'app_name'] as const;
+type LogSettings = Settings<(typeof logSettings)[number]>;
 
 /** So many characters the column holds. */
 const longestProgram = 1024;
@@ -82,34 +85,18 @@ const wide: ReadonlySet<string> = new Set([
   'ref_by',
 ]);
 
+/** The largest whole number of PHP. */
+const phpIntMax = 2n ** 63n - 1n;
+
 function told(column: string, value: string | number | null): PhpValue {
   if (typeof value !== 'string') return value;
-  if (wide.has(column)) return BigInt(value);
   // only printed, never calculated with: the old panel writes it as a number, and the template expects one
-  return column === 'money' ? phpFloat(Number(value)) : value;
-}
-
-interface Mail {
-  readonly to_email: string;
-  readonly subject: string;
-  readonly template: string;
-  readonly array: string;
-  readonly time: number;
-}
-
-/** The mail that tells a customer about an address that is new. The task that sends mail finds it in `email_queue`. */
-async function mailTo(db: Unit, customer: Customer, title: string, text: string, time: number): Promise<Mail> {
-  const row = await db
-    .selectFrom('user')
-    .select(reader)
-    .where('id', '=', String(customer.id))
-    .executeTakeFirstOrThrow();
-  if (row.contact_method !== 1 && row.im_type !== 0) {
-    // the task that builds the messengers sends it; until then the request fails, as it did when none was set up
-    throw new Error('the customer wants to be told by messenger, and there is none yet');
-  }
-  const user = Object.fromEntries(reader.map((column) => [column, told(column, row[column])]));
-  return { to_email: row.email, subject: title, template: 'warn.tpl', array: toPhpJson({ user, title, text }), time };
+  if (column === 'money') return phpFloat(Number(value));
+  if (!wide.has(column)) return value;
+  const number = BigInt(value);
+  if (number <= phpIntMax) return number;
+  // PHP gets such a number as text, and the old panel makes a number only of this column, which cuts it
+  return column === 'ref_by' ? phpIntMax : value;
 }
 
 /**
@@ -127,32 +114,73 @@ async function isNew(db: Unit, customer: Customer, address: string): Promise<boo
   return earlier === undefined;
 }
 
-/** Writes down who fetched a subscription with what, and tells the customer about a new address. */
+/** Tells a customer about an address that is new. The task that sends mail finds it in `email_queue`. */
+async function tell(
+  { address, db, log, services: { config } }: RawCall,
+  customer: Customer,
+  settings: LogSettings,
+  now: Date,
+): Promise<void> {
+  const row = await db
+    .selectFrom('user')
+    .select(reader)
+    .where('id', '=', String(customer.id))
+    .executeTakeFirstOrThrow();
+  if (row.contact_method !== 1 && row.im_type !== 0) {
+    // the task that builds the messengers takes this away
+    const wish = 'a customer wants notices by messenger, and there is none yet';
+    if (row.email === '') {
+      log.warn(`${wish}, nor an address for mail: this one is lost`);
+      return;
+    }
+    log.warn(`${wish}: this one goes out by mail`);
+  }
+  const title = `${settings.text('app_name', 'SSPanel-UIM')}-新订阅通知`;
+  const text = `你的账号于 ${phpDateTime(now, config.timeZone)} 通过 ${address} 地址订阅了新的节点`;
+  const user = Object.fromEntries(reader.map((column) => [column, told(column, row[column])]));
+  const array = toPhpJson({ user, title, text });
+  const mail = { to_email: row.email, subject: title, template: 'warn.tpl', array, time: phpTime(now) };
+  await db.insertInto('email_queue').values(mail).execute();
+}
+
+/** Does a part of the notice. Whatever goes wrong with it is a line in the log, and costs nobody the subscription. */
+async function attempt<T>(
+  { address, log, request, services: { config } }: RawCall,
+  { token, passwd, uuid }: Customer,
+  work: () => Promise<T>,
+): Promise<T | undefined> {
+  try {
+    return await work();
+  } catch (error) {
+    const secrets = [...secretsOf(config), ...valuesOf(request, undefined, null), address, token, passwd, uuid];
+    log.error({ error: describeFailure(error, secrets) }, 'the notice about a new address failed');
+    return undefined;
+  }
+}
+
+/**
+ * Writes down who fetched a subscription with what, and tells the customer about a new address. Without the row nobody
+ * gets the subscription. The notice comes after it, so that a customer hears of an address once, whatever happens.
+ */
 export async function logSubscription(
-  { request, address, db, services: { clock, config } }: RawCall,
+  call: RawCall,
   customer: Customer,
   format: string,
-  settings: Settings<(typeof logSettings)[number]>,
+  settings: LogSettings,
 ): Promise<void> {
   if (!settings.yesOrNo('subscribe_log', false)) return;
-  const now = clock.now();
-  const time = phpTime(now);
+  const { request, address, db, services } = call;
+  const now = services.clock.now();
   const row = {
     user_id: String(customer.id),
     type: format,
     request_ip: address,
-    request_time: time,
+    request_time: phpTime(now),
     request_user_agent: programOf(request),
   };
-  if (!settings.yesOrNo('notify_new_subscribe', false) || !(await isNew(db, customer, address))) {
-    await db.insertInto('subscribe_log').values(row).execute();
-    return;
-  }
-  const title = `${settings.text('app_name', 'SSPanel-UIM')}-新订阅通知`;
-  const text = `你的账号于 ${phpDateTime(now, config.timeZone)} 通过 ${address} 地址订阅了新的节点`;
-  const mail = await mailTo(db, customer, title, text, time);
-  await transaction(db, async (trx) => {
-    await trx.insertInto('email_queue').values(mail).execute();
-    await trx.insertInto('subscribe_log').values(row).execute();
-  });
+  const isFirst =
+    settings.yesOrNo('notify_new_subscribe', false) &&
+    (await attempt(call, customer, () => isNew(db, customer, address))) === true;
+  await db.insertInto('subscribe_log').values(row).execute();
+  if (isFirst) await attempt(call, customer, () => tell(call, customer, settings, now));
 }

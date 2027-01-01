@@ -135,8 +135,11 @@ class Worker {
     return this.#subject.isNewPanel ? lessStrictFor(recording) : undefined;
   }
 
-  async #step({ name, recording }: Step): Promise<Outcome> {
-    const lenient = this.#lenient(recording);
+  async #step({ name, recording: recorded }: Step): Promise<Outcome> {
+    const lenient = this.#lenient(recorded);
+    const isElse = lenient !== undefined && 'instead' in lenient && 'answer' in recorded;
+    const recording = isElse ? { ...recorded, ...lenient.instead(recorded) } : recorded;
+    const byKind = lenient !== undefined && 'status' in lenient ? lenient : undefined;
     const outcome = { name, about: recording.about, remarks: [], lessStrict: lenient !== undefined };
     try {
       const { keys, settings } = settingsFor(recording, this.#subject);
@@ -145,12 +148,13 @@ class Worker {
       const { differences, remarks } =
         'job' in recording
           ? await this.#runJob(recording.job, recording.exitCode, keys)
-          : await this.#ask(recording, keys);
+          : await this.#ask(recording, keys, byKind?.status);
       const changes = (await this.#bench.changes()).filter(
         ({ table }) => !this.#subject.isNewPanel || !onlyNewTables.has(table),
       );
-      const rows = lenient?.rows === false ? [] : compareRows(recording.changes, changes);
-      return { ...outcome, differences: [...differences, ...rows], remarks };
+      const all = [...differences, ...(byKind?.rows === false ? [] : compareRows(recording.changes, changes))];
+      const remark = 'it is compared with what less-strict.ts demands, which is not what the old panel did';
+      return { ...outcome, differences: all, remarks: isElse && all.length > 0 ? [remark, ...remarks] : remarks };
     } catch (error) {
       if (!(error instanceof PlaceError) && !(error instanceof ProgramError)) throw error;
       return { ...outcome, differences: [{ part: 'setup', lines: [error.message] }] };
@@ -160,9 +164,9 @@ class Worker {
   async #ask(
     recording: Extract<Recording, { request: unknown }>,
     keys: Readonly<Record<string, string>>,
+    accepted?: readonly [first: number, last: number],
   ): Promise<Pick<Outcome, 'differences' | 'remarks'>> {
     const { request, answer: old, client, times, waits = 0 } = recording;
-    const lenient = this.#lenient(recording);
     const server = await this.#serverWith(keys);
     server.takeErrors();
     // the test server does not count, so it needs no time to forget
@@ -173,8 +177,8 @@ class Worker {
       let found: readonly Difference[];
       try {
         const now = await send(server.port, request, client);
-        if (lenient) {
-          const [from, to] = lenient.status;
+        if (accepted) {
+          const [from, to] = accepted;
           const right = from === to ? `${from}` : `one from ${from} to ${to}`;
           const line = `status: the old panel ${old.status}, the new one ${now.status}; ${right} would do`;
           found = now.status >= from && now.status <= to ? [] : [{ part: 'status', lines: [line] }];

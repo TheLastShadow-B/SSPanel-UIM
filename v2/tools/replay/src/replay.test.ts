@@ -1,6 +1,6 @@
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
 import { afterAll, describe, expect, test, vi } from 'vitest';
 import { choose, readRecordings } from './choose.ts';
 import { newPanel } from './new-panel.ts';
@@ -109,6 +109,92 @@ test.concurrent('where less-strict.ts has an entry, the new panel may give the s
     // what the old panel answered
     'status: the old panel 401, the new one 401; 200 would do',
     'status: the old panel 401, the new one 500; 200 would do',
+  ]);
+});
+
+/** The recordings in which less-strict.ts demands another answer, in full. */
+const demanded = [
+  'access/token-cleaned',
+  'limits/token-6',
+  'log/agent-script',
+  'log/agent-link',
+  'log/notify-messenger',
+  'log/notify-messenger-again',
+].map((name) => `sub-request/${name}`);
+
+test.concurrent('where less-strict.ts demands another answer, what the old panel did is different', async () => {
+  // the test server does exactly what is recorded
+  const outcomes = await replay(choose(all, demanded), { ...testServer(), isNewPanel: true });
+  const found = outcomes.map(({ name, differences }) => [
+    name.replace('sub-request/', ''),
+    ...differences.map(({ lines: [first] }) => first),
+  ]);
+  const file = [
+    'header Content-Type',
+    'header Content-Disposition: the old panel did not send it; the new one says "attachment; filename="SSPanel-UIM"; filename*=UTF-8\'\'SSPanel-UIM"',
+  ];
+  expect(found.map(([name, ...lines]) => [name, ...lines.slice(0, 2)])).toEqual([
+    ['access/token-cleaned-script', ...file],
+    ['access/token-cleaned-tag', ...file],
+    ['access/token-cleaned-bold'],
+    ['access/token-cleaned-inside'],
+    ['access/token-cleaned-image'],
+    ['access/token-cleaned-word', ...file],
+    ['access/token-cleaned-nothing'],
+    ['limits/token-6', ...file],
+    ['log/agent-script', 'row subscribe_log id=1, column request_user_agent'],
+    ['log/agent-link', 'row subscribe_log id=1, column request_user_agent'],
+    ['log/notify-messenger', 'status: the old panel 200, the new one 500', expect.stringMatching(/^header/)],
+    ['log/notify-messenger-again', 'status: the old panel 200, the new one 500', expect.stringMatching(/^header/)],
+  ]);
+});
+
+const refusal = String.raw`{"ret":0,"msg":"\u8ba2\u9605\u94fe\u63a5\u65e0\u6548"}`;
+
+test.concurrent('a refusal does not pass where the file is demanded, nor the file where a refusal is', async () => {
+  const server = program(
+    'refuses.mjs',
+    `import { createServer } from 'node:http';
+     const server = createServer((_, response) =>
+       response.writeHead(200, ['Content-Type', 'application/json']).end(${JSON.stringify(refusal)}));
+     server.listen(0, '127.0.0.1', () => {
+       console.log(JSON.stringify({ msg: 'listening', port: server.address().port }));
+     });`,
+  );
+  const outcomes = await replay(choose(all, demanded), { ...testServer(), isNewPanel: true, server });
+  expect(different(outcomes).map(({ name }) => name.replace('sub-request/', ''))).toEqual([
+    'log/agent-script',
+    'log/agent-link',
+    'log/notify-messenger',
+    'log/notify-messenger-again',
+  ]);
+  for (const { remarks } of different(outcomes)) {
+    expect(remarks).toContain('it is compared with what less-strict.ts demands, which is not what the old panel did');
+  }
+});
+
+test.concurrent('a row that changes beside the refusal that is demanded is a difference', async () => {
+  const module = (path: string): string => JSON.stringify(resolve(import.meta.dirname, '../../..', path));
+  const server = program(
+    'refuses-and-writes.mjs',
+    `import { createServer } from 'node:http';
+     import { loadConfig } from ${module('apps/api/src/config/config.ts')};
+     import { inSession } from ${module('packages/db/src/tools.ts')};
+     await inSession(loadConfig(process.env).database, (session) => new Promise((resolve) => {
+       const server = createServer(async (_, response) => {
+         await session.run("INSERT INTO subscribe_log (user_id, type) VALUES (20802, 'clash')");
+         response.writeHead(200, ['Content-Type', 'application/json']).end(${JSON.stringify(refusal)});
+       }).on('close', resolve);
+       server.listen(0, '127.0.0.1', () => {
+         console.log(JSON.stringify({ msg: 'listening', port: server.address().port }));
+       });
+     }));`,
+  );
+  const chosen = choose(all, ['sub-request/limits/token-6', 'sub-request/access/token-cleaned-bold']);
+  const outcomes = await replay(chosen, { ...testServer(), isNewPanel: true, server }, { workers: 1 });
+  expect(outcomes.map(({ differences }) => differences.map(({ lines: [first] }) => first))).toEqual([
+    [expect.stringMatching(/^row subscribe_log id=1: the new panel added it, the old one did not$/)],
+    [expect.stringMatching(/^row subscribe_log id=[0-9]+: the new panel added it, the old one did not$/)],
   ]);
 });
 

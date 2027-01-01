@@ -156,18 +156,89 @@ test.each([
   expect(await db.selectFrom('subscribe_log').select('id').execute()).toEqual([]);
 });
 
-test('a token is counted as it is looked for', async () => {
+test('the limit of a token counts for the customer, however the token is spelled', async () => {
   await set('enable_rate_limit', '1');
+  await set('rate_limit_sub', '3');
+  expect(await got(right)).toBe('yes');
+  // the database takes these, and all of those below, for the one above
+  expect(await got('/sub/TOKEN-7/plain')).toBe('yes');
+  expect(await got('/sub/token-7%E2%80%8B/plain')).toBe('yes');
+  for (const token of [
+    'token-7',
+    'TOKEN-7',
+    'Token-7',
+    'token-7%20',
+    'token-7%E2%80%8B',
+    't%C3%B3ken-7',
+    'token-7%00',
+  ]) {
+    expect([token, await got(`/sub/${token}/plain`, { from: '192.0.2.11' })]).toEqual([token, 'no']);
+  }
+  expect(await answer('/sub/token-9/plain')).toContain('/sub/token-9\n');
+});
+
+test('a token that gives nothing is counted too: as it is stored, and as it was sent when nobody has it', async () => {
+  const counted = () => redis.eval("return #redis.call('KEYS', KEYS[1] .. '*')", 1, 'limit:subscription-token:');
+  await set('enable_rate_limit', '1');
+  await set('rate_limit_sub_ip', '100');
+  const ask = async (...tokens: readonly string[]): Promise<void> => {
+    for (const token of tokens) expect([token, await got(`/sub/${token}/plain`)]).toEqual([token, 'no']);
+  };
+  await ask('token-8', 'TOKEN-8', 'Token-8'); // banned
+  expect(await counted()).toBe(1);
+  await ask('token-10', 'TOKEN-10', 'token%252D10', '%FF', '%FE'); // the third is the first in another way of writing it
+  expect(await counted()).toBe(5);
+  await ask('token-of-nobody', 'TOKEN-of-nobody'); // of a customer who is gone
+  expect(await counted()).toBe(7);
+});
+
+test('a customer is looked for before the limit of the token and after that of the address', async () => {
+  const asked: string[] = [];
+  const on = testApp({ features, config, redis, database: watched(database, { sent: (what) => asked.push(what) }) });
+  await set('enable_rate_limit', '1');
+  await set('rate_limit_sub_ip', '2');
   await set('rate_limit_sub', '1');
-  expect(await times(2, right)).toBe('yes no');
-  // the database does not tell these from the one above, and the limit does
-  expect(await times(2, '/sub/TOKEN-7/plain')).toBe('yes no');
-  // the same text in another way of writing it
-  expect(await got('/sub/token%252D7/plain')).toBe('no');
-  // a wrong one, and one that is no text, are counted too, each for itself
-  for (const path of ['/sub/token-10/plain', '/sub/%FF/plain', '/sub/%FE/plain']) await send(path);
-  const counted = await redis.eval("return #redis.call('KEYS', KEYS[1] .. '*')", 1, 'limit:subscription-token:');
-  expect(counted).toBe(5);
+  expect(await times(3, right, { on })).toBe('yes no no');
+  expect(asked.filter((what) => what === 'Select link')).toHaveLength(2);
+});
+
+test('the limit of an address is one for a network of IPv6, and for an address of IPv4 however it is written', async () => {
+  await set('enable_rate_limit', '1');
+  await set('rate_limit_sub_ip', '2');
+  const each = async (...addresses: readonly string[]): Promise<string> => {
+    const found: string[] = [];
+    for (const from of addresses) found.push(await got(right, { from }));
+    return found.join(' ');
+  };
+  expect(await each('2001:db8:0:1::1', '2001:DB8:0:1:ffff::2', '2001:db8:0:1::1', '2001:0db8:0000:0001::3')).toBe(
+    'yes yes no no',
+  );
+  expect(await each('2001:db8:0:2::1', '2001:db8:0:2:0:0:0:1', '2001:db8:0:2::9')).toBe('yes yes no');
+  expect(await each('192.0.2.7', '::ffff:192.0.2.7', '::FFFF:192.0.2.7', '192.0.2.7')).toBe('yes yes no no');
+  expect(await each('192.0.2.8')).toBe('yes');
+});
+
+test('what is written down is the address as it was sent', async () => {
+  await set('subscribe_log', '1');
+  const addresses = ['2001:DB8:0:1::1', '2001:0db8::2', '::ffff:192.0.2.77'];
+  for (const from of addresses) expect(await got(right, { from })).toBe('yes');
+  const rows = await db.selectFrom('subscribe_log').select('request_ip').orderBy('id').execute();
+  await db.deleteFrom('subscribe_log').execute();
+  expect(rows.map(({ request_ip: address }) => address)).toEqual(addresses);
+});
+
+test('without a row in the settings a token and an address may ask ten times a minute', async () => {
+  for (const item of ['enable_rate_limit', 'rate_limit_sub', 'rate_limit_sub_ip']) {
+    await db.deleteFrom('config').where('item', '=', item).execute();
+  }
+  const found: string[] = [];
+  for (let i = 1; i <= 11; i++) found.push(await got(right, { from: `192.0.2.${i}` }));
+  expect(found.join(' ')).toBe('yes yes yes yes yes yes yes yes yes yes no');
+  // the address: nine wrong tokens, and one right one that is the tenth request and one that is the eleventh
+  const from = '192.0.2.99';
+  for (let i = 1; i <= 9; i++) expect(await got(`/sub/wrong-${i}/plain`, { from })).toBe('no');
+  expect(await answer('/sub/token-9/plain', { from })).toContain('/sub/token-9\n');
+  expect(await answer('/sub/token-9/plain', { from })).toBe(refusal);
 });
 
 test('an address may ask so often in a real minute, and HEAD counts like GET', async () => {
