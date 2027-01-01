@@ -651,7 +651,8 @@ final class Surge extends Base
             $global_members = ['DIRECT'];
         }
 
-        // AI Services — US + JP only, with empty-side fallback.
+        // AI Services — US + JP only. Without either, keep the default route:
+        // DIRECT would send AI traffic out unproxied.
         $ai_members = [];
         if ($regions['US'] !== []) {
             $ai_members[] = 'US';
@@ -660,7 +661,7 @@ final class Surge extends Base
             $ai_members[] = 'JP';
         }
         if ($ai_members === []) {
-            $ai_members = ['DIRECT'];
+            $ai_members = ['Default Routing'];
         }
 
         // Emit order: Default Routing first, Global second, then regional groups,
@@ -685,10 +686,13 @@ final class Surge extends Base
      */
     private function buildRules(): array
     {
-        $lines = self::APPLE_MS_RULE_SETS;
-
-        // AI Services RULE-SET URL is pending user confirmation — placeholder comment.
-        $lines[] = '# AI Services RULE-SET URL pending — routes AI traffic via AI Services group when added';
+        // AI rules come from config/appprofile.php and go first: the Apple sets
+        // below also cover gateway.icloud.com and other Apple Intelligence hosts.
+        $ai_rules = array_filter(
+            $_ENV['Surge_Rules'] ?? [],
+            static fn (string $rule): bool => str_ends_with($rule, ',AI Services')
+        );
+        $lines = [...array_values($ai_rules), ...self::APPLE_MS_RULE_SETS];
 
         $lines[] = 'GEOIP,CN,DIRECT,no-resolve';
         $lines[] = 'FINAL,Default Routing,dns-failed';
