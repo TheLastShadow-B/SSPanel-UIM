@@ -15,6 +15,7 @@ test.each([
   ['Japan 🇭🇰', 'HK'],
   ['US, London', 'GB'],
   ['London, Tokyo', 'GB'],
+  ['Tokyo, London', 'JP'],
   // the longer of two that begin at the same place
   ['印度尼西亚', 'ID'],
   ['印度', 'IN'],
