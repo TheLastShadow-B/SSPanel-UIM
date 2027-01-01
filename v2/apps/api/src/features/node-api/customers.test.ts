@@ -448,6 +448,10 @@ test('nodes that are to hear the same share the bytes of the answer', async () =
     node_speedlimit: 0,
     node_bandwidth: 0n,
     node_bandwidth_limit: 0n,
+    traffic_rate: '1.00',
+    is_dynamic_rate: 0,
+    dynamic_rate_type: 0,
+    dynamic_rate_config: '{}',
   };
   const lists = await customerLists(panel.services);
   const { body } = await lists.for(one);

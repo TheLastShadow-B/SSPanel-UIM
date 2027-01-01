@@ -8,7 +8,7 @@ import type { Format } from './format.ts';
 import { logSettings, logSubscription } from './log.ts';
 import { nodesOf } from './nodes.ts';
 import { profileOf } from './profile.ts';
-import { turns } from './turns.ts';
+import { turns } from '../../load/turns.ts';
 
 const settingNames = [...accessSettings, ...entrySettings, ...logSettings] as const;
 

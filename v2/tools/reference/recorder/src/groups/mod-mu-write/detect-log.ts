@@ -1,3 +1,4 @@
+import { moment } from '@panel/dataset';
 import { report, type Case, type CaseFile, type Json } from '../../case.ts';
 import { wrongRequests } from './reports.ts';
 
@@ -29,9 +30,11 @@ export const detectLog: CaseFile = {
     },
     {
       name: 'again',
-      about: 'the same once more in the same second: another row',
+      about: 'the same once more a minute later: another row',
       shows: ['report-inserts'],
       follows: true,
+      // not in the same second, where the new panel takes it for the first one sent again
+      clock: moment + 60,
       request: send([{ user_id: 2, list_id: 1 }]),
     },
     {

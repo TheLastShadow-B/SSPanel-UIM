@@ -1,4 +1,4 @@
-import { floatText } from '../float/float.ts';
+import { shortFloatText } from '../float/float.ts';
 import {
   intText,
   isIntKey,
@@ -121,7 +121,7 @@ export function phpText(value: PhpValue): string | Uint8Array {
   if (value === null || value === false) return '';
   if (value === true) return '1';
   if (typeof value === 'number' || typeof value === 'bigint') return intText(value);
-  if (value instanceof PhpFloat) return floatText(value.value, 'E', 14);
+  if (value instanceof PhpFloat) return shortFloatText(value.value);
   return isText(value) ? value : 'Array';
 }
 

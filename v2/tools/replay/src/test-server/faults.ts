@@ -95,6 +95,18 @@ export const faults: Readonly<Record<string, Fault>> = {
       { table: 'gift_card', key: { id: '1' }, before: { status: '0' }, after: { status: '1' } },
     ],
   },
+  'new-table': {
+    breaks: users,
+    says: 'row node_report node_id=1 kind=traffic: the new panel added it, the old one did not',
+    changes: (changes) => [
+      ...changes,
+      {
+        table: 'node_report',
+        key: { node_id: '1', kind: 'traffic' },
+        after: { node_id: '1', kind: 'traffic', body_hash: '', arrived_at: '0' },
+      },
+    ],
+  },
   'wrong-zone': {
     breaks: 'mod_mu-write/dynamic-rate/utc-curve-14',
     says: 'row user id=2, column u',

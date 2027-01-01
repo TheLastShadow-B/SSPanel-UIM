@@ -1,4 +1,5 @@
 import { setImmediate } from 'node:timers/promises';
+import { turns } from './turns.ts';
 
 /** How many rows are looked at in one go. That takes a few milliseconds. */
 const piece = 500;
@@ -19,6 +20,6 @@ export async function inPieces<T>(items: readonly T[], each: (item: T) => void):
  * at the same moment and what takes a moment for each of them, such as sending a long answer.
  */
 export function oneByOne(): () => Promise<void> {
-  let last = Promise.resolve();
-  return () => (last = last.then(() => setImmediate()));
+  const takeTurn = turns(1);
+  return () => takeTurn(() => Promise.resolve());
 }

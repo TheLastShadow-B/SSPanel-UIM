@@ -149,6 +149,11 @@ export function readArray(value: PhpArrayValue): PhpArray {
   return { entries };
 }
 
+/** The values of an array that array_is_list() takes for a list, or nothing for any other value. */
+export function phpArrayList(value: PhpValue): readonly PhpValue[] | undefined {
+  return value instanceof PhpMap || Array.isArray(value) ? readArray(value).list : undefined;
+}
+
 const utf8 = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true });
 
 /** The characters of a PHP string. Both encoders refuse a string that is not valid UTF-8. */

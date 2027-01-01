@@ -1,7 +1,9 @@
+import { baselineTables } from '@panel/db/tools';
 import { expect, test } from 'vitest';
 import { readRecordings } from './choose.ts';
 import { lessStrict, lessStrictFor } from './less-strict.ts';
 import { faultsOfLists } from './lists.ts';
+import { onlyNewTables } from './only-new.ts';
 
 const all = readRecordings();
 
@@ -18,6 +20,12 @@ test('an entry that no recording needs is a fault', () => {
     'less-strict.ts: no recording needs the entry for ping, answered 418',
     expect.stringMatching(/^must-pass\.ts: no recording has the name "mod_mu-nothing"/),
   ]);
+});
+
+test('no table of the old panel is left out of the comparison', () => {
+  const old = baselineTables();
+  expect(old).toContain('detect_log');
+  expect([...onlyNewTables.keys()].filter((table) => old.has(table))).toEqual([]);
 });
 
 /** The statuses besides 405 and 500 that an entry may be about: each of them for its own words, and for no other. */
