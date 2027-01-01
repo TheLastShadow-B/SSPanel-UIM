@@ -60,6 +60,9 @@ export async function perform(
       world.pass(minutes * 60 * 1000);
       await Promise.all(people.map((person) => person.followClock()));
     },
+    named: (...more) => {
+      names.push(...more);
+    },
     picture: async (page: Page, what: string) => {
       const words = foreignWords(await page.evaluate<string>(readAll), names);
       if (words.length > 0) problems.push(`${what}: not Chinese: ${words.join(', ')}`);

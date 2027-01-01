@@ -312,9 +312,9 @@ function Rows<Row extends object>({
     if (event.defaultPrevented) return;
     if (event.altKey || event.ctrlKey || event.metaKey || !(event.target instanceof HTMLElement)) return;
     const control = event.target.dataset['control'];
-    const id = event.target.closest<HTMLElement>('[data-row]')?.dataset['row'];
-    if (control === undefined || id === undefined) return;
-    const index = rows.findIndex((row) => row.id === id);
+    if (control === undefined || reachable === null || !event.target.closest('[data-row]')) return;
+    // the row that the keyboard is at, or is on its way to: whoever presses two keys quickly is already further on
+    const index = rows.findIndex((row) => row.id === reachable);
     const page = Math.max(1, Math.floor(window.innerHeight / tableRowHeight) - 4);
     const steps: Record<string, number> = {
       ArrowDown: index + 1,
@@ -330,7 +330,7 @@ function Rows<Row extends object>({
       goTo(next, control);
     } else if (event.key === 'x' && selectionActions) {
       event.preventDefault();
-      select(id, selection[id] !== true);
+      select(reachable, selection[reachable] !== true);
     }
   };
 
@@ -733,7 +733,8 @@ function PhoneRows<Row extends object>({
   const state = columns.find((column) => column.phone === 'state');
   const detail = columns.find((column) => column.phone === 'detail');
   return (
-    <ul aria-label={name} style={{ paddingBottom: after }}>
+    // "flow-root": the gap above the first row belongs to the list, and must not push the whole list down
+    <ul aria-label={name} className="flow-root" style={{ paddingBottom: after }}>
       {rows.map(({ index, key, gap, id, item, selected }) => {
         const reach = id === reachable ? 0 : -1;
         const parts = (

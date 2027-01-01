@@ -1,0 +1,40 @@
+import { expect } from './stage/expect.ts';
+import { flow } from './stage/flow.ts';
+import { atTheNodes, expectAllNodes, onlyNodes, openNode, opener } from './stage/nodes.ts';
+
+export default flow({
+  goal: 'Nodes have names with markup, with 80 letters, the same name, or none: each can be read, and told from the others.',
+  run: async (stage) => {
+    const { world, size, picture, named } = stage;
+    const markup = '<img src="/x" onerror="alert(1)"><b>粗体</b> &amp;';
+    const long = '很长很长的名字'.repeat(12).slice(0, 80);
+    await onlyNodes(world, [
+      { id: 1, name: markup },
+      { id: 2, name: long, users: 9 },
+      { id: 3, name: '同名' },
+      { id: 4, name: '同名' },
+      { id: 5, name: '   ' },
+    ]);
+    named('GB', 'ms', 'K', 'J', markup);
+    const { page } = await atTheNodes(stage);
+    await expectAllNodes(page, stage);
+    await expect(opener(page, 3)).toHaveText(size.isPhone ? /^同名 #3/ : '同名 #3');
+    await expect(opener(page, 4)).toHaveText(size.isPhone ? /^同名 #4/ : '同名 #4');
+    await expect(opener(page, 5)).toHaveText(size.isPhone ? /^#5/ : '#5');
+    expect(await page.locator('main img, main b').count()).toBe(0);
+    // nothing makes the page wider than the window
+    expect(await page.evaluate('document.documentElement.scrollWidth - innerWidth')).toBeLessThanOrEqual(0);
+    await picture(page, 'nodes-odd-names');
+
+    // what is cut off in the list can be read in full where the node is open
+    await opener(page, 2).click();
+    const name = openNode(page).getByRole('heading');
+    await expect(name).toHaveText(long);
+    expect(await name.evaluate((one) => one.scrollWidth <= one.clientWidth + 1)).toBe(true);
+    await picture(page, 'nodes-long-name');
+    await page.goBack();
+    await opener(page, 1).click();
+    await expect(name).toHaveText(markup);
+    expect(await openNode(page).locator('img, b').count()).toBe(0);
+  },
+});
