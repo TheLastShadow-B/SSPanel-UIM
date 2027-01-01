@@ -8,10 +8,10 @@
 import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { AxeBuilder } from '@axe-core/playwright';
-import type { Browser, Page, Route } from 'playwright';
+import type { Browser, Page } from 'playwright';
 import { look, lookAtAll, openScenes, showWholePage, watch, type Look } from './look.ts';
 import { openBrowser, serve } from './open.ts';
-import { readFirstPage } from './report.ts';
+import { readReport, type Part } from './report.ts';
 import type { Step } from './steps.ts';
 
 const [folder, reportFile] = process.argv.slice(2);
@@ -34,37 +34,68 @@ async function violations(page: Page, step?: Step): Promise<string[]> {
   );
 }
 
-/** Opens the first page of an app as it will be delivered, and compares what it loads with what the build said. */
+/**
+ * What a page asks for by itself and that does not count for the first page, each with its reason. Code stands here
+ * under the file it was made from, and brings along what only it imports.
+ */
+const exceptions: Readonly<Record<string, string>> = {
+  'src/shell/account-menu.tsx': 'its button is there with the page, and a press that comes too soon is not lost',
+  'src/shell/sign-in-window.tsx': 'nobody sees it; it is there early because its file is gone after an update',
+  '/icon.svg': 'the browser asks for it on its own, for the tab',
+  '/api/v1/session': 'it says who is signed in, and is no file of the app',
+};
+
+/** Waits until the page has nothing under way and nothing left to do. What it asks for after that, somebody caused. */
+async function comesToRest(page: Page, asked: readonly unknown[]): Promise<void> {
+  for (let before = -1; before !== asked.length;) {
+    before = asked.length;
+    await page.waitForLoadState('networkidle');
+    // what has arrived last may ask for more once it has run
+    await page.evaluate('new Promise((done) => requestIdleCallback(() => setTimeout(done, 100)))');
+    await page.waitForLoadState('networkidle');
+  }
+}
+
+/**
+ * Opens the first page of an app as it will be delivered, with nobody doing anything. Everything that it asks for until
+ * it comes to rest counts, and has to be what the build counted: the limit for the size holds for the whole page then,
+ * not for its heading.
+ */
 async function firstPage(browser: Browser, address: string, target: 'customer' | 'admin'): Promise<Look> {
   const context = await browser.newContext({ locale: 'zh-CN' });
   context.setDefaultTimeout(8000);
   const page = await context.newPage();
   const problems = watch(page, new URL(address).origin);
-  const counted = readFirstPage(resolve(folder ?? '', `${target}.json`));
-  // What the build did not count, such as the account menu, comes after the page. It is held back until the page is
-  // there, so a page that cannot do without it never is.
-  const held: Route[] = [];
-  let isThere = false;
-  const loaded = new Set<string>();
-  await page.route(`${address}**`, async (route) => {
-    const name = route.request().url().slice(address.length) || 'index.html';
-    if (!isThere && name.startsWith('assets/') && !counted.includes(name)) {
-      held.push(route);
-      return;
-    }
-    if (!isThere) loaded.add(name);
-    await route.continue();
-  });
+  const asked: string[] = [];
+  page.on('request', (request) => asked.push(request.url()));
   await page.goto(address);
   await page.locator('h1').waitFor();
-  isThere = true;
-  await Promise.all(held.map((route) => route.continue()));
-  await page.waitForLoadState('networkidle');
+  await comesToRest(page, asked);
   problems.push(...(await violations(page)));
   await context.close();
-  for (const other of ['icon.svg', 'api/v1/session']) loaded.delete(other);
-  const [said, real] = [counted.join(', '), [...loaded].sort().join(', ')];
-  if (said !== real) problems.push(`the first page loads ${real}, but the build counted ${said}`);
+
+  const { firstPage: counted, parts, files } = readReport(resolve(folder ?? '', `${target}.json`));
+  const own = asked.filter((url) => url.startsWith(address)).map((url) => url.slice(address.length) || 'index.html');
+  for (const url of asked) {
+    const { origin, pathname } = new URL(url);
+    const isOutside = origin !== new URL(address).origin || !url.startsWith(address);
+    if (isOutside && !(pathname in exceptions)) problems.push(`asks outside its own address: ${url}`);
+  }
+  const loaded = new Set(own.filter((name) => !(`/${name}` in exceptions)));
+  const isOf = ({ files: [first = ''] }: Part): boolean => loaded.has(first);
+  const late = parts.filter((part) => isOf(part) && part.source in exceptions);
+  const needed = new Set(parts.filter((part) => isOf(part) && !late.includes(part)).flatMap((part) => part.files));
+  for (const name of late.flatMap((part) => part.files)) if (!needed.has(name)) loaded.delete(name);
+
+  const missing = [...loaded].filter((name) => !counted.includes(name));
+  const unused = counted.filter((name) => !loaded.has(name));
+  const size = files.filter(({ name }) => loaded.has(name)).reduce((sum, { gzip }) => sum + gzip, 0);
+  if (missing.length > 0) {
+    const whole = `${(size / 1000).toFixed(1)} KB with gzip`;
+    problems.push(`the first page is ${whole}, and the build did not count ${missing.sort().join(', ')}`);
+  }
+  if (unused.length > 0)
+    problems.push(`the build counted for the first page what it does not load: ${unused.join(', ')}`);
   return { name: `${target}-first-page`, problems };
 }
 

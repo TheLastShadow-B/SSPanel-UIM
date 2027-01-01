@@ -15,12 +15,27 @@ export interface BuildReport {
   readonly files: readonly BuiltFile[];
   /** The files a browser loads to show the page that opens first. */
   readonly firstPage: readonly string[];
+  readonly parts: readonly Part[];
 }
 
-/** The files of the first page, out of a report that tools/build.ts wrote. */
-export function readFirstPage(file: string): string[] {
-  const report: unknown = JSON.parse(readFileSync(file, 'utf8'));
-  const files = typeof report === 'object' && report !== null && 'firstPage' in report ? report.firstPage : null;
-  if (!Array.isArray(files)) throw new TypeError(`${file} is not the report of a build`);
-  return files.map(String).sort();
+/** Code that is loaded when it is asked for: the start of the app, a page, or something that comes later. */
+export interface Part {
+  /** The file that it was made from, such as src/shell/account-menu.tsx. */
+  readonly source: string;
+  /** The files that a browser loads for it, with those that it imports. */
+  readonly files: readonly string[];
 }
+
+/** Reads what tools/build.ts wrote. */
+export function readReport(file: string): BuildReport {
+  const report: unknown = JSON.parse(readFileSync(file, 'utf8'));
+  if (!isReport(report)) throw new TypeError(`${file} is not the report of a build`);
+  return report;
+}
+
+const isReport = (value: unknown): value is BuildReport =>
+  typeof value === 'object' &&
+  value !== null &&
+  (['modules', 'files', 'firstPage', 'parts'] as const).every(
+    (key) => key in value && Array.isArray(Reflect.get(value, key)),
+  );
