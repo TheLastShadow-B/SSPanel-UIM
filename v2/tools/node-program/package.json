@@ -1,0 +1,13 @@
+{
+  "name": "@panel/node-program",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "dependencies": {
+    "@panel/core": "workspace:*",
+    "@panel/dataset": "workspace:*",
+    "@panel/db": "workspace:*",
+    "yaml": "catalog:",
+    "zod": "catalog:"
+  }
+}

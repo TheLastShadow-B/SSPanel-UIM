@@ -78,7 +78,7 @@ config	subUrl	Address of the subscription links	config/.config.example.php:77	M1
 config	sub_token_len	Length of the secret in a subscription link	config/.config.example.php:78	M6	rebuild			open
 config	tcp_concurrent	Set aside for a Clash option that opens several connections at once	config/.config.example.php:135	M1	not applicable		ledger	closed
 config	theme	Page theme for visitors and new customers	config/.config.example.php:100	M6	rebuild			open
-config	timeZone	Time zone of all dates and jobs	config/.config.example.php:99	M1	rebuild			open
+config	timeZone	Time zone of all dates and jobs	config/.config.example.php:99	M1	rebuild	v2/apps/api/src/config/config.ts	recordings	closed
 config	webAPI	Offer the interface for nodes	config/.config.example.php:13	M1	rebuild	v2/apps/api/src/features/node-api/guard.ts	recordings	closed
 config	webAPIUrl	Address nodes must call	config/.config.example.php:14	M1	rebuild	v2/apps/api/src/features/node-api/guard.ts	recordings	closed
 config	write_db_host	Database: server to write to	config/.config.example.php:31	M1	rebuild	v2/apps/api/src/config/config.ts, v2/packages/db/src/connection/options.ts	connections	closed
