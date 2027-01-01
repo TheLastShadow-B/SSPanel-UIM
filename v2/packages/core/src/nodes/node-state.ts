@@ -18,7 +18,7 @@ export function nodeState(lastCheckIn: number, now: number): NodeState {
   return silentFor < offlineAfterSeconds ? 'late' : 'offline';
 }
 
-export type NodeProblem = 'offline' | 'late' | 'out_of_traffic' | 'carrier_down' | 'carrier_slow';
+export type NodeProblem = 'offline' | 'late' | 'out_of_traffic' | 'carrier_down' | 'carrier_slow' | 'not_measured';
 
 export interface NodeCondition {
   readonly visible: boolean;
@@ -27,6 +27,8 @@ export interface NodeCondition {
   /** 0 is no limit. */
   readonly limitBytes: bigint;
   readonly carriers: readonly CarrierState[];
+  /** It is set up to measure something, and there is no round that still counts. */
+  readonly isUnmeasured: boolean;
 }
 
 /**
@@ -34,11 +36,12 @@ export interface NodeCondition {
  * in: it is still being set up.
  */
 export function nodeProblem(node: NodeCondition): NodeProblem | undefined {
-  const { visible, state, usedBytes, limitBytes, carriers } = node;
+  const { visible, state, usedBytes, limitBytes, carriers, isUnmeasured } = node;
   if (!visible || state === 'never') return undefined;
   if (state !== 'online') return state;
   // with nothing left it gets no customers any more
   if (limitBytes > 0n && usedBytes >= limitBytes) return 'out_of_traffic';
   if (carriers.includes('down')) return 'carrier_down';
-  return carriers.includes('slow') ? 'carrier_slow' : undefined;
+  if (carriers.includes('slow')) return 'carrier_slow';
+  return isUnmeasured ? 'not_measured' : undefined;
 }

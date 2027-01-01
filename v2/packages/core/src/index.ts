@@ -14,7 +14,7 @@ export {
   type TimedReading,
   type Trouble,
 } from './probes/history.ts';
-export { colourNow, isFresh, lineState, type CarrierState, type LineState } from './probes/line-state.ts';
+export { colourNow, isFresh, lastMoment, lineState, type CarrierState, type LineState } from './probes/line-state.ts';
 export {
   carriers,
   readingOf,
@@ -25,7 +25,7 @@ export {
   type ProbeSample,
   type ProbeState,
 } from './probes/probe-status.ts';
-export { rateAt, type DynamicRate } from './rates/dynamic-rate.ts';
+export { isUsableRate, rateAt, type DynamicRate } from './rates/dynamic-rate.ts';
 export { regionOf } from './regions/region.ts';
 export { realityPublicKey } from './reality/public-key.ts';
 export { shadowsocks2022Key } from './shadowsocks/key.ts';

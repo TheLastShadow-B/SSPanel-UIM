@@ -204,20 +204,79 @@ test('the connectivity has the last day of each carrier and target', async () =>
   });
 });
 
-test('a round that is broken is left out with a warning, and takes nothing else away', async () => {
-  await db.updateTable('tcp_probe_round').set({ states: '{"telecom":"a secret"' }).where('node_id', '=', 1).execute();
+/** What the list and the history of the first node say while its last round holds this. */
+async function withRound(stored: { states?: string; results?: string; measured_at?: number; minute?: number }) {
+  const last = (now - 30) / 60;
+  await db.updateTable('tcp_probe_round').set(stored).where('node_id', '=', 1).execute();
   try {
-    const { data } = nodeStatusList.parse(await json('/status'));
-    expect(data[0]?.carriers.telecom).toEqual({ state: 'unknown', latency_ms: null });
-    expect(nodeConnectivity.parse(await json('/1/connectivity')).data).toMatchObject({
-      last_measured: '2026-01-31T19:59:30+08:00',
-      carriers: { telecom: { state: 'unknown' } },
-    });
-    expect(panel.logged()).toContain('cannot be read and is left out');
-    expect(panel.logged()).not.toContain('a secret');
+    const [inList] = nodeStatusList.parse(await json('/status')).data;
+    const { data } = nodeConnectivity.parse(await json('/1/connectivity'));
+    const { telecom, unicom } = data.carriers;
+    for (const carrier of ['telecom', 'unicom', 'mobile'] as const) {
+      const { state, latency_ms } = data.carriers[carrier];
+      expect([carrier, { state, latency_ms }]).toEqual([carrier, inList?.carriers[carrier]]);
+    }
+    return {
+      problem: inList?.problem,
+      states: [telecom.state, unicom.state],
+      targets: [...telecom.targets, ...unicom.targets].map(({ state, latency_ms }) => [state, latency_ms]),
+      last: data.last_measured,
+    };
   } finally {
-    await db.updateTable('tcp_probe_round').set({ states }).where('node_id', '=', 1).execute();
+    const before = { states, results, measured_at: now - 30, minute: Math.floor(last) };
+    await db.updateTable('tcp_probe_round').set(before).where('node_id', '=', 1).execute();
   }
+}
+
+test('what cannot be read of a round costs only what it is about, and the log does not repeat it', async () => {
+  const sample = (latency_ms: number) => ({ samples: [{ latency_ms, error: null }] });
+  const both = [
+    { target_id: 1, carrier: 'telecom', ...sample(20) },
+    { target_id: 2, carrier: 'unicom', ...sample(30) },
+  ];
+  const all = { states: JSON.stringify({ telecom: reading, unicom: reading }), results: JSON.stringify(both) };
+  const ok = ['ok', 'ok'];
+  const unknown = ['unknown', null];
+  expect(await withRound(all)).toMatchObject({
+    problem: null,
+    states: ok,
+    targets: [
+      ['ok', 20],
+      ['ok', 30],
+    ],
+  });
+
+  // JSON.parse repeats this text in its error
+  expect((): unknown => JSON.parse('a secret')).toThrow('a secret');
+  expect(await withRound({ ...all, results: 'a secret' })).toMatchObject({ states: ok, targets: [unknown, unknown] });
+  expect(await withRound({ ...all, states: 'a secret' })).toEqual({
+    problem: 'not_measured',
+    states: ['unknown', 'unknown'],
+    targets: [
+      ['ok', 20],
+      ['ok', 30],
+    ],
+    last: '2026-01-31T19:59:30+08:00',
+  });
+  for (const wrong of ['a secret', { ...reading, raw: 'a secret' }, { ...reading, success: 2 }, { latency_ms: -1 }]) {
+    const own = typeof wrong === 'object' ? { ...reading, ...wrong } : wrong;
+    const given = await withRound({ ...all, states: JSON.stringify({ telecom: own, unicom: reading }) });
+    expect([wrong, given.states, given.problem]).toEqual([wrong, ['unknown', 'ok'], null]);
+  }
+  for (const wrong of ['a secret', { ...both[0], ...sample(-1) }, { ...both[0], samples: ['a secret'] }]) {
+    const given = await withRound({ ...all, results: JSON.stringify([wrong, both[1]]) });
+    expect([wrong, given.states, given.targets]).toEqual([wrong, ok, [unknown, ['ok', 30]]]);
+  }
+  expect(panel.logged()).toContain('cannot be read, or not all that they say');
+  expect(panel.logged()).not.toContain('a secret');
+});
+
+test('a round that is stamped up to 30 seconds ahead counts everywhere, and a later one nowhere', async () => {
+  const ahead = (seconds: number) => ({ measured_at: now + seconds, minute: Math.floor((now + seconds) / 60) });
+  expect(await withRound(ahead(30))).toMatchObject({ states: ['slow', 'ok'], last: '2026-01-31T20:00:30+08:00' });
+  const nothing = { problem: 'not_measured', states: ['unknown', 'unknown'], last: null };
+  expect(await withRound(ahead(31))).toMatchObject(nothing);
+  expect(await withRound(ahead(61))).toMatchObject(nothing);
 });
 
 test.each(['', '/status', '/1', '/1/connectivity'])(

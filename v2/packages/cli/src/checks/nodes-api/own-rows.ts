@@ -13,6 +13,14 @@ const config = (value: object): Row => ({ custom_config: JSON.stringify(value) }
 const checkedIn = (secondsAgo: number): Row => ({ node_heartbeat: String(moment - secondsAgo) });
 /** Measured by a group of its own. */
 const measured = { node_heartbeat: alive };
+/** A rate that is set to move, or not, with these settings. */
+const moving = (settings: string, isMoving = true, type = '0'): Row => ({
+  is_dynamic_rate: isMoving ? '1' : '0',
+  dynamic_rate_type: type,
+  dynamic_rate_config: settings,
+});
+const movesBy = (max_rate: unknown, max_rate_time: unknown, min_rate: unknown, min_rate_time: unknown): string =>
+  JSON.stringify({ max_rate, max_rate_time, min_rate, min_rate_time });
 
 /** Settings that the subscriptions or the program on the node read, each with a value of its own. */
 const known = {
@@ -182,6 +190,43 @@ export const ownNodes: readonly Row[] = [
   node(566, 'a round lacks a carrier', measured),
   node(567, 'its limit is used up and a carrier is down', measured, { node_bandwidth: '9', node_bandwidth_limit: '5' }),
   ...[571, 572, 573, 574].map((id) => node(id, `a whole day of rounds ${id}`, measured)),
+
+  // the clock of a node is ahead
+  node(568, 'its clock is 30 seconds ahead', measured),
+  node(569, 'its clock is 31 seconds ahead', measured),
+  node(570, 'all its rounds are from tomorrow', measured),
+  node(575, 'a round belongs to the next quarter of an hour', measured),
+
+  // what cannot be read of a round
+  node(576, 'one carrier cannot be read', measured),
+  node(577, 'the results cannot be read', measured),
+  node(578, 'the states cannot be read', measured),
+  node(579, 'samples that cannot be read', measured),
+  node(580, 'numbers that there cannot be', measured),
+  node(585, 'the states are a list', measured),
+  node(586, 'the last round measured nothing', measured),
+
+  // it is set up to measure, and nothing came
+  node(587, 'measuring is on with another number', measured),
+  node(588, 'cells that are measured nearly enough', measured),
+  node(589, 'hidden, and measured nothing', measured, { type: '0' }),
+  node(590, 'late, and measured nothing', checkedIn(200)),
+  node(591, 'nothing left, and measured nothing', measured, { node_bandwidth: '5', node_bandwidth_limit: '5' }),
+  node(592, 'never checked in, and measured nothing'),
+
+  // rates that move, and some that only look so
+  node(593, 'a rate whose lowest hour is after the highest', moving(movesBy(2, 4, 0.5, 20))),
+  node(594, 'a rate with an hour that no day has', moving(movesBy(2, 25, 0.5, 4))),
+  node(595, 'a rate without an end', moving('{"max_rate":1e999,"max_rate_time":20,"min_rate":1,"min_rate_time":4}')),
+  node(596, 'a rate whose settings are a list', moving('[]')),
+  node(597, 'a rate without settings', moving('{}')),
+  node(598, 'a rate that is highest and lowest at the same hour', moving(movesBy(2, 14, 0.5, 14), true, '1')),
+  node(601, 'a rate that is the same at all hours', moving(movesBy(1.5, 20, 1.5, 4))),
+  node(602, 'a fixed rate with the settings of a moving one', moving(movesBy(2, 20, 0.5, 4), false)),
+  node(603, 'a fixed rate with settings that make no sense', moving(movesBy(2, 4, 0.5, 20), false)),
+  node(604, 'a rate whose settings are texts', moving(movesBy('2.5', '20', '0.25', '4'), true, '1')),
+  node(605, 'a rate that is too large', moving(movesBy(999.01, 20, 1, 4))),
+  node(606, 'a rate from the first to the last hour', moving(movesBy(999, 24, 0, 0))),
 ];
 
 /** What the database itself refuses to store, and what can stand there all the same from an older version. */
@@ -234,10 +279,11 @@ const good = [
 ];
 const oneDown = [result(1101, 'telecom', failed, failed), ...good.slice(1)];
 
+const lasting = (interval_seconds: number): object => state('green', 'green', { interval_seconds });
 const fine = { telecom: state('green'), unicom: state('green') };
 const down = { telecom: state('red'), unicom: state('green') };
 
-const round = (node: number, secondsAgo: number, states: object, results: readonly object[] = good): Row => ({
+const round = (node: number, secondsAgo: number, states: object, results: readonly unknown[] = good): Row => ({
   node_id: String(node),
   minute: String(Math.floor((moment - secondsAgo) / 60)),
   measured_at: String(moment - secondsAgo),
@@ -245,9 +291,9 @@ const round = (node: number, secondsAgo: number, states: object, results: readon
   results: JSON.stringify(results),
   states: JSON.stringify(states),
 });
-const probe = (node: number, group = 11, enabled = true): Row => ({
+const probe = (node: number, group = 11, enabled = '1'): Row => ({
   node_id: String(node),
-  enabled: enabled ? '1' : '0',
+  enabled,
   threshold_ms: '250',
   group_id: String(group),
 });
@@ -256,7 +302,9 @@ const probes = [
   ...[551, 552, 553, 554, 555, 556, 557, 558, 559, 563, 564, 565, 566, 567].map((id) => probe(id)),
   probe(560, 13),
   probe(561, 12),
-  probe(562, 11, false),
+  probe(562, 11, '0'),
+  ...[568, 569, 570, 575, 576, 577, 578, 579, 580, 585, 586, 588, 589, 590, 591, 592].map((id) => probe(id)),
+  probe(587, 11, '2'),
   // deleted, and what it left behind is still there
   probe(599),
 ];
@@ -275,6 +323,39 @@ const rounds = [
   round(565, 90, down),
   broken,
   round(566, 30, { unicom: state('green') }),
+
+  round(568, 90, fine),
+  round(568, -30, down, oneDown),
+  round(569, 30, fine),
+  round(569, -31, down, oneDown),
+  round(570, -86_400, down),
+  // the moment itself is the beginning of a quarter of an hour
+  round(575, 50, down, oneDown),
+  round(575, -10, down, oneDown),
+
+  round(576, 30, { telecom: state('green'), unicom: { ...state('red'), raw: canary } }),
+  // a parser that fails at these repeats them in its message
+  { ...round(577, 30, down), results: canary },
+  { ...round(578, 30, down), states: canary },
+  round(579, 30, fine, [
+    result(1101, 'telecom', worked(50), { latency_ms: canary, error: null }),
+    result(1102, 'telecom', worked(50), { latency_ms: 50, error: 'timeout' }),
+    canary,
+    good[2],
+  ]),
+  round(
+    580,
+    30,
+    { telecom: state('green', 'green', { success: 11 }), unicom: state('green', 'green', { latency_ms: -1 }) },
+    [result(1101, 'telecom', worked(-0.5)), ...good.slice(1)],
+  ),
+  { ...round(585, 30, fine), states: '[]' },
+  round(586, 30, {}, []),
+  round(587, 30, down, oneDown),
+  // 12 minutes of one quarter of an hour, and 11 minutes and 54 seconds of the next: 80 and 79.3 %
+  ...Array.from({ length: 12 }, (_, at) => round(588, 2700 - 60 * at, fine)),
+  ...Array.from({ length: 11 }, (_, at) => round(588, 1800 - 60 * at, fine)),
+  round(588, 1800 - 60 * 11, { telecom: lasting(54), unicom: lasting(54) }),
 ];
 
 /** The same customer on two nodes, with two addresses on one, and each border of the 90 seconds. */
@@ -304,7 +385,9 @@ const online = (
 
 /** Puts all of it into the made-up data, and days of measurements that the seed decides. Says when to ask for those. */
 export function addOwnRows(tables: Tables, seed: number): ReadonlyMap<number, number> {
-  const days = [571, 572, 573, 574].map((id, index) => madeUpHistory(seed, 4 * seed + index, id, id, moment));
+  const days = [571, 572, 573, 574].map((id, index) =>
+    madeUpHistory(seed, 4 * seed + index, id, id, moment, [30, 31, 12, 61][index]),
+  );
   const password = (row: Row): Row => ({ ...row, password: `canary-node-password-${row['id'] ?? ''}` });
   const broken = brokenConfigs.map(([id, name]) => node(id, name));
   tables.add('node', [...ownNodes, ...broken].map(password), { sort: '14', custom_config: '{}' });

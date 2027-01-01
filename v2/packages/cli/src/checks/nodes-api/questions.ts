@@ -28,13 +28,16 @@ const names = (): readonly string[] => [
     ...seeds.flatMap((seed) => new Tables(makeDataset(seed, 'small')).of('node').map((row) => text(row, 'name'))),
     ...ownNodes.map((row) => text(row, 'name')),
     ...brokenConfigs.map(([, name]) => name),
-    ...madeUpNames(2500),
+    ...madeUpNames(2514),
   ]),
 ];
 
 /** Every setting of a rate that moves, with the kind of its curve. */
 const rates = (): readonly (readonly [kind: string, settings: string])[] => {
-  const rows = seeds.flatMap((seed) => new Tables(makeDataset(seed, 'small')).of('node'));
+  const rows = [
+    ...seeds.flatMap((seed) => new Tables(makeDataset(seed, 'small')).of('node')),
+    ...ownNodes.filter((row) => row['is_dynamic_rate'] !== undefined),
+  ];
   const moving = rows.filter((row) => text(row, 'is_dynamic_rate') !== '0');
   const all = moving.map((row) => [text(row, 'dynamic_rate_type'), text(row, 'dynamic_rate_config')] as const);
   return [...new Map(all.map((one) => [one.join(' '), one])).values()];

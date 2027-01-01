@@ -183,7 +183,7 @@
           },
           "visible": {
             "type": "boolean",
-            "description": "Whether customers can see it. A hidden node goes on working"
+            "description": "Whether customers can see it. A hidden node cannot check in, so some minutes after it was hidden its state is `offline`. That is no fault, and `problem` is null for it"
           },
           "level": { "type": "integer", "minimum": 0, "description": "Customers of this level and above can use it" },
           "group": {
@@ -240,8 +240,8 @@
       },
       "NodeProblem": {
         "type": ["string", "null"],
-        "enum": ["offline", "late", "out_of_traffic", "carrier_down", "carrier_slow", null],
-        "description": "The worst thing that needs somebody, in this order. `offline` and `late`: as in the state. `out_of_traffic`: the limit of the node itself is used up, so it gets no customers. `carrier_down` and `carrier_slow`: this is so for at least one carrier. Always null for a hidden node, and for one that never checked in"
+        "enum": ["offline", "late", "out_of_traffic", "carrier_down", "carrier_slow", "not_measured", null],
+        "description": "The worst thing that needs somebody, in this order. `offline` and `late`: as in the state. `out_of_traffic`: the limit of the node itself is used up, so it gets no customers. `carrier_down` and `carrier_slow`: this is so for at least one carrier. `not_measured`: the node is online and is set up to measure, its group has targets, and no measurement still counts. This is also so for the first minutes after measuring was switched on. Always null for a hidden node, and for one that never checked in"
       },
       "NodeRate": {
         "type": "object",
@@ -255,6 +255,10 @@
           "dynamic": {
             "type": ["object", "null"],
             "properties": {
+              "in_use": {
+                "type": "boolean",
+                "description": "Whether traffic is billed by these settings. False while the mode is `fixed`; and false when they make no sense, such as a highest hour before the lowest one: then the rate is 1 all day, and nothing moves"
+              },
               "curve": {
                 "type": "string",
                 "enum": ["logistic", "linear"],
@@ -268,8 +272,8 @@
               "min": { "type": "number" },
               "min_hour": { "type": "integer" }
             },
-            "required": ["curve", "max", "max_hour", "min", "min_hour"],
-            "description": "How the rate moves in the course of a day; only counts when the mode is dynamic. Null when nothing readable is stored. A dynamic rate without it is 0, and nothing is billed then"
+            "required": ["in_use", "curve", "max", "max_hour", "min", "min_hour"],
+            "description": "The settings by which the rate moves in the course of a day. `in_use` says whether it does. Null when nothing is stored that can be read, or a number that JSON does not have. What counts then is in `now` all the same"
           }
         },
         "required": ["mode", "value", "now", "dynamic"]
@@ -400,7 +404,7 @@
           },
           "visible": {
             "type": "boolean",
-            "description": "Whether customers can see it. A hidden node goes on working"
+            "description": "Whether customers can see it. A hidden node cannot check in, so some minutes after it was hidden its state is `offline`. That is no fault, and `problem` is null for it"
           },
           "level": { "type": "integer", "minimum": 0, "description": "Customers of this level and above can use it" },
           "group": {
@@ -469,7 +473,7 @@
           "last_measured": {
             "type": ["string", "null"],
             "format": "date-time",
-            "description": "The last round of these 24 hours"
+            "description": "The last round of these 24 hours, also when what it says cannot be read. It can be up to 30 seconds after `to`, when the clock of the node is ahead, and it counts all the same"
           },
           "from": { "type": "string", "format": "date-time", "description": "Where the cells begin" },
           "to": { "type": "string", "format": "date-time", "description": "Now" },

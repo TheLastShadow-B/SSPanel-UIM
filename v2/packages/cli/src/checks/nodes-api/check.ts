@@ -182,10 +182,13 @@ function questionsFor(seed: number): { readonly tables: Tables; readonly questio
   const tables = new Tables(makeDataset(seed, 'small'));
   const days = addOwnRows(tables, seed);
   const broken = new Map(brokenConfigs.map(([node, , settings]) => [String(node), settings]));
-  const nodes = tables.of('node').map((row): Row => {
-    const settings = broken.get(text(row, 'id'));
-    return settings === undefined ? row : { ...row, custom_config: settings };
-  });
+  const nodes = tables
+    .of('node')
+    .map((row): Row => {
+      const settings = broken.get(text(row, 'id'));
+      return settings === undefined ? row : { ...row, custom_config: settings };
+    })
+    .toSorted((a, b) => number(a, 'id') - number(b, 'id'));
   const php = readPhp();
   const expectedAt = new Map<number, Expected>();
   const at = (time: number): Expected => {
@@ -215,13 +218,15 @@ function questionsFor(seed: number): { readonly tables: Tables; readonly questio
       ask(list, () => withMeta(rowsAt(time), { total_unfiltered: nodes.length }), time),
     ),
     ...filtersFor(now, new Random(seed, 'filters')).map((filters) => ask(pathOf(filters), () => filtered(filters))),
-    ...[0, 1, 59, 60, 61, 89, 90, 120, 160, 179, 180, 181, 420, 580, 600, 86_400].map((later) =>
+    ...[-21, -20, -10, 0, 1, 59, 60, 61, 89, 90, 120, 160, 179, 180, 181, 420, 580, 600, 86_400].map((later) =>
       ask(statusList, () => withMeta(nodes.map((row) => at(moment + later).status(row))), moment + later),
     ),
     ...nodes.map((row) => ask(`${list}/${text(row, 'id')}`, () => ({ data: at(moment).node(row) }))),
     ...[
       ...ids.map((id) => [id, moment] as const),
-      ...[6, 7, 558, 560, 564].map((id) => [id, moment + 433] as const),
+      ...[6, 7, 558, 560, 564, 568, 569].map((id) => [id, moment + 433] as const),
+      ...[-21, -20, -10, 20, 50].map((later) => [575, moment + later] as const),
+      ...[568, 569, 570].map((id) => [id, moment + 1] as const),
     ].map(([id, time]) => ask(`${list}/${id}/connectivity`, () => ({ data: at(time).connectivity(id) }), time)),
     ...[...days].map(([id, time]) =>
       ask(`${list}/${id}/connectivity`, () => ({ data: at(time).connectivity(id) }), time),
@@ -327,7 +332,7 @@ async function checkSeed(seed: number) {
     [`seed ${seed}, the log`, logged],
   ]);
   // a log that holds nothing proves nothing
-  secrets.holds(logged.includes('a round of the probes cannot be read'), `seed ${seed}: the log is not complete`);
+  secrets.holds(logged.includes('rounds of the probes cannot be read'), `seed ${seed}: the log is not complete`);
   return { judge, secrets, found, cost: costOf(questions, answers, tables.of('node').length) };
 }
 

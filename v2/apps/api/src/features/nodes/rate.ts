@@ -1,5 +1,5 @@
 import type { nodeRow } from '@panel/contract';
-import { rateAt } from '@panel/core';
+import { isUsableRate, rateAt } from '@panel/core';
 import { fromPhpJson, phpHour, PhpMap, toPhpFloat, toPhpInt, type PhpValue } from '@panel/legacy';
 import type { z } from 'zod';
 
@@ -24,21 +24,25 @@ export function describeRate(node: StoredRate, now: Date, zone: string): Rate {
   const isDynamic = node.is_dynamic_rate !== 0;
   const settings = fromPhpJson(node.dynamic_rate_config, { objects: true });
   const setting = (name: string): PhpValue => (settings instanceof PhpMap ? settings.get(name) : undefined) ?? null;
-  const dynamic = {
+  const rate = {
     curve: node.dynamic_rate_type === linear ? ('linear' as const) : ('logistic' as const),
-    max: toPhpFloat(setting('max_rate')),
-    max_hour: Number(toPhpInt(setting('max_rate_time'))),
-    min: toPhpFloat(setting('min_rate')),
-    min_hour: Number(toPhpInt(setting('min_rate_time'))),
+    highest: toPhpFloat(setting('max_rate')),
+    highestAt: Number(toPhpInt(setting('max_rate_time'))),
+    lowest: toPhpFloat(setting('min_rate')),
+    lowestAt: Number(toPhpInt(setting('min_rate_time'))),
   };
-  const { curve, max: highest, max_hour: highestAt, min: lowest, min_hour: lowestAt } = dynamic;
+  const { curve, highest, highestAt, lowest, lowestAt } = rate;
+  const in_use = isDynamic && isUsableRate(rate);
   const isReadable = settings instanceof PhpMap && settings.size > 0;
   // JSON has no word for infinity
   const canBeSaid = [highest, highestAt, lowest, lowestAt].every((one) => Number.isSafeInteger(Math.trunc(one)));
   return {
     mode: isDynamic ? 'dynamic' : 'fixed',
     value,
-    now: isDynamic ? rateAt({ curve, highest, highestAt, lowest, lowestAt }, Number(phpHour(now, zone))) : value,
-    dynamic: isReadable && canBeSaid ? dynamic : null,
+    now: isDynamic ? rateAt(rate, Number(phpHour(now, zone))) : value,
+    dynamic:
+      isReadable && canBeSaid
+        ? { in_use, curve, max: highest, max_hour: highestAt, min: lowest, min_hour: lowestAt }
+        : null,
   };
 }

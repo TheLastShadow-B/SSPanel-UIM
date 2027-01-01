@@ -4,6 +4,7 @@ import {
   historyOf,
   historyStart,
   isFresh,
+  lastMoment,
   lineState,
   readingOf,
   troublesOf,
@@ -20,7 +21,8 @@ import { ProblemError } from '../../errors/problem.ts';
 import { inPieces } from '../../load/pieces.ts';
 import type { Log } from '../../log/log.ts';
 import { secondsBetweenRounds } from '../node-api/probe-settings.ts';
-import { lineOf, perCarrier, readOr, readStates, type StoredStates } from './lines.ts';
+import { lineOf, perCarrier } from './lines.ts';
+import { readResults, readStates, warnOfBroken, type StoredResult, type StoredStates } from './rounds.ts';
 import { timeIn } from './time.ts';
 
 type Answer = z.input<typeof nodeConnectivity>['data'];
@@ -42,19 +44,6 @@ const storedTarget = z.object({
 });
 type Target = z.infer<typeof storedTarget>;
 
-const storedResults = z.array(
-  z.object({
-    target_id: z.int(),
-    carrier: z.string(),
-    samples: z.array(
-      z.union([
-        z.object({ latency_ms: z.number(), error: z.null() }),
-        z.object({ latency_ms: z.null(), error: z.enum(['timeout', 'refused', 'unreachable', 'other']) }),
-      ]),
-    ),
-  }),
-);
-
 /** What one round found out: about the carriers as it was confirmed, and about each target by itself. */
 interface Round {
   readonly measuredAt: number;
@@ -66,8 +55,11 @@ interface TargetReading extends Reading {
 }
 
 /** A target counts by what this round read, so that it can be seen which one of them drags its carrier down. */
-function readTargets(json: string, { targets, thresholdMs }: Wanted, states: Round['states']): Round['targets'] {
-  const results = new Map(storedResults.parse(JSON.parse(json)).map((result) => [result.target_id, result]));
+function readTargets(
+  results: ReadonlyMap<number, StoredResult>,
+  { targets, thresholdMs }: Wanted,
+  states: StoredStates,
+): Round['targets'] {
   return new Map(
     targets.flatMap(({ id, carrier }) => {
       const result = results.get(id);
@@ -98,23 +90,24 @@ async function roundsOf(db: Unit, log: Log, node: number, now: number, wanted: W
     .where('node_id', '=', node)
     // the same as the two times, and there is an index for it
     .where('minute', '>=', Math.floor(historyStart(now) / 60))
-    .where('minute', '<=', Math.floor(now / 60))
-    .where('measured_at', '<=', now)
+    .where('minute', '<=', Math.floor(lastMoment(now) / 60))
+    .where('measured_at', '<=', lastMoment(now))
     .orderBy('minute')
     .execute();
   const rounds: Round[] = [];
+  let broken = 0;
   await inPieces(
     rows,
     ({ measured_at, results, states }) => {
-      const read = readOr(log, node, () => {
-        const own = readStates(states);
-        return { states: own, targets: readTargets(results, wanted, own) };
-      });
+      const [ofCarriers, ofTargets] = [readStates(states), readResults(results)];
+      if (!ofCarriers.isWhole || !ofTargets.isWhole) broken++;
       // one that is broken is still the last that was heard, as in the list of all nodes
-      rounds.push({ measuredAt: measured_at, ...(read ?? { states: {}, targets: new Map() }) });
+      const own = ofCarriers.value ?? {};
+      rounds.push({ measuredAt: measured_at, states: own, targets: readTargets(ofTargets.value, wanted, own) });
     },
     roundsInOneGo,
   );
+  warnOfBroken(log, node, broken);
   return rounds;
 }
 

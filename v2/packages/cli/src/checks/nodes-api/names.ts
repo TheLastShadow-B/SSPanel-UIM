@@ -261,6 +261,12 @@ const between = [
   "'",
 ] as const;
 
+/** Letters that are an s or a k when capitals do not count, though they do not look so: U+017F and U+212A. */
+const folded = [
+  ...['\u017fingapore 1', 'To\u212Ayo', 'O\u017faka', 'Hong \u212Aong', '\u017feoul', 'U\u017fA', '\u017fE', 'E\u017f'],
+  ...['H\u212A 01', 'U\u212A 2', '\u017fg-3', 'u\u017f 4', '\u017fUS', 'h\u212A\u212A'],
+] as const;
+
 const flagOf = (code: string): string =>
   Array.from(code, (letter) => String.fromCodePoint(0x1f1a5 + (letter.codePointAt(0) ?? 0))).join('');
 
@@ -276,7 +282,7 @@ function written(random: Random, text: string): string {
 /** So many different names of nodes, for the question in which country each of them is. */
 export function madeUpNames(count: number): readonly string[] {
   const random = new Random(1, 'names');
-  const names = new Set<string>([...places, ...codes, ...others, ...codes.map(flagOf), '', ' ']);
+  const names = new Set<string>([...places, ...codes, ...others, ...codes.map(flagOf), ...folded, '', ' ']);
   while (names.size < count) {
     let name = '';
     for (let parts = random.pick([1, 2, 2, 3, 3, 4]); parts > 0; parts--) {

@@ -28,9 +28,17 @@ function samplesOf(random: Random, mood: Mood): readonly object[] {
 
 /**
  * One history for each way in which a day can go wrong. The states of the carriers and the results of the targets need
- * not fit each other: the panel stores both and reads both.
+ * not fit each other: the panel stores both and reads both. With `ahead`, one more round is stamped so many seconds
+ * after the moment: the old panel has another rule for those, so PHP is asked about days without one.
  */
-export function madeUpHistory(seed: number, which: number, node: number, group: number, from: number): History {
+export function madeUpHistory(
+  seed: number,
+  which: number,
+  node: number,
+  group: number,
+  from: number,
+  ahead?: number,
+): History {
   const random = new Random(seed, `history ${which}`);
   const at = from + random.whole(0, 3 * quarter);
   const count = [3, 1, 13, 5, 26, 8][which % 6] ?? 3;
@@ -99,7 +107,7 @@ export function madeUpHistory(seed: number, which: number, node: number, group: 
       states: JSON.stringify(states),
     });
   };
-  // from before the first cell until the last round, and one that lies in the future
+  // from before the first cell until the last round
   for (let time = start - 3 * usual * 60; time < last - 60;) {
     add(time, usual * 60);
     // late, early after a change of the settings, or silent for hours
@@ -107,7 +115,9 @@ export function madeUpHistory(seed: number, which: number, node: number, group: 
     time += step * 60 + (random.percent(20) ? random.whole(0, 20) : 0);
   }
   add(last, usual * 60);
-  add(at + 61, usual * 60);
+  // made up in any case, so that the rest of the day is the same with and without it
+  add(at + (ahead ?? 61), usual * 60);
+  if (ahead === undefined) rounds.pop();
   return {
     at,
     probe: {

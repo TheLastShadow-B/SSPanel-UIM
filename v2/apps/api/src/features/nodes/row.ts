@@ -1,8 +1,8 @@
 import type { node, nodeRow, nodeStatus } from '@panel/contract';
-import { nodeProblem, nodeState, regionOf, type Carrier } from '@panel/core';
+import { nodeProblem, nodeState, regionOf } from '@panel/core';
 import { z } from 'zod';
 import { shownConfig } from './config.ts';
-import type { Line } from './lines.ts';
+import type { Lines } from './lines.ts';
 import { protocolOf } from './protocols.ts';
 import { describeRate } from './rate.ts';
 import { timeIn } from './time.ts';
@@ -43,7 +43,7 @@ export interface Around {
   readonly zone: string;
   /** A node without customers is not in it. */
   readonly online: ReadonlyMap<number, number>;
-  readonly lines: (node: number) => Record<Carrier, Line>;
+  readonly lines: (node: number) => Lines;
 }
 
 const inSeconds = (at: Date): number => Math.floor(at.getTime() / 1000);
@@ -52,13 +52,14 @@ const orNone = (value: number): number | null => (value === 0 ? null : value);
 
 export function describeStatus(row: z.output<typeof statusRow>, around: Around): z.input<typeof nodeStatus> {
   const state = nodeState(row.node_heartbeat, inSeconds(around.now));
-  const carriers = around.lines(row.id);
+  const { carriers, isUnmeasured } = around.lines(row.id);
   const problem = nodeProblem({
     visible: row.type !== 0,
     state,
     usedBytes: row.node_bandwidth,
     limitBytes: row.node_bandwidth_limit,
     carriers: Object.values(carriers).map((line) => line.state),
+    isUnmeasured,
   });
   return {
     id: row.id,

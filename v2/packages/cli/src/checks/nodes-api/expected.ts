@@ -12,6 +12,8 @@ const isColour = (value: unknown): value is Colour => typeof value === 'string' 
 
 const minute = 60;
 const day = 86_400;
+/** So far ahead may the clock of a node be: what it reports then counts at once, and what is later does not. */
+const ahead = 30;
 
 /** The zone of the configuration is that of Shanghai, which has been 8 hours ahead since 1991. */
 export const timeText = (seconds: number): string =>
@@ -140,15 +142,24 @@ function rateOf(row: Row, at: number, { rates }: FromPhp): JsonObject {
     mode: isMoving ? 'dynamic' : 'fixed',
     value,
     now: isMoving ? rates.get(`${type} ${text(row, 'dynamic_rate_config')}`)?.[hour] : value,
-    dynamic: settings
-      ? {
-          curve: type === 1 ? 'linear' : 'logistic',
-          max: Number(settings['max_rate'] ?? 0),
-          max_hour: Math.trunc(Number(settings['max_rate_time'] ?? 0)),
-          min: Number(settings['min_rate'] ?? 0),
-          min_hour: Math.trunc(Number(settings['min_rate_time'] ?? 0)),
-        }
-      : null,
+    dynamic: settings ? movesBy(settings, isMoving, type === 1 ? 'linear' : 'logistic') : null,
+  };
+}
+
+function movesBy(settings: JsonObject, isMoving: boolean, curve: string): JsonObject | null {
+  const [max = 0, max_hour = 0, min = 0, min_hour = 0] = ['max_rate', 'max_rate_time', 'min_rate', 'min_rate_time'].map(
+    (name) => Number(settings[name] ?? 0),
+  );
+  if (![max, max_hour, min, min_hour].every(Number.isFinite)) return null;
+  const hours = [Math.trunc(min_hour), Math.trunc(max_hour)] as const;
+  const isAccepted = Math.min(max, min) >= 0 && Math.max(max, min) <= 999 && hours[0] <= hours[1];
+  return {
+    in_use: isMoving && isAccepted && hours[0] >= 0 && hours[1] <= 24,
+    curve,
+    max,
+    max_hour: hours[1],
+    min,
+    min_hour: hours[0],
   };
 }
 
@@ -169,8 +180,8 @@ interface State {
   readonly success: number;
   readonly attempts: number;
   readonly latency: number | null;
-  /** How many minutes it speaks for. */
-  readonly minutes: number;
+  /** How long it speaks for. */
+  readonly seconds: number;
 }
 interface Result {
   readonly target: number;
@@ -180,23 +191,42 @@ interface Result {
 }
 interface Round {
   readonly at: number;
+  /** Whether it says something about the carriers, be it that there is nothing to say. */
+  readonly isReadable: boolean;
   readonly states: Readonly<Partial<Record<Carrier, State>>>;
   readonly results: readonly Result[];
 }
 
-const latencyIn = (value: unknown): number | null => (value === null ? null : numberIn(value, 'latency_ms'));
+/** A number that there can be, or else whatever it belongs to says nothing. */
+function count(value: unknown, what: string): number {
+  const given = numberIn(value, what);
+  if (given < 0) throw new RangeError(`${what} is below 0`);
+  return given;
+}
+const latencyIn = (value: unknown): number | null => (value === null ? null : count(value, 'latency_ms'));
 
 function stateOf(value: unknown): State {
   const { raw, status, success, attempts, latency_ms, interval_seconds = 60 } = object(value, 'a state');
   if (!isColour(raw) || !isColour(status)) throw new TypeError('a state has no such colour');
-  return {
+  const state = {
     raw,
     status,
-    success: numberIn(success, 'success'),
-    attempts: numberIn(attempts, 'attempts'),
+    success: count(success, 'success'),
+    attempts: count(attempts, 'attempts'),
     latency: latencyIn(latency_ms),
-    minutes: numberIn(interval_seconds, 'interval_seconds') / minute,
+    seconds: count(interval_seconds, 'interval_seconds'),
   };
+  if (state.success > state.attempts) throw new RangeError('more worked than was tried');
+  return state;
+}
+
+/** An attempt took some time, or there is a reason why it failed: one of the two and never both. */
+function sampleOf(value: unknown): number | null {
+  const sample = object(value, 'a sample');
+  const latency = latencyIn(sample['latency_ms']);
+  const isFailure = ['timeout', 'refused', 'unreachable', 'other'].includes(String(sample['error']));
+  if (latency === null ? !isFailure : sample['error'] !== null) throw new TypeError('a sample says both or nothing');
+  return latency;
 }
 
 function resultOf(value: unknown): Result {
@@ -204,25 +234,34 @@ function resultOf(value: unknown): Result {
   return {
     target: numberIn(result['target_id'], 'target_id'),
     carrier: string(result['carrier'], 'carrier'),
-    latencies: array(result['samples'], 'samples').map((one) => latencyIn(object(one, 'a sample')['latency_ms'])),
+    latencies: array(result['samples'], 'samples').map(sampleOf),
   };
 }
 
-/** A round that is broken says nothing about anybody, and it is still the newest one if nothing came after it. */
-function roundOf(row: Row): Round {
-  const at = number(row, 'measured_at');
+/** What can be read, or undefined. */
+function readable<T>(read: () => T): T | undefined {
   try {
-    const states = object(parseJson(text(row, 'states')), 'the states');
-    return {
-      at,
-      states: Object.fromEntries(
-        carriers.flatMap((carrier) => (Object.hasOwn(states, carrier) ? [[carrier, stateOf(states[carrier])]] : [])),
-      ),
-      results: array(parseJson(text(row, 'results')), 'the results').map((one) => resultOf(one)),
-    };
+    return read();
   } catch {
-    return { at, states: {}, results: [] };
+    return undefined;
   }
+}
+
+/** Each part of it stands by itself: what is broken says nothing, and takes nothing else with it. */
+function roundOf(row: Row): Round {
+  const states = readable(() => object(parseJson(text(row, 'states')), 'the states'));
+  const results = readable(() => array(parseJson(text(row, 'results')), 'the results'));
+  return {
+    at: number(row, 'measured_at'),
+    isReadable: states !== undefined,
+    states: Object.fromEntries(
+      carriers.flatMap((carrier) => {
+        const state = readable(() => stateOf(states?.[carrier]));
+        return state ? [[carrier, state]] : [];
+      }),
+    ),
+    results: (results ?? []).flatMap((one) => readable(() => resultOf(one)) ?? []),
+  };
 }
 
 /** Half is rounded up. In whole numbers, so that it is exact: `part` of `whole`, in percent, with so many digits. */
@@ -242,12 +281,18 @@ function middle(values: readonly number[]): number | null {
   return (value >= (below + 0.5) / 100 ? below + 1 : below) / 100;
 }
 
-/** What one round says about a line, and how many minutes it speaks for. */
+/** What one round says about a line, and how long it speaks for. */
 interface Said {
   readonly colour: Colour;
   readonly success: number;
   readonly attempts: number;
-  readonly minutes: number;
+  readonly seconds: number;
+}
+
+/** A minute that a round speaks for, or a part of it. */
+interface Measured {
+  readonly said: Said;
+  readonly seconds: number;
 }
 
 interface Trouble {
@@ -286,6 +331,11 @@ export class Expected {
     return this.#tables.of('tcp_probe').find((row) => number(row, 'node_id') === node);
   }
 
+  /** What can count at this moment, the newest at the end. */
+  #roundsOf(node: number): readonly Round[] {
+    return (this.#rounds.get(node) ?? []).filter((round) => round.at <= this.#at + ahead);
+  }
+
   #counts(round: Round | undefined, targets: number): round is Round {
     return round !== undefined && this.#at - round.at <= 3 * minutesBetween(targets) * minute;
   }
@@ -296,7 +346,7 @@ export class Expected {
     const isOn = probe !== undefined && number(probe, 'enabled') !== 0;
     const targets = this.#targetsOf(probe);
     const fresh = this.#counts(newest, targets.length) ? newest : undefined;
-    return (carrier: Carrier) => {
+    const lineOf = (carrier: Carrier) => {
       if (!isOn || !targets.some((target) => target['carrier'] === carrier)) {
         return { state: 'not_tested', latency_ms: null };
       }
@@ -304,6 +354,7 @@ export class Expected {
       const colour = !said ? 'gray' : said.status === 'gray' ? said.raw : said.status;
       return { state: colours[colour], latency_ms: colour === 'gray' ? null : (said?.latency ?? null) };
     };
+    return { lineOf, isUnmeasured: isOn && targets.length > 0 && !fresh?.isReadable };
   }
 
   status(row: Row): JsonObject {
@@ -315,7 +366,7 @@ export class Expected {
       .of('online_log')
       .filter((one) => number(one, 'node_id') === id && number(one, 'last_time') > at - 90)
       .map((one) => text(one, 'user_id'));
-    const lineOf = this.#lines(id, this.#rounds.get(id)?.at(-1));
+    const { lineOf, isUnmeasured } = this.#lines(id, this.#roundsOf(id).at(-1));
     const lines = { telecom: lineOf('telecom'), unicom: lineOf('unicom'), mobile: lineOf('mobile') };
     const states = Object.values(lines).map((line) => line.state);
     const limit = BigInt(text(row, 'node_bandwidth_limit'));
@@ -325,6 +376,7 @@ export class Expected {
       ...(isUsedUp ? ['out_of_traffic'] : []),
       ...(states.includes('down') ? ['carrier_down'] : []),
       ...(states.includes('slow') ? ['carrier_slow'] : []),
+      ...(isUnmeasured ? ['not_measured'] : []),
     ];
     return {
       id,
@@ -384,25 +436,35 @@ export class Expected {
    * is slower than it could be, and easy to believe.
    */
   #history(rounds: readonly Round[], said: (round: Round) => Said | undefined, now: string) {
-    const first = Math.floor(this.#at / 900) - 95;
-    const start = first * 15;
-    const until = Math.floor(this.#at / minute);
-    const minutes: (Said | undefined)[] = Array.from({ length: 96 * 15 }, () => undefined);
+    const start = (Math.floor(this.#at / 900) - 95) * 15;
+    const end = start + 96 * 15;
+    // a clock that is ahead can be in a minute, and in a quarter of an hour, that has not begun here
+    const newest = Math.max(this.#at, rounds.at(-1)?.at ?? 0);
+    const minutes: (Measured | undefined)[] = Array.from({ length: end - start + 1 }, () => undefined);
     const all: Said[] = [];
     rounds.forEach((round, index) => {
       const one = said(round);
       if (!one || one.attempts === 0) return;
       all.push(one);
       const from = Math.floor(round.at / minute);
-      const next = rounds[index + 1];
-      const end = Math.min(from + one.minutes, until + 1, next ? Math.floor(next.at / minute) : Number.MAX_VALUE);
-      for (let at = from; at < end && at - start < minutes.length; at++) minutes[at - start] = one;
+      const next = Math.floor((rounds[index + 1]?.at ?? newest + minute) / minute);
+      for (let at = from; at < next && (at - from) * minute < one.seconds; at++) {
+        if (at - start < minutes.length) {
+          minutes[at - start] = { said: one, seconds: Math.min(minute, one.seconds - (at - from) * minute) };
+        }
+      }
     });
+    const measured = (from: number, to: number) => {
+      const own = minutes.slice(from, to).filter((one) => one !== undefined);
+      return { own, seconds: own.reduce((sum, one) => sum + one.seconds, 0) };
+    };
+    const minutesUntil = (from: number, to: number) =>
+      Math.max(1, Math.min(to, Math.ceil(newest / minute - start)) - from);
     const cells = Array.from({ length: 96 }, (_, cell) => {
-      const own = minutes.slice(cell * 15, cell * 15 + 15).filter((one) => one !== undefined);
-      const length = cell < 95 ? 15 : Math.max(1, Math.ceil((this.#at - (start + 95 * 15) * minute) / minute));
-      const coverage = Math.min(100, percent(own.length, length, 0));
-      const parts = [...new Set(own)];
+      const [from, to] = [cell * 15, cell * 15 + 15];
+      const { own, seconds } = measured(from, to);
+      const coverage = Math.min(100, percent(seconds, minutesUntil(from, to) * minute, 0));
+      const parts = [...new Set(own.map((one) => one.said))];
       const has = (colour: Colour): boolean => parts.some((part) => part.colour === colour);
       const good = coverage >= 80 && !has('gray') ? 'ok' : 'unknown';
       return {
@@ -412,12 +474,12 @@ export class Expected {
         coverage_percent: coverage,
       };
     });
-    const covered = minutes.filter((one) => one !== undefined).length;
+    const covered = measured(0, 96 * 15).seconds;
     return {
       answer: {
         availability_percent:
           all.length === 0 ? null : percent(all.filter((one) => one.success > 0).length, all.length, 2),
-        coverage_percent: Math.min(100, percent(covered, Math.max(1, Math.ceil(this.#at / minute - start)), 1)),
+        coverage_percent: Math.min(100, percent(covered, minutesUntil(0, 96 * 15) * minute, 1)),
         cells,
       },
       minutes,
@@ -431,11 +493,11 @@ export class Expected {
     const threshold = probe ? number(probe, 'threshold_ms') : 250;
     const interval = minutesBetween(targets.length) * minute;
     const start = (Math.floor(this.#at / 900) - 95) * 900;
-    const rounds = (this.#rounds.get(node) ?? []).filter((round) => round.at >= start && round.at <= this.#at);
+    const rounds = this.#roundsOf(node).filter((round) => round.at >= start);
     const latest = rounds.at(-1);
     const isOn = probe !== undefined && number(probe, 'enabled') !== 0;
     const fresh = isOn && this.#counts(latest, targets.length) ? latest : undefined;
-    const lineOf = this.#lines(node, latest);
+    const { lineOf } = this.#lines(node, latest);
     const troubles: Trouble[] = [];
 
     const ofCarrier = (carrier: Carrier) => {
@@ -452,15 +514,18 @@ export class Expected {
         ['down', 'red'],
         ['slow', 'yellow'],
       ] as const) {
-        const isSo = (at: number): boolean => history.minutes[at]?.colour === colour;
-        history.minutes.forEach((_, at) => {
-          if (!isSo(at) || isSo(at - 1)) return;
-          let end = at;
-          while (isSo(end)) end++;
-          const to = (history.start + end) * minute;
-          const goesOn = fresh !== undefined && to > fresh.at;
-          troubles.push({ carrier, state, from: (history.start + at) * minute, to: goesOn ? null : to });
+        const own: { from: number; to: number }[] = [];
+        history.minutes.forEach((one, at) => {
+          if (one?.said.colour !== colour) return;
+          const from = (history.start + at) * minute;
+          const last = own.at(-1);
+          if (last?.to === from) last.to = from + one.seconds;
+          else own.push({ from, to: from + one.seconds });
         });
+        for (const { from, to } of own) {
+          const goesOn = fresh !== undefined && to > fresh.at;
+          troubles.push({ carrier, state, from, to: goesOn ? null : to });
+        }
       }
       const ofTarget = (target: Row) => {
         const read = (round: Round) => {
@@ -477,7 +542,7 @@ export class Expected {
             colour,
             success: latencies.length,
             attempts: samples.length,
-            minutes: round.states[carrier]?.minutes ?? 1,
+            seconds: round.states[carrier]?.seconds ?? 60,
             latency,
           };
         };

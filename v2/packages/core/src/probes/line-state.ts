@@ -12,6 +12,12 @@ export type CarrierState = LineState | 'not_tested';
 const words = { green: 'ok', yellow: 'slow', red: 'down', gray: 'unknown' } as const;
 export const lineState = (colour: ProbeColour): LineState => words[colour];
 
+/** How far the clock of a node may be ahead. The panel takes no round from a node that is further ahead. */
+const aheadSeconds = 30;
+
+/** Up to when a round may be stamped to count now. One that is stamped later does not count before its time has come. */
+export const lastMoment = (now: number): number => now + aheadSeconds;
+
 /**
  * Whether a round still says how things are: until the third one after it should have come. Nodes measure less often
  * when their group has more targets, so `secondsBetween` is that of the node's own group.

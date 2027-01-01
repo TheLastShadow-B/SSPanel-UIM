@@ -29,6 +29,13 @@ test('a cell is good when four fifths of it were measured and good', () => {
   expect(cellOf([...minutes(before, 14), round(before + 840, 'gray')])).toMatchObject({ state: 'unknown' });
 });
 
+test('a cell is not good yet with a little less than four fifths', () => {
+  const before = quarter - 900;
+  // 11 minutes and 54 seconds are 79.3 % of a quarter of an hour
+  const rounds = [...minutes(before, 11), round(before + 660, 'green', { seconds: 54 })];
+  expect(historyOf(rounds, quarter + 60, 'gray').cells[94]).toMatchObject({ state: 'unknown', coveragePercent: 79 });
+});
+
 test('the worst that was confirmed in a cell counts, however little of it was measured', () => {
   const cellOf = (...rounds: readonly TimedReading[]) => historyOf(rounds, quarter + 60, 'gray').cells[94]?.state;
   const before = quarter - 900;
@@ -77,6 +84,23 @@ test('rounds that say the same are one trouble until something else comes', () =
   expect(troublesOf(rounds, now, true)).toEqual([...pieces, { state: 'slow', from: quarter + 540, to: undefined }]);
   // nobody knows how it is now
   expect(troublesOf(rounds, now, false).at(-1)).toEqual({ state: 'slow', from: quarter + 540, to: quarter + 660 });
+});
+
+test('a round that is stamped a little ahead of the clock counts as the others do', () => {
+  const two = [round(quarter, 'green'), round(quarter + 70, 'red')];
+  const { cells, availabilityPercent } = historyOf(two, quarter + 50, 'red');
+  expect(cells[95]).toEqual({ state: 'down', success: 10, attempts: 20, coveragePercent: 100 });
+  expect(availabilityPercent).toBe(50);
+  expect(troublesOf(two, quarter + 50, true)).toEqual([{ state: 'down', from: quarter + 60, to: undefined }]);
+});
+
+test('one that belongs to the next quarter of an hour has no cell yet, and a trouble goes on with it', () => {
+  const two = [round(quarter - 50, 'red'), round(quarter + 10, 'red')];
+  const now = quarter - 10;
+  const { cells, availabilityPercent } = historyOf(two, now, 'red');
+  expect(cells[95]).toEqual({ state: 'down', success: 0, attempts: 10, coveragePercent: 7 });
+  expect(availabilityPercent).toBe(0);
+  expect(troublesOf(two, now, true)).toEqual([{ state: 'down', from: quarter - 60, to: undefined }]);
 });
 
 test('a round without a word about this carrier ends the one before, and is no trouble', () => {

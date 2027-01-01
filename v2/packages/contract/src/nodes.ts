@@ -14,7 +14,14 @@ export const nodeProtocols = [
   'unknown',
 ] as const;
 export const nodeStates = ['never', 'online', 'late', 'offline'] as const;
-export const nodeProblems = ['offline', 'late', 'out_of_traffic', 'carrier_down', 'carrier_slow'] as const;
+export const nodeProblems = [
+  'offline',
+  'late',
+  'out_of_traffic',
+  'carrier_down',
+  'carrier_slow',
+  'not_measured',
+] as const;
 
 const id = z.int().positive();
 const time = z.iso.datetime({ offset: true });
@@ -41,6 +48,8 @@ const problem = z.enum(nodeProblems).meta({
     'The worst thing that needs somebody, in this order. `offline` and `late`: as in the state. ' +
     '`out_of_traffic`: the limit of the node itself is used up, so it gets no customers. ' +
     '`carrier_down` and `carrier_slow`: this is so for at least one carrier. ' +
+    '`not_measured`: the node is online and is set up to measure, its group has targets, and no measurement still ' +
+    'counts. This is also so for the first minutes after measuring was switched on. ' +
     'Always null for a hidden node, and for one that never checked in',
 });
 
@@ -92,6 +101,11 @@ export const nodeStatus = z
   .meta({ id: 'NodeStatus' });
 
 const dynamicRate = z.object({
+  in_use: z.boolean().meta({
+    description:
+      'Whether traffic is billed by these settings. False while the mode is `fixed`; and false when they make no ' +
+      'sense, such as a highest hour before the lowest one: then the rate is 1 all day, and nothing moves',
+  }),
   curve: z.enum(['logistic', 'linear']).meta({ description: 'The way between the two: steep in the middle, or even' }),
   max: z.number(),
   max_hour: z.int().meta({ description: 'The hour of the day at which it is highest, in the zone of the panel' }),
@@ -110,8 +124,8 @@ const rate = z
     now: z.number().meta({ description: 'What traffic is multiplied with at this moment' }),
     dynamic: dynamicRate.nullable().meta({
       description:
-        'How the rate moves in the course of a day; only counts when the mode is dynamic. Null when nothing readable ' +
-        'is stored. A dynamic rate without it is 0, and nothing is billed then',
+        'The settings by which the rate moves in the course of a day. `in_use` says whether it does. Null when nothing ' +
+        'is stored that can be read, or a number that JSON does not have. What counts then is in `now` all the same',
     }),
   })
   .meta({ id: 'NodeRate' });
@@ -128,7 +142,11 @@ const row = nodeStatus.extend({
   }),
   protocol: z.enum(nodeProtocols),
   protocol_number: whole.meta({ description: 'The number that the database has for it, also of an unknown one' }),
-  visible: z.boolean().meta({ description: 'Whether customers can see it. A hidden node goes on working' }),
+  visible: z.boolean().meta({
+    description:
+      'Whether customers can see it. A hidden node cannot check in, so some minutes after it was hidden its state is ' +
+      '`offline`. That is no fault, and `problem` is null for it',
+  }),
   level: whole.meta({ description: 'Customers of this level and above can use it' }),
   group: whole.meta({ description: 'The group of customers who can use it. 0: every group' }),
   speed_limit_mbps: z.int().positive().nullable().meta({ description: 'Megabits per second. Null: no limit' }),
@@ -254,7 +272,11 @@ export const nodeConnectivity = single(
       interval_seconds: whole.meta({
         description: 'How often it measures. After three times that, a round is too old',
       }),
-      last_measured: time.nullable().meta({ description: 'The last round of these 24 hours' }),
+      last_measured: time.nullable().meta({
+        description:
+          'The last round of these 24 hours, also when what it says cannot be read. It can be up to 30 seconds after ' +
+          '`to`, when the clock of the node is ahead, and it counts all the same',
+      }),
       from: time.meta({ description: 'Where the cells begin' }),
       to: time.meta({ description: 'Now' }),
       cell_minutes: z.literal(15),

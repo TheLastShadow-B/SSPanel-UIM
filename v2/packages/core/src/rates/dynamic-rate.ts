@@ -26,13 +26,17 @@ function onCurve({ highest, highestAt, lowest }: DynamicRate, lowestAt: number, 
   return (highest - lowest) / (1 + Math.E ** (steepness * (hour - (highestAt + lowestAt) / 2))) + lowest;
 }
 
+/** Whether these settings make sense. Only then is traffic billed by them. */
+export const isUsableRate = ({ highest, highestAt, lowest, lowestAt }: DynamicRate): boolean =>
+  isRate(highest) && isRate(lowest) && isHour(highestAt) && isHour(lowestAt) && lowestAt <= highestAt;
+
 /**
  * The rate in this hour of the day, from 0 to 23, with two digits. It rises from the lowest to the highest and falls
  * back during the rest of the day. Settings that make no sense count as no rate at all, which is 1.
  */
 export function rateAt(rate: DynamicRate, hour: number): number {
   const { highest, highestAt, lowest, lowestAt } = rate;
-  if (!isRate(highest) || !isRate(lowest) || !isHour(highestAt) || !isHour(lowestAt) || lowestAt > highestAt) return 1;
+  if (!isUsableRate(rate)) return 1;
   if (hour === highestAt || highestAt === lowestAt || highest === lowest) return highest;
   if (hour === lowestAt) return lowest;
   // before the lowest, the day still belongs to the one that began yesterday

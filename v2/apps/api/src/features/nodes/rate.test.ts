@@ -59,10 +59,22 @@ test('a rate that moves says how, and one without settings says that there are n
       mode: 'dynamic',
       value: 1,
       now: 1.39,
-      dynamic: { curve: 'linear', max: 2.5, max_hour: 22, min: 0.5, min_hour: 4 },
+      dynamic: { in_use: true, curve: 'linear', max: 2.5, max_hour: 22, min: 0.5, min_hour: 4 },
     },
   );
   for (const nothing of ['{}', '', '5', '{"max_rate":1e999}']) {
     expect(describeRate({ ...fixed, dynamic_rate_config: nothing }, noon, zone).dynamic).toBeNull();
+  }
+});
+
+test('whether traffic is billed by the settings of a rate', () => {
+  const usable = { max_rate: 2.5, max_rate_time: 22, min_rate: 0.5, min_rate_time: 4 };
+  const isInUse = (is_dynamic_rate: number, settings: object): boolean | undefined =>
+    describeRate({ ...fixed, is_dynamic_rate, dynamic_rate_config: JSON.stringify(settings) }, noon, zone).dynamic
+      ?.in_use;
+  expect(isInUse(1, usable)).toBe(true);
+  expect(isInUse(0, usable)).toBe(false);
+  for (const wrong of [{ min_rate_time: 23 }, { max_rate_time: 25 }, { max_rate: 1000 }, { min_rate: -1 }]) {
+    expect([wrong, isInUse(1, { ...usable, ...wrong })]).toEqual([wrong, false]);
   }
 });

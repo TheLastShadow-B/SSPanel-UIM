@@ -54,7 +54,11 @@ export const historyStart = (now: number): number => (Math.floor(now / cellSecon
 
 const minuteOf = (seconds: number): number => Math.floor(seconds / minute) * minute;
 
+/** The clock of a node can be a little ahead, and its newest round then belongs to a minute that has not begun here. */
+const upTo = (rounds: readonly TimedReading[], now: number): number => Math.max(now, rounds.at(-1)?.measuredAt ?? now);
+
 interface Stretch {
+  readonly round: TimedReading;
   readonly from: number;
   readonly until: number;
   readonly reading: Reading;
@@ -65,16 +69,14 @@ interface Stretch {
  * counts twice.
  */
 function stretches(rounds: readonly TimedReading[], now: number): Stretch[] {
-  return rounds.flatMap(({ measuredAt, reading }, index) => {
+  const end = minuteOf(upTo(rounds, now)) + minute;
+  return rounds.flatMap((round, index) => {
+    const { measuredAt, reading } = round;
     if (!reading || reading.attempts === 0) return [];
     const from = minuteOf(measuredAt);
     const next = rounds[index + 1];
-    const until = Math.min(
-      from + reading.seconds,
-      minuteOf(now) + minute,
-      next ? minuteOf(next.measuredAt) : Number.POSITIVE_INFINITY,
-    );
-    return [{ from, until, reading }];
+    const until = Math.min(from + reading.seconds, next ? minuteOf(next.measuredAt) : end);
+    return [{ round, from, until, reading }];
   });
 }
 
@@ -88,11 +90,12 @@ function colourOf(colours: readonly ProbeColour[], coveragePercent: number): Pro
 const sum = (values: readonly number[]): number => values.reduce((total, value) => total + value, 0);
 
 /**
- * The last 24 hours in 96 cells. `rounds` are those since `historyStart(now)`. The last cell is not over yet, so it
- * shows how things are now, unless something worse was confirmed in it already.
+ * The last 24 hours in 96 cells. `rounds` are those from `historyStart(now)` to `lastMoment(now)`. The last cell is
+ * not over yet, so it shows how things are now, unless something worse was confirmed in it already.
  */
 export function historyOf(rounds: readonly TimedReading[], now: number, colourNow: ProbeColour): History {
   const start = historyStart(now);
+  const end = Math.min(upTo(rounds, now), start + cells * cellSeconds);
   const all = stretches(rounds, now);
   const inCells = Array.from({ length: cells }, (): { readonly seconds: number; readonly reading: Reading }[] => []);
   let covered = 0;
@@ -109,7 +112,7 @@ export function historyOf(rounds: readonly TimedReading[], now: number, colourNo
   return {
     cells: inCells.map((parts, at): Cell => {
       const begin = start + at * cellSeconds;
-      const minutes = Math.max(1, Math.ceil((Math.min(begin + cellSeconds, now) - begin) / minute));
+      const minutes = Math.max(1, Math.ceil((Math.min(begin + cellSeconds, end) - begin) / minute));
       const measured = sum(parts.map(({ seconds }) => seconds)) / minute;
       const coveragePercent = Math.min(100, roundTo((measured / minutes) * 100, 0));
       const colours = parts.map(({ reading }) => reading.status);
@@ -125,7 +128,7 @@ export function historyOf(rounds: readonly TimedReading[], now: number, colourNo
     availabilityPercent: all.length === 0 ? undefined : roundTo((available / all.length) * 100, 2),
     coveragePercent: Math.min(
       100,
-      roundTo((covered / minute / Math.max(1, Math.ceil((now - start) / minute))) * 100, 1),
+      roundTo((covered / minute / Math.max(1, Math.ceil((end - start) / minute))) * 100, 1),
     ),
   };
 }
@@ -136,15 +139,15 @@ export function historyOf(rounds: readonly TimedReading[], now: number, colourNo
  * piece that ends with it is then not over.
  */
 export function troublesOf(rounds: readonly TimedReading[], now: number, isFresh: boolean): Trouble[] {
-  const found: { state: Trouble['state']; from: number; to: number }[] = [];
-  for (const { from, until, reading } of stretches(rounds, now)) {
+  const found: { state: Trouble['state']; from: number; to: number | undefined }[] = [];
+  const latest = rounds.at(-1);
+  for (const { round, from, until, reading } of stretches(rounds, now)) {
     const state = lineState(reading.status);
     if (state !== 'down' && state !== 'slow') continue;
+    const to = isFresh && round === latest ? undefined : until;
     const last = found.at(-1);
-    if (last?.state === state && last.to === from) last.to = until;
-    else found.push({ state, from, to: until });
+    if (last?.state === state && last.to === from) last.to = to;
+    else found.push({ state, from, to });
   }
-  const latest = rounds.at(-1);
-  const goesOn = (to: number): boolean => isFresh && latest !== undefined && to > latest.measuredAt;
-  return found.map(({ state, from, to }) => ({ state, from, to: goesOn(to) ? undefined : to }));
+  return found;
 }
