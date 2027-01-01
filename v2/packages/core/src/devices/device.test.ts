@@ -63,6 +63,10 @@ test.each(['224.0.0.1', '239.255.255.255', '64:ff9b::c000:201', '64:ff9b:1::1', 
   },
 );
 
+test('only ::ffff: at the very start makes an IPv4 address of an IPv6 one with dots', () => {
+  expect(deviceOf('23::ffff:0.0.0.1')).toBeUndefined();
+});
+
 test('an address of our own does not count, however it is written; its neighbour does', () => {
   const own = deviceFinder(['239.9.9.9', '3FFF:9:09:0::9', '::ffff:239.1.1.1', 'no address', '']);
   expect(own('::ffff:239.9.9.9')).toBeUndefined();

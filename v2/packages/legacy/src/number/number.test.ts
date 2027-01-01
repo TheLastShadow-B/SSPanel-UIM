@@ -27,11 +27,17 @@ describe('a text as a number', () => {
     ['-5', 'int -5', '-5', -5, true],
     ['5.', 'float 5', '5', 5, true],
     ['.5', 'float 0.5', '0', 0.5, true],
+    ['.55', 'float 0.55', '0', 0.55, true],
+    ['1.5', 'float 1.5', '1', 1.5, true],
+    ['\v5', 'int 5', '5', 5, true],
     ['5.0', 'float 5', '5', 5, true],
     ['5e2', 'float 500', '500', 500, true],
+    ['5e+2', 'float 500', '500', 500, true],
+    ['5e-2', 'float 0.05', '0', 0.05, true],
     ['5e', 'int 5', '5', 5, true],
     ['5abc', 'int 5', '5', 5, true],
     ['abc', undefined, '0', 0, true],
+    ['abc5', undefined, '0', 0, true],
     ['0x1A', 'int 0', '0', 0, true],
     ['1_000', 'int 1', '1', 1, true],
     ['9223372036854775807', 'int 9223372036854775807', '9223372036854775807', 2 ** 63, true],
@@ -45,7 +51,7 @@ describe('a text as a number', () => {
     ['0.0', 'float 0', '0', 0, true],
     [' ', undefined, '0', 0, true],
   ])('%j', (text, number, int, float, truth) => {
-    for (const value of [text, Buffer.from(text)]) {
+    for (const value of [text, Uint8Array.from(Buffer.from(text))]) {
       if (number === undefined) expect(() => toPhpNumber(value)).toThrow(TypeError);
       else expect(shown(toPhpNumber(value))).toBe(number);
       expect(String(toPhpInt(value))).toBe(int);
@@ -71,13 +77,18 @@ test.each([
   expect(toPhpInt(phpFloat(value))).toBe(int);
 });
 
-test('what is no number and no text', () => {
+test('what is no text', () => {
   const table: [PhpValue, string | undefined, bigint, boolean][] = [
     [null, 'int 0', 0n, false],
     [false, 'int 0', 0n, false],
     [true, 'int 1', 1n, true],
     [[], undefined, 0n, false],
     [[0], undefined, 1n, true],
+    // not the text "5", of which this would be the byte
+    [[53], undefined, 1n, true],
+    [7, 'int 7', 7n, true],
+    [2n ** 60n, 'int 1152921504606846976', 2n ** 60n, true],
+    [phpFloat(2), 'float 2', 2n, true],
     // an object, even without anything in it
     [phpMap(), undefined, 1n, true],
   ];
@@ -94,6 +105,7 @@ test('ints stay exact until they no longer fit, and a float makes a float of bot
   expect(shown(phpSum(9007199254740993n, 2))).toBe('int 9007199254740995');
   expect(shown(phpSum(9223372036854775807n, 1))).toBe('float 9223372036854776000');
   expect(shown(phpSum(9007199254740993n, phpFloat(0)))).toBe('float 9007199254740992');
+  expect(shown(phpSum(1, phpFloat(0.5)))).toBe('float 1.5');
   expect(shown(phpProduct(3037000499n, 3037000499n))).toBe('int 9223372030926249001');
   expect(shown(phpProduct(3037000500n, 3037000500n))).toBe('float 9223372037000250000');
   expect(shown(phpProduct(10, phpFloat(0.1)))).toBe('float 1');

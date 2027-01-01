@@ -41,6 +41,7 @@ const converted: readonly (readonly [json: string, int: string, bool: boolean, t
   ['"00"', '0', true, '00', false],
   ['" 100"', '100', true, ' 100', true],
   ['"100 "', '100', true, '100 ', true],
+  ['"0 Mbps"', '0', true, '0 Mbps', true],
   ['"100 Mbps"', '100', true, '100 Mbps', true],
   ['"-5 Mbps"', '-5', true, '-5 Mbps', false],
   ['"fast"', '0', true, 'fast', true],
@@ -64,6 +65,14 @@ test.each(converted)('%s is converted as PHP does', (json, int, bool, text, posi
     bool,
     text,
     positive,
+  ]);
+});
+
+test('an int that is a bigint is read like any other', () => {
+  expect([0n, 2n ** 60n, -(2n ** 60n)].map((int) => [phpBool(int), phpIsPositive(int)])).toEqual([
+    [false, false],
+    [true, true],
+    [true, false],
   ]);
 });
 
@@ -109,6 +118,7 @@ test('a number takes one byte out of a text', () => {
   expect(phpAt('', 0)).toBeNull();
   // half of a character is a text that no encoder takes
   expect(phpAt(settings, 'wide', 0)).toEqual(Uint8Array.of(0xe9));
+  expect(phpAt('À', 1)).toEqual(Uint8Array.of(0x80));
 });
 
 test('arrays are told from everything else, and are read without their keys', () => {
@@ -120,6 +130,7 @@ test('arrays are told from everything else, and are read without their keys', ()
 
 test('spaces are taken off both ends, and only those of PHP', () => {
   expect(phpTrim(' \t\n\r\0\v a b \v')).toBe('a b');
+  expect(phpTrim('a b')).toBe('a b');
   expect(phpTrim('\u00a0a\f')).toBe('\u00a0a\f');
 });
 
