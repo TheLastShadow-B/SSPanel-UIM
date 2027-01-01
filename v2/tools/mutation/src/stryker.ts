@@ -8,7 +8,7 @@ import type { Part } from './part.ts';
 
 /** Others work on the test machine too. */
 export const atOnce = 4;
-export const testSettings = 'vitest.mutation.ts';
+const testSettings = 'vitest.mutation.ts';
 
 const installed = (name: string): string => fileURLToPath(import.meta.resolve(name));
 const program = resolve(import.meta.dirname, '../node_modules/@stryker-mutator/core/bin/stryker.js');

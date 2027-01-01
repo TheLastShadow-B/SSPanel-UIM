@@ -7,11 +7,11 @@ import { join, relative, resolve } from 'node:path';
 import { install } from '../../../packages/cli/src/lib/install.ts';
 import { out as allOut, root } from '../../../packages/cli/src/lib/paths.ts';
 import { nameOf, type Change } from './changes.ts';
-import { Kept } from './kept.ts';
+import { Kept, onTheirOwn } from './kept.ts';
 import { compare, readList } from './list.ts';
 import { tryOneByOne } from './one-by-one.ts';
 import { filesOf, isTest, listFile, loadPart, partNames } from './part.ts';
-import { runStryker, testSettings } from './stryker.ts';
+import { runStryker } from './stryker.ts';
 import { copyWorkspace } from './workspace.ts';
 
 const shown = 25;
@@ -29,11 +29,9 @@ async function withPulse<T>(state: () => string, work: () => Promise<T>): Promis
   }
 }
 
-/** The tests did not even start, or a test failed, or one did not come to an end. */
+/** A test failed, or the tests did not even start. */
 const isNoticed = ({ status, reason }: Change): boolean =>
-  status === 'Killed' ||
-  status === 'Timeout' ||
-  (status === 'RuntimeError' && reason.startsWith('An error occurred outside of a test run'));
+  status === 'Killed' || (status === 'RuntimeError' && reason.startsWith('An error occurred outside of a test run'));
 
 async function main(args: readonly string[]): Promise<number> {
   const fresh = args.includes('--fresh');
@@ -91,10 +89,11 @@ async function main(args: readonly string[]): Promise<number> {
       return before - unnoticed.size;
     };
 
-    // Stryker lost the process that ran the tests, so it does not know what they say
-    const lost = [...unnoticed].filter(({ status }) => status === 'RuntimeError');
-    const vitest = ['node_modules/vitest/vitest.mjs', 'run', '--config', testSettings];
-    const byTestsAgain = lost.length > 0 ? await again('the tests on their own', vitest, lost) : 0;
+    // Stryker lost the process that ran the tests, or stopped it because it took long. That can be a change that makes
+    // a test hang, or only a slow moment of the machine, so the tests run once more and get more time
+    const lost = [...unnoticed].filter(({ status }) => status === 'RuntimeError' || status === 'Timeout');
+    const vitest = ['node_modules/vitest/vitest.mjs', 'run', '--maxWorkers=1', '--bail=1', ...filesOf(part.tests)];
+    const byTestsAgain = lost.length > 0 ? await again(onTheirOwn, vitest, lost) : 0;
 
     const { secondCheck } = part;
     const title = secondCheck ? ['panel check', secondCheck.name, ...(secondCheck.args ?? [])].join(' ') : '';

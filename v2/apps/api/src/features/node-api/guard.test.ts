@@ -93,6 +93,14 @@ test('only the machine itself and the nodes may ask, the hidden ones too', async
   expect(await status(right, { from: '192.0.2.99' })).toBe(200);
 });
 
+test('the machine itself may ask, however its address is written, and also when there is no node', async () => {
+  await db.deleteFrom('node').execute();
+  for (const from of ['127.0.0.1', '::1', '0:0:0:0:0:0:0:1']) {
+    expect([from, await status(right, { from })]).toEqual([from, 200]);
+  }
+  expect(await status(right, { from: '192.0.2.99' })).toBe(401);
+});
+
 test('behind a web server the address that it added counts, not what the sender wrote before it', async () => {
   await db.insertInto('node').values({ name: 'three', ipv4: '192.0.2.30', password: 'three' }).execute();
   for (const claimed of ['127.0.0.1', '::1', '192.0.2.30', 'unknown', '']) {

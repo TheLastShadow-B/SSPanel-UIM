@@ -10,6 +10,7 @@ const bench = () => {
   const { services, clock } = testApp({ features: [] });
   const line = reportLine(services);
   return {
+    clock,
     send: (name: string, book: (booking: Booking) => Promise<typeof ok>, signal?: AbortSignal) =>
       line.take(
         name,
@@ -85,4 +86,24 @@ test('a report that comes again while the first is being taken back is booked', 
   undone.resolve(undefined);
   expect(await first).toBe(nobody);
   expect(await again).toBe(ok);
+});
+
+test('the next report with the same bytes is shared by those who send it again, also once the one before is done', async () => {
+  const { send, clock } = bench();
+  const finish = [Promise.withResolvers<undefined>(), Promise.withResolvers<undefined>()];
+  let times = 0;
+  const book = async () => {
+    await finish[times++]?.promise;
+    return ok;
+  };
+  const first = send('report', book);
+  clock.advance(30_000);
+  const next = send('report', book);
+  await expect.poll(() => times).toBe(2);
+  finish[0]?.resolve(undefined);
+  expect(await first).toBe(ok);
+  const again = send('report', book);
+  finish[1]?.resolve(undefined);
+  expect(await Promise.all([next, again])).toEqual([ok, ok]);
+  expect(times).toBe(2);
 });

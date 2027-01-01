@@ -1,9 +1,12 @@
 import { openDatabase, sql } from '@panel/db';
+import { fromPhpJson } from '@panel/legacy';
 import { afterAll, beforeEach, describe, expect, test } from 'vitest';
 import { z } from 'zod';
 import { watched } from '../../testing/database.ts';
 import type { TestApp } from '../../testing/harness.ts';
+import { createLog } from '../../log/log.ts';
 import { at20, now, ok, reportBench, today } from './fixture.ts';
+import { SetAside } from './set-aside.ts';
 
 const { db, database, options, program, send, begin, people, whileHeld, booked, nodes, hours } = await reportBench();
 
@@ -392,4 +395,60 @@ test('the log is one line of a bounded length, and repeats nothing that could be
   for (const text of ['canary', 'example.com', '192.0.2.77', '555', 'the node key of the tests', '7'.repeat(21)]) {
     expect(panel.logged()).not.toContain(text);
   }
+});
+
+describe('what the log repeats of a value', () => {
+  const saidOf = (value: string): unknown => {
+    let text = '';
+    const aside = new SetAside();
+    aside.add(fromPhpJson(`{"user_id":${value},"u":1,"d":2}`, { objects: true }), 'customer-unknown');
+    aside.write(createLog({ now: () => new Date(0) }, 'trace', { write: (more) => void (text += more) }), '1');
+    return z.object({ entries: z.tuple([z.object({ customer: z.unknown() })]) }).parse(JSON.parse(text)).entries[0]
+      .customer;
+  };
+
+  test.each([
+    ['7', '7'],
+    ['-7', '-7'],
+    ['1.5', '1.5'],
+    ['1e-7', '1e-7'],
+    ['true', 'true'],
+    ['"7"', '7'],
+    ['"-7"', '-7'],
+    ['"+7"', '+7'],
+    ['"70.25"', '70.25'],
+    ['"70e25"', '70e25'],
+    ['"7E+25"', '7E+25'],
+    ['"7.5e-25"', '7.5e-25'],
+    ['"18446744073709551615"', '18446744073709551615'],
+    ['"184467440737095516150"', '18446744073709551615…'],
+    ['18446744073709551616000', '1.8446744073709552e+…'],
+  ])('a number in every way of writing it: %s', (value, said) => {
+    expect(saidOf(value)).toBe(said);
+  });
+
+  test.each([
+    'x7',
+    '7x',
+    'x7x',
+    '7.x',
+    '7.5x',
+    '7x5',
+    '7e',
+    '7ex',
+    '7e5x',
+    '7e+',
+    '7e+x5',
+    '-',
+    '+-7',
+    '7 7',
+    '7.',
+    '',
+  ])('of %j only that it is a text', (value) => {
+    expect(saidOf(JSON.stringify(value))).toBe('a text');
+  });
+
+  test('of nothing, a list and an object what they are', () => {
+    expect(['null', '[7]', '{"a":7}'].map(saidOf)).toEqual([null, 'a list', 'an object']);
+  });
 });

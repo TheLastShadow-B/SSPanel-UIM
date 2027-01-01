@@ -37,12 +37,20 @@ const report = (what: string, entries: readonly unknown[], node?: string, on?: t
 const ok = '200 {"ret":1,"msg":"ok"}';
 
 describe.each(['aliveip', 'detectlog'])('a report to %s', (what) => {
-  test.each(['', 'null', '[]', '{}', '{"data":null}', '{"data":{}}', '{"data":[', '"data"', '{"data":[]}x'])(
-    'is refused when it is %j, before the node is looked for',
-    async (body) => {
-      expect(await send(what, body, '9')).toBe('200 {"ret":0,"msg":"Invalid data."}');
-    },
-  );
+  test.each([
+    '',
+    'null',
+    '[]',
+    '{}',
+    '{"data":null}',
+    '{"data":{}}',
+    '{"data":[',
+    '"data"',
+    '{"data":[]}x',
+    String.raw`{"\u0000a":1,"data":[]}`,
+  ])('is refused when it is %j, before the node is looked for', async (body) => {
+    expect(await send(what, body, '9')).toBe('200 {"ret":0,"msg":"Invalid data."}');
+  });
 
   test('needs a node that is there and not hidden', async () => {
     expect(await report(what, [], '9')).toBe('200 {"ret":0,"msg":"Node not found."}');
@@ -67,7 +75,7 @@ test('rules that were broken are written down together or not at all, so that no
 test('an address that is known keeps its first time, and what is no address is left out', async () => {
   const known = { user_id: 7n, ip: '::ffff:192.0.2.1', node_id: 1, first_time: 1, last_time: 2 };
   await db.insertInto('online_log').values(known).execute();
-  const ips = ['192.0.2.1', '2001:db8::1', '192.0.2.01', 'fe80::1%eth0', '', null, 12, ['192.0.2.1']];
+  const ips = ['192.0.2.1', '2001:db8::1', '192.0.2.01', 'fe80::1%eth0', '', null, 12, ['192.0.2.9']];
   expect(
     await report(
       'aliveip',

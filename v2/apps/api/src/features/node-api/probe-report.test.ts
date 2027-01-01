@@ -1,12 +1,10 @@
-import { testDatabase } from '@panel/db/testing';
 import { beforeEach, describe, expect, test } from 'vitest';
 import { z } from 'zod';
-import { testApp, testRedis } from '../../testing/harness.ts';
-import { nodeApi } from './index.ts';
+import { watched } from '../../testing/database.ts';
+import { reportBench } from './fixture.ts';
 
-const { database } = await testDatabase();
-const db = database.unit();
-const panel = testApp({ features: [nodeApi], redis: await testRedis(), database });
+const { db, database, program, whileHeld } = await reportBench();
+const panel = program();
 const now = panel.clock.now().getTime() / 1000;
 
 const target = (id: number, group_id = 1) => ({
@@ -45,6 +43,7 @@ const hash = async (): Promise<string> =>
     .parse(await (await panel.app.request(address(), { headers })).json()).data.config_hash;
 
 const worked = Array<unknown>(10).fill({ latency_ms: 20, error: null });
+const slow = Array<unknown>(10).fill({ latency_ms: 300, error: null });
 const failed = Array<unknown>(10).fill({ latency_ms: null, error: 'timeout' });
 const round = async (samples: readonly unknown[], measured_at = now, more: object = {}): Promise<string> =>
   JSON.stringify({
@@ -96,6 +95,106 @@ test('the status follows rounds that come one minute after the other, and starts
   expect(await statuses()).toEqual(['green gray 1', 'green green 2', 'red green 1', 'red gray 1']);
 });
 
+test('the next round goes on from every status there is', async () => {
+  for (const [minute, samples] of [slow, slow, slow, failed, failed, failed, worked].entries()) {
+    panel.clock.advance(minute * 60_000);
+    expect(await send(await round(samples, now + minute * 60))).toBe(taken);
+    panel.clock.advance(-minute * 60_000);
+  }
+  expect(await statuses()).toEqual([
+    'yellow gray 1',
+    'yellow yellow 2',
+    'yellow yellow 3',
+    'red yellow 1',
+    // red counts when it was seen three times, everything else after two: TcpProbeStatus::stabilize() of the old panel
+    'red yellow 2',
+    'red red 3',
+    'green red 1',
+  ]);
+});
+
+test('a round before this one that names no carrier counts as none', async () => {
+  const minute = Math.floor(now / 60) - 1;
+  await db
+    .insertInto('tcp_probe_round')
+    .values({ node_id: 1, minute, measured_at: now - 60, config_hash: await hash(), results: '[]', states: '["x"]' })
+    .execute();
+  expect(await send(await round(worked))).toBe(taken);
+  const last = await db.selectFrom('tcp_probe_round').select('states').orderBy('minute', 'desc').executeTakeFirst();
+  expect(last?.states).toContain('{"telecom":{"raw":"green","status":"gray","streak":1,');
+});
+
+test.each([0, 2000, 2500])('a connection may take %i ms', async (latency_ms) => {
+  expect(await send(await round(Array<unknown>(10).fill({ latency_ms, error: null })))).toBe(taken);
+});
+
+test('a round may be two minutes old, or as old as the time between two rounds and half a minute, and 30 s ahead', async () => {
+  const answers = async (...ages: readonly number[]): Promise<string[]> => {
+    const found: string[] = [];
+    for (const age of ages) {
+      await db.deleteFrom('tcp_probe_round').execute();
+      const report = z.record(z.string(), z.unknown()).parse(JSON.parse(await round(worked, now - age)));
+      const targets = await db.selectFrom('tcp_probe_target').select('id').execute();
+      const results = targets.map(({ id }) => ({ target_id: id, samples: worked }));
+      found.push((await send(JSON.stringify({ ...report, results }))).slice(0, 3));
+    }
+    return found;
+  };
+  expect(await answers(-31, -30, 120, 121)).toEqual(['422', '200', '200', '422']);
+  // 13 addresses take two minutes
+  await db
+    .insertInto('tcp_probe_target')
+    .values(Array.from({ length: 11 }, (_, at) => target(at + 3)))
+    .execute();
+  expect(await answers(150, 151)).toEqual(['200', '422']);
+});
+
+test('a report that a deadlock has ended is taken after it', async () => {
+  const report = await round(worked);
+  const { answer } = await whileHeld(async ({ trx, waiting }) => {
+    // the database ends whoever has changed less
+    await trx
+      .insertInto('node')
+      .values(Array.from({ length: 100 }, (_, at) => ({ id: BigInt(at + 10), name: 'x', password: `x${at}` })))
+      .execute();
+    const other = { config_hash: 'x', results: '[]', states: '{}' };
+    await trx
+      .insertInto('tcp_probe_round')
+      .values({ ...other, node_id: 1, minute: Math.floor(now / 60), measured_at: now })
+      .execute();
+    const sent = send(report);
+    await waiting(1, 'insert into `tcp_probe_round`%');
+    await trx.updateTable('tcp_probe').set({ threshold_ms: 250 }).where('node_id', '=', 1).execute();
+    return { answer: sent };
+  });
+  expect(await answer).toBe(taken);
+  expect(await db.selectFrom('tcp_probe_round').select('id').execute()).toHaveLength(1);
+});
+
+describe('fails, and does not say that the report was wrong', () => {
+  const statusOf = async (body: string | ReadableStream, on = panel): Promise<number> =>
+    (await on.app.request(address(), { method: 'POST', headers, body, duplex: 'half' })).status;
+
+  test('when the database does', async () => {
+    const report = await round(worked);
+    const answered = (statement: string): void => {
+      if (statement === 'Insert tcp_probe_round') throw new Error('the database went away');
+    };
+    expect(await statusOf(report, program({ on: watched(database, { answered }) }))).toBe(500);
+    expect(await statuses()).toEqual([]);
+  });
+
+  test('when the connection ends in the middle of the report', async () => {
+    const half = new ReadableStream({
+      start: (controller) => {
+        controller.enqueue(Buffer.from('{"config_hash":'));
+        controller.error(new Error('the connection was closed'));
+      },
+    });
+    expect(await statusOf(half)).toBe(500);
+  });
+});
+
 test('a report that comes twice, late, or many times at once is one round', async () => {
   const report = await round(worked);
   expect(new Set(await Promise.all(Array.from({ length: 20 }, () => send(report))))).toEqual(new Set([taken]));
@@ -119,6 +218,12 @@ describe('refuses', () => {
       'a target that is there twice',
       () => round(worked, now, { results: Array(2).fill({ target_id: 1, samples: worked }) }),
       '422 目标不存在或重复',
+    ],
+    ['results that are no list', () => round(worked, now, { results: 'x' }), '422 必须上报全部已配置目标'],
+    [
+      'samples that are no list',
+      () => round(worked, now, { results: [1, 2].map((target_id) => ({ target_id, samples: 'x' })) }),
+      '422 每个目标需要 10 次检测结果',
     ],
     ['too few samples', () => round(others), '422 每个目标需要 10 次检测结果'],
     ['a sample without an error', withSample({ latency_ms: 1 }), '422 检测样本格式错误'],

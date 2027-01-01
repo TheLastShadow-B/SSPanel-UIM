@@ -1,5 +1,6 @@
 import { testDatabase } from '@panel/db/testing';
 import { expect, test } from 'vitest';
+import { withoutSetting } from '../../testing/database.ts';
 import { testApp, testRedis } from '../../testing/harness.ts';
 import { nodeApi } from './index.ts';
 
@@ -31,6 +32,7 @@ test('a node hears its settings as they were written', async () => {
   const id = await node(11, '{"b":1.50,"7":9007199254740993,"a":{},"c":"/中"}');
   await db.updateTable('config').set({ value: 'Name / 名' }).where('item', '=', 'app_name').execute();
   const answer = await send(`nodes/${id}/info`);
+  expect(answer.headers.get('content-type')).toBe('application/json');
   expect(answer.headers.get('etag')).toMatch(/^W\/"[0-9a-f]{16}"$/);
   expect(await answer.text()).toBe(
     String.raw`{"ret":1,"data":{"node_speedlimit":0,"sort":11,"server":"a\/b.example.com","custom_config":` +
@@ -70,6 +72,13 @@ test.each([
 ])('kind %i with %s', async (sort, settings, told) => {
   const text = await (await send(`nodes/${await node(sort, settings)}/info`)).text();
   expect(text).toContain(`"custom_config":${told},"type":`);
+});
+
+test('a panel without a name of its own tells the usual one', async () => {
+  const id = await node(11, '{}');
+  await withoutSetting(db, 'app_name', async () => {
+    expect(await (await send(`nodes/${id}/info`)).text()).toContain('"type":"SSPanel-UIM",');
+  });
 });
 
 test('settings that JSON cannot hold are a failure, not half an answer', async () => {
