@@ -35,6 +35,8 @@ export function floatText(value: number, exponent: 'e' | 'E'): string {
 /** The digits that PHP gives a float when it becomes a text: precision = 14, which is also what PHP has without a php.ini. */
 const precision = 14;
 
+const withoutZeros = (digits: string): string => digits.replace(/(?<=.)0+$/, '');
+
 /**
  * (string) $float, which is also what PHP sends to the database: rounded to 14 digits, so 123456789012346.0 is
  * "1.2345678901235E+14". Exactly between two, the even last digit is taken, as zend_dtoa() does it; JavaScript's own
@@ -43,8 +45,14 @@ const precision = 14;
 export function shortFloatText(value: number): string {
   const special = notFinite(value);
   if (special !== undefined) return special;
+  const size = Math.abs(value);
+  // what is exactly between two has a 5 as its next digit; everything else is rounded the same way everywhere
+  if (!size.toExponential(precision).includes('5e')) {
+    const [mantissa = '', power = ''] = size.toExponential(precision - 1).split('e');
+    return placed(isNegative(value), withoutZeros(mantissa.replace('.', '')), Number(power) + 1, precision, 'E');
+  }
   // more digits than any float needs to show on which side of the middle it is
-  const [mantissa = '', power = ''] = Math.abs(value).toExponential(100).split('e');
+  const [mantissa = '', power = ''] = size.toExponential(100).split('e');
   const digits = mantissa.replace('.', '');
   const kept = BigInt(digits.slice(0, precision));
   const rest = digits.slice(precision);
@@ -55,6 +63,6 @@ export function shortFloatText(value: number): string {
   const point = Number(power) + 1 + Math.max(0, rounded.length - precision);
   // zend_dtoa() has a way of its own for whole numbers of up to 15 digits, and there it leaves zeros at the end
   const keepsZeros = rest === middle && !isUp && point <= precision + 1 && Number.isInteger(value);
-  const shown = keepsZeros ? rounded : rounded.replace(/(?<=.)0+$/, '');
+  const shown = keepsZeros ? rounded : withoutZeros(rounded);
   return placed(isNegative(value), shown, point, precision, 'E');
 }

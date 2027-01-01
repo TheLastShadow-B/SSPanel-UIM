@@ -85,6 +85,9 @@ const columnMax = 2n ** 64n - 1n;
  * MariaDB rounds what that says: a half goes up. A number that does not fit is refused, as the database refuses it.
  */
 export function inWholeColumn(value: PhpNumber): bigint {
+  const number = value instanceof PhpFloat ? value.value : value;
+  // 14 digits say all of it: the same as below, and nearly every number is like this
+  if (number >= 0 && number < 1e14 && (typeof number === 'bigint' || Number.isInteger(number))) return BigInt(number);
   const [, sign, whole = '', fraction = '', exponent = '0'] =
     /^(-?)([0-9]+)(?:\.([0-9]+))?(?:E([+-][0-9]+))?$/.exec(numberText(value)) ?? [];
   const digits = BigInt(whole + fraction);
