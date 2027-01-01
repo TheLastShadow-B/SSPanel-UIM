@@ -75,10 +75,11 @@ it('routes AI hosts to AI Services and leaves ordinary hosts alone', function ()
         'claude.ai', 'api.anthropic.com', 'www.claudeusercontent.com', 'gemini.google.com', 'aistudio.google.com',
         'generativelanguage.googleapis.com', 'notebooklm.google.com', 'copilot.microsoft.com',
         'api.githubcopilot.com', 'api2.cursor.sh', 'grok.com', 'www.perplexity.ai', 'openrouter.ai',
+        'x.com', 'grok.x.com', 'api.x.com', 'twitter.com', 'pbs.twimg.com', 'video.twimg.com', 't.co', 'abs.twimg.com',
     ];
     $otherHosts = [
         'www.google.com', 'accounts.google.com', 'play.googleapis.com', 'www.gstatic.com', 'github.com',
-        'www.microsoft.com', 'www.apple.com', 'x.com', 'other.livekit.cloud', 'www.baidu.com',
+        'www.microsoft.com', 'www.apple.com', 'www.netflix.com', 'www.fedex.com', 'other.livekit.cloud', 'www.baidu.com',
     ];
     foreach ($aiRuleSets() as $rules) {
         foreach ($aiHosts as $host) {
