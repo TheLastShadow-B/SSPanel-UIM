@@ -32,10 +32,14 @@ test('a customer gets the group that was picked, or one by the number of the acc
   // a group that is gone counts as none
   expect(serverFor(7, 4)).toBe('b');
   // the order is the one in which they were written, not that of the numbers
-  const groups = '{"9":" i ","2":"b","300":"x","0":"x","-1":"x","07":"x","4":" ","5":7}';
+  const groups = '{"12":" i ","2":"b","300":"x","0":"x","-1":"x","07":"x","1e2":"x","4":" ","5":7}';
   expect([6, 7, 8].map((id) => serverFor(id, 0, { groups }))).toEqual(['i', 'b', 'i']);
   expect(serverFor(6, 2, { groups })).toBe('b');
   expect(serverFor(6, 300, { groups })).toBe('i');
+  // 255 is the last number that the column of a customer holds
+  expect(serverFor(7, 1, { groups: '{"255":"last","256":"x"}' })).toBe('last');
+  // the first one having the number 0 does not make it a list, which would count from 1
+  expect(serverFor(7, 1, { groups: '{"0":"x","2":"b","1":"a"}' })).toBe('a');
 });
 
 test('without a shared address or groups nothing changes', () => {
@@ -45,6 +49,7 @@ test('without a shared address or groups nothing changes', () => {
   for (const groups of ['no JSON', '7', '"a"', '[" "]', '{"x":"a"}']) {
     expect([groups, serverFor(7, 1, { groups })]).toEqual([groups, unchanged]);
   }
+  expect(serverFor(7, 1, { shared: '', server: '' })).toBe('');
   expect(serverFor(7, 1, { server: 'other.example.com' })).toBe('other.example.com');
   expect(serverFor(7, 1, { server: 'ENTRY.example.COM', shared: ' entry.example.com ' })).toBe('a');
 });
@@ -56,6 +61,9 @@ test.each([
   [0, '{"plugin":"obfs"}', false],
   [1, '{"plugin":"obfs"}', true],
   [2, '{"host":"n"}', true],
+  // left over from another kind: TUIC and Hysteria 2 have no other transport
+  [2, '{"host":"n","network":"ws"}', true],
+  [15, '{"host":"n","network":"ws"}', true],
   [2, '{"sni":"n"}', false],
   [15, '{"sni":"n"}', false],
   [15, '{"host":" "}', false],
@@ -63,9 +71,11 @@ test.each([
   [15, '{"host":"n"}', true],
   [14, '{"host":"n"}', true],
   [14, '{"sni":"n"}', false],
+  [14, '{"host":"n","network":""}', true],
   [14, '{"host":"n","network":"ws"}', false],
   [14, '{"host":"n","network":"ws","header":{"type":"none"}}', true],
   [11, '{}', true],
+  [11, '{"network":""}', true],
   [11, '{"network":"ws"}', false],
   [11, '{"header":{"type":"http"}}', false],
   [11, '{"security":"xtls"}', true],
@@ -73,6 +83,7 @@ test.each([
   [11, '{"security":"tls","host":"n"}', true],
   [11, '{"security":"tls","host":"n","sni":""}', false],
   [11, '{"security":"tls","host":"n","ws-opts":{"headers":{"Host":""}}}', false],
+  [11, '{"security":"tls","host":"n","ws_opts":{"headers":{"Host":""}}}', false],
   [11, '{"security":"tls","host":"n","ws-opts":"text"}', true],
   [11, '{"security":"tls","host":"n","header":{"request":{"headers":{"Host":[""]}}}}', false],
   [12, '{"security":"xtls"}', false],

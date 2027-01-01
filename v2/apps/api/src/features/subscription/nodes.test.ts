@@ -1,4 +1,5 @@
 import { testDatabase } from '@panel/db/testing';
+import { toPhpJson } from '@panel/legacy';
 import { expect, test } from 'vitest';
 import { nodesOf } from './nodes.ts';
 import { addNode, customer } from './testing.ts';
@@ -39,6 +40,14 @@ test('an administrator sees every group, but no node above the own class', async
   const found = await names({ class: 1, is_admin: 1 });
   expect(found).toEqual(expect.arrayContaining(['of group 5', 'of group 6', 'a of class 1']));
   for (const name of ['hidden', 'used up', 'of class 2']) expect(found).not.toContain(name);
+});
+
+test('a node comes with its kind, its address and what its settings say', async () => {
+  const more = { node_class: 7, node_group: 7, sort: 14, server: '192.0.2.7', custom_config: '{"host":["n",1.50]}' };
+  await addNode(db, 'of kind 14', more);
+  const found = (await nodesOf(db, customer({ class: 7, node_group: 7 }))).find(({ name }) => name === 'of kind 14');
+  expect(found).toMatchObject({ kind: 14, server: '192.0.2.7' });
+  expect(toPhpJson(found?.settings ?? null)).toBe('{"host":["n",1.5]}');
 });
 
 test('of two nodes with the same name, the older one comes first', async () => {
