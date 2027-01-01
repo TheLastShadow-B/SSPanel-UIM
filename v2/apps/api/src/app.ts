@@ -268,5 +268,11 @@ export function createApp(services: Services, { features, web, onAnswer }: AppOp
       : new ProblemError('internal_error');
     return problemResponse(answer, context.var.requestId);
   });
+  const { fetch } = app;
+  app.fetch = async (request, env, execution) => {
+    const response = await fetch(request, env, execution);
+    // for HEAD, Hono makes a new answer of the one for GET, and the server would send that one after it
+    return env && outgoingOf(env)?.headersSent === true ? RESPONSE_ALREADY_SENT : response;
+  };
   return app;
 }
