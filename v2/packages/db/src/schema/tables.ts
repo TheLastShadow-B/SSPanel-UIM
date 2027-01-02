@@ -203,13 +203,13 @@ export interface HealthMessageTable {
   reply_to: Nullable<Int64>;
   /** int(10) unsigned */
   created_at: number;
-  /** int(10) unsigned: How often it was refused for a reason of its own */
+  /** int(10) unsigned: How often it was refused for a reason of its own, or its answer was lost */
   failures: HasDefault<number>;
-  /** int(10) unsigned: When it was refused last. How long it waits follows from the failures */
+  /** int(10) unsigned: When that was last. How long it waits follows from the failures */
   tried_at: Nullable<number>;
-  /** int(10) unsigned: NULL while it waits */
+  /** int(10) unsigned: NULL while it waits. Also set when its end was sent first, because then nobody needs it any more */
   sent_at: Nullable<number>;
-  /** bigint(20): The number that Telegram gave it */
+  /** bigint(20): The number that Telegram gave it; NULL when it is not known to have arrived */
   telegram_id: Nullable<Int64>;
 }
 

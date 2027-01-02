@@ -21,7 +21,14 @@ const senderRow = z.object({
   wait_s: z.int(),
 });
 type SenderState = z.output<typeof senderRow>;
-const waitingRow = z.object({ id, failures: z.int(), tried_at: z.int().nullable(), created_at: z.int() });
+const waitingRow = z.object({
+  id,
+  kind: z.enum(['begin', 'end', 'reminder']),
+  reply_to: id.nullable(),
+  failures: z.int(),
+  tried_at: z.int().nullable(),
+  created_at: z.int(),
+});
 type Waiting = z.output<typeof waitingRow>;
 const messageRow = z.object({
   body: z.string(),
@@ -32,8 +39,13 @@ const messageRow = z.object({
 const isDue = (triedAt: number | null, wait: number, now: number): boolean =>
   triedAt === null || triedAt > now || now - triedAt >= wait;
 
+/** The message about the fault whose end this one tells. */
+const answeredBy = ({ kind, reply_to }: Waiting): string | null => (kind === 'end' ? reply_to : null);
+
 interface Sent {
   readonly message: string;
+  /** What it answers, when it tells an end. */
+  readonly answers: string | null;
   readonly telegramId: number;
   readonly at: number;
 }
@@ -104,7 +116,7 @@ export class Sender {
     const now = this.#now();
     const waiting = await trx
       .selectFrom('health_message')
-      .select(['id', 'failures', 'tried_at', 'created_at'])
+      .select(['id', 'kind', 'reply_to', 'failures', 'tried_at', 'created_at'])
       .where('sent_at', 'is', null)
       .orderBy('id')
       .execute();
@@ -115,8 +127,13 @@ export class Sender {
         this.#unheard.missed(nobody, { messages: messages.map(({ id }) => id) }, now);
         return false;
       }
+      // One that failed is not tried again when its end waits too: that tells everything, and has to be the last word.
+      const answered = new Set(messages.map(answeredBy));
       const next = isDue(sender.tried_at, sender.wait_s, now)
-        ? messages.find(({ failures, tried_at }) => isDue(tried_at, failures === 0 ? 0 : waitOfMessage(failures), now))
+        ? messages.find(
+            ({ id, failures, tried_at }) =>
+              failures === 0 || (!answered.has(id) && isDue(tried_at, waitOfMessage(failures), now)),
+          )
         : undefined;
       if (next) return this.#try(trx, { sender, messages, next, recipient });
     }
@@ -141,7 +158,12 @@ export class Sender {
   ): Promise<boolean> {
     const outcome = await this.#deliver(trx, next.id, recipient);
     if (outcome.result === 'sent') {
-      const sent: Sent = { message: next.id, telegramId: outcome.telegramId, at: this.#now() };
+      const sent: Sent = {
+        message: next.id,
+        answers: answeredBy(next),
+        telegramId: outcome.telegramId,
+        at: this.#now(),
+      };
       this.#unnoted = [...this.#unnoted, sent];
       await this.#note(trx, sent);
       if (sender.failures > 0) this.#log.info('Telegram takes messages again');
@@ -219,11 +241,19 @@ export class Sender {
     );
   }
 
-  async #note(trx: Unit, { message, telegramId, at }: Sent): Promise<void> {
+  async #note(trx: Unit, { message, answers, telegramId, at }: Sent): Promise<void> {
     await trx
       .updateTable('health_message')
       .set({ sent_at: at, telegram_id: BigInt(telegramId) })
       .where('id', '=', message)
+      .execute();
+    if (answers === null) return;
+    // the end has overtaken it, so it does not wait any more, and has no number that anything could answer
+    await trx
+      .updateTable('health_message')
+      .set({ sent_at: at })
+      .where('id', '=', answers)
+      .where('sent_at', 'is', null)
       .execute();
   }
 

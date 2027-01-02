@@ -132,7 +132,7 @@ When one of the settings is missing, empty or not what it has to be, nobody is t
 
 The third row is why the request is made with `node:http` and not with `fetch`, which does not say whether a request had left when it failed. A proxy in front of Telegram that loses the answers would otherwise bring the same message every two minutes for ever. As it is, it comes again after 1, 2, 4, 8, 16, 32 and then every 60 minutes.
 
-No message is given up, and none is removed while it waits. When the operator has heard nothing for five minutes, the log says so with the level `error`, and again every hour: `nobody hears of faults: Telegram takes no message`. Every round of sending decides about that, also one that tries nothing because it has to wait.
+No message is given up, and none is removed while it waits. There is one exception: when a message failed by itself and its fault ends meanwhile, only the end is sent. It tells everything, and the old message after it would say that the node is broken when it works again. When the operator has heard nothing for five minutes, the log says so with the level `error`, and again every hour: `nobody hears of faults: Telegram takes no message`. Every round of sending decides about that, also one that tries nothing because it has to wait.
 
 ## Two workers, and a worker that dies
 

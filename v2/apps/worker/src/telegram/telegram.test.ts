@@ -55,7 +55,11 @@ describe('nobody knows whether Telegram has the message, when', () => {
     ['no answer comes', () => undefined],
     ['the answer stops in the middle', (socket) => void socket.write(`${head}content-length: 100\r\n\r\n{"ok":tr`)],
   ])('%s', async (_, behaviour) => {
-    const address = await serve((socket) => void socket.once('data', () => void behaviour(socket)));
+    const address = await serve((socket) => {
+      socket.once('data', () => {
+        behaviour(socket);
+      });
+    });
     expect(await send(`http://${address}`)).toEqual({ result: 'unknown', reason: 'no answer within 300 ms' });
   });
 

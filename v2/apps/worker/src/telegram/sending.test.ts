@@ -124,6 +124,23 @@ describe('Telegram does not take a message', () => {
     expect(world.heard()).toContain('国内连不上节点：节点 3');
   });
 
+  test.each<[string, Behaviour]>([
+    ['its answer was lost', ({ take }) => void take()],
+    ['it was refused', refuse(400, 'Bad Request: message is odd')],
+  ])('%s, and the node works again meanwhile: nobody hears afterwards that it is broken', async (_, behaviour) => {
+    await begin();
+    dies(2);
+    world.telegram.behave(behaviour);
+    // after this it waits for a quarter of an hour
+    await world.pass(1000);
+    world.heard();
+    world.telegram.behave();
+    dies();
+    await world.pass(1500);
+    expect(world.heard()).toEqual(['恢复：节点 2']);
+    expect((await messages()).filter(({ sent_at }) => sent_at === null)).toEqual([]);
+  });
+
   test('403, because the bot was thrown out: it goes on trying, and says why', async () => {
     await begin();
     dies(2);

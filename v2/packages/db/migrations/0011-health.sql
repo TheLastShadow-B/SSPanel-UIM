@@ -88,8 +88,8 @@ CREATE TABLE IF NOT EXISTS health_message (
   created_at int(10) unsigned NOT NULL,
   failures int(10) unsigned NOT NULL DEFAULT 0 COMMENT 'How often it was refused for a reason of its own, or its answer was lost',
   tried_at int(10) unsigned DEFAULT NULL COMMENT 'When that was last. How long it waits follows from the failures',
-  sent_at int(10) unsigned DEFAULT NULL COMMENT 'NULL while it waits',
-  telegram_id bigint(20) DEFAULT NULL COMMENT 'The number that Telegram gave it',
+  sent_at int(10) unsigned DEFAULT NULL COMMENT 'NULL while it waits. Also set when its end was sent first, because then nobody needs it any more',
+  telegram_id bigint(20) DEFAULT NULL COMMENT 'The number that Telegram gave it; NULL when it is not known to have arrived',
   PRIMARY KEY (id),
   KEY sent_at (sent_at, id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

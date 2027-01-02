@@ -11,6 +11,8 @@ Telegram does not take a message it gives no answer: the message is tried again,
 Telegram does not take a message it takes the message and its answer gets lost: the same one comes less and less often
 Telegram does not take a message it takes the message and its answer is cut off: the same one comes less and less often
 Telegram does not take a message it takes the message and its answer makes no sense: the same one comes less and less often
+Telegram does not take a message it was refused, and the node works again meanwhile: nobody hears afterwards that it is broken
+Telegram does not take a message its answer was lost, and the node works again meanwhile: nobody hears afterwards that it is broken
 Telegram may be away for five minutes before it is said, and then it is said every hour
 a chat: " -1001234567890 "
 a chat: "-1001234567890"
