@@ -6,11 +6,14 @@ CREATE TABLE IF NOT EXISTS health_watcher (
   id int(10) unsigned NOT NULL AUTO_INCREMENT,
   name varchar(64) NOT NULL COMMENT 'What the operator calls the place where it runs',
   in_china tinyint(1) unsigned NOT NULL COMMENT 'Whether it tests the way from China',
-  enabled tinyint(1) unsigned NOT NULL DEFAULT 1 COMMENT 'One that is switched off is not expected to say anything, and what it says does not count',
+  off_from int(10) unsigned DEFAULT NULL COMMENT 'Since when it is switched off: it is not expected to say anything then, and what it says does not count. NULL when it never was',
+  off_until int(10) unsigned DEFAULT NULL COMMENT 'Until when, at most 30 days after that. To switch it on again earlier, set it to the present, and not to NULL',
   key_hash char(64) CHARACTER SET ascii COLLATE ascii_bin NOT NULL COMMENT 'SHA-256 of its key; the key itself is stored nowhere',
   heard_at int(10) unsigned NOT NULL DEFAULT 0 COMMENT 'When it last said anything; 0 when it never did',
+  awake_since int(10) unsigned NOT NULL DEFAULT 0 COMMENT 'Since when it speaks without falling silent; 0 while it is silent or switched off. Only the worker writes it',
   PRIMARY KEY (id),
-  UNIQUE KEY key_hash (key_hash)
+  UNIQUE KEY key_hash (key_hash),
+  CONSTRAINT health_watcher_off CHECK ((off_from IS NULL) = (off_until IS NULL) AND (off_from IS NULL OR (off_until >= off_from AND off_until <= off_from + 2592000)))
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- The newest result of each watcher for each node and each entry. A new one takes the place of the one before it.
@@ -31,11 +34,19 @@ CREATE TABLE IF NOT EXISTS health_result (
   CONSTRAINT health_result_works CHECK ((reached = 'page') = (failures = 0))
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+-- Nodes that failed somewhere, and about which it could not be decided yet where the fault is. Only the worker needs it.
+CREATE TABLE IF NOT EXISTS health_held (
+  node_id bigint(20) unsigned NOT NULL COMMENT 'The node; it may be gone',
+  seconds int(10) unsigned NOT NULL COMMENT 'For how long that was so, altogether. After a round of the watchers nobody waits any more',
+  held_at int(10) unsigned NOT NULL COMMENT 'When it was so last. The row goes some minutes later',
+  PRIMARY KEY (node_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 -- Everything that was broken, and is. These rows stay.
 CREATE TABLE IF NOT EXISTS health_fault (
   id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
   place enum('node','entry','china','watcher','page','panel') CHARACTER SET ascii COLLATE ascii_bin NOT NULL COMMENT 'Where it is; docs/health.md says what each one means',
-  subject varchar(270) CHARACTER SET ascii COLLATE ascii_bin NOT NULL COMMENT 'What it is about, such as node:7, entry:192.0.2.1, watcher:2, page:1 or panel',
+  subject varchar(270) CHARACTER SET ascii COLLATE ascii_bin NOT NULL COMMENT 'What it is about, such as node:7, entry:192.0.2.1, watcher:2, watchers:china, page:1 or panel',
   subject_name varchar(255) NOT NULL DEFAULT '' COMMENT 'The name of the node or watcher when it began, because it may be gone; empty for the others',
   open_name varchar(290) CHARACTER SET ascii COLLATE ascii_bin DEFAULT NULL COMMENT 'Place and subject while it is open, and NULL afterwards: so there is never more than one open fault of the same name',
   unstable tinyint(1) unsigned NOT NULL DEFAULT 0 COMMENT 'It comes and goes, and is over only after a quiet hour',
@@ -100,6 +111,7 @@ CREATE TABLE IF NOT EXISTS health_round (
   round_at int(10) unsigned NOT NULL DEFAULT 0 COMMENT 'The last round of the worker; 0 when there was none',
   since int(10) unsigned NOT NULL DEFAULT 0 COMMENT 'Since when its rounds follow each other without a gap',
   nodes_since int(10) unsigned NOT NULL DEFAULT 0 COMMENT 'Since when nodes check in again after all were silent; 0 while they are',
+  deaf_since int(10) unsigned NOT NULL DEFAULT 0 COMMENT 'Since when nobody who falls silent would be noticed, because the rounds are too far apart; 0 when they are not',
   PRIMARY KEY (id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 

@@ -272,6 +272,179 @@ describe('silence', () => {
   });
 });
 
+describe('a watcher that speaks and tests nothing', () => {
+  beforeEach(() => begin(4));
+
+  test('all of them: one message, and it is over only when a connection works', async () => {
+    for (const id of [shanghai, tokyo]) world.watcher(id).idle = true;
+    world.path = broken(2);
+    await world.pass(600);
+    expect(world.heard()).toEqual(['2 个观察点没有测试任何节点']);
+    expect(world.telegram.arrived[0]?.text).toContain('节点状态不明');
+    expect(await world.open()).toEqual(['watcher/watcher:1', 'watcher/watcher:2']);
+    for (const id of [shanghai, tokyo]) world.watcher(id).idle = false;
+    world.path = works;
+    await world.pass(180);
+    expect(world.heard()).toEqual(['恢复：2 个观察点']);
+  });
+
+  test('after everything failed from there: that is not over by speaking', async () => {
+    world.path = ({ watcher }) => (watcher === shanghai ? 'nothing' : 'page');
+    await world.pass(120);
+    expect(world.heard()).toEqual(['观察点连不上任何节点：上海']);
+    world.watcher(shanghai).idle = true;
+    await world.pass(900);
+    expect(world.heard()).toEqual([]);
+    expect(await world.open()).toEqual(['watcher/watcher:1']);
+  });
+
+  test('a new one may take its time before its first result', async () => {
+    await world.addWatchers({ id: 3, name: '广州', inChina: true });
+    world.watcher(3).idle = true;
+    await world.pass(150);
+    world.watcher(3).idle = false;
+    await world.pass(300);
+    expect(await world.faults()).toEqual([]);
+  });
+});
+
+describe('a watcher that is switched off', () => {
+  const day = 86_400;
+  beforeEach(() => begin(4));
+  /** Lets so much time pass that nobody has to watch. */
+  const wait = async (seconds: number): Promise<void> => {
+    world.clock.advance((seconds - 300) * 1000);
+    await world.pass(300);
+  };
+
+  test('the last one: told once, also hours later, and that nobody tests the nodes', async () => {
+    await world.switchOff(tokyo, 10 * day);
+    await world.pass(120);
+    expect(world.heard()).toEqual([]);
+    await world.switchOff(shanghai, 10 * day);
+    world.path = broken(2);
+    await world.pass(4000);
+    expect(world.heard()).toEqual(['所有观察点都已停用']);
+    expect(world.telegram.arrived[0]?.text).toContain('没有人测试节点');
+    expect(await world.open()).toEqual(['watcher/watchers:all']);
+  });
+
+  test('the last one in China: told once, and what it means', async () => {
+    await world.switchOff(shanghai, 10 * day);
+    await world.pass(600);
+    expect(world.heard()).toEqual(['国内的观察点都已停用']);
+    expect(await world.open()).toEqual(['watcher/watchers:china']);
+  });
+
+  test('that ends by itself: it is waited for again, and has three minutes to speak', async () => {
+    await world.switchOff(shanghai, day);
+    await world.switchOff(tokyo, day);
+    await world.pass(60);
+    expect(world.heard()).toEqual(['所有观察点都已停用']);
+    world.watcher(tokyo).silent = false;
+    await wait(day - 60);
+    await world.pass(120);
+    expect(world.heard()).toEqual(['恢复：又有观察点在测试节点']);
+    await world.pass(300);
+    expect(world.heard()).toEqual(['观察点没有消息：上海']);
+    world.path = broken(2);
+    await world.pass(120);
+    expect(world.heard()).toEqual(['节点故障：节点 2']);
+  });
+
+  test('the database takes none that is switched off without an end, or for more than 30 days', async () => {
+    const off = (from: number | null, until: number | null) =>
+      world.db
+        .updateTable('health_watcher')
+        .set({ off_from: from, off_until: until })
+        .where('id', '=', tokyo)
+        .execute();
+    await expect(off(world.now, null)).rejects.toMatchObject({ number: 4025 });
+    await expect(off(null, world.now)).rejects.toMatchObject({ number: 4025 });
+    await expect(off(world.now, world.now - 1)).rejects.toMatchObject({ number: 4025 });
+    await expect(off(world.now, world.now + 30 * day + 1)).rejects.toMatchObject({ number: 4025 });
+    await off(world.now, world.now + 30 * day);
+  });
+});
+
+describe('a node that fails from one of three watchers in every other round', () => {
+  const names = ['上海', '广州', '东京', '法兰克福'];
+  const isBad = (): boolean => Math.floor(world.now / healthTimes.round) % 2 === 0;
+  /** `ids`: which of the four watchers there are. They test a node in this order. */
+  async function beginWith(...ids: readonly number[]): Promise<void> {
+    world = await World.begin(database);
+    await world.addWatchers(...ids.map((id) => ({ id, name: names[id - 1] ?? '', inChina: id <= 2 })));
+    await world.addNodes(...[1, 2, 3, 4].map((id) => ({ id, name: `节点 ${id}`, entries: [own(id)] })));
+    await world.pass(240);
+  }
+
+  test.each([1, 3, 4])(
+    'number %i of 上海, 东京 and 法兰克福: one fault that goes on, in the right place',
+    async (failing) => {
+      await beginWith(1, 3, 4);
+      world.path = ({ watcher, node }) => (watcher === failing && node === 2 && isBad() ? 'name' : 'page');
+      await world.pass(1200);
+      const place = failing === 1 ? 'china' : 'watcher';
+      expect(world.heard()).toEqual([failing === 1 ? '国内连不上节点：节点 2' : '国外观察点连不上节点：节点 2']);
+      expect(await world.faults()).toMatchObject([{ place, subject: 'node:2', ended_at: null }]);
+    },
+  );
+
+  test.each([1, 2])('number %i of two in China: what the other one says does not end it', async (failing) => {
+    await beginWith(1, 2, 3);
+    world.path = ({ watcher, node }) => (watcher === failing && node === 2 && isBad() ? 'name' : 'page');
+    await world.pass(1200);
+    expect(world.heard()).toEqual(['国内连不上节点：节点 2']);
+    expect(await world.open()).toEqual(['china/node:2']);
+    world.path = works;
+    await world.pass(120);
+    expect(world.heard()).toEqual(['恢复：节点 2']);
+  });
+
+  test.each(['falls silent', 'is switched off'])('the end is found when the one that failed %s', async (how) => {
+    await beginWith(1, 2, 3);
+    world.path = ({ watcher, node }) => (watcher === 2 && node === 2 ? 'name' : 'page');
+    await world.pass(120);
+    expect(world.heard()).toEqual(['国内连不上节点：节点 2']);
+    if (how === 'falls silent') world.watcher(2).silent = true;
+    else await world.switchOff(2, 86_400);
+    await world.pass(600);
+    expect(world.heard()).toContain('恢复：节点 2');
+    expect(await world.open()).not.toContain('china/node:2');
+  });
+});
+
+describe('the rounds of the worker are too far apart', () => {
+  beforeEach(() => begin(4));
+  const deaf = 'nobody who falls silent would be noticed';
+
+  test('silence cannot be judged: after five minutes the log says so loudly, and not in every round', async () => {
+    world.node(3).mute = true;
+    world.logged = '';
+    for (let times = 0; times < 16; times++) {
+      if (times === 4) expect(world.logged).not.toContain(deaf);
+      await world.pass(75, { works: false });
+      await world.work();
+    }
+    expect(world.logged.split(deaf)).toHaveLength(2);
+    expect(world.logged.split('\n').find((line) => line.includes(deaf))).toContain('"level":50');
+    await world.pass(300);
+    expect(world.heard()).toEqual(['节点没有向面板报到：节点 3']);
+  });
+
+  test('a watcher that is still silent is not over because the worker was away', async () => {
+    world.watcher(shanghai).silent = true;
+    await world.pass(300);
+    expect(world.heard()).toEqual(['观察点没有消息：上海']);
+    await world.db.updateTable('health_fault').set({ unstable: 1 }).execute();
+    await world.pass(3600);
+    await world.pass(120, { works: false });
+    await world.pass(600);
+    expect(world.heard().filter((line) => !line.startsWith('仍未恢复'))).toEqual([]);
+    expect(await world.open()).toEqual(['watcher/watcher:1']);
+  });
+});
+
 describe('what the watchers fetch and where the nodes check in', () => {
   beforeEach(() => begin(4));
 
@@ -424,11 +597,11 @@ describe('what is not to be told', () => {
     world.watcher(shanghai).silent = true;
     await world.pass(300);
     expect(world.heard()).toEqual(['观察点没有消息：上海']);
-    await world.db.updateTable('health_watcher').set({ enabled: 0 }).where('id', '=', shanghai).execute();
+    await world.switchOff(shanghai, 86_400);
     await world.pass(300);
-    expect(world.heard()).toEqual(['不再监测：上海']);
-    expect(world.telegram.arrived.at(-1)?.text).toContain('观察点已停用或删除');
-    expect(await world.open()).toEqual([]);
+    expect(world.heard()).toEqual(['不再监测：上海', '国内的观察点都已停用']);
+    expect(world.telegram.arrived.at(-2)?.text).toContain('观察点已停用或删除');
+    expect(await world.open()).toEqual(['watcher/watchers:china']);
   });
 
   test('a node with markup, a link and a line break in its name is told as it is, in one line', async () => {

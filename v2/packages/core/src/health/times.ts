@@ -23,6 +23,8 @@ export const times = {
   promise: 90,
   /** After so long without a round the worker begins to count silence anew, because it could not hear anybody. */
   gap: 60,
+  /** When nobody who falls silent would have been noticed for so long, somebody has to know that. */
+  deaf: 300,
   /** Every node checks in once in this time. */
   checkIn: 60,
   /** After so long without a word, somebody who should speak every minute or more often has fallen silent, and what they said last is old. */
@@ -31,7 +33,10 @@ export const times = {
   quiet: 90,
   /** Nodes whose last check-ins are no further apart than this have fallen silent together. */
   together: 120,
-  /** Nobody gets through an entry any more that was not tested for so long, while others are. */
+  /**
+   * Nobody gets through an entry any more that was not tested for so long, while others are. And when nothing about a
+   * node was left undecided for so long, the waiting for it begins anew.
+   */
   forgotten: 600,
   /** An hour: in which a fault may begin three times, and which has to be quiet before it counts as over then. */
   hour: 3600,

@@ -79,7 +79,7 @@ test('a message about hundreds of nodes fits into one of Telegram, and counts th
 });
 
 test('of watchers it says whether anybody still tests the nodes', () => {
-  const silent = fault('上海', { place: 'watcher', kind: 'watcher', detail: { silent: true }, affected: [] });
+  const silent = fault('上海', { place: 'watcher', kind: 'watcher', detail: { trouble: 'silent' }, affected: [] });
   expect(words.began([silent], setting)).toContain('其他观察点照常测试节点');
   expect(words.began([silent], { ...setting, isBlind: true })).toContain('节点状态不明');
   expect(words.began([silent], setting)).not.toContain('客户');

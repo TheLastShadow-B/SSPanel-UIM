@@ -142,7 +142,7 @@ export interface HealthFaultTable {
   id: HasDefault<Int64>;
   /** enum('node','entry','china','watcher','page','panel'): Where it is; docs/health.md says what each one means */
   place: 'node' | 'entry' | 'china' | 'watcher' | 'page' | 'panel';
-  /** varchar(270): What it is about, such as node:7, entry:192.0.2.1, watcher:2, page:1 or panel */
+  /** varchar(270): What it is about, such as node:7, entry:192.0.2.1, watcher:2, watchers:china, page:1 or panel */
   subject: string;
   /** varchar(255): The name of the node or watcher when it began, because it may be gone; empty for the others */
   subject_name: HasDefault<string>;
@@ -181,6 +181,15 @@ export interface HealthFaultNodeTable {
   node_id: Int64;
   /** varchar(255): Its name at that time */
   node_name: string;
+}
+
+export interface HealthHeldTable {
+  /** bigint(20) unsigned: The node; it may be gone */
+  node_id: Int64;
+  /** int(10) unsigned: For how long that was so, altogether. After a round of the watchers nobody waits any more */
+  seconds: number;
+  /** int(10) unsigned: When it was so last. The row goes some minutes later */
+  held_at: number;
 }
 
 export interface HealthMessageTable {
@@ -249,6 +258,8 @@ export interface HealthRoundTable {
   since: HasDefault<number>;
   /** int(10) unsigned: Since when nodes check in again after all were silent; 0 while they are */
   nodes_since: HasDefault<number>;
+  /** int(10) unsigned: Since when nobody who falls silent would be noticed, because the rounds are too far apart; 0 when they are not */
+  deaf_since: HasDefault<number>;
 }
 
 export interface HealthSenderTable {
@@ -271,12 +282,16 @@ export interface HealthWatcherTable {
   name: string;
   /** tinyint(1) unsigned: Whether it tests the way from China */
   in_china: number;
-  /** tinyint(1) unsigned: One that is switched off is not expected to say anything, and what it says does not count */
-  enabled: HasDefault<number>;
+  /** int(10) unsigned: Since when it is switched off: it is not expected to say anything then, and what it says does not count. NULL when it never was */
+  off_from: Nullable<number>;
+  /** int(10) unsigned: Until when, at most 30 days after that. To switch it on again earlier, set it to the present, and not to NULL */
+  off_until: Nullable<number>;
   /** char(64): SHA-256 of its key; the key itself is stored nowhere */
   key_hash: string;
   /** int(10) unsigned: When it last said anything; 0 when it never did */
   heard_at: HasDefault<number>;
+  /** int(10) unsigned: Since when it speaks without falling silent; 0 while it is silent or switched off. Only the worker writes it */
+  awake_since: HasDefault<number>;
 }
 
 export interface HourlyUsageTable {
@@ -906,6 +921,7 @@ export interface Tables {
   gift_card: GiftCardTable;
   health_fault: HealthFaultTable;
   health_fault_node: HealthFaultNodeTable;
+  health_held: HealthHeldTable;
   health_message: HealthMessageTable;
   health_mute: HealthMuteTable;
   health_result: HealthResultTable;

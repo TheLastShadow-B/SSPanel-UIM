@@ -59,7 +59,12 @@ beforeAll(async () => {
     .values([
       fault(1, { place: 'china', open_name: 'china/node:1', detail: JSON.stringify(detail), message_id: 1n }),
       fault(2, { place: 'entry', subject: 'entry:192.0.2.1', open_name: 'entry/entry:192.0.2.1' }),
-      fault(3, { place: 'watcher', subject: 'watcher:1', open_name: 'watcher/watcher:1', detail: '{"silent":true}' }),
+      fault(3, {
+        place: 'watcher',
+        subject: 'watcher:1',
+        open_name: 'watcher/watcher:1',
+        detail: '{"trouble":"silent"}',
+      }),
       fault(4, { place: 'panel', subject: 'panel', subject_name: '', open_name: 'panel/panel', message_id: 2n }),
       ended(5, 300),
       ended(6, 300, { end_reason: 'taken_in', taken_in_by: 2n }),
@@ -108,7 +113,7 @@ test('what is broken now comes all at once, the newest first, with everything th
         { id: 9, name: null },
       ],
       works_elsewhere: true,
-      silent: null,
+      trouble: null,
     },
     told: 'sent',
     muted_until: '2026-01-31T21:00:00+08:00',
@@ -119,7 +124,11 @@ test('what is broken now comes all at once, the newest first, with everything th
     told: 'no',
     muted_until: null,
   });
-  expect(silent).toMatchObject({ subject: { kind: 'watcher', id: 1 }, evidence: { silent: true }, muted_until: null });
+  expect(silent).toMatchObject({
+    subject: { kind: 'watcher', id: 1 },
+    evidence: { trouble: 'silent' },
+    muted_until: null,
+  });
   expect(panelAway).toMatchObject({ subject: { kind: 'panel', id: null, name: '' }, told: 'waiting' });
 });
 
@@ -191,6 +200,37 @@ describe('it says when nobody is told, so that the page can show it', () => {
     expect(meta).toMatchObject({ is_anybody_told: true, settings_to_mend: [] });
     expect(JSON.stringify(await read())).not.toContain('made-up-token');
   });
+});
+
+test('it says when nobody who falls silent would be noticed, because the worker looks too seldom', async () => {
+  const deafFor = async (seconds: number) => {
+    const row = { id: 1, round_at: now - 5, deaf_since: seconds === 0 ? 0 : now - seconds };
+    await db.replaceInto('health_round').values(row).execute();
+    return (await read()).meta;
+  };
+  expect(await deafFor(0)).toMatchObject({ is_looking: true, notices_silence: true });
+  // after every start it takes three minutes
+  expect(await deafFor(299)).toMatchObject({ notices_silence: true });
+  expect(await deafFor(300)).toMatchObject({ is_looking: true, notices_silence: false });
+});
+
+test('a fault about all watchers, or those in China, says so', async () => {
+  const off = (id: number, which: string) =>
+    fault(id, {
+      ...{ place: 'watcher', subject_name: '' },
+      subject: `watchers:${which}`,
+      open_name: `watcher/watchers:${which}`,
+    });
+  await db
+    .insertInto('health_fault')
+    .values([off(20, 'all'), off(21, 'china')])
+    .execute();
+  const { data } = await read();
+  await db.deleteFrom('health_fault').where('id', 'in', ['20', '21']).execute();
+  expect(data.slice(0, 2).map(({ subject }) => subject)).toEqual([
+    { kind: 'watchers_in_china', id: null, name: '' },
+    { kind: 'all_watchers', id: null, name: '' },
+  ]);
 });
 
 test('nothing secret is in it: no key of the bot or of a watcher, and not the words of a message', async () => {

@@ -21,13 +21,19 @@ function cell(watcher: number, node: number, entry: string, how: 'works' | 'fail
   return { watcher, node, entry, pages: [null, null], ...fine, ...more };
 }
 
+/** A watcher that speaks, and began to do so a minute ago: nobody expects results of it yet. */
+const watcherOf = (id: number, more: Partial<Seen['watchers'][number]> = {}): Seen['watchers'][number] => ({
+  ...{ id, inChina: id === inside, heardAt: now, onSince: 0, awakeSince: now - 60 },
+  ...more,
+});
+
 const seen = (more: Partial<Seen> & Pick<Seen, 'tests'>): Seen => ({
   now,
   listening: { since: t - 86_400, nodesSince: t - 86_400 },
-  watchers: [
-    { id: inside, inChina: true, heardAt: now },
-    { id: abroad, inChina: false, heardAt: now },
-  ],
+  watchers: [watcherOf(inside), watcherOf(abroad)],
+  off: [],
+  held: new Map(),
+  open: [],
   nodes: [1, 2, 3].map((id) => ({ id, visible: true, lastCheckIn: now - 30, carriers: [] })),
   ...more,
 });
@@ -129,7 +135,7 @@ describe('where a fault is', () => {
       expect(found(diagnosis)).toEqual([`watcher/watcher:${blind}`]);
       expect(diagnosis.findings.get(`watcher/watcher:${blind}`)).toMatchObject({
         affected: [],
-        detail: { silent: false, alone: false },
+        detail: { trouble: 'cut_off', alone: false },
       });
     }
   });
@@ -141,7 +147,7 @@ describe('where a fault is', () => {
 
   test('everything fails from the only watcher that there is: the watcher, which nobody can confirm', () => {
     const tests = direct([1, 2, 3], () => true).filter(({ watcher }) => watcher === abroad);
-    const diagnosis = diagnose(seen({ tests, watchers: [{ id: abroad, inChina: false, heardAt: now }] }));
+    const diagnosis = diagnose(seen({ tests, watchers: [watcherOf(abroad)] }));
     expect(found(diagnosis)).toEqual([`watcher/watcher:${abroad}`]);
     expect(diagnosis.findings.get(`watcher/watcher:${abroad}`)?.detail).toMatchObject({ alone: true });
   });
@@ -217,7 +223,9 @@ describe('results that do not belong to the same time', () => {
         }),
       );
     expect(found(at(20))).toEqual([]);
-    expect(at(20).judge({ place: 'node', subject: 'node:2' }).state).toBe('waiting');
+    // it still fails from there, so nothing good that was seen before counts
+    expect(at(20).judge({ place: 'node', subject: 'node:2' }).state).toBe('failing');
+    expect(at(20).held).toEqual([2]);
     expect(found(at(times.wait - 1))).toEqual([]);
     expect(found(at(times.wait))).toEqual(['node/node:2']);
   });
@@ -320,7 +328,7 @@ describe('results that do not belong to the same time', () => {
 
 describe('silence', () => {
   const quiet = (...silent: number[]): Seen['watchers'] =>
-    [inside, abroad].map((id) => ({ id, inChina: id === inside, heardAt: silent.includes(id) ? now - 180 : now }));
+    [inside, abroad].map((id) => watcherOf(id, { heardAt: silent.includes(id) ? now - 180 : now }));
 
   test('a watcher that was not heard for three minutes is a fault, and what it said last counts no more', () => {
     const tests = direct([1, 2, 3], (watcher, node) => watcher === abroad && node === 2);
@@ -328,7 +336,7 @@ describe('silence', () => {
     expect(found(diagnosis)).toEqual([`watcher/watcher:${abroad}`]);
     expect(diagnosis.findings.get(`watcher/watcher:${abroad}`)).toMatchObject({
       since: now - 180,
-      detail: { silent: true },
+      detail: { trouble: 'silent' },
     });
     const almost = quiet().map((one) => ({ ...one, heardAt: now - 179 }));
     expect(found(diagnose(seen({ tests: direct([1, 2, 3], () => false), watchers: almost })))).toEqual([]);
@@ -344,7 +352,7 @@ describe('silence', () => {
   });
 
   test('a watcher that was never heard is still being set up', () => {
-    const watchers = [{ id: inside, inChina: true, heardAt: 0 }];
+    const watchers = [watcherOf(inside, { heardAt: 0, awakeSince: 0 })];
     expect(found(diagnose(seen({ tests: [], watchers })))).toEqual([]);
   });
 
@@ -357,6 +365,126 @@ describe('silence', () => {
       watchers: quiet(inside, abroad).map((one) => ({ ...one, heardAt: now - 400 })),
     };
     expect(found(diagnose(seen({ ...quietAll, listening })))).toEqual([]);
+  });
+});
+
+describe('a watcher that speaks and tests nothing', () => {
+  const judged = (diagnosis: Diagnosis) => diagnosis.judge({ place: 'watcher', subject: `watcher:${inside}` });
+  const [mine, others] = [inside, abroad].map((id) =>
+    direct([1, 2, 3], () => false).filter(({ watcher }) => watcher === id),
+  );
+  const lastTested = (ago: number) => (mine ?? []).map((test) => ({ ...test, at: now - ago }));
+  const tests = (ago: number) => [...lastTested(ago), ...(others ?? [])];
+  const allDay = { awakeSince: t - 86_400 };
+  const watchers = [watcherOf(inside, allDay), watcherOf(abroad, allDay)];
+
+  test('is a fault after three minutes, counted from its last result', () => {
+    expect(found(diagnose(seen({ tests: tests(179), watchers })))).toEqual([]);
+    expect(diagnose(seen({ tests: tests(179), watchers })).isSettling).toBe(true);
+    const diagnosis = diagnose(seen({ tests: tests(180), watchers }));
+    expect(found(diagnosis)).toEqual([`watcher/watcher:${inside}`]);
+    expect(judged(diagnosis)).toMatchObject({ finding: { since: now - 180, detail: { trouble: 'idle' } } });
+  });
+
+  test('or from when it began to speak, was switched on, or could be heard again', () => {
+    const only = (more: Partial<Seen['watchers'][number]>, listening = { since: 0, nodesSince: 0 }) =>
+      found(
+        diagnose(
+          seen({
+            tests: others ?? [],
+            watchers: [watcherOf(inside, { ...allDay, ...more }), watcherOf(abroad)],
+            listening,
+          }),
+        ),
+      );
+    expect(only({ awakeSince: now - 179 })).toEqual([]);
+    expect(only({ awakeSince: now - 180 })).toEqual([`watcher/watcher:${inside}`]);
+    expect(only({ onSince: now - 179 })).toEqual([]);
+    expect(only({}, { since: now - 179, nodesSince: 0 })).toEqual([]);
+  });
+
+  test('is no fault while there is no node that it could test', () => {
+    const nodes = [
+      { id: 1, visible: false, lastCheckIn: now, carriers: [] },
+      { id: 2, visible: true, lastCheckIn: 0, carriers: [] },
+      { id: 3, visible: true, lastCheckIn: now - 200, carriers: [] },
+    ];
+    expect(found(diagnose(seen({ tests: [], nodes, watchers })))).toEqual(['panel/node:3']);
+  });
+
+  test('is over when a connection works, and not because it speaks', () => {
+    const fresh = { ...watcherOf(inside), awakeSince: now - 20 };
+    const speaks = diagnose(seen({ tests: others ?? [], watchers: [fresh, watcherOf(abroad)] }));
+    expect(judged(speaks).state).toBe('waiting');
+    expect(judged(diagnose(seen({ tests: tests(5) })))).toEqual({ state: 'gone', news: t, at: t - 86_400 });
+    // nobody could be heard for a while, and it has not spoken since long before that
+    const silent = watcherOf(inside, { heardAt: now - 4000, awakeSince: 0 });
+    const listening = { since: now - 30, nodesSince: now - 30 };
+    const diagnosis = diagnose(seen({ tests: [], watchers: [silent, watcherOf(abroad)], listening }));
+    expect(judged(diagnosis).state).toBe('waiting');
+  });
+
+  test('what it said last is no fault of a node, when everything had failed from there', () => {
+    const before = { failures: 9, since: now - 900, at: now - 170, reached: 'nothing' } as const;
+    const last = (mine ?? []).slice(0, 1).map((test) => ({ ...test, ...before }));
+    const open = [{ place: 'watcher', subject: `watcher:${inside}` }] as const;
+    const left = [...last, ...(others ?? [])];
+    expect(found(diagnose(seen({ tests: left, open })))).toEqual([`watcher/watcher:${inside}`]);
+  });
+});
+
+describe('watchers that are switched off', () => {
+  const [inChina, elsewhere] = [
+    { inChina: true, since: t - 500 },
+    { inChina: false, since: t - 90 },
+  ];
+  const open = { place: 'watcher', subject: 'watchers:china' } as const;
+
+  test('the last one in China, or the last one at all', () => {
+    const china = diagnose(seen({ tests: [], watchers: [watcherOf(abroad, { awakeSince: now })], off: [inChina] }));
+    expect(china.findings.get('watcher/watchers:china')).toMatchObject({ since: t - 500 });
+    const all = diagnose(seen({ tests: [], watchers: [], off: [inChina, elsewhere] }));
+    expect(found(all)).toEqual(['watcher/watchers:all']);
+    expect(all.findings.get('watcher/watchers:all')).toMatchObject({ since: t - 90 });
+    expect(all.judge(open)).toEqual({ state: 'taken_in', by: 'watcher/watchers:all' });
+    // one that is still being set up does not watch yet
+    const setUp = watcherOf(abroad, { heardAt: 0, awakeSince: 0 });
+    expect(found(diagnose(seen({ tests: [], watchers: [setUp], off: [inChina] })))).toEqual(['watcher/watchers:all']);
+  });
+
+  test('is over when one is switched on again, and dropped when there are none any more', () => {
+    const tests = direct([1, 2, 3], () => false);
+    const on = diagnose(seen({ tests, off: [inChina, elsewhere] }));
+    expect(found(on)).toEqual([]);
+    expect(on.judge(open).state).toBe('gone');
+    expect(diagnose(seen({ tests: [], watchers: [] })).judge(open)).toEqual({ state: 'dropped', reason: 'deleted' });
+  });
+
+  test('one that is switched on again has three minutes to speak', () => {
+    const back = (onSince: number) =>
+      found(
+        diagnose(seen({ tests: [], watchers: [watcherOf(inside, { heardAt: t - 9000, onSince, awakeSince: 0 })] })),
+      );
+    expect(back(now - 179)).toEqual([]);
+    expect(back(now - 180)).toEqual([`watcher/watcher:${inside}`]);
+  });
+});
+
+describe('a node that fails from one place again and again, and never long enough to compare', () => {
+  // it worked from China before it failed from elsewhere, as in every round so far
+  const mine = '192.0.2.102';
+  const tests = [
+    ...direct([1, 3], () => false),
+    cell(abroad, 2, mine, 'fails'),
+    cell(inside, 2, mine, { at: t - 1, round: t - times.round }),
+  ];
+
+  test('is waited for during one round altogether, and then what the others said last counts', () => {
+    const after = (seconds: number) => diagnose(seen({ tests, held: new Map([[2, seconds]]) }));
+    expect(found(after(times.round - 1))).toEqual([]);
+    expect(after(times.round - 1).held).toEqual([2]);
+    expect(found(after(times.round))).toEqual(['watcher/node:2']);
+    expect(after(times.round).held).toEqual([]);
   });
 });
 
@@ -404,7 +532,7 @@ describe('check-ins', () => {
   });
 
   test('watchers that fall silent together with all nodes are explained by the panel', () => {
-    const watchers = [{ id: inside, inChina: true, heardAt: now - 200 }];
+    const watchers = [watcherOf(inside, { heardAt: now - 200 })];
     expect(found(diagnose(seen({ nodes: checkedIn(200, 185, 190), tests: [], watchers })))).toEqual(['panel/panel']);
     expect(found(diagnose(seen({ nodes: checkedIn(150, 130, 125), tests: [], watchers })))).toEqual([]);
   });
@@ -443,10 +571,7 @@ describe('whether more is to come', () => {
 
   test('a watcher or a node that should have spoken by now', () => {
     const tests = direct([1, 2, 3], () => false);
-    const watchers = (heardAt: number) => [
-      { id: inside, inChina: true, heardAt: now },
-      { id: abroad, inChina: false, heardAt },
-    ];
+    const watchers = (heardAt: number) => [watcherOf(inside), watcherOf(abroad, { heardAt })];
     const nodes = (lastCheckIn: number) => [
       { id: 1, visible: true, lastCheckIn: now, carriers: [] },
       { id: 2, visible: true, lastCheckIn, carriers: [] },

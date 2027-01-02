@@ -5,8 +5,10 @@ import type { FaultDetail, FaultPlace, Step } from '@panel/core';
 /** A fault, as far as the words need it. */
 export interface Told {
   readonly place: FaultPlace;
-  /** What it is about: `node`, `entry`, `watcher`, `page` or `panel`. */
+  /** What it is about: `node`, `entry`, `watcher`, `watchers`, `page` or `panel`. */
   readonly kind: string;
+  /** Of `watchers`: only those in China. */
+  readonly isInChina?: boolean;
   /** The name of the node or the watcher, or the address of the entry. */
   readonly name: string;
   readonly unstable: boolean;
@@ -88,10 +90,11 @@ function period(from: number, to: number, zone: string): string {
 
 /** What is wrong, for one and for several of the same kind. */
 function headline(faults: Some): string {
-  const [{ place, kind, name, unstable, detail }] = faults;
+  const [{ place, kind, name, unstable, detail, isInChina }] = faults;
   const several = faults.length > 1 ? faults.length : undefined;
   const one = plain(name);
   const unit = { node: '个节点', entry: '个入口', watcher: '个观察点' }[kind] ?? '处';
+  if (kind === 'watchers') return isInChina === true ? '国内的观察点都已停用' : '所有观察点都已停用';
   if (unstable) return several ? `${several} ${unit}时好时坏` : `时好时坏：${one}`;
   switch (place) {
     case 'node':
@@ -104,7 +107,9 @@ function headline(faults: Some): string {
       return several ? `部分入口连不上 ${several} 个节点` : `部分入口连不上节点：${one}`;
     case 'watcher':
       if (kind === 'node') return several ? `国外观察点连不上 ${several} 个节点` : `国外观察点连不上节点：${one}`;
-      if (detail.silent === true) return several ? `${several} 个观察点没有消息` : `观察点没有消息：${one}`;
+      if (detail.trouble === 'silent') return several ? `${several} 个观察点没有消息` : `观察点没有消息：${one}`;
+      if (detail.trouble === 'idle')
+        return several ? `${several} 个观察点没有测试任何节点` : `观察点没有测试任何节点：${one}`;
       return several ? `${several} 个观察点连不上任何节点` : `观察点连不上任何节点：${one}`;
     case 'page':
       return `测试网页打不开：${one}`;
@@ -158,7 +163,15 @@ function place(faults: Some, { watchers }: Setting): string[] {
 
 /** What it means for customers and for the books. */
 function effect(faults: Some, { customers, isBlind }: Setting): string[] {
-  const [{ place: where, kind, detail }] = faults;
+  const [{ place: where, kind, detail, isInChina }] = faults;
+  if (kind === 'watchers') {
+    return [
+      isInChina === true
+        ? '现在没有人从国内测试节点，国内连不上时不会有通知'
+        : '现在没有人测试节点，只有节点不向面板报到时才会有通知',
+      '停用到期后会自动恢复',
+    ];
+  }
   const affected = [...new Set(faults.flatMap((fault) => fault.affected))];
   const lines: string[] = [];
   if (kind === 'entry' || kind === 'panel') lines.push(`影响 ${affected.length} 个节点：${list(affected)}`);
@@ -178,8 +191,11 @@ function effect(faults: Some, { customers, isBlind }: Setting): string[] {
 /** What to look at first. */
 function advice(faults: Some): string[] {
   const [{ place: where, kind, detail }] = faults;
+  if (kind === 'watchers') return [];
   if (kind === 'watcher') {
-    return [detail.silent === true ? '先看：观察点的机器是否在线' : '先看：观察点机器自己的网络'];
+    if (detail.trouble === 'silent') return ['先看：观察点的机器是否在线'];
+    if (detail.trouble === 'idle') return ['先看：测试用的客户账号是否过期或停用，观察点的日志'];
+    return ['先看：观察点机器自己的网络'];
   }
   if (where === 'panel') {
     return [kind === 'panel' ? '先看：面板的域名、证书和前面的网页服务器' : '先看：节点机器到面板的网络，XrayR 的日志'];
@@ -223,6 +239,7 @@ const called = (faults: readonly Told[]): string => {
   const [first] = faults;
   if (!first) return '';
   if (first.kind === 'panel') return '节点又能向面板报到';
+  if (first.kind === 'watchers') return first.isInChina === true ? '国内又有观察点在测试节点' : '又有观察点在测试节点';
   const unit = { node: '个节点', entry: '个入口', watcher: '个观察点' }[first.kind] ?? '处';
   return faults.length > 1 ? `${faults.length} ${unit}` : plain(first.name);
 };

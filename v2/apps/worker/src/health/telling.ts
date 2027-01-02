@@ -24,10 +24,13 @@ export interface Ended extends EndedFault {
 
 /**
  * What breaks at the same moment is found bit by bit, because the watchers and the check-ins come round one after the
- * other. So a message waits for the rest, if there is any, until the first thing failed so long ago.
+ * other. So a message waits for the rest, if there is any, until the first thing failed so long ago. That somebody has
+ * fallen silent is only known after three minutes.
  */
-const patience = ({ place }: OpenFault): number =>
-  place === 'watcher' || place === 'panel' ? healthTimes.silence + healthTimes.checkIn : healthTimes.wait;
+const patience = ({ place, detail }: OpenFault): number =>
+  place === 'panel' || detail.trouble === 'silent' || detail.trouble === 'idle'
+    ? healthTimes.silence + healthTimes.checkIn
+    : healthTimes.wait;
 /** What works again is found in the same way. Counted from when it began to work, because two rounds are needed. */
 const patienceAtTheEnd = 180;
 
@@ -42,7 +45,17 @@ const told = (fault: OpenFault, { nodes, watchers }: Facts): words.Told => {
   const named = kind === 'node' ? nodes : kind === 'watcher' ? watchers : [];
   const current = named.find(({ id }) => fault.subject === `${kind}:${id}`)?.name;
   const { place, unstable, detail, beganAt, affected } = fault;
-  return { place, kind, name: current ?? fault.name, unstable, detail, beganAt, affected: [...affected.values()] };
+  const isInChina = fault.subject === 'watchers:china';
+  return {
+    place,
+    kind,
+    isInChina,
+    name: current ?? fault.name,
+    unstable,
+    detail,
+    beganAt,
+    affected: [...affected.values()],
+  };
 };
 
 /** How many customers used one of these nodes in the last hour. */
@@ -71,7 +84,7 @@ async function store(
 
 /** Which faults share a message: those that are the same kind of trouble and begin in the same round. */
 const sortOf = (fault: OpenFault): string =>
-  [fault.place, kindOf(fault), fault.unstable, fault.detail.silent === true].join('/');
+  [fault.place, kindOf(fault), fault.unstable, fault.detail.trouble].join('/');
 
 const idsOf = (faults: readonly { readonly id: string }[]): string[] => faults.map(({ id }) => id);
 const isSilent = (fault: OpenFault, { facts, now }: News): boolean =>
@@ -94,9 +107,14 @@ function beginsToTell(news: News): readonly Some<OpenFault>[] {
   });
 }
 
-/** The open faults of which the operator was told so long ago that they have to hear of them again. By message. */
+/**
+ * The open faults of which the operator was told so long ago that they have to hear of them again. By message. Nobody
+ * has to be reminded of a watcher that they have switched off, which ends by itself.
+ */
 async function remindersToTell(db: Unit, news: News): Promise<readonly [string, Some<News['left'][number]>][]> {
-  const known = news.left.filter(({ fault }) => fault.messageId !== null && !isSilent(fault, news));
+  const known = news.left.filter(
+    ({ fault }) => fault.messageId !== null && kindOf(fault) !== 'watchers' && !isSilent(fault, news),
+  );
   const messages = [...new Set(known.flatMap(({ fault }) => fault.messageId ?? []))];
   if (messages.length === 0) return [];
   const rows = await db.selectFrom('health_message').select(['id', 'sent_at']).where('id', 'in', messages).execute();
@@ -124,8 +142,12 @@ export async function keepUntold(db: Unit, news: News): Promise<Missed> {
 export async function storeMessages(db: Unit, news: News): Promise<void> {
   const { left, ended, facts, now, zone } = news;
   const watchers = new Map(facts.watchers.map(({ id, name }) => [id, name]));
-  const silent = new Set(left.flatMap(({ fault }) => (fault.detail.silent === true ? [fault.subject] : [])));
-  const isBlind = facts.watchers.every(({ id }) => silent.has(`watcher:${id}`));
+  const idle = new Set(
+    left.flatMap(({ fault: { subject, detail } }) =>
+      detail.trouble === 'silent' || detail.trouble === 'idle' ? [subject] : [],
+    ),
+  );
+  const isBlind = facts.watchers.every(({ id }) => idle.has(`watcher:${id}`));
 
   const ends = [...facts.untold, ...endsToTell(news)];
   for (const [message, group] of Map.groupBy(ends, ({ fault }) => fault.messageId)) {

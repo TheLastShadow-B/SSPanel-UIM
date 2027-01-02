@@ -26,12 +26,19 @@ export function changeBegan(tests: readonly Tested[]): number {
  * differ can both be right, one after the other. Each says since when it has been so: when one of them was made before
  * the other began, it is outdated, and the same watcher tests it again in the next round. Until then there is nothing to
  * say, but nobody waits for it longer than for anything else.
+ *
+ * `isTired`: nobody waits for this node any more, because it failed again and again and was good again each time before
+ * the others had come round. They did come round meanwhile, and it worked from there, so what they said last counts.
  */
-export function compare(tests: readonly Tested[], now: number): Compared {
+export function compare(
+  tests: readonly Tested[],
+  now: number,
+  isTired: (node: number) => boolean = () => false,
+): Compared {
   const working = tests.filter(({ failures }) => failures === 0);
   const failing = tests.filter(({ failures }) => failures >= failuresOfAFault);
   const [lastFailure, lastSuccess] = [newest(failing), newest(working)];
-  const works = working.filter(({ at }) => at >= lastFailure);
+  const works = working.filter(({ at, node }) => at >= lastFailure || isTired(node));
   const fails = failing.filter(({ at }) => at >= lastSuccess);
   const isPatient = (began: number): boolean => now - began < times.wait;
   const beingTried = tests.filter(({ failures }) => failures > 0 && failures < failuresOfAFault);

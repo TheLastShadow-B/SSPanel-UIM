@@ -7,6 +7,7 @@ export {
   diagnose,
   faultName,
   faultPlaces,
+  watcherTroubles,
   type Diagnosis,
   type FaultDetail,
   type FaultName,
@@ -16,8 +17,9 @@ export {
   type Seen,
   type Subject,
   type Tested,
+  type WatcherTrouble,
 } from './health/diagnosis.ts';
-export { listen, type Listening } from './health/listening.ts';
+export { awakeSince, isDeaf, listen, type Listening } from './health/listening.ts';
 export { times as healthTimes } from './health/times.ts';
 export { Money, type Rounding } from './money/money.ts';
 export { nodeProblem, nodeState, type NodeCondition, type NodeProblem, type NodeState } from './nodes/node-state.ts';

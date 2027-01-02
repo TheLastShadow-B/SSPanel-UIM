@@ -29,14 +29,16 @@ const named = z.object({
 
 const subject = z
   .object({
-    kind: z.enum(['node', 'entry', 'watcher', 'page', 'panel']).meta({
-      description: '`panel`: no node at all checks in, so it is the panel or the way to it',
+    kind: z.enum(['node', 'entry', 'watcher', 'all_watchers', 'watchers_in_china', 'page', 'panel']).meta({
+      description:
+        '`panel`: no node at all checks in, so it is the panel or the way to it. `all_watchers`, `watchers_in_china`: ' +
+        'the last one of them was switched off, so nobody tests the nodes, or nobody does so from China',
     }),
     id: id.nullable().meta({ description: 'The number of the node, the watcher or the page. Null for the others' }),
     name: z.string().meta({
       description:
         'The name that the node or the watcher had when the fault began; it can have another one now, or be gone. For ' +
-        'an entry its address. Empty for a page and for the panel. Plain text',
+        'an entry its address. Empty for the others. Plain text',
     }),
   })
   .meta({ description: 'What the fault is about' });
@@ -59,9 +61,14 @@ const evidence = z
     works_elsewhere: z.boolean().nullable().meta({
       description: 'True when it is certain that others still get through. Null when that is not known',
     }),
-    silent: z.boolean().nullable().meta({
-      description: 'For a watcher: true when it says nothing, false when nothing works from there. Null for the rest',
-    }),
+    trouble: z
+      .enum(['silent', 'idle', 'cut_off'])
+      .nullable()
+      .meta({
+        description:
+          'What is wrong with a watcher. `silent`: it says nothing. `idle`: it speaks and tests no node. `cut_off`: ' +
+          'nothing works from there. Null for everything else',
+      }),
   })
   .meta({ description: 'What the watchers saw last while it was broken' });
 
@@ -144,6 +151,11 @@ export const faultList = answer.extend({
       description:
         'Whether that was less than a minute ago. When it is false, the worker stands still, and a list without open ' +
         'faults does not mean that all is well',
+    }),
+    notices_silence: z.boolean().meta({
+      description:
+        'Whether a node or a watcher that falls silent would be noticed. False when the worker has looked too seldom ' +
+        'for five minutes or more: it looks, and cannot tell who has fallen silent',
     }),
     is_anybody_told: z.boolean().meta({
       description:

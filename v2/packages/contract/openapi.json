@@ -22,8 +22,8 @@
             "properties": {
               "kind": {
                 "type": "string",
-                "enum": ["node", "entry", "watcher", "page", "panel"],
-                "description": "`panel`: no node at all checks in, so it is the panel or the way to it"
+                "enum": ["node", "entry", "watcher", "all_watchers", "watchers_in_china", "page", "panel"],
+                "description": "`panel`: no node at all checks in, so it is the panel or the way to it. `all_watchers`, `watchers_in_china`: the last one of them was switched off, so nobody tests the nodes, or nobody does so from China"
               },
               "id": {
                 "type": ["integer", "null"],
@@ -32,7 +32,7 @@
               },
               "name": {
                 "type": "string",
-                "description": "The name that the node or the watcher had when the fault began; it can have another one now, or be gone. For an entry its address. Empty for a page and for the panel. Plain text"
+                "description": "The name that the node or the watcher had when the fault began; it can have another one now, or be gone. For an entry its address. Empty for the others. Plain text"
               }
             },
             "required": ["kind", "id", "name"],
@@ -108,12 +108,13 @@
                 "type": ["boolean", "null"],
                 "description": "True when it is certain that others still get through. Null when that is not known"
               },
-              "silent": {
-                "type": ["boolean", "null"],
-                "description": "For a watcher: true when it says nothing, false when nothing works from there. Null for the rest"
+              "trouble": {
+                "type": ["string", "null"],
+                "enum": ["silent", "idle", "cut_off", null],
+                "description": "What is wrong with a watcher. `silent`: it says nothing. `idle`: it speaks and tests no node. `cut_off`: nothing works from there. Null for everything else"
               }
             },
-            "required": ["reached", "entries", "watchers", "works_elsewhere", "silent"],
+            "required": ["reached", "entries", "watchers", "works_elsewhere", "trouble"],
             "description": "What the watchers saw last while it was broken"
           },
           "told": {
@@ -1258,6 +1259,10 @@
                           "type": "boolean",
                           "description": "Whether that was less than a minute ago. When it is false, the worker stands still, and a list without open faults does not mean that all is well"
                         },
+                        "notices_silence": {
+                          "type": "boolean",
+                          "description": "Whether a node or a watcher that falls silent would be noticed. False when the worker has looked too seldom for five minutes or more: it looks, and cannot tell who has fallen silent"
+                        },
                         "is_anybody_told": {
                           "type": "boolean",
                           "description": "Whether somebody is set who hears of faults. When it is false, every fault is kept and nobody is told, and the page has to say so. That Telegram takes no message for a while is not meant: then `told` is `waiting`"
@@ -1273,6 +1278,7 @@
                         "next_cursor",
                         "last_look",
                         "is_looking",
+                        "notices_silence",
                         "is_anybody_told",
                         "settings_to_mend"
                       ]

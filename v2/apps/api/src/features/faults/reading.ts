@@ -1,5 +1,5 @@
 import type { fault, faultList, faultQuestions } from '@panel/contract';
-import { healthTimes, mutedUntil, type Mute } from '@panel/core';
+import { healthTimes, isDeaf, mutedUntil, type Mute, type Subject } from '@panel/core';
 import type { Unit } from '@panel/db';
 import { readDetail, readRecipient, readSubject, type Log } from '@panel/program';
 import { z } from 'zod';
@@ -29,7 +29,7 @@ const faultRow = z.object({
 const affectedRow = z.object({ fault_id: number, node_id: number, node_name: z.string() });
 const watcherRow = z.object({ id: whole, name: z.string() });
 const muteRow = z.object({ subject: z.string(), begins_at: whole, ends_at: whole });
-const roundRow = z.object({ round_at: whole });
+const roundRow = z.object({ round_at: whole, deaf_since: whole });
 
 const usualLimit = 50;
 
@@ -46,8 +46,8 @@ function describe(row: z.output<typeof faultRow>, around: Around): z.input<typeo
   const subject = readSubject(row.subject);
   if (subject === undefined) return undefined;
   const { zone, now } = around;
-  const [kind, rest] = subject === 'panel' ? (['panel', ''] as const) : splitSubject(subject);
-  const { reached, entries = [], watchers = [], works, silent } = readDetail(row.detail);
+  const { kind, id } = aboutWhat(subject);
+  const { reached, entries = [], watchers = [], works, trouble } = readDetail(row.detail);
   const affected = around.affected.get(row.id) ?? [];
   const until =
     row.ended_at === null
@@ -56,7 +56,7 @@ function describe(row: z.output<typeof faultRow>, around: Around): z.input<typeo
   return {
     id: row.id,
     place: row.place,
-    subject: { kind, id: kind === 'entry' || kind === 'panel' ? null : Number(rest), name: row.subject_name },
+    subject: { kind, id, name: row.subject_name },
     unstable: row.unstable !== 0,
     began: timeIn(zone, row.began_at),
     certain: timeIn(zone, row.opened_at),
@@ -69,16 +69,20 @@ function describe(row: z.output<typeof faultRow>, around: Around): z.input<typeo
       entries: [...entries],
       watchers: watchers.map((id) => ({ id, name: around.watchers.get(id) ?? null })),
       works_elsewhere: works ?? null,
-      silent: silent ?? null,
+      trouble: trouble ?? null,
     },
     told: row.message_id === null ? 'no' : row.waiting_id === null ? 'sent' : 'waiting',
     muted_until: until === undefined ? null : timeIn(zone, until),
   };
 }
 
-function splitSubject(subject: string): readonly ['node' | 'entry' | 'watcher' | 'page', string] {
-  const [kind, rest = ''] = subject.split(/:(.*)/s);
-  return [z.enum(['node', 'entry', 'watcher', 'page']).parse(kind), rest];
+function aboutWhat(subject: Subject): Pick<z.input<typeof fault>['subject'], 'kind' | 'id'> {
+  if (subject === 'panel') return { kind: 'panel', id: null };
+  if (subject === 'watchers:all') return { kind: 'all_watchers', id: null };
+  if (subject === 'watchers:china') return { kind: 'watchers_in_china', id: null };
+  const [kind, id] = subject.split(/:(.*)/s);
+  const known = z.enum(['node', 'entry', 'watcher', 'page']).parse(kind);
+  return { kind: known, id: known === 'entry' ? null : Number(id) };
 }
 
 /** The faults that were asked for. What was ended goes back in time, page by page, from the one that ended last. */
@@ -116,7 +120,7 @@ export async function readFaults(
   const [rows, { total }, round, watchers, mutes, told] = await Promise.all([
     query.execute(),
     ofState.select((row) => row.fn.countAll().as('total')).executeTakeFirstOrThrow(),
-    db.selectFrom('health_round').select('round_at').where('id', '=', 1).executeTakeFirst(),
+    db.selectFrom('health_round').select(['round_at', 'deaf_since']).where('id', '=', 1).executeTakeFirst(),
     db.selectFrom('health_watcher').select(['id', 'name']).execute(),
     isOpen
       ? db.selectFrom('health_mute').select(['subject', 'begins_at', 'ends_at']).where('ends_at', '>', now).execute()
@@ -153,7 +157,7 @@ export async function readFaults(
       .map((row) => ({ subject: row.subject, from: row.begins_at, until: row.ends_at })),
   };
   const last = page.at(-1);
-  const lookedAt = round ? roundRow.parse(round).round_at : 0;
+  const { round_at: lookedAt, deaf_since: deafSince } = roundRow.parse(round ?? { round_at: 0, deaf_since: 0 });
   return {
     data: page.flatMap((row) => {
       const described = describe(row, around);
@@ -165,6 +169,7 @@ export async function readFaults(
       next_cursor: found.length > page.length && last ? `${last.ended_at ?? 0}-${last.id}` : null,
       last_look: lookedAt === 0 ? null : timeIn(zone, lookedAt),
       is_looking: lookedAt !== 0 && Math.abs(now - lookedAt) < healthTimes.gap,
+      notices_silence: !isDeaf({ deafSince }, now),
       is_anybody_told: told.recipient !== undefined,
       settings_to_mend: [...(told.toMend ?? [])],
     },

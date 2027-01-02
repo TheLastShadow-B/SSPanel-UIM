@@ -2,7 +2,7 @@ import type { CarrierState } from '../probes/line-state.ts';
 import { steps, type Counted, type Step } from './attempt.ts';
 import { changeBegan, compare, isKnown, type Compared } from './compare.ts';
 import { lastHeard } from './listening.ts';
-import { times } from './times.ts';
+import { failuresOfAFault, isAhead, times } from './times.ts';
 
 /**
  * Where a fault is. `node`: the node itself. `entry`: the address by which nodes are reached, or the way from it to one
@@ -13,7 +13,15 @@ export const faultPlaces = ['node', 'entry', 'china', 'watcher', 'page', 'panel'
 export type FaultPlace = (typeof faultPlaces)[number];
 
 /** What a fault is about. Together with the place it names a fault; only one of each can be open. */
-export type Subject = `node:${number}` | `entry:${string}` | `watcher:${number}` | `page:${number}` | 'panel';
+export type Subject =
+  | `node:${number}`
+  | `entry:${string}`
+  | `watcher:${number}`
+  /** All watchers, or all in China. */
+  | 'watchers:all'
+  | 'watchers:china'
+  | `page:${number}`
+  | 'panel';
 export type FaultName = `${FaultPlace}/${Subject}`;
 export const faultName = ({ place, subject }: { place: FaultPlace; subject: Subject }): FaultName =>
   `${place}/${subject}`;
@@ -32,8 +40,21 @@ export interface Tested extends Counted {
 export interface Seen {
   readonly now: number;
   readonly listening: { readonly since: number; readonly nodesSince: number };
-  /** `heardAt`: 0 when it was never heard. */
-  readonly watchers: readonly { readonly id: number; readonly inChina: boolean; readonly heardAt: number }[];
+  /** Those that are switched on. */
+  readonly watchers: readonly {
+    readonly id: number;
+    readonly inChina: boolean;
+    /** 0 when it was never heard. */
+    readonly heardAt: number;
+    /** When it was switched on again; 0 when it never was off. */
+    readonly onSince: number;
+    /** Since when it speaks without falling silent; 0 while it is silent. */
+    readonly awakeSince: number;
+  }[];
+  /** Those that have worked and are switched off, and since when. */
+  readonly off: readonly { readonly inChina: boolean; readonly since: number }[];
+  /** For how long it could not be decided where a node fails, altogether, in the last minutes. */
+  readonly held: ReadonlyMap<number, number>;
   /** `lastCheckIn`: 0 when there was none. `carriers`: how the node reaches each of them, by its measurements. */
   readonly nodes: readonly {
     readonly id: number;
@@ -43,7 +64,7 @@ export interface Seen {
   }[];
   readonly tests: readonly Tested[];
   /** The faults that are open. They explain things too. */
-  readonly open?: readonly Named[];
+  readonly open: readonly Named[];
 }
 
 interface Named {
@@ -51,6 +72,7 @@ interface Named {
   readonly subject: Subject;
 }
 type WatchedNode = Seen['nodes'][number];
+type Watcher = Seen['watchers'][number];
 
 /** More about a fault, for the words of a message and for the page. */
 export interface FaultDetail {
@@ -62,11 +84,17 @@ export interface FaultDetail {
   readonly reached?: Step;
   /** Some get through to the node, or through the entry, all the same. Missing when nobody knows. */
   readonly works?: boolean;
-  /** Of a watcher: it says nothing, or else everything fails from it. */
-  readonly silent?: boolean;
+  /** Of a watcher: it says nothing, it speaks and tests nothing, or everything fails from there. */
+  readonly trouble?: WatcherTrouble;
   /** Of a watcher from which everything fails: there is no other one to compare it with. */
   readonly alone?: boolean;
+  /** The same, when it is in China and no other one there can say whether it is the way from China. */
+  readonly aloneInChina?: boolean;
 }
+
+/** What can be wrong with a watcher. */
+export const watcherTroubles = ['silent', 'idle', 'cut_off'] as const;
+export type WatcherTrouble = (typeof watcherTroubles)[number];
 
 export interface Finding extends Named {
   readonly since: number;
@@ -77,13 +105,13 @@ export interface Finding extends Named {
 
 /**
  * What has become of a fault that is open. `gone`: it was seen to be good, and `news` tells one such round from the
- * next. `waiting`: nothing to say yet, the watchers are at work. `unknown`: nobody knows. `taken_in`: another one
- * explains it. `dropped`: there is nothing left that could be broken.
+ * next. `waiting`: nothing to say yet, the watchers are at work. `failing`: it still fails, and where is not decided yet.
+ * `unknown`: nobody knows. `taken_in`: another one explains it. `dropped`: there is nothing left that could be broken.
  */
 export type Judgement =
   | { readonly state: 'present'; readonly finding: Finding }
   | { readonly state: 'gone'; readonly news: number; readonly at: number }
-  | { readonly state: 'waiting' | 'unknown' }
+  | { readonly state: 'waiting' | 'failing' | 'unknown' }
   | { readonly state: 'taken_in'; readonly by: FaultName }
   | { readonly state: 'dropped'; readonly reason: 'hidden' | 'deleted' | 'not_tested' };
 
@@ -91,6 +119,8 @@ export interface Diagnosis {
   readonly findings: ReadonlyMap<FaultName, Finding>;
   /** Something else may be found very soon: it has failed, and it is not certain yet. */
   readonly isSettling: boolean;
+  /** The nodes that fail for certain, and about which it is not decided yet where. */
+  readonly held: readonly number[];
   judge(open: Named & { readonly unstable?: boolean; readonly detail?: FaultDetail }): Judgement;
 }
 
@@ -127,6 +157,7 @@ interface View {
 }
 /** What is wrong with the connections to a node, if anything. */
 interface NodeView extends View {
+  readonly tests: readonly Tested[];
   /** Something about it is not decided yet. */
   readonly isHeld: boolean;
   /** The faults that account for it when nobody gets through. */
@@ -148,6 +179,8 @@ class Round {
   readonly #views = new Map<number, NodeView>();
   #tests: readonly Tested[];
   #ofWatchers: ReadonlyMap<number, Compared> = new Map();
+  /** A watcher speaks, and has tested nothing for a while. */
+  #isIdleSoon = false;
   /** When the first connection worked, of those that work now: from a watcher, and from it through an entry. */
   readonly #firstSuccess = new Map<string, number>();
 
@@ -156,7 +189,7 @@ class Round {
     this.#nodes = new Map(seen.nodes.map((node) => [node.id, node]));
     this.#inChina = new Set(seen.watchers.flatMap(({ id, inChina }) => (inChina ? [id] : [])));
     const heard = new Set(
-      seen.watchers.flatMap((one) => (one.heardAt > 0 && !this.#isSilent(one.heardAt) ? [one.id] : [])),
+      seen.watchers.flatMap((one) => (one.heardAt > 0 && !this.#isWatcherSilent(one) ? [one.id] : [])),
     );
     this.#tests = seen.tests.filter(
       (test) => heard.has(test.watcher) && this.#hasFaults(test.node) && isKnown(test, seen.now),
@@ -183,10 +216,11 @@ class Round {
       return at > 0 && silent >= times.quiet && silent < times.silence;
     };
     return (
+      this.#isIdleSoon ||
       this.#doubtful.size > 0 ||
       this.#undecided.size > 0 ||
       [...this.#views.values()].some(({ isHeld, all }) => isHeld || all.isWaiting) ||
-      watchers.some(({ heardAt }) => isLate(heardAt)) ||
+      watchers.some(({ heardAt, onSince }) => heardAt > 0 && isLate(Math.max(heardAt, onSince))) ||
       nodes.some(({ id, lastCheckIn }) => this.#hasFaults(id) && isLate(lastCheckIn))
     );
   }
@@ -207,6 +241,14 @@ class Round {
     return this.#seen.now - lastHeard(heardAt, since, this.#seen.now) >= times.silence;
   }
 
+  #isWatcherSilent({ heardAt, onSince }: Watcher): boolean {
+    return this.#isSilent(heardAt, Math.max(this.#seen.listening.since, onSince));
+  }
+
+  /** Nobody waits for this node any more: for a whole round it could not be decided where it fails. */
+  #isTired = (node: number): boolean => (this.#seen.held.get(node) ?? 0) >= times.round;
+  #compare = (tests: readonly Tested[]): Compared => compare(tests, this.#seen.now, this.#isTired);
+
   /** The nodes that stopped checking in together, when nobody checks in any more. Then it is not for them to explain. */
   #silentTogether: readonly number[] = [];
   #lookAtCheckInsOfAll(): void {
@@ -223,33 +265,80 @@ class Round {
   }
 
   #lookAtWatchers(): void {
-    for (const { id, heardAt } of this.#seen.watchers) {
-      if (heardAt === 0 || !this.#isSilent(heardAt)) continue;
+    this.#lookAtThoseThatAreOff();
+    for (const watcher of this.#seen.watchers) {
+      const { id, heardAt } = watcher;
+      if (heardAt === 0) continue;
+      if (!this.#isWatcherSilent(watcher)) this.#lookAtWorkOf(watcher);
       // nobody reaches the panel, so neither does a watcher
-      if (this.#silentTogether.length > 0) continue;
-      this.#add('watcher', `watcher:${id}`, { since: heardAt, affected: [], detail: { silent: true } });
+      else if (this.#silentTogether.length === 0) {
+        this.#add('watcher', `watcher:${id}`, { since: heardAt, affected: [], detail: { trouble: 'silent' } });
+      }
     }
 
     const ofWatchers = new Map(
-      [...groupBy(this.#tests, ({ watcher }) => watcher)].map(([id, tests]) => [id, compare(tests, this.#seen.now)]),
+      [...groupBy(this.#tests, ({ watcher }) => watcher)].map(([id, tests]) => [id, this.#compare(tests)]),
     );
     this.#ofWatchers = ofWatchers;
+    // what is left of one that is known to be in trouble says nothing about a node
+    const isInTrouble = (id: number): boolean => this.#seen.open.some(({ subject }) => subject === `watcher:${id}`);
     const failing = [...ofWatchers].filter(
-      ([, { works, fails }]) => works.length === 0 && distinct(fails.map(({ node }) => node)).length >= 2,
+      ([id, { works, fails }]) =>
+        works.length === 0 &&
+        fails.length > 0 &&
+        (isInTrouble(id) || distinct(fails.map(({ node }) => node)).length >= 2),
     );
     const [only] = failing;
     // from several places it is not a matter of the place
     if (failing.length !== 1 || !only) return;
     const [id, { fails, isWaiting }] = only;
-    const others = [...ofWatchers.values()].filter((one) => one !== only[1]);
+    const others = [...ofWatchers].filter(([other]) => other !== id);
     const alone = others.length === 0;
-    if (isWaiting || (!alone && others.every(({ works }) => works.length === 0))) {
+    if (isWaiting || (!alone && others.every(([, { works }]) => works.length === 0))) {
       this.#doubtful.add(id);
       return;
     }
-    const detail = { ...detailOf(fails), entries: [], silent: false, alone };
-    this.#add('watcher', `watcher:${id}`, { since: changeBegan(fails), affected: [], detail });
+    const aloneInChina = this.#inChina.has(id) && !others.some(([other]) => this.#inChina.has(other));
+    const rest = { trouble: 'cut_off', alone, ...(aloneInChina && { aloneInChina }) } as const;
+    const name: Subject = `watcher:${id}`;
+    // one that has stopped testing says so, and what it said before that is the same fault
+    if (!this.findings.has(faultName({ place: 'watcher', subject: name }))) {
+      const detail = { ...detailOf(fails), entries: [], ...rest };
+      this.#add('watcher', name, { since: changeBegan(fails), affected: [], detail });
+    }
     this.#tests = this.#tests.filter(({ watcher }) => watcher !== id);
+  }
+
+  /** That nobody watches, or nobody in China, is nothing that the operator should find out by themselves. */
+  #lookAtThoseThatAreOff(): void {
+    const on = this.#seen.watchers.filter(({ heardAt }) => heardAt > 0);
+    for (const [subject, belongs] of [
+      ['watchers:all', () => true],
+      ['watchers:china', ({ inChina }: { readonly inChina: boolean }) => inChina],
+    ] as const) {
+      const off = this.#seen.off.filter(belongs);
+      if (off.length === 0 || on.some(belongs)) continue;
+      const since = Math.max(...off.map((one) => one.since));
+      this.#add('watcher', subject, { since, affected: [], detail: {} });
+      return;
+    }
+  }
+
+  /** A watcher that speaks can still test nothing, for example because it was given nothing to test. */
+  #lookAtWorkOf({ id, onSince, awakeSince }: Watcher): void {
+    const { now, tests, nodes, listening } = this.#seen;
+    if (!nodes.some((node) => this.#hasFaults(node.id) && !this.#isSilent(node.lastCheckIn))) return;
+    const last = tests.reduce(
+      (newest, test) =>
+        test.watcher === id && this.#hasFaults(test.node) && !isAhead(test.at, now)
+          ? Math.max(newest, test.at)
+          : newest,
+      Math.max(awakeSince, onSince),
+    );
+    const idle = now - Math.max(last, listening.since);
+    this.#isIdleSoon ||= awakeSince > 0 && idle >= times.quiet && idle < times.silence;
+    if (awakeSince === 0 || idle < times.silence) return;
+    this.#add('watcher', `watcher:${id}`, { since: last, affected: [], detail: { trouble: 'idle' } });
   }
 
   #lookAtPages(): void {
@@ -281,13 +370,9 @@ class Round {
   }
 
   #view(tests: readonly Tested[]): View {
-    const { now } = this.#seen;
     return {
-      all: compare(tests, now),
-      inside: compare(
-        tests.filter(({ watcher }) => this.#inChina.has(watcher)),
-        now,
-      ),
+      all: this.#compare(tests),
+      inside: this.#compare(tests.filter(({ watcher }) => this.#inChina.has(watcher))),
     };
   }
 
@@ -306,7 +391,7 @@ class Round {
     const nodes = distinct(fails.map(({ node }) => node)).map((node) =>
       (ofNodes.get(node) ?? []).filter(({ watcher }) => place === 'entry' || this.#inChina.has(watcher)),
     );
-    const ways = nodes.map((own) => compare(own, this.#seen.now));
+    const ways = nodes.map(this.#compare);
     const hasOther = ways.some((way) => way.works.length > 0);
     const areAlone = nodes.length >= 2 && nodes.every((own) => own.every((test) => test.entry === entry));
     if (isWaiting || this.#isDoubtful(fails) || (!hasOther && !areAlone && ways.some((way) => way.isWaiting))) {
@@ -363,7 +448,7 @@ class Round {
         explainedBy = first && this.#entryOf(first);
       }
     }
-    this.#views.set(node, { ...view, isHeld, explainedBy });
+    this.#views.set(node, { ...view, tests, isHeld, explainedBy });
   }
 
   /** Nobody gets through to a node, and dead entries account for only a part of it. */
@@ -396,7 +481,7 @@ class Round {
 
   #lookAtCheckIn(node: WatchedNode): void {
     const { id, lastCheckIn } = node;
-    const { now, listening, open = [] } = this.#seen;
+    const { now, listening, open } = this.#seen;
     if (!this.#hasFaults(id)) return;
     const view = this.#views.get(id);
     const works = (view?.all.works.length ?? 0) > 0;
@@ -424,6 +509,12 @@ class Round {
     else this.findings.delete(name);
   }
 
+  get held(): number[] {
+    return [...this.#views].flatMap(([node, { isHeld, tests }]) =>
+      isHeld && tests.some(({ failures }) => failures >= failuresOfAFault) ? [node] : [],
+    );
+  }
+
   judge(open: Parameters<Diagnosis['judge']>[0]): Judgement {
     const exact = this.findings.get(faultName(open));
     if (exact) return { state: 'present', finding: exact };
@@ -435,6 +526,7 @@ class Round {
     if (kind === 'node') return this.#judgeNode(open, Number(id));
     if (kind === 'entry') return this.#judgeEntry(open.place, id);
     if (kind === 'watcher') return this.#judgeWatcher(Number(id));
+    if (kind === 'watchers') return this.#judgeThoseThatAreOff(id === 'china' ? 'watchers:all' : 'watchers:china');
     if (kind === 'page') return this.#judgePage(Number(id) - 1);
     return this.#judgePanel(this.#seen.nodes.filter((node) => this.#hasFaults(node.id)));
   }
@@ -456,19 +548,25 @@ class Round {
       .map((place): FaultName => `${place}/node:${id}`)
       .find((name) => this.findings.has(name));
     if (moved !== undefined) return { state: 'taken_in', by: moved };
-    const { works, isWaiting } = this.#waysOf(open, view);
+    const { works, fails, isWaiting } = this.#waysOf(open, view);
     if (works.length > 0) return goodNews(works);
+    if (fails.length > 0) return { state: 'failing' };
     return { state: isWaiting || view.isHeld ? 'waiting' : 'unknown' };
   }
 
-  /** The connections to a node that a fault of it is about. */
-  #waysOf({ place, detail }: Parameters<Diagnosis['judge']>[0], { all, inside }: NodeView): Compared {
-    if (place === 'china') return inside;
-    const counts = (test: Tested): boolean =>
-      place === 'entry'
-        ? detail?.entries?.includes(test.entry) !== false
-        : place !== 'watcher' || !this.#inChina.has(test.watcher);
-    return { ...all, works: all.works.filter(counts), fails: all.fails.filter(counts) };
+  /**
+   * The connections to a node that a fault of it is about. When it failed only from some watchers, the others have
+   * nothing to say about it, unless none of those tests the node any more.
+   */
+  #waysOf({ place, detail }: Parameters<Diagnosis['judge']>[0], { all, inside, tests }: NodeView): Compared {
+    if (place === 'node') return all;
+    const concerned = (detail?.watchers ?? []).filter((id) => tests.some(({ watcher }) => watcher === id));
+    const counts = ({ watcher, entry }: Tested): boolean =>
+      (concerned.length === 0 || concerned.includes(watcher)) &&
+      (place !== 'entry' || detail?.entries?.includes(entry) !== false) &&
+      (place !== 'watcher' || !this.#inChina.has(watcher));
+    const ways = place === 'china' ? inside : all;
+    return { ...ways, works: ways.works.filter(counts), fails: ways.fails.filter(counts) };
   }
 
   #judgeEntry(place: FaultPlace, entry: string): Judgement {
@@ -487,17 +585,26 @@ class Round {
     return { state: isWaiting || fails.length > 0 ? 'waiting' : 'unknown' };
   }
 
+  /** That it speaks again is not enough: it is there to test nodes, so only a connection that works is good news. */
   #judgeWatcher(id: number): Judgement {
     const watcher = this.#seen.watchers.find((one) => one.id === id);
     if (!watcher) return { state: 'dropped', reason: 'deleted' };
-    if (this.#isSilent(watcher.heardAt)) {
-      const all: FaultName = 'panel/panel';
+    const all: FaultName = 'panel/panel';
+    // by the clock alone: that nobody could be heard for a while does not mean that it has spoken
+    if (this.#isSilent(watcher.heardAt, 0)) {
       return this.findings.has(all) ? { state: 'taken_in', by: all } : { state: 'waiting' };
     }
-    const own = this.#ofWatchers.get(id);
-    // it speaks, and there is nothing that it could test
-    if (!own) return { state: 'gone', news: watcher.heardAt, at: watcher.heardAt };
-    return own.works.length > 0 ? goodNews(own.works) : { state: 'waiting' };
+    const works = this.#ofWatchers.get(id)?.works ?? [];
+    return works.length > 0 ? goodNews(works) : { state: 'waiting' };
+  }
+
+  /** `other`: the same about all watchers, or about those in China. */
+  #judgeThoseThatAreOff(other: 'watchers:all' | 'watchers:china'): Judgement {
+    const { watchers, off, now } = this.#seen;
+    const by: FaultName = `watcher/${other}`;
+    if (this.findings.has(by)) return { state: 'taken_in', by };
+    if (watchers.length === 0 && off.length === 0) return { state: 'dropped', reason: 'deleted' };
+    return { state: 'gone', news: now, at: now };
   }
 
   #judgePage(index: number): Judgement {
@@ -517,5 +624,6 @@ class Round {
 /** Says what is broken and where, from what all watchers, the check-ins and the measurements say at one moment. */
 export function diagnose(seen: Seen): Diagnosis {
   const round = new Round(seen);
-  return { findings: round.findings, isSettling: round.isSettling, judge: (open) => round.judge(open) };
+  const { findings, isSettling, held } = round;
+  return { findings, isSettling, held, judge: (open) => round.judge(open) };
 }

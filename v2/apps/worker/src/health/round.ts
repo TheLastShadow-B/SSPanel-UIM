@@ -1,4 +1,5 @@
 import {
+  awakeSince,
   diagnose,
   faultName,
   follow,
@@ -18,14 +19,14 @@ import { readCarriers, readFacts, rowId, seenBy, type Facts, type OpenFault } fr
 import type { Missed } from '../unheard.ts';
 import { keepUntold, storeMessages, type Ended, type News } from './telling.ts';
 
-const listeningRow = z.object({ round_at: z.int(), since: z.int(), nodes_since: z.int() });
+const listeningRow = z.object({ round_at: z.int(), since: z.int(), nodes_since: z.int(), deaf_since: z.int() });
 
 /** Waits until no other worker is at it, and keeps them out until the transaction ends. */
 async function lockRounds(db: Unit): Promise<Listening> {
   const read = () =>
     db
       .selectFrom('health_round')
-      .select(['round_at', 'since', 'nodes_since'])
+      .select(['round_at', 'since', 'nodes_since', 'deaf_since'])
       .where('id', '=', 1)
       .forUpdate()
       .executeTakeFirst();
@@ -34,8 +35,48 @@ async function lockRounds(db: Unit): Promise<Listening> {
     await db.insertInto('health_round').ignore().values({ id: 1 }).execute();
     row = await read();
   }
-  const { round_at, since, nodes_since } = listeningRow.parse(row);
-  return { roundAt: round_at, since, nodesSince: nodes_since };
+  const { round_at, since, nodes_since, deaf_since } = listeningRow.parse(row);
+  return { roundAt: round_at, since, nodesSince: nodes_since, deafSince: deaf_since };
+}
+
+/** Notes since when each watcher speaks without falling silent. */
+async function noteAwake(db: Unit, facts: Facts, now: number): Promise<Facts> {
+  const watchers = facts.watchers.map((one) => ({ ...one, awakeSince: awakeSince(one.awakeSince, { ...one, now }) }));
+  for (const [index, { id, awakeSince: since }] of watchers.entries()) {
+    if (since === facts.watchers[index]?.awakeSince) continue;
+    await db.updateTable('health_watcher').set({ awake_since: since }).where('id', '=', id).execute();
+  }
+  const off = facts.off.map(({ id }) => id);
+  if (off.length > 0) {
+    await db
+      .updateTable('health_watcher')
+      .set({ awake_since: 0 })
+      .where('id', 'in', off)
+      .where('awake_since', '<>', 0)
+      .execute();
+  }
+  return { ...facts, watchers };
+}
+
+/** Notes for how long it could not be decided where each of these nodes fails, so that nobody waits for it for ever. */
+async function noteHeld(
+  db: Unit,
+  nodes: readonly number[],
+  { before, passed, now }: { readonly before: Facts['held']; readonly passed: number; readonly now: number },
+): Promise<void> {
+  await db
+    .deleteFrom('health_held')
+    .where((row) =>
+      row.or([row('held_at', '<', now - healthTimes.forgotten), row('held_at', '>', now + healthTimes.forgotten)]),
+    )
+    .execute();
+  if (nodes.length === 0) return;
+  const rows = nodes.map((node) => ({
+    node_id: BigInt(node),
+    seconds: (before.get(node) ?? 0) + passed,
+    held_at: now,
+  }));
+  await db.replaceInto('health_held').values(rows).execute();
 }
 
 /** What a fault is called when it begins: a node and a watcher can be gone when somebody reads about it. */
@@ -174,10 +215,17 @@ function newOnes({ findings }: Diagnosis, open: readonly OpenFault[]): Finding[]
   return [...findings.values()].filter((one) => !known.has(faultName(one)) && !comesAndGoes.has(one.subject));
 }
 
+/** What a round has noticed besides the faults. */
+export interface Looked {
+  readonly now: number;
+  /** What would have been told if there were somebody to hear it. */
+  readonly missed: Missed;
+  readonly listening: Listening;
+}
+
 /**
  * One look at everything: faults begin, go on and end, and what the operator is to hear of them is stored together with
  * that. All of it happens or nothing, and never in two workers at once. `isTold`: whether there is anybody to hear it.
- * Returns what would have been told if there were.
  */
 export async function doRound(
   db: Unit,
@@ -187,7 +235,7 @@ export async function doRound(
     zone,
     isTold,
   }: { readonly now: () => number; readonly log: Log; readonly zone: string; readonly isTold: boolean },
-): Promise<Missed> {
+): Promise<Looked> {
   const carriers = await readCarriers(db, readNow());
   return transaction(
     db,
@@ -195,10 +243,12 @@ export async function doRound(
       const before = await lockRounds(trx);
       // it may have waited for another worker, and the time went on
       const now = readNow();
-      const facts = await readFacts(trx, { now, log });
+      const facts = await noteAwake(trx, await readFacts(trx, { now, log }), now);
       const checkIns = facts.nodes.filter(({ visible, lastCheckIn }) => visible && lastCheckIn > 0);
       const listening = listen(before, { now, checkIns: checkIns.map(({ lastCheckIn }) => lastCheckIn) });
       const diagnosis = diagnose(seenBy(facts, { now, listening, carriers }));
+      const passed = Math.min(Math.max(now - before.roundAt, 0), healthTimes.look);
+      await noteHeld(trx, diagnosis.held, { before: facts.held, passed, now });
 
       const begun = await open(trx, newOnes(diagnosis, facts.open), facts, now);
       const all = [...facts.open, ...begun];
@@ -219,10 +269,13 @@ export async function doRound(
 
       await trx
         .updateTable('health_round')
-        .set({ round_at: now, since: listening.since, nodes_since: listening.nodesSince })
+        .set({
+          ...{ round_at: now, since: listening.since },
+          ...{ nodes_since: listening.nodesSince, deaf_since: listening.deafSince },
+        })
         .where('id', '=', 1)
         .execute();
-      return missed;
+      return { now, missed, listening };
     },
     { retryDeadlocks: 2 },
   );

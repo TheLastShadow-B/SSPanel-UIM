@@ -22,7 +22,16 @@ const nodeId = z.string().transform(Number).pipe(z.int());
 export const rowId = z.string().regex(/^[0-9]+$/);
 const yesOrNo = whole.transform((value) => value !== 0);
 
-const watcherRow = z.object({ id: whole, name: z.string(), in_china: yesOrNo, heard_at: whole });
+const watcherRow = z.object({
+  id: whole,
+  name: z.string(),
+  in_china: yesOrNo,
+  heard_at: whole,
+  off_from: whole.nullable(),
+  off_until: whole.nullable(),
+  awake_since: whole,
+});
+const heldRow = z.object({ node_id: nodeId, seconds: whole, held_at: whole });
 const nodeRow = z.object({ id: nodeId, name: z.string(), type: whole, node_heartbeat: whole });
 const resultRow = z.object({
   watcher_id: whole,
@@ -83,12 +92,17 @@ export interface EndedFault {
 
 /** Everything that a round looks at. */
 export interface Facts {
-  readonly watchers: readonly {
+  /** Those that are switched on. */
+  readonly watchers: readonly (Seen['watchers'][number] & { readonly name: string })[];
+  /** Those that are switched off for now. */
+  readonly off: readonly {
     readonly id: number;
-    readonly name: string;
     readonly inChina: boolean;
     readonly heardAt: number;
+    readonly since: number;
   }[];
+  /** Nodes about which something was undecided in the last minutes, and for how long altogether. */
+  readonly held: ReadonlyMap<number, number>;
   readonly nodes: readonly {
     readonly id: number;
     readonly name: string;
@@ -109,9 +123,9 @@ const oldest = healthTimes.forgotten;
 export async function readFacts(db: Unit, { now, log }: { readonly now: number; readonly log: Log }): Promise<Facts> {
   const watchers = await db
     .selectFrom('health_watcher')
-    .select(['id', 'name', 'in_china', 'heard_at'])
-    .where('enabled', '<>', 0)
+    .select(['id', 'name', 'in_china', 'heard_at', 'off_from', 'off_until', 'awake_since'])
     .execute();
+  const held = await db.selectFrom('health_held').select(['node_id', 'seconds', 'held_at']).execute();
   const nodes = await db.selectFrom('node').select(['id', 'name', 'type', 'node_heartbeat']).execute();
   const results = await db
     .selectFrom('health_result')
@@ -176,11 +190,21 @@ export async function readFacts(db: Unit, { now, log }: { readonly now: number; 
       ? [{ fault: stored, endedAt: null }]
       : [{ fault: stored, endedAt: fault.ended_at, reason: fault.end_reason }];
   };
+  const ofWatchers = watchers
+    .map((row) => watcherRow.parse(row))
+    .map(({ id, name, in_china, heard_at, off_from, off_until, awake_since }) => ({
+      ...{ id, name, inChina: in_china, heardAt: heard_at, awakeSince: awake_since },
+      ...{ since: off_from ?? 0, onSince: off_until ?? 0, isOff: off_until !== null && now < off_until },
+    }));
   return {
-    watchers: watchers.map((row) => {
-      const { id, name, in_china, heard_at } = watcherRow.parse(row);
-      return { id, name, inChina: in_china, heardAt: heard_at };
-    }),
+    watchers: ofWatchers.filter(({ isOff }) => !isOff),
+    off: ofWatchers.filter(({ isOff }) => isOff),
+    held: new Map(
+      held
+        .map((row) => heldRow.parse(row))
+        .filter(({ held_at }) => Math.abs(now - held_at) < healthTimes.forgotten)
+        .map(({ node_id, seconds }) => [node_id, seconds]),
+    ),
     nodes: nodes.map((row) => {
       const { id, name, type, node_heartbeat } = nodeRow.parse(row);
       return { id, name, visible: type !== 0, lastCheckIn: node_heartbeat };
@@ -220,6 +244,9 @@ export const seenBy = (
   now,
   listening,
   watchers: facts.watchers,
+  // one that was never heard is still being set up
+  off: facts.off.filter(({ heardAt }) => heardAt > 0),
+  held: facts.held,
   nodes: facts.nodes.map((node) => ({ ...node, carriers: carriers(node.id) })),
   tests: facts.tests,
   open: facts.open,

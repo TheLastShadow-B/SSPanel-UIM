@@ -13,6 +13,8 @@ export interface WatcherOf {
   readonly inChina: boolean;
   /** It says nothing to anybody. */
   silent?: boolean;
+  /** It speaks, and has nothing to test. */
+  idle?: boolean;
 }
 
 export interface NodeOf {
@@ -33,6 +35,8 @@ const tables = [
   'tcp_probe_round',
   'health_watcher',
   'health_result',
+  'health_held',
+
   'health_fault_node',
   'health_fault',
   'health_message',
@@ -189,6 +193,16 @@ export class World {
     return found;
   }
 
+  /** Nobody waits for this watcher, and it says nothing, for so long. */
+  async switchOff(id: number, seconds: number): Promise<void> {
+    this.watcher(id).silent = true;
+    await this.db
+      .updateTable('health_watcher')
+      .set({ off_from: this.now, off_until: this.now + seconds })
+      .where('id', '=', id)
+      .execute();
+  }
+
   async hide(id: number): Promise<void> {
     this.node(id).hidden = true;
     await this.db.updateTable('node').set({ type: 0 }).where('id', '=', String(id)).execute();
@@ -246,6 +260,10 @@ export class World {
     for (const { watcher, node, entry } of due) this.#test(watcher, node, entry);
     this.watchers.forEach((watcher, place) => {
       if (watcher.silent === true) return;
+      if (watcher.idle === true) {
+        if (at % round === place && !this.isPanelAway) this.#heard.set(watcher.id, at);
+        return;
+      }
       this.nodes.forEach((node, index) => {
         if (node.hidden === true || at % round !== (index + place * this.apart) % spread) return;
         for (const entry of node.entries) this.#test(watcher.id, node.id, entry);

@@ -1,8 +1,9 @@
-import type { Clock } from '@panel/core';
+import { isDeaf, type Clock } from '@panel/core';
 import { DatabaseError, type Database } from '@panel/db';
 import { describeFailure, readRecipient, type Log } from '@panel/program';
-import { doRound } from './health/round.ts';
+import { doRound, type Looked } from './health/round.ts';
 import { tidy } from './health/tidy.ts';
+import { Hourly } from './hourly.ts';
 import { Sender } from './telegram/sender.ts';
 import { Unheard } from './unheard.ts';
 
@@ -62,6 +63,16 @@ export function createWorker({
     }
   };
 
+  const deaf = new Hourly();
+  /** When nobody could have been heard for a while, no silence is found, and that looks as if all were well. */
+  const warnOfDeafness = (at: number, { deafSince }: Looked['listening']): void => {
+    if (!isDeaf({ deafSince }, at)) deaf.reset();
+    else if (deaf.isDue(at)) {
+      const minutes = Math.floor((at - deafSince) / 60);
+      log.error({ minutes }, 'nobody who falls silent would be noticed: the rounds of the worker are too far apart');
+    }
+  };
+
   return {
     round: () =>
       attempt('the round', async () => {
@@ -72,13 +83,14 @@ export function createWorker({
         } else {
           unheard.nobody(reason);
         }
-        const missed = await doRound(database.unit({ newest: true }), {
+        const looked = await doRound(database.unit({ newest: true }), {
           now,
           log,
           zone,
           isTold: recipient !== undefined,
         });
-        if (!recipient) unheard.missed(reason, missed, now());
+        if (!recipient) unheard.missed(reason, looked.missed, looked.now);
+        warnOfDeafness(looked.now, looked.listening);
         const at = now();
         if (tidiedAt !== undefined && tidiedAt <= at && at - tidiedAt < hour) return;
         await tidy(database.unit({ newest: true }), at);
