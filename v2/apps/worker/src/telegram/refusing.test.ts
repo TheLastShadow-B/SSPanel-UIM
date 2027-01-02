@@ -180,7 +180,7 @@ describe('Telegram does not take a message', () => {
   );
 
   test.each<[string, Behaviour]>([
-    ['its answer was lost', ({ take }) => void take()],
+    ['its answer was lost', losesAnswer],
     ['it was refused', refuse(400, 'Bad Request: message is odd')],
   ])('%s, and the node works again meanwhile: nobody hears afterwards that it is broken', async (_, behaviour) => {
     await begin();
@@ -201,7 +201,7 @@ describe('Telegram does not take a message', () => {
   test('every answer is lost, and the node works again meanwhile: from then on only that comes again', async () => {
     await begin();
     dies(2);
-    world.telegram.behave(({ take }) => void take());
+    world.telegram.behave(losesAnswer);
     await world.pass(200);
     dies();
     await world.pass(1500);

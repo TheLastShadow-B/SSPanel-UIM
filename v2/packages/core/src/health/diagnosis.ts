@@ -108,9 +108,10 @@ export interface Finding extends Named {
 
 /**
  * What has become of a fault that is open. `gone`: it was seen to be good, since `at` and last at `until`, and `news`
- * tells one such round from the next. `waiting`: nothing to say yet, the watchers are at work. `failing`: it still fails, and where is not decided yet.
- * `unknown`: nobody knows. `unseen`: one of those that saw it says nothing about it for now. `taken_in`: another one
- * explains it. `dropped`: there is nothing left that could be broken, or nobody left who could see it.
+ * tells one such round from the next. `waiting`: nothing to say yet, the watchers are at work. `failing`: it still
+ * fails, and where is not decided yet. `unknown`: nobody knows. `unseen`: one of those that saw it says nothing about it
+ * for now. `taken_in`: another one explains it. `dropped`: there is nothing left that could be broken, or nobody left
+ * who could see it.
  */
 export type Judgement =
   | { readonly state: 'present'; readonly finding: Finding }
@@ -590,9 +591,13 @@ class Round {
     if (sawIt.away.length > 0) return { state: 'unseen' };
     if (sawIt.tests.length === 0) return { state: 'dropped', reason: 'not_watched' };
     const { works, fails, isWaiting } = this.#compare(sawIt.tests);
-    if (works.length > 0) return goodNews(works);
+    // one whose last word is older than the good news of another one may be silent already, and nobody knows it yet
+    const upToDate = new Set([...works, ...fails].map(({ watcher }) => watcher));
+    const isConfirmed = sawIt.tests.every(({ watcher }) => upToDate.has(watcher));
+    if (works.length > 0 && isConfirmed) return goodNews(works);
     if (fails.length > 0) return { state: 'failing' };
-    return { state: isWaiting ? 'waiting' : 'unknown' };
+    if (isWaiting) return { state: 'waiting' };
+    return { state: works.length > 0 ? 'unseen' : 'unknown' };
   }
 
   #judgeNode(open: Open, id: number): Judgement {

@@ -94,6 +94,8 @@ a node that fails from one of three watchers in every other round number 2 of tw
 a node that fails from one of three watchers in every other round number 3 of 上海, 东京 and 法兰克福: one fault that goes on, in the right place
 a node that fails from one of three watchers in every other round number 4 of 上海, 东京 and 法兰克福: one fault that goes on, in the right place
 a node that fails from one place again and again, and never long enough to compare is waited for during one round altogether, and then what the others said last counts
+a node works again from one of the two watchers in China that saw it fail, and the other one has been silent for 0 s: that is not over
+a node works again from one of the two watchers in China that saw it fail, and the other one has been silent for 20 s: that is not over
 a question that makes no sense is refused: ?cursor=1-1
 a question that makes no sense is refused: ?limit=10
 a question that makes no sense is refused: ?state=all

@@ -185,14 +185,9 @@ async function affect(db: Unit, faults: readonly Judged[], { nodes }: Facts): Pr
   }));
 }
 
-/**
- * When a fault ends, and began. It never ends before it began, and when it seems so, it is over only now. Where the clock
- * was set back in between, the beginning lies ahead, and is where the end is.
- */
-function timesOf({ beganAt }: OpenFault, endedAt: number, now: number): { began_at: number; ended_at: number } {
-  const ended = beganAt > now ? endedAt : Math.max(endedAt, beganAt);
-  return { began_at: Math.min(beganAt, ended), ended_at: ended };
-}
+/** A fault never ends before it began. Where the clock was set back in between, the beginning lies ahead, and gives way. */
+const endOf = ({ beganAt }: OpenFault, endedAt: number, now: number): number =>
+  beganAt > now ? endedAt : Math.max(endedAt, beganAt);
 
 /** Goes on with the faults that are open: each of them stays, or ends. */
 async function goOn(
@@ -214,7 +209,7 @@ async function goOn(
         : state === 'dropped'
           ? ({ reason: judgement.reason, endedAt: now } as const)
           : course.endedAt !== null
-            ? ({ reason: 'over', endedAt: course.endedAt } as const)
+            ? ({ reason: 'over', endedAt: endOf(fault, course.endedAt, now) } as const)
             : undefined;
     const detail = state === 'present' ? judgement.finding.detail : fault.detail;
     const text = JSON.stringify(detail);
@@ -227,7 +222,8 @@ async function goOn(
           good_news: course.goodNews === null ? null : BigInt(course.goodNews),
           good_at: course.goodAt,
           detail: text,
-          ...(end && { open_name: null, ...timesOf(fault, end.endedAt, now), end_reason: end.reason }),
+          ...(end && { open_name: null, ended_at: end.endedAt, end_reason: end.reason }),
+          ...(end && { began_at: Math.min(fault.beganAt, end.endedAt) }),
           ...(takenInBy !== undefined && { taken_in_by: takenInBy }),
         })
         .where('id', '=', fault.id)

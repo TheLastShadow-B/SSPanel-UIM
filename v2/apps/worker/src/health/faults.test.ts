@@ -566,6 +566,24 @@ describe('a node fails from both watchers in China, and one of them falls silent
   });
 });
 
+// nobody knows for three minutes that it is silent
+test.each([0, 20])(
+  'a node works again from one of the two watchers in China that saw it fail, and the other one has been silent for %i s: that is not over',
+  async (seconds) => {
+    await beginWith(1, 2, 3);
+    world.path = ({ watcher, node }) => (watcher <= 2 && node === 2 ? 'name' : 'page');
+    await world.pass(120);
+    world.watcher(2).silent = true;
+    await world.pass(seconds);
+    world.path = works;
+    await world.pass(900);
+    expect(world.heard()).toEqual(['国内连不上节点：节点 2', '观察点没有消息：广州']);
+    world.watcher(2).silent = false;
+    await world.pass(150);
+    expect(world.heard().sort()).toEqual(['恢复：广州', '恢复：节点 2']);
+  },
+);
+
 test('a fault never ends before it began, and the database takes none that does', async () => {
   await begin(4);
   world.path = broken(2);
