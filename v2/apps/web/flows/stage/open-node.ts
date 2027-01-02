@@ -184,7 +184,17 @@ export async function measured(
   world: World,
   id: number,
   troubles: readonly MadeUpTrouble[],
-  { lastRound = 0 }: { readonly lastRound?: number } = {},
+  {
+    lastRound = 0,
+    gaps = [],
+    resultsOf = () => [],
+  }: {
+    readonly lastRound?: number;
+    /** When it measured nothing, by how many minutes ago that began and ended. */
+    readonly gaps?: readonly { readonly from: number; readonly to: number }[];
+    /** What such a round found out about each target, by how the carriers were then. */
+    readonly resultsOf?: (stateOf: (carrier: string) => 'red' | 'yellow' | 'green') => readonly object[];
+  } = {},
 ): Promise<void> {
   const unit = world.database.unit();
   const now = Math.floor(nowIn(world) / 60);
@@ -195,7 +205,7 @@ export async function measured(
   const before = Array.from(
     { length: (25 * 60) / roundMinutes },
     (_, index) => (Math.ceil(last / roundMinutes) - 1 - index) * roundMinutes,
-  );
+  ).filter((minute) => !gaps.some(({ from, to }) => now - minute <= from && now - minute > to));
   await unit
     .insertInto('tcp_probe_round')
     .values(
@@ -219,7 +229,7 @@ export async function measured(
           minute,
           measured_at: minute * 60,
           config_hash: 'x',
-          results: '[]',
+          results: JSON.stringify(resultsOf(stateOf)),
           states: JSON.stringify(Object.fromEntries(states)),
         };
       }),
@@ -239,11 +249,11 @@ export async function measuredAgain(world: World, ...ids: readonly number[]): Pr
   }
 }
 
-const clock = (minute: number): string => fullTimeOf(minute * 60).slice(11, 16);
-const dayOf = (minute: number): number => Math.floor((minute * 60 + 8 * 3600) / 86_400);
+export const clock = (minute: number): string => fullTimeOf(minute * 60).slice(11, 16);
+export const dayOf = (minute: number): number => Math.floor((minute * 60 + 8 * 3600) / 86_400);
 
 /** A time of the last two days, as briefly as it is clear. */
-const when = (minute: number, now: number): string =>
+export const when = (minute: number, now: number): string =>
   `${{ 0: '', 1: '昨天 ' }[dayOf(now) - dayOf(minute)] ?? '更早 '}${clock(minute)}`;
 function length(minutes: number): string {
   const [hours, rest] = [Math.floor(minutes / 60), minutes % 60];
