@@ -1,0 +1,15 @@
+{
+  "name": "@panel/worker",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "start": "node src/main.ts"
+  },
+  "dependencies": {
+    "@panel/core": "workspace:*",
+    "@panel/db": "workspace:*",
+    "@panel/program": "workspace:*",
+    "zod": "catalog:"
+  }
+}

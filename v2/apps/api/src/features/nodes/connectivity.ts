@@ -7,6 +7,7 @@ import {
   lastMoment,
   lineState,
   readingOf,
+  secondsBetweenRounds,
   troublesOf,
   type Carrier,
   type History,
@@ -16,13 +17,19 @@ import {
   type TimedReading,
 } from '@panel/core';
 import type { Unit } from '@panel/db';
+import {
+  lineOf,
+  perCarrier,
+  readResults,
+  readStates,
+  warnOfBroken,
+  type StoredResult,
+  type StoredStates,
+} from '@panel/program';
 import { z } from 'zod';
 import { ProblemError } from '../../errors/problem.ts';
 import { inPieces } from '../../load/pieces.ts';
 import type { Log } from '../../log/log.ts';
-import { secondsBetweenRounds } from '../node-api/probe-settings.ts';
-import { lineOf, perCarrier } from './lines.ts';
-import { readResults, readStates, warnOfBroken, type StoredResult, type StoredStates } from './rounds.ts';
 import { timeIn } from './time.ts';
 
 type Answer = z.input<typeof nodeConnectivity>['data'];

@@ -1,6 +1,6 @@
 import { carriers, type Carrier } from '@panel/core';
 import { z } from 'zod';
-import type { Log } from '../../log/log.ts';
+import type { Log } from '../log/log.ts';
 
 // What is stored of a round, read in one way for all answers. Whatever cannot be read costs only what it is about: one
 // broken row must not take the list of all nodes away, and one broken carrier not the other two.
@@ -79,6 +79,6 @@ export function readResults(text: string): Read<ReadonlyMap<number, StoredResult
   return { value: new Map(read.map((one) => [one.target_id, one])), isWhole: read.length === stored.length };
 }
 
-export function warnOfBroken(log: Log, node: number, rounds: number): void {
+export function warnOfBroken(log: Pick<Log, 'warn'>, node: number, rounds: number): void {
   if (rounds > 0) log.warn({ node, rounds }, 'rounds of the probes cannot be read, or not all that they say');
 }

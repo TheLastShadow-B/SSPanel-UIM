@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto';
+import { probing, secondsBetweenRounds } from '@panel/core';
 import type { Unit } from '@panel/db';
 import { toPhpJson, type PhpValue } from '@panel/legacy';
 import { z } from 'zod';
@@ -11,24 +12,6 @@ const target = z.object({ id: whole, carrier: z.string(), label: z.string(), ip:
 
 /** What counts for a node that nobody has set up for this. */
 const usual = { enabled: 0, threshold_ms: 250, group_id: 1 };
-
-const attempts = 10;
-const timeoutMs = 2000;
-const pauseMs = 200;
-/** So many targets are measured at once. */
-const together = 6;
-/** What a round takes besides measuring. */
-const spareSeconds = 15;
-
-/**
- * How often to measure: as many whole minutes as a round can take when nothing answers. The program on the node works
- * out the same number by itself, so the two have to change together.
- */
-export function secondsBetweenRounds(targets: number): number {
-  const each = Math.ceil((attempts * timeoutMs + (attempts - 1) * pauseMs) / 1000);
-  const measuring = Math.ceil(targets / together) * each;
-  return Math.max(1, Math.ceil((measuring + spareSeconds) / 60)) * 60;
-}
 
 /** What a node was set up to measure. */
 export async function probeOf(db: Unit, nodeId: number, { lock = false } = {}) {
@@ -55,8 +38,8 @@ export async function settingsFor(db: Unit, own: z.infer<typeof probe>) {
     enabled: own.enabled !== 0,
     threshold_ms: own.threshold_ms,
     interval_seconds: secondsBetweenRounds(targets.length),
-    timeout_ms: timeoutMs,
-    attempts,
+    timeout_ms: probing.timeoutMs,
+    attempts: probing.attempts,
     targets: targets.map((row) => target.parse(row)),
   };
   return { ...settings, config_hash: createHash('sha256').update(toPhpJson(settings)).digest('hex') };

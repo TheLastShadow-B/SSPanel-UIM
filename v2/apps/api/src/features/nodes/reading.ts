@@ -1,10 +1,10 @@
 import type { nodeRow, nodeStatus } from '@panel/contract';
 import type { Unit } from '@panel/db';
+import { linesOfNodes } from '@panel/program';
 import type { z } from 'zod';
 import { shared } from '../../load/shared.ts';
 import type { Log } from '../../log/log.ts';
 import type { Services } from '../../services.ts';
-import { linesOfNodes } from './lines.ts';
 import { usersOnline } from './online.ts';
 import { describeRow, describeStatus, listedRow, statusRow, type Around } from './row.ts';
 

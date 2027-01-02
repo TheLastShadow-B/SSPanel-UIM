@@ -32,6 +32,7 @@ export {
   type TimedReading,
   type Trouble,
 } from './probes/history.ts';
+export { probing, secondsBetweenRounds } from './probes/interval.ts';
 export { colourNow, isFresh, lastMoment, lineState, type CarrierState, type LineState } from './probes/line-state.ts';
 export {
   carriers,

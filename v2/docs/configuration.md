@@ -1,6 +1,6 @@
 # Configuration
 
-The server reads its configuration once, when it starts, from the environment. `PANEL_CONFIG_FILE` may name a file of `KEY=value` lines to read as well; a value in the environment wins over the same key in the file. A key that is wrong or missing stops the start, with a message that names the key and never its value. An empty value counts as not given. `v2/apps/api/src/config/config.ts` holds the rules.
+The panel is two programs: the server (`apps/api`) and the worker (`apps/worker`), which looks after the nodes and tells the operator about faults. Each reads its configuration once, when it starts, from the environment. `PANEL_CONFIG_FILE` may name a file of `KEY=value` lines to read as well; a value in the environment wins over the same key in the file. A key that is wrong or missing stops the start, with a message that names the key and never its value. An empty value counts as not given. Both can be given the same file. The rules are in `v2/packages/program/src/config/settings.ts`, and what each program makes of them is in its own `config.ts`. The worker uses `PANEL_ENV`, `PANEL_LOG_LEVEL`, `PANEL_TIME_ZONE`, `PANEL_TELEGRAM_URL` and the keys that begin with `PANEL_DB_`; it needs no other one, and no secret but the password of the database.
 
 What belongs here is what the program needs before it can reach its database, and the secrets of the installation. Everything an operator changes while the panel runs is a **database setting**.
 
@@ -46,6 +46,7 @@ What belongs here is what the program needs before it can reach its database, an
 | `PANEL_REDIS_READ_TIMEOUT` | Seconds to wait for an answer. Then the connection is given up, and until there is another one everything that needs Redis fails at once | `8` |
 | `PANEL_REDIS_TLS` | `true` or `false`: whether the connection is encrypted | `false` |
 | `PANEL_REDIS_TLS_CA_FILE` | A file with the certificate of the authority that the Redis server's one is checked against. The name in the server's certificate has to be the one in `PANEL_REDIS_HOST`, too | the ones Node knows |
+| `PANEL_TELEGRAM_URL` | The address of Telegram's interface for bots, or of a server of your own that passes everything on to it, where Telegram cannot be reached. Only the worker uses it. What is sent there carries the token of the bot | `https://api.telegram.org` |
 
 ### What the database and Redis say at the start
 

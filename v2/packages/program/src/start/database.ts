@@ -1,6 +1,6 @@
 import { DatabaseError, openDatabase } from '@panel/db';
 import type { Log } from '../log/log.ts';
-import { ConfigError, type Config } from './config.ts';
+import { ConfigError, type DatabaseConfig } from '../config/settings.ts';
 
 /** For the connection, and for the answer. Nobody waits for it: the program listens meanwhile. */
 const patienceMs = 5000;
@@ -23,10 +23,7 @@ const mistakes: ReadonlyMap<number | undefined, string> = new Map([
 ]);
 
 /** Why one server cannot be used, or undefined when it can. */
-async function faultOf(
-  database: Config['database'],
-  server: Config['database']['server'],
-): Promise<DatabaseError | undefined> {
+async function faultOf(database: DatabaseConfig, server: DatabaseConfig['server']): Promise<DatabaseError | undefined> {
   const one = openDatabase({ ...database, server, readServers: [] });
   try {
     await one.ping(patienceMs);
@@ -43,7 +40,7 @@ async function faultOf(
  * customer. Throws a ConfigError when the server that is written to can never be used like this. One that is away can
  * come back, and without one of those that only answer questions the panel works too: those are lines in the log.
  */
-export async function tryDatabase(database: Config['database'], log: Pick<Log, 'warn' | 'error'>): Promise<void> {
+export async function tryDatabase(database: DatabaseConfig, log: Pick<Log, 'warn' | 'error'>): Promise<void> {
   const [fault, ...ofReaders] = await Promise.all(
     [database.server, ...database.readServers].map((server) => faultOf(database, server)),
   );

@@ -4,7 +4,6 @@ import { testDatabase } from '@panel/db/testing';
 import { expect, test } from 'vitest';
 import { testApp, testRedis } from '../../testing/harness.ts';
 import { nodeApi } from './index.ts';
-import { secondsBetweenRounds } from './probe-settings.ts';
 
 const { database } = await testDatabase();
 const db = database.unit();
@@ -20,13 +19,6 @@ const ask = async (id: string): Promise<string> => {
   });
   return answer.text();
 };
-
-test('a round takes whole minutes, and more of them with every six addresses', () => {
-  // 22 seconds for each six, and 15 besides
-  expect([0, 1, 6, 12, 13, 18, 19, 30, 31, 60].map(secondsBetweenRounds)).toEqual([
-    60, 60, 60, 60, 120, 120, 120, 180, 180, 240,
-  ]);
-});
 
 test('a node measures the addresses of its group; one that is hidden or unknown measures nothing', async () => {
   await db
