@@ -99,7 +99,15 @@ export default flow({
       contentOf(page).evaluate(({ scrollHeight, clientHeight, scrollTop }) => scrollHeight - clientHeight - scrollTop);
     await page.keyboard.press('End');
     await expect.poll(left).toBeLessThanOrEqual(1);
-    expect(await scrolled()).toBeGreaterThan(0);
+    // the page glides, and its last pixel takes a moment
+    let before = -1;
+    const isStill = async (): Promise<boolean> => {
+      const [last, at] = [before, await scrolled()];
+      before = at;
+      return at === last;
+    };
+    await expect.poll(isStill, { intervals: [100] }).toBe(true);
+    expect(before).toBeGreaterThan(0);
     await page.keyboard.press('k');
     await expect(name).toHaveText('香港 01');
     await expect.poll(async () => (await troublesSeen(page)).length).toBe(5);
