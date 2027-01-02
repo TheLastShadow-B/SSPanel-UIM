@@ -245,7 +245,7 @@ function Rows<Row extends object>({
     onRowSelectionChange: setSelection,
   });
 
-  const somebody = useSomebodyThere();
+  const somebody = useSomebodyThere(isFromBefore);
   const rows = useSteadyRows({
     fresh: table.getRowModel().rows.map((row): Entry<Row> => ({ id: row.id, item: row.original })),
     data,
@@ -254,7 +254,6 @@ function Rows<Row extends object>({
     choice: wanted,
     isHeld: somebody.isThere,
     visit: somebody.visit,
-    isFromBefore,
     gone,
   });
   const chosen = rows.filter((row) => selection[row.id] === true);
