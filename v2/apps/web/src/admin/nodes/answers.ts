@@ -31,7 +31,8 @@ const isCarrier = isObject<Carrier>({
   latency_ms: orNull(isNumber),
 });
 
-const parts = {
+/** What every answer about a node has. */
+export const statusFields = {
   id: isWhole,
   visible: isYesOrNo,
   status: isObject<NodeStatus['status']>({
@@ -47,33 +48,34 @@ const parts = {
 
 /** The answer of `GET /admin/nodes/status`. */
 export const readStatus: Read<readonly NodeStatus[]> = readList(
-  isObject<NodeStatus>({ ...parts, traffic: isObject<NodeStatus['traffic']>({ used_bytes: isNumber }) }),
+  isObject<NodeStatus>({ ...statusFields, traffic: isObject<NodeStatus['traffic']>({ used_bytes: isNumber }) }),
 );
 
-/** The answer of `GET /admin/nodes`. */
-export const readRows: Read<readonly NodeRow[]> = readList(
-  isObject<NodeRow>({
-    ...parts,
-    name: isText,
-    address: isText,
-    country: orNull(isText),
-    protocol: isOneOf<Protocol>([
-      'shadowsocks',
-      'shadowsocks_2022',
-      'tuic',
-      'wireguard',
-      'vmess',
-      'vless',
-      'trojan',
-      'hysteria2',
-      'unknown',
-    ]),
-    level: isWhole,
-    group: isWhole,
-    traffic: isObject<NodeRow['traffic']>({
-      used_bytes: isNumber,
-      limit_bytes: orNull(isNumber),
-      reset_day: orNull(isWhole),
-    }),
+/** What every answer about one or all of them has besides. */
+export const rowFields = {
+  ...statusFields,
+  name: isText,
+  address: isText,
+  country: orNull(isText),
+  protocol: isOneOf<Protocol>([
+    'shadowsocks',
+    'shadowsocks_2022',
+    'tuic',
+    'wireguard',
+    'vmess',
+    'vless',
+    'trojan',
+    'hysteria2',
+    'unknown',
+  ]),
+  level: isWhole,
+  group: isWhole,
+  traffic: isObject<NodeRow['traffic']>({
+    used_bytes: isNumber,
+    limit_bytes: orNull(isNumber),
+    reset_day: orNull(isWhole),
   }),
-);
+};
+
+/** The answer of `GET /admin/nodes`. */
+export const readRows: Read<readonly NodeRow[]> = readList(isObject<NodeRow>(rowFields));

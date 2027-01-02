@@ -110,8 +110,37 @@ export function useOpenItem(): { readonly openId: string | null; readonly open: 
         // going from one open item to the next is not a step back to each of them
         replace: openId !== null,
         resetScroll: false,
-        search: (old: object) => ({ ...old, open: id ?? undefined }),
+        search: (old: object) => ({
+          ...old,
+          open: id ?? undefined,
+          // the next item shows the same part of it, and one that is opened from the list its first
+          ...((id === null || openId === null) && { part: undefined }),
+        }),
         state: openId === null ? { place: scrollKeyOf(here) } : id === null ? {} : true,
+      });
+    },
+  };
+}
+
+/**
+ * Which part of the open item is shown, such as its settings. The address names it after the item, as in
+ * `?open=12&part=settings`, unless it is the first. It is no step of its own: "back" still closes the item.
+ */
+export function useOpenPart<Part extends string>(
+  parts: readonly [Part, ...Part[]],
+): { readonly part: Part; readonly show: (part: Part) => void } {
+  const address: Readonly<Record<string, unknown>> = useSearch({ strict: false });
+  const navigate = useNavigate();
+  const [first] = parts;
+  return {
+    part: parts.find((one) => one === address['part']) ?? first,
+    show: (part) => {
+      void navigate({
+        to: '.',
+        replace: true,
+        resetScroll: false,
+        search: (old: object) => ({ ...old, part: part === first ? undefined : part }),
+        state: true,
       });
     },
   };

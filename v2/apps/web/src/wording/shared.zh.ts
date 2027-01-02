@@ -17,6 +17,18 @@ export const componentsZh: ComponentWording = {
     hours: (count) => `${count} 小时前`,
     days: (count) => `${count} 天前`,
   },
+  time: {
+    today: '今天',
+    yesterday: '昨天',
+    date: ({ month, day }) => `${month} 月 ${day} 日`,
+    year: ({ year }) => `${year} 年`,
+    // a day is a word, and a time begins with a number
+    span: (from, to) => `${from} 至${/^\d/.test(to) ? ' ' : ''}${to}`,
+    underAMinute: '不到 1 分钟',
+    minutes: (count) => `${count} 分钟`,
+    hours: (count) => `${count} 小时`,
+    days: (count) => `${count} 天`,
+  },
   previous: '上一个（K）',
   next: '下一个（J）',
   notifications: '通知',

@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { isBusy } from '../../api/ask-again.ts';
 import { DataTable, type Load } from '../../components/data-table/data-table.tsx';
 import { emptyList } from '../../components/data-table/address.ts';
 import { rulesOf, useListAddress, useOpenItem } from '../../components/data-table/use-list-address.ts';
@@ -12,7 +13,7 @@ import type { Node } from './condition.ts';
 import { Freshness } from './freshness.tsx';
 import { newsText } from './node-news.ts';
 import { Summary } from './summary.tsx';
-import { isBusy, useNodes } from './use-nodes.ts';
+import { useNodes } from './use-nodes.ts';
 
 const idOf = (node: Node): string => String(node.id);
 const nameOf = (node: Node): string => node.label;
@@ -41,9 +42,7 @@ export function Page() {
   const [neighbours, setNeighbours] = useState<Neighbours>({ previous: null, next: null });
   const news = useNews(known?.at, known ? newsText(known.news, openId, words.news) : '', openId !== null);
 
-  const freshness = known && (
-    <Freshness nodes={nodes} at={known.at} isAsking={query.isFetching} error={query.error} onSignIn={ask} />
-  );
+  const asked = known && { at: known.at, isAsking: query.isFetching, error: query.error };
   return (
     <div className="flex">
       <div className="min-w-0 flex-1">
@@ -72,7 +71,7 @@ export function Page() {
           empty={{ title: words.none }}
           failedTitle={words.failed}
         />
-        {freshness}
+        {asked && <Freshness nodes={nodes} {...asked} onSignIn={ask} />}
         <NewsReader text={news.isInItem ? '' : news.text} />
       </div>
       <Beside
@@ -83,7 +82,8 @@ export function Page() {
         }}
         neighbours={neighbours}
         onStep={open}
-        notice={freshness}
+        asked={asked}
+        onSignIn={ask}
         news={news.isInItem ? news.text : ''}
       />
     </div>

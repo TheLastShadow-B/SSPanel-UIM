@@ -42,7 +42,10 @@ export function SidePanel({
   readonly neighbours?: Neighbours;
   /** Opens one of the neighbours. */
   readonly onStep?: (id: string) => void;
-  /** What the page says about everything on it, such as how old it is. Shown here where the item covers the page. */
+  /**
+   * What has to be known of all that is shown, such as how old it is. It floats over the end of it, however far that is
+   * scrolled. Where the item covers the page (`useRoomBeside`), what the page says about everything belongs here too.
+   */
   readonly notice?: ReactNode;
 }) {
   const wording = useComponentWording();
@@ -130,9 +133,19 @@ export function SidePanel({
                 )}
               </div>
             </div>
-            <div className={cn('flex min-h-0 flex-1 flex-col overflow-y-auto pt-3 pb-8', isBeside ? 'px-8' : 'px-6')}>
-              <div className="flex-1">{children}</div>
-              {!isBeside && notice}
+            <div className="relative flex min-h-0 flex-1 flex-col">
+              <div
+                data-slot="side-panel-content"
+                // the last line can be scrolled out from under the notice
+                className={cn('flex-1 overflow-y-auto pt-3', isBeside ? 'px-8' : 'px-6', notice ? 'pb-28' : 'pb-8')}
+              >
+                {children}
+              </div>
+              {notice && (
+                <div className="pointer-events-none absolute inset-x-4 bottom-4 flex flex-col *:pointer-events-auto">
+                  {notice}
+                </div>
+              )}
             </div>
             {footer !== undefined && (
               <div
