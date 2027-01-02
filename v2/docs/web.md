@@ -165,6 +165,6 @@ export default flow({
 Without a line in the flow for it, each of these is a failure: a line in the console, a request to another server, a violation of the security policy, an exception, an answer with a status of 400 or more, a request without an answer, a password of `password()` or `account()` in an address, the console, the storage, the history or the text of a page, another request than the sign-in, or the log of the server, and anything at all in the local storage or a database of the browser. `someone.expect('503 POST /api/v1/session', 'no answer GET /api/v1/session')` names the refusals that belong to the flow; one that never comes is a failure too. The browser itself writes a line to the console for each refusal, which no page can prevent. Only those lines are left out. `401 GET /api/v1/session` is always permitted: that is how a page hears that nobody is signed in.
 
 ```sh
-v2/bin/panel check web-flows                 # all of them, about 35 seconds
+v2/bin/panel check web-flows                 # all of them, a good minute
 v2/bin/panel check web-flows sign-in window  # those with one of these in their name
 ```
