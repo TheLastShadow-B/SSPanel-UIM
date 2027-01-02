@@ -73,7 +73,15 @@ const known = {
     obfs_max_packet_size: 1200,
     hop_ports: '20000-20100',
     hop_interval: 30,
-    masquerade: { type: 'proxy', rewrite_host: true, insecure: false, dir: '/srv/www', status_code: 404 },
+    masquerade: {
+      type: 'proxy',
+      // the one address of which the host is shown
+      url: `https://www.example.com:8443/${canary}?token=${canary}`,
+      rewrite_host: true,
+      insecure: false,
+      dir: '/srv/www',
+      status_code: 404,
+    },
   },
 };
 

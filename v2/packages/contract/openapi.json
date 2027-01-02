@@ -445,7 +445,7 @@
           "config": {
             "type": ["object", "null"],
             "additionalProperties": {},
-            "description": "The settings of the protocol, by name. A value is shown when it is known to be harmless: texts, switches and lists as they are stored, and a number as the nearest one that JSON can hold, so above 2^53 its last digits can differ, and 1.0 is 1. Everything else, at any depth, is {\"hidden\": true} under its name, with the host beside it when it is an address on the web. Only a setting with the name `__proto__` is left out. Null when there is nothing to show; `config_problem` says why"
+            "description": "The settings of the protocol, by name. A value is shown when it is known to be harmless: texts, switches and lists as they are stored, and a number as the nearest one that JSON can hold, so above 2^53 its last digits can differ, and 1.0 is 1. Everything else, at any depth, is {\"hidden\": true} under its name, with the host beside it when it is plainly an address on the web. Only a setting with the name `__proto__` is left out. Null when there is nothing to show; `config_problem` says why"
           },
           "config_problem": {
             "type": ["string", "null"],
