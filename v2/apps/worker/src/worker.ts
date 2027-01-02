@@ -18,6 +18,8 @@ export interface Worker {
 }
 
 const hour = 3600;
+/** The API stamps the check-ins. One that lies so many seconds ahead comes from a clock that is not the one here. */
+const mostAhead = 15;
 
 export function createWorker({
   database,
@@ -73,6 +75,14 @@ export function createWorker({
     }
   };
 
+  const otherClock = new Hourly();
+  /** Everything is compared by time. With clocks that differ, everybody is silent, or nobody, and both are wrong. */
+  const warnOfClocks = ({ now: at, newestCheckIn }: Looked): void => {
+    const seconds = newestCheckIn - at;
+    if (seconds <= mostAhead || !otherClock.isDue(at)) return;
+    log.error({ seconds }, 'a check-in lies ahead: the clocks of the API and the worker differ, and must not');
+  };
+
   return {
     round: () =>
       attempt('the round', async () => {
@@ -91,6 +101,7 @@ export function createWorker({
         });
         if (!recipient) unheard.missed(reason, looked.missed, looked.now);
         warnOfDeafness(looked.now, looked.listening);
+        warnOfClocks(looked);
         const at = now();
         if (tidiedAt !== undefined && tidiedAt <= at && at - tidiedAt < hour) return;
         await tidy(database.unit({ newest: true }), at);

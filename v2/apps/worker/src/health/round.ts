@@ -221,6 +221,8 @@ export interface Looked {
   /** What would have been told if there were somebody to hear it. */
   readonly missed: Missed;
   readonly listening: Listening;
+  /** The newest check-in of a node; 0 when there was none. */
+  readonly newestCheckIn: number;
 }
 
 /**
@@ -244,8 +246,10 @@ export async function doRound(
       // it may have waited for another worker, and the time went on
       const now = readNow();
       const facts = await noteAwake(trx, await readFacts(trx, { now, log }), now);
-      const checkIns = facts.nodes.filter(({ visible, lastCheckIn }) => visible && lastCheckIn > 0);
-      const listening = listen(before, { now, checkIns: checkIns.map(({ lastCheckIn }) => lastCheckIn) });
+      const checkIns = facts.nodes.flatMap(({ visible, lastCheckIn }) =>
+        visible && lastCheckIn > 0 ? [lastCheckIn] : [],
+      );
+      const listening = listen(before, { now, checkIns });
       const diagnosis = diagnose(seenBy(facts, { now, listening, carriers }));
       const passed = Math.min(Math.max(now - before.roundAt, 0), healthTimes.look);
       await noteHeld(trx, diagnosis.held, { before: facts.held, passed, now });
@@ -275,7 +279,7 @@ export async function doRound(
         })
         .where('id', '=', 1)
         .execute();
-      return { now, missed, listening };
+      return { now, missed, listening, newestCheckIn: checkIns.reduce((last, at) => Math.max(last, at), 0) };
     },
     { retryDeadlocks: 2 },
   );
