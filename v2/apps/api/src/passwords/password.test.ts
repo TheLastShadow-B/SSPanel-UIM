@@ -142,7 +142,10 @@ function work(): readonly unknown[] {
   return done;
 }
 
-test('pretending is the same work as a check of the first account that can be read', async () => {
+/** Each of these works out many passwords, which is slow on purpose, and a busy machine has little time for it. */
+const patient = 90_000;
+
+test('pretending is the same work as a check of the first account that can be read', { timeout: patient }, async () => {
   for (const { form, hash, salt } of some) {
     await checkPassword('兔子', hash, salt);
     const real = work();
@@ -156,21 +159,25 @@ test('pretending is the same work as a check of the first account that can be re
   }
 });
 
-test('without an account to be like it is the work of what PHP writes for the configured kind', async () => {
-  for (const [method, form] of [
-    ['bcrypt', 'bcrypt, cost 12'],
-    ['argon2i', 'argon2i'],
-    ['argon2id', 'argon2id'],
-    ['sha256', 'SHA-256'],
-    ['sha3', 'SHA3-256'],
-  ] as const) {
-    const { hash, salt } = phpHashes().find((one) => one.form === form) ?? { hash: '', salt: '' };
-    await checkPassword('兔子', hash, salt);
-    const real = work();
-    expect([form, real.length > 0]).toEqual([form, true]);
-    for (const likes of [[], ['none']]) {
-      await pretendToCheck('兔子', likes, { method, salt });
-      expect([form, work()]).toEqual([form, real]);
+test(
+  'without an account to be like it is the work of what PHP writes for the configured kind',
+  { timeout: patient },
+  async () => {
+    for (const [method, form] of [
+      ['bcrypt', 'bcrypt, cost 12'],
+      ['argon2i', 'argon2i'],
+      ['argon2id', 'argon2id'],
+      ['sha256', 'SHA-256'],
+      ['sha3', 'SHA3-256'],
+    ] as const) {
+      const { hash, salt } = phpHashes().find((one) => one.form === form) ?? { hash: '', salt: '' };
+      await checkPassword('兔子', hash, salt);
+      const real = work();
+      expect([form, real.length > 0]).toEqual([form, true]);
+      for (const likes of [[], ['none']]) {
+        await pretendToCheck('兔子', likes, { method, salt });
+        expect([form, work()]).toEqual([form, real]);
+      }
     }
-  }
-});
+  },
+);

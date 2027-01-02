@@ -11,7 +11,8 @@ interface Command {
 // One line per command.
 const commands: Readonly<Record<string, Command>> = {
   check: {
-    summary: 'run every check; `check <name>` runs one, `check --list` lists them',
+    summary:
+      'run every check; `check <name>` runs one, `check --web` and `check --no-web` a half each, `check --list` lists them',
     run: async (args) => (await import('./commands/check.ts')).check(args),
   },
   status: { summary: 'the scoreboard', run: async () => (await import('./commands/status.ts')).status() },

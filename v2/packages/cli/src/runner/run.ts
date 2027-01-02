@@ -62,7 +62,7 @@ function limitTo(places: number): <T>(work: () => Promise<T>) => Promise<T> {
   };
 }
 
-/** All checks together take three to six minutes. GitHub stops them after fifteen, and then nothing is known. */
+/** All checks together take three to six minutes. GitHub stops them after twenty, and then nothing is known. */
 const lateMs = 10 * 60 * 1000;
 
 /** Runs checks that are in order (see withNeeds). One waits for those it needs, and a heavy one for a place. */
