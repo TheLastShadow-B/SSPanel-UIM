@@ -1,10 +1,11 @@
 import { fixedClock } from '@panel/core';
 import { describe, expect, test } from 'vitest';
+import { ProblemError } from '../../errors/problem.ts';
 import { PasswordQueue } from '../../passwords/queue.ts';
 import { password, problemOf, Visitor } from '../../testing/visitor.ts';
 import { storedPassword } from '../../testing/stored.ts';
 import { testPanel } from './fixture.ts';
-import { startTry, type Trier } from './limits.ts';
+import { startTry, type Outcome, type Trier } from './limits.ts';
 
 const { db, redis, start, account } = await testPanel();
 const minute = 60_000;
@@ -112,6 +113,80 @@ describe('one account from one address', () => {
     }
     expect(tries).toBe(5);
     expect(await problemOf(await someone.signIn(email))).toBe(tooMany);
+  });
+});
+
+describe('what was counted', () => {
+  /** So many tries one after the other, which all end like this. They have to get in. */
+  async function tries({ services }: Panel, trier: Trier, times: number, outcome: Outcome = 'failure'): Promise<void> {
+    for (let i = 0; i < times; i++) await (await startTry(services, trier))(outcome);
+  }
+  /** Whether a try gets in, or after how many seconds it may come again. */
+  const ask = async ({ services }: Panel, trier: Trier): Promise<string> => {
+    try {
+      await (
+        await startTry(services, trier)
+      )('neither');
+      return 'gets in';
+    } catch (error) {
+      if (!(error instanceof ProblemError)) throw error;
+      return `after ${error.details.headers?.['retry-after'] ?? '?'}`;
+    }
+  };
+
+  test('is not forgotten by a try of which nobody knows how it would have ended', async () => {
+    const own = panel();
+    const trier = anybody('neither@example.com', '192.0.2.35');
+    await tries(own, trier, 4);
+    // somebody who closes the page in time must not get rid of their failures
+    await tries(own, trier, 3, 'neither');
+    await tries(own, trier, 1);
+    expect(await ask(own, trier)).toBe('after 900');
+  });
+
+  test('from elsewhere, or for others, is not forgotten by a success', async () => {
+    const own = panel();
+    const email = 'forgets@example.com';
+    for (const last of [1, 2, 3]) await tries(own, anybody(email, `198.51.100.${last}`), 5);
+    for (let i = 0; i < 45; i++) await tries(own, anybody(`neighbour-${i}@example.com`, '192.0.2.36'), 1);
+    await tries(own, anybody(email, '192.0.2.36'), 4);
+    await tries(own, anybody(email, '192.0.2.36'), 1, 'success');
+    // the account has 15 failures left, and the address 45
+    await tries(own, anybody(email, '198.51.100.4'), 5);
+    expect(await ask(own, anybody(email, '198.51.100.5'))).toBe('after 900');
+    await tries(own, anybody('one-more@example.com', '192.0.2.36'), 5);
+    expect(await ask(own, anybody('somebody@example.com', '192.0.2.36'))).toBe('after 900');
+  });
+
+  test('longer than 15 minutes ago gives no room to tries at the same moment either', async () => {
+    const own = panel();
+    const trier = anybody('old@example.com', '192.0.2.37');
+    await tries(own, trier, 5);
+    own.clock.advance(15 * minute);
+    const many = Array.from({ length: 30 }, () => trier);
+    expect(await tryAtOnce(own, many, 'failure')).toBe(5);
+  });
+
+  test('by several limits keeps somebody waiting for the one that takes longest', async () => {
+    const own = panel();
+    const trier = anybody('several@example.com', '192.0.2.38');
+    for (let i = 0; i < 45; i++) await tries(own, anybody(`several-${i}@example.com`, '192.0.2.38'), 1);
+    own.clock.advance(10 * minute);
+    await tries(own, trier, 5);
+    // the address has room again in 5 minutes, and this account from it in 15
+    expect(await ask(own, trier)).toBe('after 900');
+    expect(await ask(own, anybody('another@example.com', '192.0.2.38'))).toBe('after 300');
+  });
+
+  test('beyond a limit, as when a node was taken away, counts until there is room again', async () => {
+    const own = panel();
+    const from = (i: number, isNode: boolean) => anybody(`node-${i}@example.com`, '192.0.2.39', isNode);
+    for (let i = 0; i < 10; i++) await tries(own, from(i, true), 1);
+    own.clock.advance(10 * minute);
+    for (let i = 10; i < 60; i++) await tries(own, from(i, true), 1);
+    expect(await ask(own, from(99, true))).toBe('gets in');
+    // the first ten are over in 5 minutes, and then there are still 50
+    expect(await ask(own, from(99, false))).toBe('after 900');
   });
 });
 
@@ -257,7 +332,9 @@ describe('a try that is refused only because others are under way', () => {
       expect([left > 0, left <= minute]).toEqual([true, true]);
     }
     expect(await heard(await someone.signIn(email))).toBe(`${tooMany} after 2`);
-    own.clock.advance(minute);
+    own.clock.advance(minute - 1);
+    expect(await heard(await someone.signIn(email))).toBe(`${tooMany} after 2`);
+    own.clock.advance(1);
     expect((await someone.signIn(email)).status).toBe(200);
   });
 });

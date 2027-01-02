@@ -17,6 +17,9 @@ It is not part of `panel check`, because it takes minutes, on four cores:
 | `load` | `apps/api/src/load` | four |
 | `node-read` | `apps/api/src/features/node-api`: who may ask, and what the nodes hear | 13 to 19 |
 | `node-write` | the same folder: what the nodes report | 13 to 20 |
+| `passwords` | `apps/api/src/passwords` | four to eight |
+| `sessions` | `apps/api/src/sessions` and `apps/api/src/access` | 10 to 16 |
+| `sign-in` | `apps/api/src/features/session` | 10 to 15 |
 | `sub-formats` | `apps/api/src/features/subscription`: what stands in the file of an app | about eight |
 | `sub-request` | the same folder: who gets a subscription and what surrounds it | about eight |
 
@@ -74,6 +77,8 @@ export default part;
 
 Tests are never changed themselves. The second check runs once for each change that is left, four at the same time, each in a copy of its own. So give it arguments that make it short: `legacy` takes a fifth of a second, and the recordings of `mod_mu-read` about a minute. What it said is remembered after each change, so a run that was stopped goes on where it was.
 
-The tests must not depend on luck: one that fails now and then makes changes look noticed that are not. Four run at the same time, each with every possible change in the files, which makes the code slower. When they take too long after a change, they run once more with more time, because that can be a slow moment of the machine; a change that makes a test hang is noticed then, too. So leave out a test that measures time and has little room, as `node-read` does with `customers-time.test.ts`. What only makes the code slower is then in the list.
+The tests must not depend on luck: one that fails now and then makes changes look noticed that are not. Four run at the same time, each with every possible change in the files, which makes the code slower; so before a list is made, run the unchanged code some times like that. When they take too long after a change, they run once more with more time, because that can be a slow moment of the machine; a change that makes a test hang is noticed then, too. So leave out a test that measures time and has little room, as `node-read` does with `customers-time.test.ts`. What only makes the code slower is then in the list.
 
 A change is not seen by a test that starts the code as another program. The second check does see it there.
+
+What runs inside Redis or the database is a text for Stryker, which it can only empty as a whole. So for the two scripts that count in `features/session/limits.ts` and `access/limits.ts` the tests have to be looked at by hand when the scripts change.
