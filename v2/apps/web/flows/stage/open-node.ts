@@ -193,7 +193,7 @@ export async function measured(
     /** When it measured nothing, by how many minutes ago that began and ended. */
     readonly gaps?: readonly { readonly from: number; readonly to: number }[];
     /** What such a round found out about each target, by how the carriers were then. */
-    readonly resultsOf?: (stateOf: (carrier: string) => 'red' | 'yellow' | 'green') => readonly object[];
+    readonly resultsOf?: (stateOf: (carrier: string) => 'red' | 'yellow' | 'green', ago: number) => readonly object[];
   } = {},
 ): Promise<void> {
   const unit = world.database.unit();
@@ -229,7 +229,7 @@ export async function measured(
           minute,
           measured_at: minute * 60,
           config_hash: 'x',
-          results: JSON.stringify(resultsOf(stateOf)),
+          results: JSON.stringify(resultsOf(stateOf, ago)),
           states: JSON.stringify(Object.fromEntries(states)),
         };
       }),
@@ -255,58 +255,102 @@ export const dayOf = (minute: number): number => Math.floor((minute * 60 + 8 * 3
 /** A time of the last two days, as briefly as it is clear. */
 export const when = (minute: number, now: number): string =>
   `${{ 0: '', 1: '昨天 ' }[dayOf(now) - dayOf(minute)] ?? '更早 '}${clock(minute)}`;
+/** When something was that began at another time, which stands before it. */
+export const whenAfter = (from: number, minute: number, now: number): string =>
+  dayOf(from) === dayOf(minute)
+    ? clock(minute)
+    : dayOf(minute) === dayOf(now)
+      ? `今天 ${clock(minute)}`
+      : when(minute, now);
 function length(minutes: number): string {
+  if (minutes < 1) return '不到 1 分钟';
   const [hours, rest] = [Math.floor(minutes / 60), minutes % 60];
   if (minutes < 120) return `${minutes} 分钟`;
   return rest === 0 ? `${hours} 小时` : `${hours} 小时 ${rest} 分钟`;
 }
 
-/** What was wrong with the carriers of a node in the last 24 hours and is over, from its rounds, the newest first. */
-export async function troublesOver(world: World, id: number): Promise<readonly string[]> {
+/** A sentence about a trouble, and whether it stands out, steps back, or does neither. */
+interface Line {
+  readonly text: string;
+  readonly look: 'strong, dark' | 'plain, pale' | 'plain, dark';
+}
+
+/** What was wrong with the carriers of a node in the last 24 hours and does not go on, the newest first. */
+async function linesOver(world: World, id: number): Promise<readonly Line[]> {
   const all = (await troublesOf(world, id)).toSorted((a, b) => b.from - a.from);
-  return all.flatMap(({ name, from, to, isFromBefore, now }) => {
+  return all.flatMap(({ name, from, to, isFromBefore, isEndKnown, now }): Line[] => {
     if (to === undefined) return [];
-    const end = dayOf(from) === dayOf(to) ? clock(to) : dayOf(to) === dayOf(now) ? `今天 ${clock(to)}` : when(to, now);
+    const end = whenAfter(from, to, now);
+    if (!isEndKnown) {
+      const begin = `${when(from, now)} ${isFromBefore ? '之前开始' : '起'}`;
+      const last = from === to && !isFromBefore ? '之后' : `${end} 后`;
+      return [{ text: `${begin}，${name}，${last}没有测量`, look: 'plain, dark' }];
+    }
     const took = `${isFromBefore ? '超过 ' : ''}${length(to - from)}`;
-    return [`${when(from, now)} 至${/^\d/.test(end) ? ' ' : ''}${end}，${name}，${took}`];
+    const span = `${when(from, now)} 至${/^\d/.test(end) ? ' ' : ''}${end}`;
+    return [{ text: `${span}，${name}，${took}`, look: 'plain, pale' }];
   });
 }
 
 /** What goes on, those that are down before those that are slow, and the carriers in their order. */
-export async function troublesNow(world: World, id: number): Promise<readonly string[]> {
+async function linesNow(world: World, id: number): Promise<readonly Line[]> {
   return (await troublesOf(world, id))
     .filter(({ to }) => to === undefined)
     .toSorted((a, b) => Number(b.state === 'red') - Number(a.state === 'red'))
-    .map(({ name, from, isFromBefore, now }) =>
-      isFromBefore
-        ? `${when(from, now)} 之前开始，${name}，超过 ${length(now - from)}`
-        : `${when(from, now)} 起，${name}，已 ${length(now - from)}`,
-    );
+    .map(({ name, from, isFromBefore, now }): Line => {
+      const took = length(now - from);
+      const text = isFromBefore
+        ? `${when(from, now)} 之前开始，${name}，超过 ${took}`
+        : `${when(from, now)} 起，${name}，${now > from ? '已 ' : ''}${took}`;
+      return { text, look: 'strong, dark' };
+    });
 }
 
+/**
+ * When a carrier was down or slow, piece by piece. A piece goes on while its last round counts. Otherwise it ended when
+ * the next round said something else of the carrier, if that came when it was due. If not, nobody knows when.
+ */
 async function troublesOf(world: World, id: number) {
+  const unit = world.database.unit();
   const now = Math.floor(nowIn(world) / 60);
   // with the quarter of an hour that is not over yet there are 24 hours
   const begin = (Math.floor(now / 15) - 95) * 15;
-  const { rows } = await sql<{ readonly minute: number; readonly states: string }>`
-    SELECT minute, states FROM tcp_probe_round WHERE node_id = ${id} AND minute >= ${begin}
-    ORDER BY minute`.execute(world.database.unit());
+  const [stored, own] = await Promise.all([
+    sql<{ readonly minute: number; readonly measured: number; readonly states: string }>`
+      SELECT minute, measured_at measured, states FROM tcp_probe_round WHERE node_id = ${id} AND minute >= ${begin}
+      ORDER BY minute`.execute(unit),
+    sql<Readonly<Record<'enabled' | 'targets', number | string>>>`
+      SELECT p.enabled, (SELECT COUNT(*) FROM tcp_probe_target t WHERE t.group_id = p.group_id) targets
+      FROM tcp_probe p WHERE p.node_id = ${id}`.execute(unit),
+  ]);
+  const [setUp] = own.rows;
+  const rounds = stored.rows.map(({ minute, states }) => ({ minute, states: JSON.parse(states) as unknown }));
+  // six targets are measured at once and take 22 seconds, and a round counts until the third one after it is missing
+  const every = Math.ceil((Math.ceil(Number(setUp?.targets ?? 0) / 6) * 22 + 15) / 60) * 60;
+  const isFresh = Number(setUp?.enabled ?? 0) === 1 && nowIn(world) - (stored.rows.at(-1)?.measured ?? 0) <= 3 * every;
   return Object.entries(carriers).flatMap(([carrier, word]) => {
-    const pieces: { state: string; from: number; to: number | undefined }[] = [];
-    for (const { minute, states } of rows) {
-      const state = String(fieldOf(fieldOf(JSON.parse(states), carrier), 'status'));
+    const pieces: { state: string; from: number; to: number | undefined; isEndKnown: boolean }[] = [];
+    for (const [index, { minute, states }] of rounds.entries()) {
+      const said = fieldOf(states, carrier);
+      const state = String(fieldOf(said, 'status'));
+      if (state !== 'red' && state !== 'yellow') continue;
+      const next = rounds[index + 1];
+      const isEndKnown =
+        next !== undefined &&
+        next.minute <= minute + Number(fieldOf(said, 'interval_seconds')) / 60 &&
+        fieldOf(next.states, carrier) !== undefined;
+      const to = isEndKnown ? next.minute : next === undefined && isFresh ? undefined : minute;
       const last = pieces.at(-1);
-      if (last?.state === state) continue;
-      if (last) last.to = minute;
-      pieces.push({ state, from: minute, to: undefined });
+      if (last?.state === state && last.isEndKnown && last.to === minute) Object.assign(last, { to, isEndKnown });
+      else pieces.push({ state, from: minute, to, isEndKnown });
     }
-    return pieces
-      .filter(({ state }) => state !== 'green')
-      .map(({ state, from, to }) => ({
-        ...{ state, from, to, now, name: `${word}${state === 'red' ? '中断' : '缓慢'}` },
-        // nobody knows what was before the first round of the 24 hours
-        isFromBefore: from === begin,
-      }));
+    return pieces.map((piece) => ({
+      ...piece,
+      now,
+      name: `${word}${piece.state === 'red' ? '中断' : '缓慢'}`,
+      // nobody knows what was before the first round of the 24 hours
+      isFromBefore: piece.from === begin,
+    }));
   });
 }
 
@@ -314,16 +358,39 @@ async function troublesOf(world: World, id: number) {
 export const troublesSeen = (page: Page): Promise<string[]> =>
   openNode(page).getByRole('list', { name: '异常记录' }).getByRole('listitem').allTextContents();
 
+/** How each of them looks: by its weight, and by whether it is as dark as the rest of the node. */
+const looksSeen = (page: Page): Promise<string[]> =>
+  openNode(page)
+    .getByRole('list', { name: '异常记录' })
+    .getByRole('listitem')
+    .evaluateAll((all) =>
+      all.map((one) => {
+        const [own, rest] = [getComputedStyle(one), getComputedStyle(one.closest('[data-slot="side-panel"]') ?? one)];
+        return `${Number(own.fontWeight) > Number(rest.fontWeight) ? 'strong' : 'plain'}, ${own.color === rest.color ? 'dark' : 'pale'}`;
+      }),
+    );
+
 /**
  * The open node says what goes on and what is over, as the rounds in the database have it, and of that only so many.
- * How long something has gone on changes with every minute, so both are looked at together.
+ * How long something has gone on changes with every minute, so both are looked at together. Whatever is said first of a
+ * node that is silent is given.
  */
-export async function expectTroubles(page: Page, world: World, id: number, most = Infinity): Promise<void> {
+export async function expectTroubles(
+  page: Page,
+  world: World,
+  id: number,
+  { most = Infinity, first }: { readonly most?: number; readonly first?: RegExp } = {},
+): Promise<void> {
   await expect
     .poll(async () => {
-      const over = await troublesOver(world, id);
-      const wanted = [...(await troublesNow(world, id)), ...over.slice(0, most)];
-      const seen = await troublesSeen(page);
+      const lines = [...(await linesNow(world, id)), ...(await linesOver(world, id)).slice(0, most)];
+      const [texts, looks] = [await troublesSeen(page), await looksSeen(page)];
+      const seen = texts.map((text, index) => `${looks[index] ?? ''}: ${text}`);
+      const isSaidFirst = first?.test(texts[0] ?? '') && looks[0] === 'strong, dark';
+      const wanted = [
+        ...(first ? [isSaidFirst ? seen[0] : `strong, dark: ${String(first)}`] : []),
+        ...lines.map(({ text, look }) => `${look}: ${text}`),
+      ];
       return JSON.stringify(seen) === JSON.stringify(wanted) ? 'as in the database' : { seen, wanted };
     }, `what was wrong with node ${id}`)
     .toBe('as in the database');

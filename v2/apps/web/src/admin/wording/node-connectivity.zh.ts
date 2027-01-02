@@ -5,6 +5,11 @@ export const connectivityZh = {
   noTargets: '这个节点的测量分组里没有目标。',
   lines: '三家线路',
   availability: '可用率',
+  /** The share of the rounds, and how much of the day was measured where that is little. Each keeps to one line. */
+  share: (percent: string, measured: string | null) =>
+    `可用率\u00a0${percent}${measured === null ? '' : `，${measured}\u00a0的时间`}`,
+  /** In whole percent. */
+  measured: (percent: number) => `只测了${percent < 1 ? '不到\u00a01' : `\u00a0${percent}`}%`,
   /** Too little was measured to say how the line was, or nothing. */
   unknown: '数据不足',
   over: (span: string, what: string) => `${span}，${what}`,

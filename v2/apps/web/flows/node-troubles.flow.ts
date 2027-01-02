@@ -1,7 +1,7 @@
 import { expect } from './stage/expect.ts';
 import { flow } from './stage/flow.ts';
 import { atTheNodes, gigabyte, onlyNodes, openNode, opener } from './stage/nodes.ts';
-import { expectTroubles, hasNode, measured, part, troublesOver, troublesSeen } from './stage/open-node.ts';
+import { expectTroubles, hasNode, measured, part, troublesSeen } from './stage/open-node.ts';
 
 const times = Array.from({ length: 7 }, (_, index) => 60 + index * 40);
 
@@ -53,9 +53,7 @@ export default flow({
     // silent: since the last check-in, whatever its carriers were before
     await opener(page, 2).click();
     await hasNode(operator, 2);
-    await expect
-      .poll(() => troublesSeen(page))
-      .toEqual([expect.stringMatching(/^\d\d:\d\d 起，离线，已 4[78] 分钟$/), ...(await troublesOver(world, 2))]);
+    await expectTroubles(page, world, 2, { first: /^\d\d:\d\d 起，离线，已 4[78] 分钟$/ });
     await expect(open.locator('[data-look="down"]')).toHaveText('离线');
 
     await goOnTo(7);
@@ -78,7 +76,7 @@ export default flow({
 
     // one that comes and goes: the last five times, and a way to all of them
     await goOnTo(3);
-    await expectTroubles(page, world, 3, 5);
+    await expectTroubles(page, world, 3, { most: 5 });
     expect((await troublesSeen(page))[0]).toMatch(/^昨天 \d\d:\d\d 之前开始，移动缓慢，超过 23 小时/);
     // at every width nothing is wider than its place, and every value can be read
     for (const width of [...(size.isPhone ? [360] : [1024, 1280, 1366]), size.width]) {

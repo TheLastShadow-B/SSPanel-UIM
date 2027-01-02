@@ -14,6 +14,8 @@ export interface Trouble {
   readonly isFromBefore: boolean;
   /** Null: it goes on. */
   readonly to: string | null;
+  /** Where it is not, nothing was measured after `to`, and nobody knows how long it went on. */
+  readonly isEndKnown: boolean;
 }
 
 /** Whether a trouble may have begun before the first round of the 24 hours: the round before it is not in them. */
@@ -28,6 +30,7 @@ function nowWrong(node: Node, day: Connectivity | undefined): readonly Trouble[]
     from: from ?? null,
     isFromBefore: false,
     to: null,
+    isEndKnown: false,
   });
   switch (condition) {
     case 'offline':
@@ -59,15 +62,16 @@ function nowWrong(node: Node, day: Connectivity | undefined): readonly Trouble[]
   }
 }
 
-/** What is wrong now, and then what was in the last 24 hours and is over, the newest first. */
+/** What is wrong now, and then what was in the last 24 hours and is over as far as anybody knows, the newest first. */
 export const troublesOf = (node: Node, day: Connectivity | undefined): readonly Trouble[] => [
   ...nowWrong(node, day),
   ...(day?.troubles ?? [])
     .filter(({ to }) => to !== null)
-    .map(({ carrier, state, from, to }): Trouble => ({
+    .map(({ carrier, state, from, to, is_end_known: isEndKnown }): Trouble => ({
       what: { carrier, state },
       from,
       isFromBefore: day !== undefined && isFromBefore(day, from),
       to,
+      isEndKnown,
     })),
 ];

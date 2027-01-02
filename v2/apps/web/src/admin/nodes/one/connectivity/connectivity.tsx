@@ -3,14 +3,24 @@ import { EmptyState } from '../../../../components/states.tsx';
 import { useNow } from '../../../../components/use-now.ts';
 import { useComponentWording } from '../../../../components/wording.ts';
 import { useWording, type Wording } from '../../../wording/index.ts';
-import { carrierNames, type Carrier } from '../../answers.ts';
-import { carrierText } from '../../columns.tsx';
+import { carrierNames } from '../../answers.ts';
 import type { Node } from '../../condition.ts';
 import { Answer } from '../answer.tsx';
 import type { Connectivity as Day } from '../answers.ts';
-import { troubleText } from '../overview/trouble-list.tsx';
+import { Sentences, Troubles } from '../overview/trouble-list.tsx';
 import type { PartProps } from '../part.ts';
-import { allTroublesOf, clockOf, dayText, gapsOf, gapText, hasDay, targetNames, type CellState } from './day.ts';
+import { Reading } from '../reading.tsx';
+import {
+  allTroublesOf,
+  clockOf,
+  dayText,
+  gapsOf,
+  gapText,
+  hasDay,
+  measuredText,
+  targetNames,
+  type CellState,
+} from './day.ts';
 
 type Words = Wording['nodes'];
 
@@ -40,8 +50,8 @@ function LastDay({ node, day }: { readonly node: Node; readonly day: Day }) {
     <div className="flex max-w-120 flex-col gap-8">
       {reason !== undefined && <p>{reason}</p>}
       <Lines node={node} day={day} />
-      <Sentences node={node} day={day} />
-      {day.enabled && <Targets day={day} />}
+      <WhatWasWrong node={node} day={day} />
+      {day.enabled && <Targets node={node} day={day} />}
     </div>
   );
 }
@@ -63,20 +73,20 @@ function Lines({ node, day }: { readonly node: Node; readonly day: Day }) {
     <div>
       <ul aria-label={words.connectivity.lines} className="flex flex-col gap-6">
         {carrierNames.map((name) => {
-          const { availability_percent: availability, cells } = day.carriers[name];
+          const { availability_percent: availability, coverage_percent: coverage, cells } = day.carriers[name];
           return (
             <li key={name} className="flex flex-col gap-2">
               <div className="flex items-baseline gap-3 tabular-nums">
-                <span className="font-medium">{words.carriers[name]}</span>
+                <span className="font-medium whitespace-nowrap">{words.carriers[name]}</span>
                 {availability !== null && (
-                  <span className="text-muted-foreground">
-                    {words.connectivity.availability} {percentOf(availability)}
+                  <span className="break-keep text-muted-foreground">
+                    {words.connectivity.share(percentOf(availability), measuredText(coverage, words))}
                   </span>
                 )}
                 {/* what was measured before a node was hidden says nothing about it now */}
                 {node.visible && (
                   <span className="ml-auto">
-                    <Reading line={node.carriers[name]} words={words} />
+                    <Reading line={node.carriers[name]} />
                   </span>
                 )}
               </div>
@@ -105,53 +115,42 @@ function Lines({ node, day }: { readonly node: Node; readonly day: Day }) {
 /** Two digits, as for traffic, so that the numbers line up. */
 const percentOf = (percent: number): string => `${percent.toFixed(2)}%`;
 
-/** How something is reached now. A word goes with what is wrong, also where there are milliseconds. */
-function Reading({ line, words }: { readonly line: Carrier; readonly words: Words }) {
-  const isWrong = line.state === 'down' || line.state === 'slow';
-  return (
-    <span className={cn('whitespace-nowrap', isWrong && 'font-medium')}>
-      {line.state === 'slow' && line.latency_ms !== null && `${words.carrierSlow} `}
-      {carrierText(line, words)}
-    </span>
-  );
-}
-
 /** What was wrong and when, and of which times nobody knows it: to the minute what was measured, and the rest by cells. */
-function Sentences({ node, day }: { readonly node: Node; readonly day: Day }) {
+function WhatWasWrong({ node, day }: { readonly node: Node; readonly day: Day }) {
   const words = useWording().nodes;
   const wording = useComponentWording();
   const now = useNow(1000);
   const troubles = allTroublesOf(node, day);
   const gaps = gapsOf(day, troubles);
   if (troubles.length + gaps.length === 0) return null;
-  const list = 'flex flex-col gap-3 text-balance break-keep wrap-anywhere';
   return (
     <div className="flex flex-col gap-6">
-      {troubles.length > 0 && (
-        <ul aria-label={words.overview.troubles.name} className={list}>
-          {troubles.map((trouble, index) => (
-            <li key={index} className={trouble.to === null ? 'font-medium' : 'text-muted-foreground'}>
-              {troubleText(trouble, now, words, wording)}
+      <Troubles all={troubles} />
+      {gaps.length > 0 && (
+        <Sentences name={words.connectivity.gaps}>
+          {gaps.map((gap, index) => (
+            <li key={index} className="text-muted-foreground">
+              {gapText(gap, now, words, wording)}
             </li>
           ))}
-        </ul>
-      )}
-      {gaps.length > 0 && (
-        <ul aria-label={words.connectivity.gaps} className={cn(list, 'text-muted-foreground')}>
-          {gaps.map((gap, index) => (
-            <li key={index}>{gapText(gap, now, words, wording)}</li>
-          ))}
-        </ul>
+        </Sentences>
       )}
     </div>
   );
 }
 
 /** What the node measures now, so that it can be seen which target drags its carrier down. */
-function Targets({ day }: { readonly day: Day }) {
+function Targets({ node, day }: { readonly node: Node; readonly day: Day }) {
   const words = useWording().nodes;
   const { connectivity } = words;
-  const targets = carrierNames.flatMap((carrier) => day.carriers[carrier].targets.map((one) => ({ ...one, carrier })));
+  const targets = carrierNames.flatMap((carrier) => {
+    const { targets: own, coverage_percent: coverage } = day.carriers[carrier];
+    return own.map((one) => {
+      const measured = measuredText(one.coverage_percent, words);
+      // as a rule it is the same for all of them, and stands above already
+      return { ...one, carrier, measured: measured === measuredText(coverage, words) ? null : measured };
+    });
+  });
   const names = targetNames(targets);
   if (targets.length === 0) return null;
   return (
@@ -161,7 +160,7 @@ function Targets({ day }: { readonly day: Day }) {
           <Head>{connectivity.carrier}</Head>
           <Head>{connectivity.target}</Head>
           <Head isNumber>{connectivity.availability}</Head>
-          <Head isNumber>{connectivity.now}</Head>
+          {node.visible && <Head isNumber>{connectivity.now}</Head>}
         </tr>
       </thead>
       <tbody>
@@ -173,10 +172,15 @@ function Targets({ day }: { readonly day: Day }) {
             </th>
             <td className="py-2 pl-4 text-right">
               {target.availability_percent === null ? '–' : percentOf(target.availability_percent)}
+              {target.availability_percent !== null && target.measured !== null && (
+                <span className="block whitespace-nowrap text-muted-foreground"> {target.measured}</span>
+              )}
             </td>
-            <td className="py-2 pl-4 text-right">
-              <Reading line={target} words={words} />
-            </td>
+            {node.visible && (
+              <td className="py-2 pl-4 text-right">
+                <Reading line={target} />
+              </td>
+            )}
           </tr>
         ))}
       </tbody>

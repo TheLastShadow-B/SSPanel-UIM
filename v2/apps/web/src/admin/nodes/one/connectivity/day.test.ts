@@ -5,7 +5,17 @@ import type { CarrierName, NodeRow } from '../../answers.ts';
 import { nodesFrom } from '../../nodes-now.ts';
 import type { Connectivity } from '../answers.ts';
 import { troubleText } from '../overview/trouble-list.tsx';
-import { allTroublesOf, clockOf, dayText, gapsOf, gapText, hasDay, targetNames, type CellState } from './day.ts';
+import {
+  allTroublesOf,
+  clockOf,
+  dayText,
+  gapsOf,
+  gapText,
+  hasDay,
+  measuredText,
+  targetNames,
+  type CellState,
+} from './day.ts';
 
 const now = Date.parse('2026-03-01T09:32:00+08:00');
 const at = (time: string, day = '03-01'): string => `2026-${day}T${time}:00+08:00`;
@@ -119,7 +129,7 @@ describe('the times of which too little is known', () => {
       const silent = { ...line([first, 96 - first, 'unknown']), ...unknown };
       return day({ telecom: silent, unicom: silent, mobile: silent });
     };
-    const offline = { what: 'offline', from: at('08:43'), isFromBefore: false, to: null } as const;
+    const offline = { what: 'offline', from: at('08:43'), isFromBefore: false, to: null, isEndKnown: false } as const;
     // the cells from 08:30, from 08:45, and from long before
     expect(gaps(from(91), offline)).toEqual([]);
     expect(gaps(from(92), offline)).toEqual([]);
@@ -132,9 +142,9 @@ describe('the times of which too little is known', () => {
 
 describe('everything that was wrong', () => {
   const troubles: Connectivity['troubles'] = [
-    { carrier: 'mobile', state: 'slow', from: at('09:20'), to: at('09:25') },
-    { carrier: 'unicom', state: 'down', from: at('08:00'), to: null },
-    { carrier: 'telecom', state: 'down', from: at('03:10'), to: at('04:40') },
+    { carrier: 'mobile', state: 'slow', from: at('09:20'), to: at('09:25'), is_end_known: true },
+    { carrier: 'unicom', state: 'down', from: at('08:00'), to: null, is_end_known: false },
+    { carrier: 'telecom', state: 'down', from: at('03:10'), to: at('04:40'), is_end_known: true },
   ];
   const says = (...given: Parameters<typeof allTroublesOf>): readonly string[] =>
     allTroublesOf(...given).map((trouble) => troubleText(trouble, now, zh.nodes, componentsZh));
@@ -158,7 +168,8 @@ describe('everything that was wrong', () => {
       '08:00 起，联通中断，已 92 分钟',
       ...over,
     ]);
-    const before = [{ carrier: 'unicom', state: 'down', from: at('09:45', '02-28'), to: null } as const];
+    const from = at('09:45', '02-28');
+    const before = [{ carrier: 'unicom', state: 'down', from, to: null, is_end_known: false } as const];
     expect(says(node({ carriers, visible: false }, 'online'), day({}, { troubles: before }))).toEqual([
       '昨天 09:45 之前开始，联通中断，超过 23 小时 47 分钟',
     ]);
@@ -175,5 +186,28 @@ describe('the name of a target', () => {
     expect(
       targetNames([target('北京'), target(' 上海 '), target('上海', '192.0.2.2'), target(' ', '2001:db8::1')]),
     ).toEqual(['北京', '上海 192.0.2.1:80', '上海 192.0.2.2:80', '[2001:db8::1]:80']);
+  });
+
+  it('goes by what can be seen of the label', () => {
+    const names = (...labels: readonly string[]) =>
+      targetNames(labels.map((label, index) => ({ label, address: '192.0.2.1', port: index })));
+    // a space without a width, a mark for the direction, and a letter for a private use
+    expect(names('\u200b', '\u200e\u00a0', '\ue000')).toEqual(['192.0.2.1:0', '192.0.2.1:1', '192.0.2.1:2']);
+    const areAlike = (one: string, other: string): boolean => names(one, other)[0] === `${one} 192.0.2.1:0`;
+    expect(areAlike('同名', '同\u200b名')).toBe(true);
+    expect(areAlike('同名 1', '同名\u00a0\u200b 1')).toBe(true);
+    expect(areAlike('同名 1', '同名\t1')).toBe(true);
+    expect(areAlike('caf\u00e9', 'cafe\u0301')).toBe(true);
+    expect(areAlike('同名 1', '同名1')).toBe(false);
+    expect(areAlike('北京', '南京')).toBe(false);
+  });
+});
+
+describe('how much of the day was measured', () => {
+  it('is said where it is not nearly all, and never as more than it is', () => {
+    const says = (percent: number): string | undefined => measuredText(percent, zh.nodes)?.replaceAll(/\s/g, ' ');
+    expect([100, 95, 94.9, 50, 4.2, 1, 0.9, 0].map(says)).toEqual([
+      ...[undefined, undefined, '只测了 94%', '只测了 50%', '只测了 4%', '只测了 1%', '只测了不到 1%', '只测了不到 1%'],
+    ]);
   });
 });

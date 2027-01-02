@@ -104,6 +104,7 @@ export const readConnectivity: Read<Connectivity> = readData(
         state: isOneOf<'slow' | 'down'>(['slow', 'down']),
         from: isText,
         to: orNull(isText),
+        is_end_known: isYesOrNo,
       }),
     ),
   }),

@@ -43,14 +43,17 @@ export function whenText(text: string, now: number, { time: words }: Words): str
   return `${name} ${time}`;
 }
 
-/** From when to when something was. The day of the end is named when it is another one than that of the beginning. */
-export function spanText(from: string, to: string, now: number, words: Words): string {
+/** When something was that began at a time which stands before it: its day is named when it is another one than that. */
+export function endText(from: string, to: string, now: number, words: Words): string {
   const [begin, end] = [readMoment(from, now), readMoment(to, now)];
-  const isOneDay = begin?.day === end?.day;
-  const isToday = end?.day === end?.today;
-  const last = !end ? to : isOneDay ? end.time : isToday ? `${words.time.today} ${end.time}` : whenText(to, now, words);
-  return words.time.span(whenText(from, now, words), last);
+  if (!end) return to;
+  if (begin?.day === end.day) return end.time;
+  return end.day === end.today ? `${words.time.today} ${end.time}` : whenText(to, now, words);
 }
+
+/** From when to when something was. */
+export const spanText = (from: string, to: string, now: number, words: Words): string =>
+  words.time.span(whenText(from, now, words), endText(from, to, now, words));
 
 /** How long something took: in minutes up to two hours, then in hours and minutes, and from two days on in days. */
 export function lengthText(milliseconds: number, { time: words }: Words): string {
