@@ -37,7 +37,7 @@ export default flow({
     await page.keyboard.press('Enter');
     await expect(part(page, '设置')).toHaveAttribute('aria-selected', 'true');
     await expect(page).toHaveURL(/\/admin\/nodes\?open=1&part=settings$/);
-    await expect(open.getByRole('tabpanel', { name: '设置' })).toHaveText('这个部分正在制作中。');
+    await expect(open.getByRole('tabpanel', { name: '设置' })).toContainText('没有协议设置。');
     await expect(open.locator('[role="tabpanel"]')).toHaveCount(1);
 
     // the next one shows the same part, and the keyboard is still where it was

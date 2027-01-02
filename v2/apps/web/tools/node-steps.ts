@@ -132,7 +132,22 @@ export const nodeSteps: readonly Step[] = [
       await page.getByRole('dialog').getByText('时段设置有误，没有使用').waitFor();
     },
   },
-  ...(['settings', 'connectivity'] as const).map((part): Step => ({
+  ...Object.entries({
+    settings: [3, '短 ID'],
+    // a group in a group
+    'settings-nested': [2, '伪装网站'],
+    'settings-long': [12, '可用域名'],
+    'settings-none': [1, '没有协议设置。'],
+    'settings-broken': [5, '协议设置读不出来，格式有误。'],
+  }).map(([name, [node, last]]): Step => ({
+    name: `nodes-open-${name}`,
+    path: `nodes?open=${node}&part=settings`,
+    picture: true,
+    act: async (page) => {
+      await page.getByRole('tabpanel', { name: '设置' }).getByText(String(last), { exact: true }).waitFor();
+    },
+  })),
+  ...(['connectivity'] as const).map((part): Step => ({
     name: `nodes-open-${part}`,
     path: `nodes?open=3&part=${part}`,
     picture: true,
