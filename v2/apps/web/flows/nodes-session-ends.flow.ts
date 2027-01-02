@@ -14,7 +14,7 @@ export default flow({
     named('GB', 'ms', 'K', 'J');
     const { operator, page, login } = await atTheNodes(stage);
     await opener(page, 2).click();
-    await expect(openNode(page)).toContainText('在线');
+    await expect(openNode(page)).toContainText('正常');
 
     operator.expect(`401 ${statusRequest}`);
     await later(stage, operator, 61 * 60);
@@ -39,13 +39,13 @@ export default flow({
     await page.getByRole('button', { name: '重新登录', exact: true }).click();
     await signInAgain(page, login);
     await expect(signInWindow(page)).toHaveCount(0);
-    await expect(row(page, 1)).toContainText('在线');
+    await expect(row(page, 1)).toContainText('正常');
     await expect(row(page, 2)).toContainText('离线');
     await expect(page.getByText('登录已失效')).toHaveCount(0);
 
     // and on by itself
     await checkIn(world, 2);
     await later(stage, operator, 15);
-    await expect(row(page, 2)).toContainText('在线');
+    await expect(row(page, 2)).toContainText('正常');
   },
 });

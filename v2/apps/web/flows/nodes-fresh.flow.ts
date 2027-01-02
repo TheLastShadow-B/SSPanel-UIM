@@ -42,7 +42,7 @@ export default flow({
     const { operator, page } = await atTheNodes(stage, { isRemembered: true });
     await operator.browser.addInitScript(writeDown);
     await page.reload();
-    await expect(row(page, 1)).toContainText('在线');
+    await expect(row(page, 1)).toContainText('正常');
     const answer = () => page.waitForResponse((response) => response.url().endsWith('/nodes/status'));
     /** The next answer, when so much time has passed in steps of five seconds. */
     const answerAfter = (seconds: number) =>
@@ -77,7 +77,7 @@ export default flow({
     // it has asked before anything else happens
     await lookAway(page, false);
     expect((await questions(page)).length).toBeGreaterThan(before);
-    await expect(row(page, 1)).toContainText('在线');
+    await expect(row(page, 1)).toContainText('正常');
     await expect(row(page, 2)).toContainText('离线');
     await answerAfter(15);
 
@@ -104,7 +104,7 @@ export default flow({
     await lookAway(page, false);
     const words = page.getByRole('group', { name: '状态更新' });
     await expect(words).toHaveText('');
-    await expect(row(page, 1)).toContainText('在线');
+    await expect(row(page, 1)).toContainText('正常');
     await answerAfter(20);
     // after a minute it is said all the same
     await later(stage, operator, 20);
@@ -113,7 +113,7 @@ export default flow({
     await checkIn(world, 1, 2);
     await answerAfter(40);
     await expect(words).toHaveText('');
-    await expect(row(page, 2)).toContainText('在线');
+    await expect(row(page, 2)).toContainText('正常');
 
     // never before its time, but for the one that somebody caused who came back
     const all = await questions(page);

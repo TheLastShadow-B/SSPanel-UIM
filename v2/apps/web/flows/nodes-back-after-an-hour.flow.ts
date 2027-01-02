@@ -17,7 +17,7 @@ export default flow({
     ]);
     named('GB', 'ms');
     const { operator, page } = await atTheNodes(stage, { isRemembered: true });
-    await expect(row(page, 1)).toContainText('在线');
+    await expect(row(page, 1)).toContainText('正常');
     const words = page.getByRole('group', { name: '状态更新' });
     await expect(words).toHaveText('');
 
@@ -29,7 +29,7 @@ export default flow({
     await lookAway(page, false);
     await slow.asked();
     await expect(words).toHaveText(/^正在更新，这是\s*1 小时前\s*的状态。$/);
-    await expect(row(page, 1)).toContainText('在线');
+    await expect(row(page, 1)).toContainText('正常');
     await picture(page, 'nodes-old');
 
     // three of them stopped while nobody looked. That is no reason to wait for them
@@ -37,7 +37,7 @@ export default flow({
     slow.release();
     await expect(words).toHaveText('');
     for (const id of [1, 2, 3]) await expect(row(page, id)).toContainText('离线');
-    await expect(row(page, 4)).toContainText('在线');
+    await expect(row(page, 4)).toContainText('正常');
     await expect(page.getByRole('button', { name: '离线 3', exact: true })).toBeVisible();
   },
 });

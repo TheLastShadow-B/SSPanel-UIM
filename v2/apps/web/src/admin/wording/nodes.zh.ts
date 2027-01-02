@@ -4,7 +4,7 @@ import type { Condition, Kind } from '../nodes/condition.ts';
 const carriers: Record<CarrierName, string> = { telecom: '电信', unicom: '联通', mobile: '移动' };
 
 const conditions: Record<Exclude<Condition, 'carrier_down' | 'carrier_slow'>, string> = {
-  online: '在线',
+  online: '正常',
   offline: '离线',
   late: '上报中断',
   never: '从未上线',
@@ -18,7 +18,7 @@ const conditions: Record<Exclude<Condition, 'carrier_down' | 'carrier_slow'>, st
 const kinds: Record<Kind, string> = {
   offline: conditions.offline,
   problem: '有问题',
-  fine: '正常',
+  fine: conditions.online,
   hidden: conditions.hidden,
   awaited: conditions.awaited,
 };
