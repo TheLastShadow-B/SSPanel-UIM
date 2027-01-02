@@ -14,7 +14,7 @@ export default flow({
       { id: 3, name: '三号' },
     ]);
     const { operator, page } = await atTheNodes(stage);
-    await expect(row(page, 1)).toContainText('在线');
+    await expect(row(page, 1)).toContainText('正常');
 
     operator.expect(`503 ${listRequest}`);
     const body = { type: 'about:blank', title: 'busy', status: 503, code: 'unavailable', request_id: null };

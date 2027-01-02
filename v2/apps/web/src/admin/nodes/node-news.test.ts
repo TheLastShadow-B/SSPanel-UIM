@@ -28,12 +28,14 @@ const row = (id: number, state: State | 'hidden', problem: NodeRow['problem'] = 
   problem: state === 'offline' || state === 'late' ? state : problem,
 });
 
+const ago = (time: number): string => `${(start - time) / second} 秒前`;
+
 /** One answer after another, 15 seconds apart. */
 function open(...first: readonly NodeRow[]) {
   let now: NodesNow | undefined;
   let at = start;
   const say = (openId: number | null = null): string =>
-    now ? newsText(now.news, openId === null ? null : String(openId), zh.nodes.news) : '';
+    now ? newsText(now.news, openId === null ? null : String(openId), zh.nodes, ago) : '';
   const answer = (rows: readonly NodeRow[], { after = 15, wasAway = false } = {}): void => {
     at += after * second;
     now = nodesFrom(rows, { before: now, wasAway, at, listAt: start });
@@ -97,5 +99,17 @@ describe('what is said when nodes change', () => {
     expect(page.then([row(1, 'hidden'), row(2, 'hidden'), row(3, 'online')])).toBe('');
     expect(page.then([row(1, 'offline'), row(2, 'online'), row(3, 'online'), row(4, 'offline')])).toBe('');
     expect(page.then([row(1, 'offline'), row(2, 'online'), row(4, 'offline')])).toBe('');
+  });
+
+  it('says last, and once, that many of them stopped together', () => {
+    const page = open(...many([1, 2, 3, 4], 'online'));
+    const why = '几乎同时停止上报，问题可能在面板或它的网络，不在节点。';
+    page.then(many([1, 2, 3, 4], 'late'));
+    expect(page.then(many([1, 2, 3, 4], 'offline'), { after: patience / second })).toBe(
+      `4 个节点已离线。4 个节点在 20 秒前${why}`,
+    );
+    expect(page.then(many([1, 2, 3, 4], 'offline'))).toBe('');
+    // also with the first answer
+    expect(open(...many([1, 2, 3], 'offline')).say()).toBe(`3 个节点在 20 秒前${why}`);
   });
 });

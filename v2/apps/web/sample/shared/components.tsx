@@ -232,7 +232,7 @@ export function Windows() {
         open={open === 'panel'}
         onClose={closePanel}
         title="HK 01"
-        status={<StateBadge state="normal" word="在线" />}
+        status={<StateBadge state="normal" word="正常" />}
         footer={<Button onClick={closePanel}>完成</Button>}
       >
         <p>侧栏里的内容。</p>

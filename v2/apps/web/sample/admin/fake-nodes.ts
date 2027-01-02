@@ -87,8 +87,13 @@ const special: Readonly<Record<number, Partial<NodeRow>>> = {
 };
 
 const count = asked === 'many' ? 500 : asked === 'none' ? 0 : 24;
+/** The panel was away for eleven minutes: each that was online was heard of last before that. */
+const stopped = (node: NodeRow, index: number): NodeRow =>
+  asked === 'stopped' && node.visible && node.status.state === 'online'
+    ? { ...node, ...silent('offline', 11 * 60 + 5 + (index % 40)) }
+    : node;
 const nodes = (): NodeRow[] =>
-  Array.from({ length: count }, (_, index) => ({ ...makeNode(index), ...special[index + 1] }));
+  Array.from({ length: count }, (_, index) => stopped({ ...makeNode(index), ...special[index + 1] }, index));
 
 const list = (rows: readonly object[]): Response => answer(200, { data: rows, meta: { total: rows.length } });
 const busy = (): Response => problem(503, 'unavailable', [], { 'retry-after': '5' });

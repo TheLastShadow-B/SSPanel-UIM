@@ -1,19 +1,47 @@
 // @vitest-environment happy-dom
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { createElement } from 'react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { createElement, type ReactNode } from 'react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { componentsZh } from '../wording/shared.zh.ts';
 import { SidePanel } from './side-panel.tsx';
 import { ComponentWordingProvider } from './wording.ts';
 
-afterEach(cleanup);
+/** The window as the page asks for it: whether an item has room beside its list. */
+let hasRoom = true;
+const watchers = new Set<() => void>();
+const resize = (isWide: boolean): void => {
+  act(() => {
+    hasRoom = isWide;
+    for (const watcher of watchers) watcher();
+  });
+};
+beforeEach(() => {
+  hasRoom = true;
+  vi.stubGlobal('matchMedia', () => ({
+    matches: hasRoom,
+    addEventListener: (_: string, changed: () => void) => watchers.add(changed),
+    removeEventListener: (_: string, changed: () => void) => watchers.delete(changed),
+  }));
+});
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
 
 const onStep = vi.fn<(id: string) => void>();
-const panel = (open: boolean, title: string, neighbours = { previous: null, next: 'b' }) =>
+const panel = (open: boolean, title: string, children: ReactNode = 'x') =>
   createElement(
     ComponentWordingProvider,
     { value: componentsZh },
-    createElement(SidePanel, { open, title, neighbours, onStep, onClose: () => undefined, children: 'x' }),
+    createElement('button', null, 'in the list'),
+    createElement(SidePanel, {
+      open,
+      title,
+      neighbours: { previous: null, next: 'b' },
+      onStep,
+      onClose: () => undefined,
+      children,
+    }),
   );
 /** What a screen reader says by itself: the name, each time when it is another one. */
 function hearName() {
@@ -44,5 +72,61 @@ describe('the place beside the list', () => {
     fireEvent.keyDown(screen.getByRole('dialog'), { key: 'j' });
     fireEvent.keyDown(screen.getByRole('dialog'), { key: 'k' });
     expect(onStep.mock.calls).toEqual([['b']]);
+  });
+});
+
+describe('the keyboard, when the window gets another width', () => {
+  const item = () => screen.getByRole('dialog', { name: 'HK 01' });
+  const button = (name: string) => screen.getByRole('button', { name, hidden: true });
+
+  it.each([
+    ['wider, and the button that had it goes', false, '返回'],
+    ['narrower, and the button that had it goes', true, '关闭'],
+    ['narrower, and the item covers the list that had it', true, 'in the list'],
+  ])('is in the item when it gets %s', async (_name, isWide, name) => {
+    hasRoom = isWide;
+    render(panel(true, 'HK 01'));
+    await settle();
+    button(name).focus();
+    expect(document.activeElement).toBe(button(name));
+    resize(!isWide);
+    expect(item().contains(document.activeElement)).toBe(true);
+    await settle();
+    expect(item().contains(document.activeElement)).toBe(true);
+  });
+
+  it('stays in the field where somebody types, with what they have typed', async () => {
+    render(panel(true, 'HK 01', createElement('input')));
+    await settle();
+    const field = screen.getByRole('textbox');
+    field.focus();
+    fireEvent.input(field, { target: { value: 'half a wo' } });
+    for (const isWide of [false, true]) {
+      resize(isWide);
+      await settle();
+      expect(document.activeElement).toBe(field);
+      expect(screen.getByRole('textbox')).toHaveProperty('value', 'half a wo');
+    }
+  });
+
+  it('stays in a window that is open over all of it', async () => {
+    render(panel(true, 'HK 01'));
+    await settle();
+    const other = document.body.appendChild(document.createElement('div'));
+    other.setAttribute('role', 'dialog');
+    other.tabIndex = -1;
+    other.focus();
+    resize(false);
+    expect(document.activeElement).toBe(other);
+    other.remove();
+  });
+
+  it('stays in the list while the item is beside it', async () => {
+    hasRoom = false;
+    render(panel(false, 'HK 01'));
+    button('in the list').focus();
+    resize(true);
+    await settle();
+    expect(document.activeElement).toBe(button('in the list'));
   });
 });

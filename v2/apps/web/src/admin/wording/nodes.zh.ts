@@ -5,7 +5,7 @@ import { overviewZh } from './node-overview.zh.ts';
 const carriers: Record<CarrierName, string> = { telecom: '电信', unicom: '联通', mobile: '移动' };
 
 const conditions: Record<Exclude<Condition, 'carrier_down' | 'carrier_slow'>, string> = {
-  online: '在线',
+  online: '正常',
   offline: '离线',
   late: '上报中断',
   never: '从未上线',
@@ -19,7 +19,7 @@ const conditions: Record<Exclude<Condition, 'carrier_down' | 'carrier_slow'>, st
 const kinds: Record<Kind, string> = {
   offline: conditions.offline,
   problem: '有问题',
-  fine: '正常',
+  fine: conditions.online,
   hidden: conditions.hidden,
   awaited: conditions.awaited,
 };
@@ -59,6 +59,12 @@ export const nodesZh = {
   counts: {
     name: '节点概况',
     of: (kind: string, count: number) => `${kind} ${count}`,
+  },
+  /** Many nodes stopped at once. How long ago stands between the first two parts. */
+  outage: {
+    who: (count: number) => `${count} 个节点在`,
+    what: '几乎同时停止上报，',
+    why: '问题可能在面板或它的网络，不在节点。',
   },
   /** What has happened to nodes, said to those who only hear the page. */
   news: {
