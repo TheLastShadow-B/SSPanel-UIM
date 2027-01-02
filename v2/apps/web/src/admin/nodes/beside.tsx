@@ -3,7 +3,7 @@ import { isBusy, isLost, isSignedOut } from '../../api/ask-again.ts';
 import { failedWith } from '../../api/problem.ts';
 import type { Load } from '../../components/data-table/data-table.tsx';
 import { useOpenPart } from '../../components/data-table/use-list-address.ts';
-import { NewsReader } from '../../components/news.tsx';
+import { NewsReader, useNews } from '../../components/news.tsx';
 import { SidePanel, type Neighbours } from '../../components/side-panel.tsx';
 import { EmptyState, FailedState, LoadingRows } from '../../components/states.tsx';
 import { useRoomBeside } from '../../components/use-media.ts';
@@ -13,7 +13,7 @@ import { useWording } from '../wording/index.ts';
 import type { Node } from './condition.ts';
 import { Freshness } from './freshness.tsx';
 import { NodeState } from './node-state.tsx';
-import { asItShouldBe, oldestOf, type Asked } from './one/how-old.ts';
+import { notSaidByList, type Asked } from './one/how-old.ts';
 import type { PartName } from './one/part.ts';
 import { parts } from './one/parts.ts';
 import { everyMinute, useConnectivity, useWhole, type Question } from './one/questions.ts';
@@ -57,18 +57,23 @@ export function Beside({
   // the list may hear only later that it is gone
   const node = failedWith(whole.error, 'not_found') ? undefined : listed;
   const { part, show } = useOpenPart(partNames);
-  const connectivity = useConnectivity(node, parts.find(({ name }) => name === part)?.isAboutTheDay ?? false);
+  const shows = parts.find(({ name }) => name === part)?.shows ?? [];
+  const connectivity = useConnectivity(node, shows.includes('connectivity'));
+  const questions = { whole, connectivity };
   useTriesAgain(asked, [whole, connectivity]);
 
   // a node that goes while it is open keeps its name, so that it can be said which one is gone
   const [last, setLast] = useState<Node>();
   if (listed && listed !== last) setLast(listed);
   const gone = !node && last && String(last.id) === openId ? last : undefined;
+  // a node is gone once, so its number tells this news from others as well as a time does
+  const goneNews = useNews(gone?.id, gone ? words.news.gone(words.news.named([gone.label])) : '', true);
 
   const content = useContent(`${openId ?? ''} ${part}`);
   return (
     <SidePanel
       open={openId !== null}
+      item={openId}
       onClose={onClose}
       neighbours={neighbours}
       onStep={onStep}
@@ -77,7 +82,7 @@ export function Beside({
           <HowOld
             nodes={load.state === 'ready' ? load.rows : []}
             list={asked}
-            own={[whole, connectivity]}
+            own={node ? shows.map((name) => questions[name]) : []}
             isSigningIn={isSigningIn}
             onSignIn={onSignIn}
             outage={outage}
@@ -117,6 +122,7 @@ export function Beside({
         )}
       </div>
       <NewsReader text={news} />
+      <NewsReader text={goneNews.text} />
     </SidePanel>
   );
 }
@@ -144,8 +150,8 @@ export function useTriesAgain(list: Asked | undefined, own: readonly Question<un
 
 /**
  * How old what is shown is. Where the node covers the list, that is the state of the nodes too, and what is said of many
- * of them stands here as well. Beside the list only what the node has alone is meant, and nothing is said as long as the
- * list says it already.
+ * of them stands here as well. Beside the list only what the node has alone is meant, as far as the list does not say it
+ * already.
  */
 function HowOld({
   nodes,
@@ -157,6 +163,7 @@ function HowOld({
 }: {
   readonly nodes: readonly Node[];
   readonly list: Asked;
+  /** What the open part shows. What it does not show may be old, and nobody has to hear that. */
   readonly own: readonly Question<unknown>[];
   readonly isSigningIn: boolean;
   readonly onSignIn: () => void;
@@ -168,18 +175,13 @@ function HowOld({
   const ofNode = own.flatMap(({ data, isFetching, error }) =>
     data ? [{ at: data.at, isAsking: isFetching, error, every: everyMinute }] : [],
   );
-  const onlyHere = list.error === null && !isSigningIn ? oldestOf(ofNode, now) : undefined;
-  const ofAll = oldestOf([{ ...list, every: 0 }, ...ofNode], now) ?? list;
-  const { at, isAsking, error } = isBeside ? (onlyHere ?? asItShouldBe) : ofAll;
   return (
     <Freshness
       // the list has a place of this name already
       name={isBeside ? words.ofOne : words.name}
       nodes={isBeside ? [] : nodes}
-      at={at}
-      isAsking={isAsking}
+      asked={isBeside ? notSaidByList(ofNode, list, now) : [list, ...ofNode]}
       isSigningIn={isSigningIn}
-      error={error}
       onSignIn={onSignIn}
       note={isBeside ? undefined : outage}
     />

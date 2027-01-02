@@ -1,4 +1,3 @@
-import type { Page } from 'playwright';
 import { expect } from './stage/expect.ts';
 import { flow } from './stage/flow.ts';
 import { atTheNodes, checkIn, deleteNode, later, onlyNodes, openNode, opener, statusRequest } from './stage/nodes.ts';
@@ -9,29 +8,11 @@ import {
   hasNode,
   measured,
   measuredAgain,
+  refuse,
   troublesSeen,
   wholeRequest,
 } from './stage/open-node.ts';
-import { count, hold, keepsRequests } from './stage/steps.ts';
-
-/** The panel refuses this so many times. */
-async function refuse(page: Page, path: string, status: 500 | 503, times: number): Promise<void> {
-  await page.route(
-    `**/api/v1/admin/nodes/${path}`,
-    (route) =>
-      route.fulfill({
-        status,
-        contentType: 'application/problem+json',
-        ...(status === 503 && { headers: { 'retry-after': '20' } }),
-        body: JSON.stringify({
-          ...{ type: 'about:blank', title: '', status, request_id: null },
-          code: status === 503 ? 'unavailable' : 'internal_error',
-        }),
-      }),
-    { times },
-  );
-  await keepsRequests(page);
-}
+import { count, hold, listen } from './stage/steps.ts';
 
 export default flow({
   goal: 'The panel is busy, fails or is away when a node is opened, or the node is gone: each looks different, the list stays, and it goes on by itself where it can.',
@@ -121,11 +102,15 @@ export default flow({
     await hold(page, dayRequest(4));
     const status = await hold(page, statusRequest);
     await deleteNode(world, 4);
+    const said = await listen(page);
+    const heard: string[] = [];
     await page.keyboard.press('j');
     await expect(open).toContainText('这个节点已被删除。');
     await expect(open.getByRole('heading')).toHaveText('香港 04');
     await expect(open.getByRole('tab')).toHaveCount(0);
     await expect(opener(page, 1)).toBeAttached();
+    await expect.poll(async () => heard.push(...(await said()))).toBeGreaterThan(1);
+    expect(heard).toEqual(['香港 04', '香港 04 已被删除。']);
     status.release();
     await page.keyboard.press('k');
     await hasNode(operator, 3);

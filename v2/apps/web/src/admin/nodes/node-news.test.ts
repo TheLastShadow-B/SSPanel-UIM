@@ -101,6 +101,16 @@ describe('what is said when nodes change', () => {
     expect(page.then([row(1, 'offline'), row(2, 'online'), row(4, 'offline')])).toBe('');
   });
 
+  it('says that the one that is open was hidden, once, and nothing of the others', () => {
+    const page = open(row(1, 'online'), row(2, 'online'), row(3, 'hidden'));
+    const rows = [row(1, 'hidden'), row(2, 'hidden'), row(3, 'hidden')];
+    expect(page.then(rows, {}, 2)).toBe('HK 2 已隐藏。');
+    expect(page.then(rows, {}, 2)).toBe('');
+    // it was hidden before it was opened
+    expect(page.then(rows, {}, 3)).toBe('');
+    expect(page.then([row(1, 'online'), row(2, 'online'), row(3, 'online')], {}, 2)).toBe('');
+  });
+
   it('says last, and once, that many of them stopped together', () => {
     const page = open(...many([1, 2, 3, 4], 'online'));
     const why = '几乎同时停止上报，问题可能在面板或它的网络，不在节点。';

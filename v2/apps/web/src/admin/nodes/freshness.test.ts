@@ -39,9 +39,9 @@ interface Given {
 /** What the page says about an answer that is so old. */
 function saying(age: number, given: Given = {}) {
   const element = (more: Given) => {
-    const usual = { nodes: [], at: now - age, isAsking: false, isSigningIn: false, error: null };
-    const all = { ...usual, onSignIn: () => undefined, ...more };
-    const sentence = createElement(Freshness, all);
+    const { isSigningIn = false, ...rest } = more;
+    const asked = [{ at: now - age, isAsking: false, error: null, ...rest }];
+    const sentence = createElement(Freshness, { nodes: [], asked, isSigningIn, onSignIn: () => undefined });
     const words = createElement(ComponentWordingProvider, { value: componentsZh }, sentence);
     return createElement(WordingContext, { value: zh }, words);
   };

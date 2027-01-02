@@ -9,6 +9,8 @@ import { SessionContext } from '../../session/context.ts';
 import { createSession } from '../../session/session.ts';
 import type { NodeRow } from './answers.ts';
 import { conditionOf } from './condition.ts';
+import { WordingContext } from '../wording/index.ts';
+import { zh } from '../wording/zh.ts';
 import { useNodes } from './use-nodes.ts';
 
 const second = 1000;
@@ -119,7 +121,10 @@ async function open() {
       takes = milliseconds;
     },
     show: () => {
-      const hook = renderHook(useNodes, { wrapper });
+      const hook = renderHook(useNodes, {
+        wrapper: ({ children }: { readonly children: ReactNode }) =>
+          createElement(WordingContext, { value: zh }, createElement(wrapper, null, children)),
+      });
       return {
         error: () => hook.result.current.error,
         /** Each node with its name and the one thing that is said about it. */

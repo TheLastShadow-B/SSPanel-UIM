@@ -196,6 +196,8 @@ export interface Seen {
 export const fieldOf = (value: unknown, name: string): unknown =>
   typeof value === 'object' && value !== null ? Reflect.get(value, name) : undefined;
 export const plain = (text: string): string => text.replaceAll(/\s+/g, ' ').trim();
+/** There is nothing in it that leaves a trace on paper. */
+const isBlank = (text: string): boolean => !/[\p{L}\p{M}\p{N}\p{P}\p{S}]/u.test(text);
 const inOrder = new Intl.Collator('zh-CN', { numeric: true, sensitivity: 'base' });
 
 function amount(bytes: bigint): string {
@@ -255,7 +257,7 @@ export async function nodesToSee(world: World, { isPhone }: Stage['size']): Prom
     const id = row['id'] ?? '';
     const seen: Seen = {
       id,
-      name: name === '' || isShared ? `${name} #${id}`.trim() : name,
+      name: isBlank(name) ? `未命名 #${id}` : isShared ? `${name} #${id}` : name,
       state,
       users: isPhone ? `${row['users'] ?? ''} 人` : (row['users'] ?? ''),
       ...(!isPhone && { lines, traffic: amount(used), limit: most === 0n ? '不限' : amount(most) }),

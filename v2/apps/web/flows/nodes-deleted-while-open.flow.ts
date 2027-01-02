@@ -12,7 +12,7 @@ import {
   opener,
 } from './stage/nodes.ts';
 import { openAndStay } from './stage/open-node.ts';
-import { count, hearAll } from './stage/steps.ts';
+import { count, hearAll, listen } from './stage/steps.ts';
 
 export default flow({
   goal: 'A node is deleted while it is open: its place says so and the list stays. A new one appears by itself.',
@@ -28,12 +28,17 @@ export default flow({
     const open = openNode(page);
     await expect(open).toContainText('没有问题。');
 
+    const said = await listen(page);
     await deleteNode(world, 2);
     await later(stage, operator, 15);
     await expect(open).toContainText('这个节点已被删除。');
     await expect(open.getByRole('heading')).toHaveText('节点 2');
     await expect(opener(page, 1)).toBeAttached();
     await picture(page, 'nodes-deleted');
+    // who does not see that hears it, and only once
+    await later(stage, operator, 15);
+    await later(stage, operator, 15);
+    expect((await said()).filter((text) => text.includes('删除'))).toEqual(['节点 2 已被删除。']);
     // on to the next one from there
     await open.focus();
     await page.keyboard.press('j');

@@ -1,6 +1,6 @@
 import { Dialog } from '@base-ui/react/dialog';
 import { cn } from 'cn';
-import { useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
+import { useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode, type RefObject } from 'react';
 import ArrowLeft from 'reicon-react/icons/ArrowLeft';
 import ChevronDown from 'reicon-react/icons/ChevronDown';
 import ChevronUp from 'reicon-react/icons/ChevronUp';
@@ -16,6 +16,31 @@ export interface Neighbours {
   readonly next: string | null;
 }
 
+/** How far an arrow goes, in pixels, as in a browser. */
+const arrowStep = 40;
+/** How much of what is seen a page has. The rest is seen twice, so that nobody loses the line. */
+const pageShare = 0.875;
+
+/** Where the keys lead that scroll a page. Undefined: this is none of them. */
+function scrolledBy(
+  { key, shiftKey }: Pick<KeyboardEvent, 'key' | 'shiftKey'>,
+  { scrollTop, scrollHeight, clientHeight }: HTMLElement,
+): number | undefined {
+  // in whole pixels, so that one page down and one up lead to the same place
+  const page = Math.round(clientHeight * pageShare);
+  if (key === ' ') return scrollTop + (shiftKey ? -page : page);
+  if (shiftKey) return undefined;
+  const places: Readonly<Record<string, number>> = {
+    Home: 0,
+    End: scrollHeight,
+    PageUp: scrollTop - page,
+    PageDown: scrollTop + page,
+    ArrowUp: scrollTop - arrowStep,
+    ArrowDown: scrollTop + arrowStep,
+  };
+  return places[key];
+}
+
 /**
  * An item, opened beside its list. Where the list keeps enough room it floats at the right, and the list is still in
  * use; elsewhere, as on a phone, it covers the window. Whether it is open belongs in the address, so that "back" closes
@@ -23,6 +48,7 @@ export interface Neighbours {
  */
 export function SidePanel({
   open,
+  item,
   onClose,
   title,
   status,
@@ -33,6 +59,8 @@ export function SidePanel({
   notice,
 }: {
   readonly open: boolean;
+  /** Which item it is, such as its number. Another one that is opened from the list gets the keyboard, as the first did. */
+  readonly item?: string | null;
   readonly onClose: () => void;
   readonly title: string;
   readonly status?: ReactNode;
@@ -51,6 +79,7 @@ export function SidePanel({
   const wording = useComponentWording();
   const isBeside = useRoomBeside();
   const popup = useRef<HTMLDivElement>(null);
+  const content = useRef<HTMLDivElement>(null);
   // while the item closes its page may not know its name any more, and another word would be read out
   const [name, setName] = useState(title);
   if (open && name !== title) setName(title);
@@ -68,9 +97,27 @@ export function SidePanel({
     if (event.ctrlKey || event.metaKey || event.altKey || !(event.target instanceof HTMLElement)) return;
     if (event.target.closest('input, textarea, select, [contenteditable], [role="menu"]')) return;
     const id = { j: neighbours?.next, k: neighbours?.previous }[event.key.toLowerCase()];
-    if (typeof id !== 'string') return;
+    if (typeof id === 'string') {
+      event.preventDefault();
+      onStep?.(id);
+      return;
+    }
+    scroll(event, event.target);
+  };
+  /**
+   * The browser scrolls only what the keyboard is in, and it is on the item itself when that has just been opened, or on
+   * a button above the text. In the text the browser does it.
+   */
+  const scroll = (event: KeyboardEvent<HTMLElement>, from: HTMLElement): void => {
+    const text = content.current;
+    // what is open over the item is in another place of the page
+    if (!text || text.contains(from) || !popup.current?.contains(from) || event.defaultPrevented) return;
+    // a button is pressed with it
+    if (event.key === ' ' && from !== popup.current) return;
+    const top = scrolledBy(event, text);
+    if (top === undefined) return;
     event.preventDefault();
-    onStep?.(id);
+    text.scrollTo(0, top);
   };
 
   return (
@@ -144,6 +191,7 @@ export function SidePanel({
               </div>
             </div>
             <div
+              ref={content}
               data-slot="side-panel-content"
               className={cn('flex flex-1 flex-col overflow-y-auto pt-3', isBeside ? 'px-8' : 'px-6', !notice && 'pb-8')}
             >
@@ -171,11 +219,33 @@ export function SidePanel({
                 {footer}
               </div>
             )}
+            <TakeKeyboard open={open} item={item} content={content} />
           </Dialog.Popup>
         </Dialog.Portal>
       </Dialog.Root>
     </>
   );
+}
+
+/**
+ * The item has the keyboard as soon as it is there. The library moves it a frame later, and a key that is pressed until
+ * then goes to the list and is lost; and it does nothing when another item takes the place of the one before. Whoever is
+ * in the item already stays where they are. It comes last in the item, when the rest of it is there.
+ */
+function TakeKeyboard({
+  open,
+  item,
+  content,
+}: {
+  readonly open: boolean;
+  readonly item: string | null | undefined;
+  readonly content: RefObject<HTMLElement | null>;
+}) {
+  useLayoutEffect(() => {
+    const panel = content.current?.closest<HTMLElement>('[data-slot="side-panel"]');
+    if (open && panel && !panel.contains(document.activeElement)) panel.focus({ preventScroll: true });
+  }, [open, item, content]);
+  return null;
 }
 
 /** At the end of the list the button stays where it is and keeps the keyboard, so nothing else gets the next press. */

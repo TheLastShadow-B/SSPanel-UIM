@@ -29,13 +29,14 @@ afterEach(() => {
 });
 
 const onStep = vi.fn<(id: string) => void>();
-const panel = (open: boolean, title: string, children: ReactNode = 'x') =>
+const panel = (open: boolean, title: string, children: ReactNode = 'x', item = open ? title : null) =>
   createElement(
     ComponentWordingProvider,
     { value: componentsZh },
     createElement('button', null, 'in the list'),
     createElement(SidePanel, {
       open,
+      item,
       title,
       neighbours: { previous: null, next: 'b' },
       onStep,
@@ -72,6 +73,86 @@ describe('the place beside the list', () => {
     fireEvent.keyDown(screen.getByRole('dialog'), { key: 'j' });
     fireEvent.keyDown(screen.getByRole('dialog'), { key: 'k' });
     expect(onStep.mock.calls).toEqual([['b']]);
+  });
+});
+
+describe('the keyboard, when an item is opened', () => {
+  const inList = () => screen.getByRole('button', { name: 'in the list', hidden: true });
+  const item = () => screen.getByRole('dialog');
+
+  it('is in the item as soon as that is there, before the next frame', () => {
+    const page = render(panel(false, 'HK 01'));
+    inList().focus();
+    page.rerender(panel(true, 'HK 01'));
+    expect(document.activeElement).toBe(item());
+  });
+
+  it('is in another one too that is opened from the list', () => {
+    const page = render(panel(true, 'HK 01'));
+    inList().focus();
+    page.rerender(panel(true, 'HK 02'));
+    expect(document.activeElement).toBe(item());
+  });
+
+  it('stays where it is in the item when that leads on to the next one', async () => {
+    const page = render(panel(true, 'HK 01'));
+    await settle();
+    const button = screen.getByRole('button', { name: '关闭' });
+    button.focus();
+    page.rerender(panel(true, 'HK 02'));
+    await settle();
+    expect(document.activeElement).toBe(button);
+  });
+
+  it('stays in the list when the item gets another name, and when it closes', async () => {
+    const page = render(panel(true, 'HK 01', 'x', '1'));
+    await settle();
+    inList().focus();
+    page.rerender(panel(true, 'HK 02', 'x', '1'));
+    expect(document.activeElement).toBe(inList());
+    page.rerender(panel(false, 'Node'));
+    expect(document.activeElement).toBe(inList());
+  });
+});
+
+describe('the keys that scroll', () => {
+  /** An item with a text of 1000 pixels, of which 400 are seen, and where it is scrolled to. */
+  const open = (children?: ReactNode) => {
+    render(panel(true, 'HK 01', children));
+    const item = screen.getByRole('dialog');
+    const text = item.querySelector<HTMLElement>('[data-slot="side-panel-content"]');
+    if (!text) throw new Error('there is no text');
+    Object.defineProperties(text, { clientHeight: { value: 400 }, scrollHeight: { value: 1000 } });
+    text.scrollTop = 500;
+    /** Where the text is after this key, or null when the key is left to the browser. */
+    const press = (from: Element, key: string, shiftKey = false): number | null => {
+      text.scrollTop = 500;
+      return fireEvent.keyDown(from, { key, shiftKey }) ? null : text.scrollTop;
+    };
+    return { item, press };
+  };
+
+  it('scroll the text while the keyboard is on the item', () => {
+    const { item, press } = open();
+    const keys = ['Home', 'End', 'PageUp', 'PageDown', 'ArrowUp', 'ArrowDown', ' '];
+    expect(keys.map((key) => press(item, key))).toEqual([0, 1000, 150, 850, 460, 540, 850]);
+    expect(press(item, ' ', true)).toBe(150);
+    for (const key of ['ArrowLeft', 'Tab', 'Enter', 'a']) expect(press(item, key)).toBeNull();
+  });
+
+  it('do so from a button above the text, which the space bar presses', () => {
+    const { press } = open();
+    const button = screen.getByRole('button', { name: '关闭' });
+    expect(press(button, 'End')).toBe(1000);
+    expect(press(button, ' ')).toBeNull();
+  });
+
+  it('are left to the browser in the text, and to a field', () => {
+    const { press } = open([createElement('button', { key: 1 }, 'more'), createElement('input', { key: 2 })]);
+    for (const key of ['End', ' ']) {
+      expect(press(screen.getByRole('button', { name: 'more' }), key)).toBeNull();
+      expect(press(screen.getByRole('textbox'), key)).toBeNull();
+    }
   });
 });
 

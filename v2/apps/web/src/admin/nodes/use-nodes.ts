@@ -4,6 +4,7 @@ import type { ApiClient } from '../../api/client.ts';
 import { useApi } from '../../api/context.ts';
 import { ApiProblem } from '../../api/problem.ts';
 import { serverClock } from '../../api/server-clock.ts';
+import { useWording } from '../wording/index.ts';
 import { readRows, readStatus, type NodeRow } from './answers.ts';
 import { isListOutdated, nodesFrom, withStatus, type NodesNow } from './nodes-now.ts';
 
@@ -22,7 +23,7 @@ const isAway = (error: unknown): boolean =>
 async function read(
   api: ApiClient,
   signal: AbortSignal,
-  given: Pick<Parameters<typeof nodesFrom>[1], 'before' | 'wasAway'>,
+  given: Pick<Parameters<typeof nodesFrom>[1], 'before' | 'wasAway' | 'unnamed'>,
 ) {
   const { before } = given;
   let known: readonly NodeRow[] | undefined;
@@ -44,11 +45,13 @@ async function read(
 }
 
 /** Reads what has changed, and remembers whether the panel was there: a busy answer may come before the next good one. */
-async function ask(client: QueryClient, api: ApiClient, signal: AbortSignal): Promise<NodesNow> {
+async function ask(client: QueryClient, api: ApiClient, signal: AbortSignal, unnamed: string): Promise<NodesNow> {
   const awayAt = client.getQueryData<number>(awayKey);
   const wasAway = awayAt !== undefined && Date.now() - awayAt < awayCountsFor;
   try {
-    const nodes = await read(api, signal, { before: client.getQueryData<NodesNow>(key), wasAway });
+    const nodes = await read(api, signal, {
+      ...{ before: client.getQueryData<NodesNow>(key), wasAway, unnamed },
+    });
     client.removeQueries({ queryKey: awayKey, exact: true });
     return nodes;
   } catch (error) {
@@ -61,5 +64,6 @@ async function ask(client: QueryClient, api: ApiClient, signal: AbortSignal): Pr
 export function useNodes() {
   const api = useApi();
   const client = useQueryClient();
-  return useAskedAgain({ key, every: between, ask: (signal) => ask(client, api, signal) });
+  const { unnamed } = useWording().nodes;
+  return useAskedAgain({ key, every: between, ask: (signal) => ask(client, api, signal, unnamed) });
 }

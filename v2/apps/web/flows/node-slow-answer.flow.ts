@@ -49,5 +49,16 @@ export default flow({
     await page.keyboard.press('k');
     await expect.poll(() => factsSeen(page)).toEqual(wanted.get('1'));
     await expect.poll(() => troublesSeen(page)).toEqual([expect.stringContaining('联通中断')]);
+
+    // what was known of the other one is forgotten, and not shown until there is an answer again
+    await operator.hasAnswers();
+    const later = [await hold(page, wholeRequest(2)), await hold(page, dayRequest(2))];
+    await page.keyboard.press('j');
+    await expect(openNode(page).getByRole('heading')).toHaveText('香港 02');
+    for (const one of later) await one.asked();
+    await expect(openNode(page).getByText('加载中…')).toHaveCount(2);
+    await expect(openNode(page)).not.toContainText(/two\.example\.com|移动缓慢/);
+    for (const one of later) one.release();
+    await expect.poll(() => factsSeen(page)).toEqual(wanted.get('2'));
   },
 });
