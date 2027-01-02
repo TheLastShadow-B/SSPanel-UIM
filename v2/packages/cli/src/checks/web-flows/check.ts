@@ -4,7 +4,7 @@ import { resolve } from 'node:path';
 import { makeDataset, moment } from '@panel/dataset';
 import { createThrowaway, loadDataset, migrate, readMigrations, testServer, type Dataset } from '@panel/db/tools';
 import { committedSeed } from '@panel/recorder';
-import { exec } from '../../lib/exec.ts';
+import { exec, pagesHangAfter } from '../../lib/exec.ts';
 import { array, number, object, parseJson, string } from '../../lib/json.ts';
 import { out, v2 } from '../../lib/paths.ts';
 import type { Check } from '../../runner/check.ts';
@@ -17,8 +17,6 @@ const web = resolve(out, 'web');
 const example = resolve(folder, 'example');
 /** How many servers run at the same time, each with a database of its own and one flow at a time. Two at least: one of each kind. */
 const servers = Math.min(6, Math.max(2, Math.ceil(availableParallelism() * 0.75)));
-/** In seconds, and only for a run that hangs. It has to be less than the limit of "exec", which lets nobody speak. */
-const limit = 300;
 
 type Throwaway = Awaited<ReturnType<typeof createThrowaway>>;
 
@@ -66,7 +64,7 @@ const check: Check = {
       if (databases.length < servers) return { notRun: 'the databases for the flows could not be made' };
       await building;
       const { code, output } = await exec('timeout', [
-        String(limit),
+        String(pagesHangAfter),
         'node',
         'apps/web/flows/stage/run.ts',
         ...['--web', web, '--example', example, '--report', report],
@@ -77,7 +75,7 @@ const check: Check = {
       ]);
       // it says what it was at when it is stopped
       if (code === 124)
-        return { notRun: `the flows were not done after ${limit} seconds: ${output.trim().slice(-2000)}` };
+        return { notRun: `the flows were not done after ${pagesHangAfter} seconds: ${output.trim().slice(-2000)}` };
       if (code !== 0) return { notRun: `the flows failed with exit code ${code}: ${output.trim().slice(0, 2000)}` };
     } finally {
       await Promise.allSettled([building, ...databases.map(({ drop }) => drop())]);

@@ -9,8 +9,14 @@ export interface Finished {
   readonly output: string;
 }
 
-/** No program of a check needs half of it, also on a slow machine. One that hangs would otherwise say nothing at all. */
-const limitMs = 6 * 60 * 1000;
+/**
+ * In seconds: a program that opens many pages and is not done by then hangs. It is told to stop and says what it was at.
+ * It does not say how fast a machine has to be, so it is twice what the slowest one needs.
+ */
+export const pagesHangAfter = 480;
+
+/** No other program of a check needs half of it. One that hangs is stopped without a word, so this is the longer one. */
+const limitMs = (pagesHangAfter + 60) * 1000;
 
 /**
  * Runs a program to its end. One that takes too long is stopped, with everything it has started, and the error holds
