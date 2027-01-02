@@ -207,11 +207,12 @@ export async function connectivityOf(
         ).map((trouble) => ({ carrier, ...trouble })),
       )
       .toSorted((a, b) => b.from - a.from)
-      .map(({ carrier, state, from, to }) => ({
+      .map(({ carrier, state, from, to, isEndKnown }) => ({
         carrier,
         state,
         from: timeIn(zone, from),
         to: to === undefined ? null : timeIn(zone, to),
+        is_end_known: isEndKnown,
       })),
   };
 }

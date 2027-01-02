@@ -2,7 +2,16 @@ import { expect } from './stage/expect.ts';
 import { flow } from './stage/flow.ts';
 import { expectDay, groupOf, measuresGroup, type MadeUpTarget } from './stage/node-day.ts';
 import { atTheNodes, onlyNodes, openNode } from './stage/nodes.ts';
-import { contentOf, expectTroubles, hasNode, openAndStay, part, troublesSeen } from './stage/open-node.ts';
+import {
+  contentOf,
+  expectTroubles,
+  factsSeen,
+  factsToSee,
+  hasNode,
+  openAndStay,
+  part,
+  troublesSeen,
+} from './stage/open-node.ts';
 
 const group = 91;
 const long = `${'上海电信第二测量点，'.repeat(7)}n${'m'.repeat(9)}`;
@@ -32,6 +41,8 @@ export default flow({
       targets,
       [
         { carrier: 'unicom', state: 'red', from: 40 },
+        // slow now, with a number
+        { carrier: 'mobile', state: 'yellow', from: 12 },
         { carrier: 'telecom', state: 'yellow', from: 75, to: 20 },
         // over midnight where the panel is
         { carrier: 'mobile', state: 'red', from: 11 * 60, to: 9 * 60 },
@@ -46,13 +57,16 @@ export default flow({
 
     // the overview has the last five, and leads to all of them: the same sentences, in the same order
     await openAndStay(operator, page, 1);
-    await expectTroubles(page, world, 1, 5);
+    await expectTroubles(page, world, 1, { most: 5 });
     const first = await troublesSeen(page);
+    const facts = await factsToSee(world);
+    await expect.poll(() => factsSeen(page)).toEqual(facts.get('1'));
+    expect(facts.get('1')).toContain('移动: 缓慢 400 ms');
     await open.getByRole('button', { name: `查看全部 ${times.length + 2} 次`, exact: true }).click();
     await expect(page).toHaveURL(/\?open=1&part=connectivity$/);
     await expectTroubles(page, world, 1);
     const all = await troublesSeen(page);
-    expect(all).toHaveLength(times.length + 3);
+    expect(all).toHaveLength(times.length + 4);
     expect(all.slice(0, first.length).map(withoutLength)).toEqual(first.map(withoutLength));
 
     const { cells, gaps: unknown, targets: measured } = await expectDay(page, world, 1);
@@ -83,11 +97,13 @@ export default flow({
     expect(await open.getByRole('tabpanel').locator('a, button, input, [tabindex]').count()).toBe(0);
     await page.keyboard.press('End');
     await expect(contentOf(page).getByRole('row').last()).toBeInViewport({ ratio: 1 });
+    await expect(open.getByRole('table', { name: '测量目标' })).toBeInViewport({ ratio: 1 });
+    await picture(page, 'node-connectivity-targets');
     await page.keyboard.press('Home');
     await expect(contentOf(page).getByRole('img').first()).toBeInViewport({ ratio: 1 });
 
     // at every width nothing is wider than its place, and a cell is never so narrow that it is lost
-    for (const width of [...(size.isPhone ? [360] : [1024, 1280, 1366]), size.width]) {
+    for (const width of [...(size.isPhone ? [320, 360] : [1024, 1280, 1366]), size.width]) {
       await page.setViewportSize({ width, height: size.height });
       await expect
         .poll(() => page.evaluate('document.documentElement.scrollWidth - innerWidth'))
@@ -100,7 +116,8 @@ export default flow({
       const narrowest = await open
         .locator('[role="img"] > *')
         .evaluateAll((all) => Math.min(...all.map((cell) => cell.getBoundingClientRect().width)));
-      expect(narrowest, `the narrowest cell at ${width}`).toBeGreaterThan(3);
+      // 96 of them beside each other have 272 px on the narrowest phone
+      expect(narrowest, `the narrowest cell at ${width}`).toBeGreaterThan(width < 360 ? 2.8 : 3);
     }
 
     // the next node in the same part, without anything of the one before

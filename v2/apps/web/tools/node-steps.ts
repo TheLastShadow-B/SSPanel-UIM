@@ -107,6 +107,16 @@ export const nodeSteps: readonly Step[] = [
     },
   },
   {
+    name: 'nodes-open-hidden',
+    path: 'nodes?open=17',
+    picture: true,
+    act: async (page) => {
+      const node = page.getByRole('dialog');
+      await node.getByText('客户看不到这个节点，它也不会上报。').waitFor();
+      await node.getByText('电信缓慢，60 分钟').waitFor();
+    },
+  },
+  {
     // more troubles than are shown, and one that began before the day
     name: 'nodes-open-unsteady',
     path: 'nodes?open=11',
@@ -188,6 +198,30 @@ export const nodeSteps: readonly Step[] = [
     picture: true,
     act: async (page) => {
       await page.getByRole('tabpanel').getByText('起，离线，已').waitFor();
+      await page.getByText(/移动中断，\d\d:\d\d\s后没有测量$/).waitFor();
+    },
+  },
+  {
+    // customers do not see it, so nothing is said of how it is reached now
+    name: 'nodes-open-connectivity-hidden',
+    path: 'nodes?open=17&part=connectivity',
+    picture: true,
+    act: async (page) => {
+      await page.getByRole('row', { name: /上海电信/ }).waitFor();
+      expect((await page.getByRole('columnheader', { name: '现在' }).count()) === 0, 'a hidden node has no now');
+    },
+  },
+  {
+    // a share says little where little was measured
+    name: 'nodes-open-connectivity-first-hour',
+    path: 'nodes?open=13&part=connectivity',
+    picture: true,
+    act: async (page) => {
+      await page
+        .getByText(/^可用率\s100\.00%，只测了\s[45]%\s的时间$/)
+        .first()
+        .waitFor();
+      await page.getByRole('row', { name: /上海电信.*只测了\s1%/ }).waitFor();
     },
   },
   {

@@ -81,7 +81,7 @@ const special: Readonly<Record<number, Partial<NodeRow>>> = {
     problem: 'not_measured',
   },
   16: { carriers: { telecom: notTested, unicom: notTested, mobile: notTested } },
-  17: { ...silent('offline', 3 * 86_400), problem: null, visible: false, country: null },
+  17: { ...silent('offline', 70 * 60), problem: null, visible: false, country: null },
   18: { ...silent('offline', 0), status: { state: 'never', last_check_in: null, users_online: 0 }, problem: null },
   20: { traffic: { used_bytes: 1.4 * 1024 * gigabyte, limit_bytes: 5 * 1024 * gigabyte, reset_day: 1 } },
 };
@@ -165,22 +165,28 @@ const wholeOf = (node: NodeRow): WholeNode => ({
 
 type Trouble = Connectivity['troubles'][number];
 const minutes = (count: number): string => secondsAgo(count * 60);
-const trouble = (carrier: Trouble['carrier'], state: Trouble['state'], from: number, to: number | null): Trouble => ({
-  carrier,
-  state,
-  from: minutes(from),
+const trouble = (
+  carrier: Trouble['carrier'],
+  state: Trouble['state'],
+  from: number,
+  to: number | null,
+  isEndKnown = to !== null,
+): Trouble => ({
+  ...{ carrier, state, from: minutes(from), is_end_known: isEndKnown },
   to: to === null ? null : minutes(to),
 });
 /** What the last 24 hours of some of them were like. */
 const troubles: Readonly<Record<number, readonly Trouble[]>> = {
   3: [trouble('unicom', 'down', 90, null), trouble('mobile', 'slow', 11 * 60, 11 * 60 - 15)],
-  8: [trouble('unicom', 'down', 140, 50)],
+  // the other line was still down when the node fell silent
+  8: [trouble('mobile', 'down', 60, 47, false), trouble('unicom', 'down', 140, 50)],
   // one that comes and goes, and one that was there before the day began
   11: [
     trouble('mobile', 'slow', 7, null),
     ...Array.from({ length: 12 }, (_, index) => trouble('telecom', 'down', 60 * index + 75, 60 * index + 60)),
     trouble('telecom', 'slow', 24 * 60 - 15, null),
   ],
+  17: [trouble('telecom', 'slow', 5 * 60, 4 * 60)],
 };
 
 /** The times in which one of them measured nothing, in minutes before now. */
@@ -190,8 +196,11 @@ const gaps: Readonly<Record<number, readonly (readonly [from: number, to: number
     [300, 270],
   ],
   8: [[47, 0]],
+  // its first hour
+  13: [[25 * 60, 60]],
   15: [[12, 0]],
-  17: [[24 * 60, 0]],
+  // hidden since then
+  17: [[70, 0]],
 };
 type Day = Connectivity['carriers']['telecom'];
 type Target = Day['targets'][number];
@@ -244,6 +253,8 @@ const connectivityOf = (node: NodeRow): Connectivity => {
       ...{ id: index + 1 + carrierNames.indexOf(name) * 10, label, address: `192.0.2.${101 + index}`, port: 443 },
       ...{ state: state === 'not_tested' ? 'unknown' : state, latency_ms, successes: 10, attempts: 10 },
       ...history,
+      // one that came later
+      ...(node.id === 13 && index === 1 && { coverage_percent: 1.7 }),
     }));
     return { ...node.carriers[name], ...history, targets: measured };
   };
@@ -251,7 +262,8 @@ const connectivityOf = (node: NodeRow): Connectivity => {
     enabled: isMeasured,
     threshold_ms: 250,
     interval_seconds: 60,
-    last_measured: isMeasured ? minutes(node.problem === 'not_measured' ? 12 : 0) : null,
+    // the last gap of some of them is not over
+    last_measured: isMeasured ? minutes(gaps[node.id]?.find(([, until]) => until === 0)?.[0] ?? 0) : null,
     from: momentOf(begin),
     to: minutes(0),
     cell_minutes: 15,

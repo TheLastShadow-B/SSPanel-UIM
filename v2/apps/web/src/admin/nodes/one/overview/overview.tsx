@@ -2,12 +2,13 @@ import type { ReactNode } from 'react';
 import { amountOf } from '../../../../components/bytes.ts';
 import { useWording, type Wording } from '../../../wording/index.ts';
 import { carrierNames } from '../../answers.ts';
-import { carrierText, countries } from '../../columns.tsx';
+import { countries } from '../../columns.tsx';
 import type { Node } from '../../condition.ts';
 import { CheckIn } from '../../freshness.tsx';
 import { Answer } from '../answer.tsx';
 import type { WholeNode } from '../answers.ts';
 import type { PartProps } from '../part.ts';
+import { Reading } from '../reading.tsx';
 import { rateText } from './rate.ts';
 import { TroubleList } from './trouble-list.tsx';
 
@@ -76,8 +77,7 @@ function Use({
         isTested &&
         carrierNames.map((name) => (
           <Fact key={name} name={words.carriers[name]}>
-            {carriers[name].state === 'slow' && carriers[name].latency_ms !== null && `${words.carrierSlow} `}
-            {carrierText(carriers[name], words)}
+            <Reading line={carriers[name]} />
           </Fact>
         ))}
     </Facts>

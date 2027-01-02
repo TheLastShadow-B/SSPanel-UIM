@@ -3,7 +3,7 @@ import { sql } from '@panel/db';
 import type { Page } from 'playwright';
 import { expect } from './expect.ts';
 import { fieldOf, nowIn, openNode, plain } from './nodes.ts';
-import { clock, dayOf, measured, when, type MadeUpTrouble } from './open-node.ts';
+import { measured, when, whenAfter, type MadeUpTrouble } from './open-node.ts';
 import type { World } from './world.ts';
 
 const carriers = { telecom: '电信', unicom: '联通', mobile: '移动' } as const;
@@ -15,7 +15,11 @@ export interface MadeUpTarget {
   readonly id: number;
   readonly carrier: Carrier;
   readonly label: string;
+  /** It came into the group so many minutes ago, and no round before that has it. */
+  readonly since?: number;
 }
+
+const address = '192.0.2.200';
 
 /** A group with these targets and no others. */
 export async function groupOf(world: World, group: number, targets: readonly MadeUpTarget[]): Promise<void> {
@@ -24,7 +28,7 @@ export async function groupOf(world: World, group: number, targets: readonly Mad
   if (targets.length === 0) return;
   await unit
     .insertInto('tcp_probe_target')
-    .values(targets.map(({ id, ...one }) => ({ ...one, id, ip: '192.0.2.200', port: id, group_id: group })))
+    .values(targets.map(({ id, carrier, label }) => ({ id, carrier, label, ip: address, port: id, group_id: group })))
     .execute();
 }
 
@@ -42,8 +46,9 @@ export async function measuresGroup(
 ): Promise<void> {
   await measured(world, id, troubles, {
     ...more,
-    resultsOf: (stateOf) =>
-      targets.map(({ id: target, carrier }) => {
+    resultsOf: (stateOf, ago) =>
+      targets.flatMap(({ id: target, carrier, since = Infinity }) => {
+        if (ago > since) return [];
         const own = targets.filter((one) => one.carrier === carrier);
         const isFirst = own[0]?.id === target;
         const state = stateOf(carrier);
@@ -80,7 +85,7 @@ const freshMinutes = 3;
 
 const span = (from: number, to: number | undefined, now: number): string => {
   if (to === undefined) return `${when(from, now)} 起`;
-  const end = dayOf(from) === dayOf(to) ? clock(to) : dayOf(to) === dayOf(now) ? `今天 ${clock(to)}` : when(to, now);
+  const end = whenAfter(from, to, now);
   return `${when(from, now)} 至${/^\d/.test(end) ? ' ' : ''}${end}`;
 };
 
@@ -102,18 +107,37 @@ const colours: Readonly<Record<string, State>> = { green: 'ok', yellow: 'slow', 
 const stateIn = ({ states }: Round, carrier: Carrier): State =>
   colours[String(fieldOf(fieldOf(states, carrier), 'status'))] ?? 'unknown';
 
-/** How each minute of the day was, and from that each quarter of an hour: the worst counts, and good is what is known. */
+/** How each minute of the day was. A round speaks for the time until the next one is due, if it has anything to say. */
+function minutesOf(
+  rounds: readonly Round[],
+  carrier: Carrier,
+  now: number,
+  says: (round: Round) => boolean,
+): ReadonlyMap<number, State> {
+  const minutes = new Map<number, State>();
+  for (const [index, round] of rounds.entries()) {
+    if (!says(round)) continue;
+    const lasts = Number(fieldOf(fieldOf(round.states, carrier), 'interval_seconds')) / 60;
+    const end = Math.min(round.minute + lasts, rounds[index + 1]?.minute ?? now + 1);
+    for (let { minute } = round; minute < end; minute++) minutes.set(minute, stateIn(round, carrier));
+  }
+  return minutes;
+}
+
+/** How much of the day so many minutes are, in words, where it is less than 95 %: with one digit, and from there down. */
+function measuredText(minutes: number, whole: number): string | undefined {
+  const share = Math.round((minutes / whole) * 1000) / 10;
+  if (share >= 95) return undefined;
+  return share < 1 ? '只测了不到 1%' : `只测了 ${Math.floor(share)}%`;
+}
+
+/** Each quarter of an hour: the worst counts, and good is what is known. */
 function cellsOf(
   rounds: readonly Round[],
   carrier: Carrier,
   { begin, now, isTested }: { readonly begin: number; readonly now: number; readonly isTested: boolean },
 ): readonly State[] {
-  const minutes = new Map<number, State>();
-  for (const [index, round] of rounds.entries()) {
-    const lasts = Number(fieldOf(fieldOf(round.states, carrier), 'interval_seconds')) / 60;
-    const end = Math.min(round.minute + lasts, rounds[index + 1]?.minute ?? now + 1);
-    for (let { minute } = round; minute < end; minute++) minutes.set(minute, stateIn(round, carrier));
-  }
+  const minutes = minutesOf(rounds, carrier, now, () => true);
   return Array.from({ length: 96 }, (_, cell) => {
     const first = begin + cell * cellMinutes;
     const all = Array.from({ length: Math.min(cellMinutes, now + 1 - first) }, (_, at) => minutes.get(first + at));
@@ -137,6 +161,9 @@ function stretchesOf(cells: readonly State[], begin: number) {
   }
   return found;
 }
+
+/** What an eye sees of a label: these signs take no room. */
+const lookOf = (label: string): string => plain(label.replaceAll(/[\u200b-\u200f\u2060\ufeff]/g, ''));
 
 async function dayToSee(world: World, id: number): Promise<Shown> {
   const unit = world.database.unit();
@@ -169,14 +196,22 @@ async function dayToSee(world: World, id: number): Promise<Shown> {
     rounds
       .map(({ states }) => fieldOf(states, carrier))
       .flatMap((one) => (one ? [Number(fieldOf(one, 'success'))] : []));
+  /** So many minutes of the day are over, or have begun. */
+  const whole = Math.ceil(nowIn(world) / 60) - begin;
+  const measuredOf = (carrier: Carrier, says: (round: Round) => boolean): string | undefined =>
+    measuredText(minutesOf(rounds, carrier, now, says).size, whole);
+  const ofCarrier = (carrier: Carrier) => measuredOf(carrier, ({ states }) => fieldOf(states, carrier) !== undefined);
   const lines = names.map((carrier) => {
     const successes = counted(carrier);
     const latency = newest && Number(fieldOf(fieldOf(newest.states, carrier), 'latency_ms'));
     const state = newest ? stateIn(newest, carrier) : 'unknown';
+    const only = ofCarrier(carrier);
     return [
       carriers[carrier],
       ...(successes.length > 0
-        ? [`可用率 ${percent(successes.filter((one) => one > 0).length, successes.length)}`]
+        ? [
+            `可用率 ${percent(successes.filter((one) => one > 0).length, successes.length)}${only === undefined ? '' : `，${only} 的时间`}`,
+          ]
         : []),
       ...(isHidden ? [] : [isTested(carrier) ? reading(state, latency) : '未测']),
     ].join(' ');
@@ -236,8 +271,20 @@ async function dayToSee(world: World, id: number): Promise<Shown> {
               : latency > Number(settings.threshold)
                 ? 'slow'
                 : 'ok';
-        const share = all.length === 0 ? '–' : percent(worked.length, all.length);
-        return [carriers[carrier], plain(label), share, reading(state, latency)].join(' | ');
+        const only = measuredOf(carrier, (round) => samplesIn(round) !== undefined);
+        const share =
+          all.length === 0
+            ? '–'
+            : [
+                percent(worked.length, all.length),
+                // what is so for the whole carrier stands above
+                ...(only === undefined || only === ofCarrier(carrier) ? [] : [only]),
+              ].join(' ');
+        const isAlone = own.rows.filter((one) => lookOf(one.label) === lookOf(label)).length === 1;
+        const place = `${address}:${target}`;
+        const name = lookOf(label) === '' ? place : isAlone ? label : `${label} ${place}`;
+        // what was measured before a node was hidden says nothing about it now
+        return [carriers[carrier], plain(name), share, ...(isHidden ? [] : [reading(state, latency)])].join(' | ');
       }),
   );
   return { lines, bars, cells: days.map(({ cells }) => cells), gaps: gapsToSee, targets: isOn ? targets : [] };

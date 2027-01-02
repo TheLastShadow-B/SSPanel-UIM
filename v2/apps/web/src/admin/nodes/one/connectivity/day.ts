@@ -5,6 +5,7 @@ import { carrierNames, type CarrierName } from '../../answers.ts';
 import type { Node } from '../../condition.ts';
 import type { Connectivity } from '../answers.ts';
 import { isFromBefore, troublesOf, type Trouble } from '../overview/troubles.ts';
+import { isUnseen } from '../settings/shown.ts';
 
 type Words = Wording['nodes'];
 export type CellState = Connectivity['carriers'][CarrierName]['cells'][number]['state'];
@@ -63,6 +64,7 @@ export function allTroublesOf(node: Node, day: Connectivity): readonly Trouble[]
       from,
       isFromBefore: isFromBefore(day, from),
       to: null,
+      isEndKnown: false,
     }));
   const first = known.filter(({ to }) => to === null);
   return [...first, ...left, ...known.slice(first.length)];
@@ -141,13 +143,28 @@ export function clockOf(day: Connectivity): readonly { readonly at: number; read
   });
 }
 
-/** A target by its name, and by its address where it has none or shares it. */
+/** The share of the rounds says little where less than this was measured, in percent of the day. */
+const nearlyAll = 95;
+
+/** How much of the day was measured, where that is not nearly all of it. It is never said to be more than it is. */
+export const measuredText = (percent: number, { connectivity }: Words): string | null =>
+  percent >= nearlyAll ? null : connectivity.measured(Math.floor(percent));
+
+/** What is seen of a label: two that differ only in letters that are drawn as nothing look the same. */
+const lookOf = (label: string): string =>
+  label
+    .normalize()
+    .replaceAll(/[^\P{C}\t-\r]/gu, '')
+    .replaceAll(/[\s\p{Z}]+/gu, ' ')
+    .trim();
+
+/** A target by its name, and by its address where nothing can be seen of that or another one looks the same. */
 export function targetNames(
   targets: readonly { readonly label: string; readonly address: string; readonly port: number }[],
 ): readonly string[] {
   return targets.map(({ label, address, port }) => {
-    const name = label.trim();
-    const isShared = targets.filter((other) => other.label.trim() === name).length > 1;
+    const name = isUnseen(label) ? '' : label.trim();
+    const isShared = targets.filter((other) => lookOf(other.label) === lookOf(label)).length > 1;
     const place = `${address.includes(':') ? `[${address}]` : address}:${port}`;
     return name === '' || isShared ? `${name} ${place}`.trim() : name;
   });
