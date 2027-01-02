@@ -1,7 +1,7 @@
 kind	key	what	old_code	area	decision	new_code	check	status
 notice	admin:finance	Bot form of the finance reports [enable_daily_finance_mail, enable_weekly_finance_mail, enable_monthly_finance_mail]	src/Services/Cron.php:525	M10	rebuild			open
 notice	admin:gfw	Bot form of the blocked and unblocked notices [enable_detect_gfw; unblocked at line 97]	src/Services/Detect.php:64	M10	drop			open
-notice	admin:node_status	Bot form of the offline and online notices [enable_detect_offline; online at line 122]	src/Services/Cron.php:90	M10	rebuild			open
+notice	admin:node_status	Bot form of the offline and online notices [enable_detect_offline; online at line 122]	src/Services/Cron.php:90	M10	rebuild changed	v2/apps/worker/src/health/round.ts, v2/apps/worker/src/health/telling.ts, v2/apps/worker/src/telegram/sender.ts	health	closed
 notice	admin:ticket	Bot form of the new-ticket and customer-reply notices [mail_ticket; reply at line 143]	src/Controllers/User/TicketController.php:95	M8	rebuild			open
 notice	channel-rule	A customer or operator notice goes by bot only if they chose bot contact and have a bound account; otherwise by mail [contact_method = 1 or im_type = 0 means mail; operator rule at line 26]	src/Services/Notification.php:50	M10	rebuild			open
 notice	group-channels	Group notices go to the Telegram group, Discord channel and Slack channel that are switched on [enable_telegram_group_notify, enable_discord_channel_notify, enable_slack_channel_notify; telegram_chatid, discord_channel_id, slack_channel_id]	src/Services/Notification.php:96	M10	rebuild			open

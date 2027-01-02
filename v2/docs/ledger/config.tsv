@@ -22,7 +22,7 @@ config	detect_gfw_port	Port that is tested to see whether a node is blocked	conf
 config	detect_gfw_url	Address of the service that tests it	config/.config.example.php:91	M10	drop			open
 config	enable_change_email	Customers may change their email address	config/.config.example.php:70	M5	rebuild			open
 config	enable_db_rw_split	Database: read from other servers than the one written to	config/.config.example.php:29	M1	rebuild	v2/apps/api/src/config/config.ts, v2/packages/db/src/connection/options.ts	connections	closed
-config	enable_detect_offline	Notice when a node goes offline or comes back	config/.config.example.php:93	M10	rebuild			open
+config	enable_detect_offline	Notice when a node goes offline or comes back	config/.config.example.php:93	M10	rebuild changed	v2/packages/program/src/faults/recipient.ts	health	closed
 config	enable_kill	Customers may delete their own account	config/.config.example.php:69	M5	rebuild			open
 config	enable_login_bind_device	Tie a sign-in to the browser	config/.config.example.php:97	M2	rebuild	v2/apps/api/src/sessions/authenticate.ts	sign-in	closed
 config	enable_login_bind_ip	Tie a sign-in to the IP address	config/.config.example.php:96	M2	rebuild	v2/apps/api/src/sessions/authenticate.ts	sign-in	closed

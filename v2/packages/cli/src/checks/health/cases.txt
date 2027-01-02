@@ -1,0 +1,364 @@
+500 nodes and 4 watchers: a round takes less than a second, also when everything breaks at once
+Telegram does not have the message, when nobody is at the address
+Telegram does not have the message, when the connection never becomes a secure one
+Telegram does not take a message 400 for one message: it does not hold up the others
+Telegram does not take a message 403, because the bot was thrown out: it goes on trying, and says why
+Telegram does not take a message 429 for a whole day: it is asked again after ten minutes, and the log says loudly that nobody hears anything
+Telegram does not take a message 429: nothing at all is sent for as long as it says
+Telegram does not take a message a message goes out: one whose answer was lost is due at once, and comes once more
+Telegram does not take a message an answer that makes no sense, or repeats the key of the bot, stays out of the log
+Telegram does not take a message away for 40 minutes, and a gateway answers with a page (2400 s): when it is back, everything comes within two minutes, once
+Telegram does not take a message away for 40 minutes, and a gateway answers with a page (2430 s): when it is back, everything comes within two minutes, once
+Telegram does not take a message away for 40 minutes, and it gives no answer at all (2415 s): when it is back, everything comes within two minutes, once
+Telegram does not take a message away for 40 minutes, and it hangs up (2400 s): when it is back, everything comes within two minutes, once
+Telegram does not take a message away for 40 minutes, and it hangs up (2430 s): when it is back, everything comes within two minutes, once
+Telegram does not take a message away for ten minutes: the log says loudly that nobody hears anything, and the message comes afterwards
+Telegram does not take a message away while the message is tried, and back right after it: it comes within two minutes all the same
+Telegram does not take a message every answer about a message is lost, and every other one about the bot: at most 13 come in the first hour
+Telegram does not take a message every answer about a message is lost: it comes every ten minutes during its first hour, and then every hour
+Telegram does not take a message every answer is lost, and the node works again meanwhile: from then on only that comes again
+Telegram does not take a message it gives no answer: the message is tried again, and the next round is not held up
+Telegram does not take a message it takes the message and its answer comes too late for the gateway, and no other one: the same one comes less and less often
+Telegram does not take a message it takes the message and its answer comes too late for the gateway: the same one comes less and less often
+Telegram does not take a message it takes the message and its answer gets lost, and no other one: the same one comes less and less often
+Telegram does not take a message it takes the message and its answer gets lost: the same one comes less and less often
+Telegram does not take a message it takes the message and its answer is cut off, and no other one: the same one comes less and less often
+Telegram does not take a message it takes the message and its answer is cut off: the same one comes less and less often
+Telegram does not take a message it takes the message and its answer makes no sense, and no other one: the same one comes less and less often
+Telegram does not take a message it takes the message and its answer makes no sense: the same one comes less and less often
+Telegram does not take a message it was refused, and the node works again meanwhile: nobody hears afterwards that it is broken
+Telegram does not take a message its answer was lost, and the node works again meanwhile: nobody hears afterwards that it is broken
+Telegram does not take a message only messages fail, a gateway answers with a page, for 2400 s: when they do not any more, the message is there within ten minutes
+Telegram does not take a message only messages fail, a gateway answers with a page, for 2760 s: when they do not any more, the message is there within ten minutes
+Telegram does not take a message only messages fail, a gateway answers with a page, for 3600 s: when they do not any more, the message is there within ten minutes
+Telegram does not take a message only messages fail, there is no answer at all, for 2400 s: when they do not any more, the message is there within ten minutes
+Telegram does not take a message the answer about one message is lost each time, and others go out every three minutes: it comes at most 13 times in an hour
+Telegram does not take a message the answer about one message is lost each time, and others go out: each brings it once more at most
+Telegram may be away for five minutes before it is said, and then it is said every hour
+a chat: " -1001234567890 "
+a chat: "-1001234567890"
+a chat: "123456789"
+a check-in from before the clock was set back hides neither silence nor the check-ins of the others
+a clock that is set back does not keep it quiet
+a fault about all watchers, or those in China, says so
+a fault never ends before it began, and the database takes none that does
+a fault of a node that its entry explains is taken in by the one of the entry
+a letter with hundreds of marks on it, or one that is cut in half, does not spoil the message
+a message about hundreds of nodes fits into one of Telegram, and counts those that it does not name
+a message goes out as plain text in letters of every kind, whole
+a message in doubt, when Telegram answers again goes on waiting when it is due by then all the same
+a message in doubt, when Telegram answers again hurries three times within an hour, and not once more
+a message in doubt, when Telegram answers again is due at once when it was tried two minutes ago, and otherwise when that is so
+a message is stored before it is sent
+a message says how many customers used the node in the last hour, each of them once
+a message that failed waits longer and longer, up to an hour, when it was refused
+a message that failed waits ten minutes at most when it is in doubt, and an hour when it has been so for an hour
+a message that still waits after 30 days is not thrown away
+a message waits long enough for every watcher to have come round
+a mute ends by itself
+a mute is for one thing, and for a fault whose nodes are all muted
+a mute says until when: the last mute of the thing itself, or the first end among those of all its nodes
+a name is data it is cut when it is longer than a line, and between letters
+a name is data it stays on one line, and nothing in it turns the writing around or hides
+a node dies for all watchers: one message that names the node
+a node dies for the watcher in China: the way from China
+a node dies for the watcher outside of China: the way from there
+a node dies just after a good try, and every try takes as long as it may: told within 90 seconds of its death behind entries that others use too
+a node dies just after a good try, and every try takes as long as it may: told within 90 seconds of its death for all watchers, while something else fails again and again, and is never certain
+a node dies just after a good try, and every try takes as long as it may: told within 90 seconds of its death for the one in China, while something else fails again and again, and is never certain
+a node dies just after a good try, and every try takes as long as it may: told within 90 seconds of its death for the one outside of China, while something else fails again and again, and is never certain
+a node dies just after a good try, and every try takes as long as it may: told within 90 seconds of its death with an address of its own
+a node dies just after one watcher has tested it, and not long after an earlier trouble it failed from a watcher that is silent now: it is told in the right place, and not again
+a node dies just after one watcher has tested it, and not long after an earlier trouble it failed from one of them for moments, and nobody was told: 上海, then 东京
+a node dies just after one watcher has tested it, and not long after an earlier trouble it failed from one of them for moments, and nobody was told: 东京, then 上海
+a node dies just after one watcher has tested it, and not long after an earlier trouble it failed from one of them twice, and that was told: 上海, then 东京
+a node dies just after one watcher has tested it, and not long after an earlier trouble it failed from one of them twice, and that was told: 东京, then 上海
+a node dies just after one watcher has tested it, and not long after an earlier trouble it has worked for 20 s, and its fault is not over yet: that goes on without a word
+a node dies just after one watcher has tested it, and not long after an earlier trouble it has worked for 45 s, and its fault is not over yet: that goes on without a word
+a node dies that is told and then forgotten by nobody: a reminder after 30 minutes, and the next 6 hours later
+a node dies three failures in a row are a fault, and two are not
+a node fails from both watchers in China, and one of them falls silent and is not back after an hour: the other one decides
+a node fails from both watchers in China, and one of them falls silent and is switched off: the other one decides
+a node fails from both watchers in China, and one of them falls silent the other one gets through: that is not over, and it goes on when the first one is back and still fails
+a node fails from one of two watchers in China, and the other one gets through it falls silent and is back again and again, and the node still fails: one fault, and no word
+a node fails from one of two watchers in China, and the other one gets through it falls silent, and is back when the node works: that is over as usual
+a node fails from one of two watchers in China, and the other one gets through it is switched off: nobody watches it any more, at once
+a node fails from one of two watchers in China, and the other one gets through it speaks and tests nothing: the same
+a node fails from one of two watchers in China, and the other one gets through it works every other minute, and the one that saw it is silent in between: one fault that goes on
+a node fails from one of two watchers in China, and the other one gets through it works for 10 s, and then the one that saw it falls silent: that is not enough to be over
+a node fails from one of two watchers in China, and the other one gets through it works for 40 s, and then the one that saw it falls silent: that is not enough to be over
+a node fails from one of two watchers in China, and the other one gets through it works for 55 s, and then the one that saw it falls silent: that is not enough to be over
+a node fails from one of two watchers in China, and the other one gets through it works for half a minute, and then the one that saw it is switched off: the recovery is not confirmed
+a node fails from one of two watchers in China, and the other one gets through the one that saw it falls silent: it stays open without a reminder, and after an hour nobody watches it
+a node fails from one of two watchers outside of China, and the other one gets through it falls silent and is back again and again, and the node still fails: one fault, and no word
+a node fails from one of two watchers outside of China, and the other one gets through it falls silent, and is back when the node works: that is over as usual
+a node fails from one of two watchers outside of China, and the other one gets through it is switched off: nobody watches it any more, at once
+a node fails from one of two watchers outside of China, and the other one gets through it speaks and tests nothing: the same
+a node fails from one of two watchers outside of China, and the other one gets through it works every other minute, and the one that saw it is silent in between: one fault that goes on
+a node fails from one of two watchers outside of China, and the other one gets through it works for 10 s, and then the one that saw it falls silent: that is not enough to be over
+a node fails from one of two watchers outside of China, and the other one gets through it works for 40 s, and then the one that saw it falls silent: that is not enough to be over
+a node fails from one of two watchers outside of China, and the other one gets through it works for 55 s, and then the one that saw it falls silent: that is not enough to be over
+a node fails from one of two watchers outside of China, and the other one gets through it works for half a minute, and then the one that saw it is switched off: the recovery is not confirmed
+a node fails from one of two watchers outside of China, and the other one gets through the one that saw it falls silent: it stays open without a reminder, and after an hour nobody watches it
+a node that dies just after a good try is told about in time, when every try takes as long as it may
+a node that fails from one of three watchers in every other round for three minutes, number 1: the fault began when it failed first
+a node that fails from one of three watchers in every other round for three minutes, number 3: the fault began when it failed first
+a node that fails from one of three watchers in every other round number 1 of two in China: what the other one says does not end it
+a node that fails from one of three watchers in every other round number 1 of 上海, 东京 and 法兰克福: one fault that goes on, in the right place
+a node that fails from one of three watchers in every other round number 2 of two in China: what the other one says does not end it
+a node that fails from one of three watchers in every other round number 3 of 上海, 东京 and 法兰克福: one fault that goes on, in the right place
+a node that fails from one of three watchers in every other round number 4 of 上海, 东京 and 法兰克福: one fault that goes on, in the right place
+a node that fails from one place again and again, and never long enough to compare is waited for during one round altogether, and then what the others said last counts
+a node works again from one of the two watchers in China that saw it fail, and the other one has been silent for 0 s: that is not over
+a node works again from one of the two watchers in China that saw it fail, and the other one has been silent for 20 s: that is not over
+a question that makes no sense is refused: ?cursor=1-1
+a question that makes no sense is refused: ?limit=10
+a question that makes no sense is refused: ?state=all
+a question that makes no sense is refused: ?state=ended&cursor=1-1%20OR%201
+a question that makes no sense is refused: ?state=ended&cursor=x
+a question that makes no sense is refused: ?state=ended&limit=0
+a question that makes no sense is refused: ?state=ended&limit=101
+a question that makes no sense is refused: ?state=ended&limit=1e1
+a question that makes no sense is refused: ?state=ended&state=open
+a question that makes no sense is refused: ?status=open
+a reminder is due after 30 minutes, and then every 6 hours
+a sign-in without a page is a failure
+a watcher speaks since it was first heard after a silence
+a watcher that is switched off that ends by itself: it is waited for again, and has three minutes to speak
+a watcher that is switched off the database takes none that is switched off without an end, or for more than 30 days
+a watcher that is switched off the last one in China: told once, and what it means
+a watcher that is switched off the last one: told once, also hours later, and that nobody tests the nodes
+a watcher that speaks and tests nothing a new one may take its time before its first result
+a watcher that speaks and tests nothing after everything failed from there: that is not over by speaking
+a watcher that speaks and tests nothing all of them: one message, and it is over only when a connection works
+a watcher that speaks and tests nothing is a fault after three minutes, counted from its last result
+a watcher that speaks and tests nothing is no fault while there is no node that it could test
+a watcher that speaks and tests nothing is over when a connection works, and not because it speaks
+a watcher that speaks and tests nothing or from when it began to speak, was switched on, or could be heard again
+a watcher that speaks and tests nothing what it said last is no fault of a node, when everything had failed from there
+after a gap it begins to listen anew, because nobody could be heard meanwhile
+an entry a node dies behind it: the node, and no entry
+an entry all of them die: one message for all nodes
+an entry it can no longer be reached from China: the way from China, once
+an entry one of four dies under ten nodes: one message, and ten nodes are affected
+another worker whose clock is a little ahead does not break the listening
+as long as rounds follow each other, it has listened since the first of them
+check-ins a check-in that is stamped ahead of the clock counts from the moment since which the worker listens
+check-ins a fault that is open explains the silence too, when nobody tests the node any more
+check-ins a node that is dead and does not check in is one fault
+check-ins a node that was silent long before the others is a fault of its own
+check-ins a node works and has not checked in for three minutes: it does not reach the panel
+check-ins nobody checks in any more: the panel, in one fault, and the nodes are waited for until then
+check-ins watchers that fall silent together with all nodes are explained by the panel
+check-ins without a watcher it is not known whether the node works, and it is a fault all the same
+details that are broken are details that nobody knows
+details that cannot be read cost only the details
+everything that is wrong is named at once, and not what it holds
+failures in a row are counted from the first one, and a connection that works ends them
+failures in a row three are a fault and two are not
+in production the key of the bot never leaves the machine in the clear
+it begins at once, and then every 15 seconds
+it can be asked for at once, and while it is going on it is done once more
+it needs the database and nothing else, and takes the rest from the same keys as the API
+it says when nobody is told, so that the page can show it and that somebody is, when both are set
+it says when nobody is told, so that the page can show it nothing is set
+it says when nobody is told, so that the page can show it only the group of the customers is set
+it says when nobody is told, so that the page can show it the bot is missing
+it says when nobody is told, so that the page can show it the chat is empty
+it says when nobody is told, so that the page can show it the chat is missing
+it says when nobody is told, so that the page can show it the chat is no number
+it says when nobody is told, so that the page can show it the chat is the group of the customers
+it says when nobody is told, so that the page can show it the group of the customers is a name, which could be the same chat
+it says when nobody who falls silent would be noticed, because the worker looks too seldom
+it says whether anybody is looking, because nothing found by nobody is no good news
+no chat, and what it is stays out of the reason: "-"
+no chat, and what it is stays out of the reason: "-1001234567890/../x"
+no chat, and what it is stays out of the reason: "0"
+no chat, and what it is stays out of the reason: "1 2"
+no chat, and what it is stays out of the reason: "12a"
+no chat, and what it is stays out of the reason: "@ab"
+no chat, and what it is stays out of the reason: "@operators_of_it"
+no chat, and what it is stays out of the reason: "https://example.com"
+nobody knows whether Telegram has the message, when no answer comes
+nobody knows whether Telegram has the message, when somebody else answers in its place
+nobody knows whether Telegram has the message, when the answer stops in the middle
+nobody knows whether Telegram has the message, when the connection is cut off after it was sent
+nothing secret is in it: no key of the bot or of a watcher, and not the words of a message
+of the only watcher in China from which everything fails it says that it may also be the nodes
+of watchers it says whether anybody still tests the nodes
+one that takes longer is followed by the next, and never overlaps it
+results and sent messages go after 30 days, and faults stay
+results that do not belong to the same time a fault began when the last way was lost, and not when the first one was
+results that do not belong to the same time a node that is being tried again through a dead entry is affected too, when nobody waits for it any more
+results that do not belong to the same time a node that works again from one place is not yet broken from the other
+results that do not belong to the same time a result older than three minutes says nothing
+results that do not belong to the same time a watcher that has not tested since the failure began is waited for, until its next round should be over
+results that do not belong to the same time an entry is not called dead while it is not known whether its nodes work through another one
+results that do not belong to the same time one that tested after the failure began has its say at once
+results that do not belong to the same time the nodes that were not tested yet through an entry are waited for before it is called dead or alive
+results that do not belong to the same time when a watcher gets out again, the nodes that it has not tested since then are waited for
+results that do not belong to the same time when an entry works again, a node that was not tested through it since then is waited for
+several faults in one message that Telegram does not take, and one of them ends meanwhile a reminder in doubt, and the fault ends: nobody is reminded after the end
+several faults in one message that Telegram does not take, and one of them ends meanwhile all of them end meanwhile: only the ends come, and nobody hears afterwards that a node is broken
+several faults in one message that Telegram does not take, and one of them ends meanwhile away for 40 minutes, and a gateway answers with a page: the message comes first, and then the end, within two minutes
+several faults in one message that Telegram does not take, and one of them ends meanwhile away for 40 minutes, and it hangs up: the message comes first, and then the end, within two minutes
+several faults in one message that Telegram does not take, and one of them ends meanwhile away for 40 minutes, and it is out of order itself: the message comes first, and then the end, within two minutes
+several faults in one message that Telegram does not take, and one of them ends meanwhile it is refused: the end waits until it is taken
+several faults in one message that Telegram does not take, and one of them ends meanwhile only the answers about messages are lost: the end does not have to wait until its message is due by itself
+several faults in one message that Telegram does not take, and one of them ends meanwhile two ends one after the other, and nothing is answered: the later one is the last word
+several faults in one message that Telegram does not take, and one of them ends meanwhile two ends one after the other, and only the answers about messages are lost: the later one is the last word
+silence a watcher from which everything fails is the fault, and no node is
+silence a watcher that was never heard is still being set up
+silence a watcher that was not heard for three minutes is a fault, and what it said last counts no more
+silence of all watchers: one message, and the nodes are neither broken nor fine
+silence of one watcher: a fault of the watcher, and no node is broken
+silence silence counts from the moment since which the worker has listened
+silence when all are silent nothing is known of the nodes: they are neither broken nor fine
+stopping waits for the one that is going on, and there is none after it
+that nobody is set is said once, and again when the reason is another one or somebody was set meanwhile
+the database is away between sending a message and noting it: it is noted later, and not sent again
+the database is away for five minutes: nobody is told that nodes are broken, and it goes on as soon as it is back
+the end of a fault a bad round between them begins it anew, and so does one of which nothing is known
+the end of a fault a minute has to lie between the first good result and the last one, however late it is
+the end of a fault a node that works every other minute is one fault that goes on: 0 s later, and a failure takes 0 s
+the end of a fault a node that works every other minute is one fault that goes on: 0 s later, and a failure takes 8 s
+the end of a fault a node that works every other minute is one fault that goes on: 22 s later, and a failure takes 0 s
+the end of a fault a node that works every other minute is one fault that goes on: 22 s later, and a failure takes 8 s
+the end of a fault a node that works every other minute is one fault that goes on: 37 s later, and a failure takes 0 s
+the end of a fault a node that works every other minute is one fault that goes on: 37 s later, and a failure takes 8 s
+the end of a fault a node that works every other minute is one fault that goes on: 52 s later, and a failure takes 0 s
+the end of a fault a node that works every other minute is one fault that goes on: 52 s later, and a failure takes 8 s
+the end of a fault a node that works every other minute is one fault that goes on: 7 s later, and a failure takes 0 s
+the end of a fault a node that works every other minute is one fault that goes on: 7 s later, and a failure takes 8 s
+the end of a fault a node that works every other round is one fault that goes on
+the end of a fault comes after two good rounds and not after one, answers the first message, and says how long it took
+the end of a fault of one that comes and goes: three are told, then one message, and no more until an hour is quiet
+the end of a fault one that comes and goes ends after an hour without a fault
+the end of a fault two good rounds end it, at the time of the first one, and one does not
+the end of a fault when the clock was set back, the good time begins anew instead of lasting for ever
+the first message: what and how bad, since when, where, how many customers, and what to look at
+the fourth fault within an hour is one that comes and goes
+the group of the customers is never told a name there could be the same chat, and nobody can tell
+the group of the customers is never told both are named when the operators have no chat either
+the group of the customers is never told it does not take the place of a chat that is missing
+the group of the customers is never told no group, or another one, is fine: ""
+the group of the customers is never told no group, or another one, is fine: "-1009999999999"
+the group of the customers is never told no group, or another one, is fine: "0"
+the group of the customers is never told the chat of the operators must be another one: " -1001234567890 "
+the group of the customers is never told the chat of the operators must be another one: "-01001234567890"
+the group of the customers is never told the chat of the operators must be another one: "-1001234567890"
+the message to send next is never an end before an older one about the same
+the message to send next is none that was tried just now
+the message to send next is not held up by what another fault answers
+the message to send next is one that something newer waits for, once
+the message to send next is the end only, when everything is over that failed to be told
+the message to send next is the message before the end, while something of it is still broken
+the message to send next is the oldest, and one that failed waits for longer and longer and lets the others pass
+the password of the database is a secret
+the program does not start with a configuration that is wrong, and names what is wrong
+the program ends by itself when it is asked to, with everything done that it had begun
+the program killed between sending a message and noting it: it may come twice, and the fault is the same one
+the program killed between storing a message and sending it: the next one sends it, once
+the rounds of the worker are too far apart a watcher that is still silent is not over because the worker was away
+the rounds of the worker are too far apart silence cannot be judged: after five minutes the log says so loudly, and not in every round
+the same when it waits for something else that began to fail
+times are those of the panel, and the day is named again when it is another one
+two messages that nobody could note one after the other: both are noted later, and neither is sent again
+two workers at once, again and again: one fault, and one message for each thing that happens
+two workers one sends, and the other has nothing to send meanwhile
+watchers that are switched off is over when one is switched on again, and dropped when there are none any more
+watchers that are switched off one that is switched on again has three minutes to speak
+watchers that are switched off the last one in China, or the last one at all
+what a fault is about is read from its text, and anything else is nothing
+what happens to the faults while Telegram is away of two in one message one works again, and the watcher falls silent: the message, and that end
+what happens to the faults while Telegram is away one of three works every other minute: it is not over, so only the message comes
+what happens to the faults while Telegram is away the watcher that saw one is switched off: nobody reads that it is over
+what has become of a fault that is open a check-in is news by its time, and an old one is none
+what has become of a fault that is open a fault of a node is taken in by the one of its entry, and by another place of the same node
+what has become of a fault that is open a fault of a node that was hidden or deleted is dropped, and says which
+what has become of a fault that is open a fault that comes and goes is there as long as anything is wrong with the same thing
+what has become of a fault that is open a node is over from China only when a watcher in China says so
+what has become of a fault that is open a node that works again is over although one of its entries is dead
+what has become of a fault that is open a way through an entry is over only when that way was tested
+what has become of a fault that is open an entry is over when a node gets through it, and dropped when nobody tests it any more
+what has become of a fault that is open from China, and the one that saw it is not forgotten either when it fails from somewhere else meanwhile
+what has become of a fault that is open from China, and the one that saw it is not forgotten while it is silent and another one fails too
+what has become of a fault that is open from China, and the one that saw it is silent: nobody knows, and after an hour nobody watches it: a node
+what has become of a fault that is open from China, and the one that saw it is silent: nobody knows, and after an hour nobody watches it: an entry
+what has become of a fault that is open from China, and the one that saw it is switched off or deleted: nobody watches it, at once: a node
+what has become of a fault that is open from China, and the one that saw it is switched off or deleted: nobody watches it, at once: an entry
+what has become of a fault that is open from China, and the one that saw it tests other nodes, and nobody tests this entry any more: no node uses it
+what has become of a fault that is open from China, and the one that saw it was switched on again a while ago: it has an hour to test
+what has become of a fault that is open it is there, or gone, with the round that says so
+what has no faults a hidden node, and one that never checked in
+what has no faults they say nothing about an entry either
+what is broken now comes all at once, the newest first, with everything that is known about it
+what is not to be told a mute that begins after the message keeps the reminder away, and not the end
+what is not to be told a muted node has a fault that is kept and not told, until the mute ends
+what is not to be told a muted node is over before the mute ends: nothing is told at all
+what is not to be told a node that is deleted while its fault is open: the same, and its name is still known
+what is not to be told a node that is hidden while its fault is open: the fault ends, and is not called over
+what is not to be told a node with markup, a link and a line break in its name is told as it is, in one line
+what is not to be told a watcher that is switched off while it says nothing: the same, and nobody waits for it any more
+what is not to be told the database takes no mute without an end, and none that is longer than 30 days
+what the watchers fetch and where the nodes check in a node that is dead and does not check in is told about once
+what the watchers fetch and where the nodes check in a node works and does not check in: it does not reach the panel
+what the watchers fetch and where the nodes check in a page is down: that is kept, and nobody is told, because every node works
+what the watchers fetch and where the nodes check in nobody reaches the panel: one message, and no node is blamed when it is back
+what was broken comes by page, from the one that ended last, and none twice
+what was missed is said once for each thing, and again every six hours while it is so
+what was tested before a silence of three minutes is not in a row with what comes after it
+when it begins anew again and again, it knows since when nobody who falls silent would be noticed
+when it was heard in between, the next time is said as soon as it has lasted five minutes
+when the clock jumps ahead an hour: nobody was silent for that long
+when the clock jumps back an hour while a fault is open: it goes on, and ends when the node works again
+when the clock jumps back an hour: nobody is blamed, and a node that dies afterwards is told about in time
+when the clock jumps of the API is ahead of the one of the worker: the log says so loudly, and no node is blamed
+when the clock was set back, what is stamped later begins anew
+whenever a node dies, the message comes within 90 seconds of the first connection that fails
+where a fault is a measurement alone is no fault, because no customer goes that way
+where a fault is a node that fails only from a place outside of China: the way from there
+where a fault is a node that fails through every entry and from every place: the node
+where a fault is a node that has only the dead entry is explained by it, and a node that is dead itself is not
+where a fault is a node works from outside of China and not from inside: the way from China
+where a fault is a page that fails through every node while the other one works: the page, and no node
+where a fault is all nodes fail through one entry and work through another: the entry, with all of them affected
+where a fault is an entry that works from outside of China and for no node from inside: the way from China to it
+where a fault is everything fails from every place: every node
+where a fault is everything fails from one place only: the watcher there, and no node
+where a fault is everything fails from the only watcher that there is: the watcher, which nobody can confirm
+where a fault is nothing is wrong when everything works
+where a fault is one node fails through an entry that others get through: the way from the entry to this node
+where a fault is several nodes at one address that all fail: the address
+where a fault is two nodes that are dead behind two entries: the nodes, because nothing says that both entries are
+where a fault is what another watcher sees counts while one of them fails at everything
+where a fault is with one node, a failure is never the watcher
+where a fault is without a word from outside of China, the measurements say whether it is the way or the node
+where no node has ever checked in, nobody is missed
+whether Telegram is there it is not, when it does not know the bot
+whether Telegram is there it is not, when it wants to be left alone
+whether Telegram is there it is not, when no answer comes, or nobody is at the address
+whether Telegram is there it is not, when somebody else answers
+whether Telegram is there it is not, when somebody else says that all is well
+whether Telegram is there it is, when it says who the bot is
+whether more is to come a connection that failed once or twice and is being tried again
+whether more is to come a node that fails from one place and was not tested from the other since then
+whether more is to come a watcher or a node that should have spoken by now
+whether more is to come nothing when everything works, or has failed for certain
+while no node checks in, nodes are not heard; they are again from the next check-in on
+who is told nobody any more, when a fault ends that was told: the end is kept for whoever is set later
+who is told nobody any more, while a message waits: it does not count as sent, the log says so, and it goes out later
+who is told nobody, when a setting is of no use: the log names the setting and not what it holds
+who is told nobody, when the chat of the operators holds only spaces no fault counts as told, and whoever is set later hears of every one that is still open
+who is told nobody, when the chat of the operators holds only spaces the log says it once at the start, and again for every fault that nobody hears of
+who is told nobody, when the chat of the operators is a name no fault counts as told, and whoever is set later hears of every one that is still open
+who is told nobody, when the chat of the operators is a name the log says it once at the start, and again for every fault that nobody hears of
+who is told nobody, when the chat of the operators is empty no fault counts as told, and whoever is set later hears of every one that is still open
+who is told nobody, when the chat of the operators is empty the log says it once at the start, and again for every fault that nobody hears of
+who is told nobody, when the chat of the operators is missing no fault counts as told, and whoever is set later hears of every one that is still open
+who is told nobody, when the chat of the operators is missing the log says it once at the start, and again for every fault that nobody hears of
+who is told nobody, when the chat of the operators is no number no fault counts as told, and whoever is set later hears of every one that is still open
+who is told nobody, when the chat of the operators is no number the log says it once at the start, and again for every fault that nobody hears of
+who is told nobody, when the chat of the operators is the group of the customers no fault counts as told, and whoever is set later hears of every one that is still open
+who is told nobody, when the chat of the operators is the group of the customers the log says it once at the start, and again for every fault that nobody hears of
+who may ask, and what happens without a database

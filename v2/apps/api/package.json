@@ -14,10 +14,10 @@
     "@panel/core": "workspace:*",
     "@panel/db": "workspace:*",
     "@panel/legacy": "workspace:*",
+    "@panel/program": "workspace:*",
     "@panel/web": "workspace:*",
     "hono": "catalog:",
     "ioredis": "catalog:",
-    "pino": "catalog:",
     "zod": "catalog:"
   }
 }

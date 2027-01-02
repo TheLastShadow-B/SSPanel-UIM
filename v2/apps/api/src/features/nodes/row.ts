@@ -1,8 +1,8 @@
 import type { node, nodeRow, nodeStatus } from '@panel/contract';
 import { nodeProblem, nodeState, regionOf } from '@panel/core';
+import type { Lines } from '@panel/program';
 import { z } from 'zod';
 import { shownConfig } from './config.ts';
-import type { Lines } from './lines.ts';
 import { protocolOf } from './protocols.ts';
 import { describeRate } from './rate.ts';
 import { timeIn } from './time.ts';

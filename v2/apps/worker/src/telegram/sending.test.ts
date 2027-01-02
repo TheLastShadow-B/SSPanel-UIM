@@ -1,0 +1,375 @@
+import { spawn, type ChildProcess } from 'node:child_process';
+import { once } from 'node:events';
+import { resolve } from 'node:path';
+import { setTimeout } from 'node:timers/promises';
+import { systemClock } from '@panel/core';
+import { openDatabase } from '@panel/db';
+import { testDatabase } from '@panel/db/testing';
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
+import { gateTo } from '../testing/gate.ts';
+import { token, chat } from '../testing/telegram.ts';
+import { through, World } from '../testing/world.ts';
+
+// hours of the panel pass in some of them, and the machine has other things to do as well
+vi.setConfig({ testTimeout: 60_000 });
+
+const { database, options } = await testDatabase();
+let world: World;
+
+async function begin(nodes?: number, settings?: Readonly<Record<string, string>>): Promise<void> {
+  world = await World.running(database, nodes, settings);
+  expect(await world.faults()).toEqual([]);
+}
+const dies = (...dead: readonly number[]): void => {
+  world.die(...dead);
+};
+const messages = () => world.messages();
+
+afterEach(async () => {
+  // whatever happened, the key of the bot is in no line of the log
+  expect(world.logged).not.toContain(token);
+  await world.end();
+});
+
+describe('who is told', () => {
+  /** What the log says once when it begins, and what it says whenever something could not be told. */
+  const [atTheStart, missed] = ['nobody is told of faults', 'nobody hears of faults'];
+  const said = (words: string): number => world.logged.split(words).length - 1;
+  const somebody = { telegram_token: token, telegram_operator_chat: chat };
+
+  // the stand-in takes every message for `chat`, which is the group of the customers here
+  const group = { telegram_token: token, telegram_chatid: chat };
+  describe.each<[string, Readonly<Record<string, string>>, string]>([
+    ['is missing', group, 'is empty'],
+    ['is empty', { ...group, telegram_operator_chat: '' }, 'is empty'],
+    ['holds only spaces', { ...group, telegram_operator_chat: '  ' }, 'is empty'],
+    [
+      'is the group of the customers',
+      { ...group, telegram_operator_chat: ` ${chat}` },
+      'is the group of the customers',
+    ],
+    ['is a name', { ...group, telegram_operator_chat: '@our_customers' }, 'must be the number of a chat'],
+    ['is no number', { ...group, telegram_operator_chat: `${chat}x` }, 'must be the number of a chat'],
+  ])('nobody, when the chat of the operators %s', (_, settings, reason) => {
+    beforeEach(() => begin(4, settings));
+
+    test('the log says it once at the start, and again for every fault that nobody hears of', async () => {
+      expect(said(atTheStart)).toBe(1);
+      expect(said(missed)).toBe(0);
+      dies(2);
+      await world.pass(600);
+      expect(said(missed)).toBe(1);
+      const line = world.logged.split('\n').find((one) => one.includes(missed)) ?? '';
+      expect(JSON.parse(line)).toMatchObject({ level: 50 });
+      expect(line).toContain(`telegram_operator_chat ${reason}`);
+      // nothing has gone to the group of the customers
+      expect(world.telegram.asked).toBe(0);
+      dies(2, 3);
+      await world.pass(600);
+      expect(said(missed)).toBe(2);
+      expect(said(atTheStart)).toBe(1);
+    });
+
+    test('no fault counts as told, and whoever is set later hears of every one that is still open', async () => {
+      dies(2, 3, 4);
+      await world.pass(120);
+      dies(2, 3);
+      await world.pass(240);
+      expect(await world.open()).toEqual(['node/node:2', 'node/node:3']);
+      expect((await world.faults()).map(({ message_id }) => message_id)).toEqual([null, null, null]);
+      expect(await messages()).toEqual([]);
+      expect(world.telegram.asked).toBe(0);
+      await world.configure(somebody);
+      await world.pass(30);
+      expect(world.heard()).toEqual(['2 个节点故障']);
+      expect(world.telegram.arrived[0]?.text).toContain('节点 3');
+      expect(world.telegram.arrived[0]?.text).not.toContain('节点 4');
+    });
+  });
+
+  test('nobody any more, while a message waits: it does not count as sent, the log says so, and it goes out later', async () => {
+    await begin();
+    dies(2);
+    world.telegram.behave(({ response }) => void response.destroy());
+    await world.pass(90);
+    expect(await messages()).toMatchObject([{ sent_at: null }]);
+    world.telegram.behave();
+    await world.configure({ telegram_token: token });
+    const { asked } = world.telegram;
+    await world.pass(600);
+    expect(world.telegram.asked).toBe(asked);
+    expect(await messages()).toMatchObject([{ sent_at: null }]);
+    expect(said(atTheStart)).toBe(1);
+    expect(said(missed)).toBe(1);
+    await world.configure(somebody);
+    await world.pass(30);
+    expect(world.heard()).toEqual(['节点故障：节点 2']);
+  });
+
+  test('nobody any more, when a fault ends that was told: the end is kept for whoever is set later', async () => {
+    await begin();
+    dies(2);
+    await world.pass(120);
+    expect(world.heard()).toEqual(['节点故障：节点 2']);
+    await world.configure({ telegram_token: token });
+    dies();
+    await world.pass(240);
+    expect(await world.faults()).toMatchObject([{ end_reason: 'over', end_told: 0 }]);
+    expect(said(missed)).toBe(1);
+    await world.configure(somebody);
+    await world.pass(30);
+    expect(world.heard()).toEqual(['恢复：节点 2']);
+    expect(world.telegram.arrived.at(-1)?.replyTo).toBe(1);
+    expect(await world.faults()).toMatchObject([{ end_told: 1 }]);
+  });
+
+  test('nobody, when a setting is of no use: the log names the setting and not what it holds', async () => {
+    await begin(4, { telegram_token: 'bot-of-nobody/../x', telegram_operator_chat: chat });
+    dies(2);
+    await world.pass(120);
+    expect(world.telegram.asked).toBe(0);
+    expect(world.logged).toContain('telegram_token');
+    expect(world.logged).not.toContain('bot-of-nobody');
+  });
+});
+
+describe('two workers', () => {
+  test('at once, again and again: one fault, and one message for each thing that happens', async () => {
+    await begin(6);
+    world.addWorker();
+    const own = openDatabase(options);
+    world.addWorker(own);
+    for (let times = 0; times < 3; times++) {
+      dies(1 + times);
+      await world.pass(120);
+      dies();
+      await world.pass(180);
+    }
+    expect(world.heard()).toEqual([1, 2, 3].flatMap((id) => [`节点故障：节点 ${id}`, `恢复：节点 ${id}`]));
+    expect(await world.faults()).toHaveLength(3);
+    expect(world.logged).not.toContain('"level":50');
+    await own.close();
+  });
+
+  test('one sends, and the other has nothing to send meanwhile', async () => {
+    await begin();
+    const [first] = world.workers;
+    const second = world.addWorker();
+    world.workers.pop();
+    dies(2);
+    world.telegram.behave(async ({ take, response }) => {
+      // the other one comes while this one is still at it
+      await second.send();
+      response.writeHead(200, { 'content-type': 'application/json' });
+      response.end(JSON.stringify({ ok: true, result: { message_id: take() } }));
+    });
+    await world.pass(120);
+    expect(first).toBeDefined();
+    expect(world.heard()).toEqual(['节点故障：节点 2']);
+    expect(world.telegram.asked).toBe(1);
+  });
+});
+
+test('a message is stored before it is sent', async () => {
+  await begin();
+  dies(2);
+  const stored: number[] = [];
+  world.telegram.behave(async ({ take, response }) => {
+    stored.push((await messages()).length);
+    response.writeHead(200, { 'content-type': 'application/json' });
+    response.end(JSON.stringify({ ok: true, result: { message_id: take() } }));
+  });
+  await world.pass(120);
+  expect(stored).toEqual([1]);
+});
+
+describe('the database is away', () => {
+  test('for five minutes: nobody is told that nodes are broken, and it goes on as soon as it is back', async () => {
+    await begin();
+    world.workers.pop();
+    const gate = await gateTo(options.server);
+    const own = through(options, gate.address);
+    world.addWorker(own);
+    try {
+      await world.pass(60);
+      gate.shut();
+      // nobody writes results or check-ins either
+      world.isPanelAway = true;
+      await world.pass(300);
+      gate.open();
+      await world.pass(5);
+      world.isPanelAway = false;
+      await world.pass(300);
+      expect(world.heard()).toEqual([]);
+      expect(await world.faults()).toEqual([]);
+      expect(world.logged.split('the database is away')).toHaveLength(2);
+      expect(world.logged).toContain('the database is back');
+      dies(2);
+      await world.pass(120);
+      expect(world.heard()).toEqual(['节点故障：节点 2']);
+    } finally {
+      await own.close();
+      await gate.close();
+    }
+  });
+
+  test('between sending a message and noting it: it is noted later, and not sent again', async () => {
+    await begin();
+    world.workers.pop();
+    const gate = await gateTo(options.server);
+    const own = through(options, gate.address);
+    world.addWorker(own);
+    try {
+      dies(2);
+      world.telegram.behave(({ take, response }) => {
+        gate.shut();
+        response.writeHead(200, { 'content-type': 'application/json' });
+        response.end(JSON.stringify({ ok: true, result: { message_id: take() } }));
+      });
+      await world.pass(120);
+      expect(world.telegram.asked).toBe(1);
+      expect(await messages()).toMatchObject([{ sent_at: null }]);
+      world.telegram.behave();
+      gate.open();
+      await world.pass(60);
+      expect(await messages()).toMatchObject([{ telegram_id: '1' }]);
+      expect(world.telegram.asked).toBe(1);
+    } finally {
+      await own.close();
+      await gate.close();
+    }
+  });
+});
+
+test('two messages that nobody could note one after the other: both are noted later, and neither is sent again', async () => {
+  await begin();
+  world.workers.pop();
+  const gate = await gateTo(options.server);
+  const own = through(options, gate.address);
+  const worker = world.addWorker(own);
+  try {
+    world.path = ({ node, watcher }) => (node === 2 || (node === 3 && watcher === 1) ? 'name' : 'page');
+    world.telegram.behave(({ take, response }) => {
+      // the database goes away while the message is on its way, each time
+      gate.shut();
+      response.writeHead(200, { 'content-type': 'application/json' });
+      response.end(JSON.stringify({ ok: true, result: { message_id: take() } }));
+    });
+    while (world.telegram.asked === 0) await world.pass(1);
+    gate.open();
+    await worker.send();
+    expect(world.telegram.asked).toBe(2);
+    expect(await messages()).toMatchObject([{ sent_at: null }, { sent_at: null }]);
+    world.telegram.behave();
+    gate.open();
+    await world.pass(60);
+    expect(await messages()).toMatchObject([{ telegram_id: '1' }, { telegram_id: '2' }]);
+    expect(world.telegram.asked).toBe(2);
+  } finally {
+    await own.close();
+    await gate.close();
+  }
+});
+
+describe('the program', () => {
+  const programs = new Set<ChildProcess>();
+  afterEach(() => {
+    for (const one of programs) one.kill('SIGKILL');
+    programs.clear();
+  });
+
+  /** The worker as it is delivered, with the time of the system. */
+  function start(environment: Readonly<Record<string, string>> = {}): ChildProcess {
+    if (!('host' in options.server)) throw new Error('the database server has no host');
+    const program = spawn(process.execPath, [resolve(import.meta.dirname, '../main.ts')], {
+      env: {
+        PATH: process.env['PATH'],
+        PANEL_ENV: 'test',
+        PANEL_LOG_LEVEL: 'trace',
+        PANEL_DB_HOST: options.server.host,
+        PANEL_DB_PORT: String(options.server.port),
+        PANEL_DB_NAME: options.name,
+        PANEL_DB_USER: options.user,
+        PANEL_DB_PASSWORD: options.password,
+        PANEL_TELEGRAM_URL: world.telegram.url,
+        ...environment,
+      },
+      stdio: ['ignore', 'pipe', 'pipe'],
+    });
+    program.stdout.on('data', (part: Buffer) => (world.logged += part.toString()));
+    program.stderr.on('data', (part: Buffer) => (world.logged += part.toString()));
+    programs.add(program);
+    return program;
+  }
+  async function until(what: string, happens: () => Promise<boolean> | boolean): Promise<void> {
+    for (let times = 0; times < 300; times++) {
+      if (await happens()) return;
+      await setTimeout(50);
+    }
+    throw new Error(`it did not happen: ${what}\n${world.logged}`);
+  }
+  const kill = async (program: ChildProcess): Promise<void> => {
+    const ended = once(program, 'exit');
+    program.kill('SIGKILL');
+    await ended;
+  };
+  /** A panel at the time of the system, in which node 2 has been dead for a minute. */
+  async function broken(): Promise<void> {
+    const start = Math.floor(systemClock.now().getTime() / 1000) * 1000 - 300_000;
+    world = await World.begin(database, { start: new Date(start).toISOString() });
+    await world.addWatchers({ id: 1, name: '上海', inChina: true }, { id: 2, name: '东京', inChina: false });
+    await world.addNodes(...[1, 2, 3].map((id) => ({ id, name: `节点 ${id}`, entries: [`192.0.2.${id}`] })));
+    dies(2);
+    await world.pass(300, { works: false });
+  }
+
+  test('killed between storing a message and sending it: the next one sends it, once', async () => {
+    await broken();
+    // it is killed while Telegram has the request and has not taken it
+    world.telegram.behave(() => undefined);
+    const first = start();
+    await until('the message is on its way', () => world.telegram.asked === 1);
+    await kill(first);
+    expect(await messages()).toMatchObject([{ kind: 'begin', sent_at: null }]);
+    world.telegram.behave();
+    start();
+    await until('the message arrives', () => world.telegram.arrived.length > 0);
+    await until('it is noted', async () => (await messages()).every(({ sent_at }) => sent_at !== null));
+    expect(world.heard()).toEqual(['节点故障：节点 2']);
+    expect(await world.faults()).toHaveLength(1);
+  });
+
+  test('killed between sending a message and noting it: it may come twice, and the fault is the same one', async () => {
+    await broken();
+    world.telegram.behave(({ take }) => void take());
+    const first = start();
+    await until('the message arrives', () => world.telegram.arrived.length === 1);
+    await kill(first);
+    world.telegram.behave();
+    start();
+    await until('it is noted', async () => (await messages()).some(({ sent_at }) => sent_at !== null));
+    expect(world.heard()).toEqual(['节点故障：节点 2', '节点故障：节点 2']);
+    expect(await world.faults()).toHaveLength(1);
+    expect(await messages()).toHaveLength(1);
+  });
+
+  test('ends by itself when it is asked to, with everything done that it had begun', async () => {
+    await broken();
+    const program = start();
+    await until('the message arrives', () => world.telegram.arrived.length > 0);
+    const ended = once(program, 'exit');
+    program.kill('SIGTERM');
+    expect(await ended).toEqual([0, null]);
+    expect(world.logged).toContain('"msg":"stopped"');
+    expect((await messages())[0]?.sent_at).not.toBeNull();
+  });
+
+  test('does not start with a configuration that is wrong, and names what is wrong', async () => {
+    await broken();
+    const program = start({ PANEL_TELEGRAM_URL: 'not an address', PANEL_DB_NAME: '' });
+    expect(await once(program, 'exit')).toEqual([1, null]);
+    expect(world.logged).toContain('panel-worker: the configuration is not valid');
+    expect(world.logged).toContain('PANEL_TELEGRAM_URL: ');
+    expect(world.logged).toContain('PANEL_DB_NAME: ');
+  });
+});

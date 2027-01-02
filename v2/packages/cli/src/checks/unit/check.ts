@@ -6,6 +6,11 @@ import { out, root } from '../../lib/paths.ts';
 import type { Check } from '../../runner/check.ts';
 
 const results = resolve(out, 'unit.json');
+/**
+ * Not run here. It measures by the clock of the machine how long a round takes, so on a busy machine it failed here
+ * although nothing was wrong with the code. The check `health` runs it, and fails when it is missing there.
+ */
+const elsewhere = 'apps/worker/src/health/load.test.ts';
 
 const check: Check = {
   name: 'unit',
@@ -16,6 +21,7 @@ const check: Check = {
     rmSync(results, { force: true });
     const { code, output } = await tool('vitest', [
       'run',
+      `--exclude=${elsewhere}`,
       '--reporter=default',
       '--reporter=json',
       `--outputFile.json=${results}`,

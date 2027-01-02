@@ -1,7 +1,7 @@
 kind	key	what	old_code	area	decision	new_code	check	status
 job	Cron::cleanDb	Daily: deletes old log rows	src/Command/Cron.php:72	M10	rebuild			open
 job	Cron::detectInactiveUser	Daily, if switched on: marks inactive customers	src/Command/Cron.php:78	M10	rebuild			open
-job	Cron::detectNodeOffline	Every run, if switched on: notices nodes going offline or coming back	src/Command/Cron.php:58	M10	rebuild			open
+job	Cron::detectNodeOffline	Every run, if switched on: notices nodes going offline or coming back	src/Command/Cron.php:58	M10	rebuild changed	v2/apps/worker/src/health/round.ts, v2/apps/worker/src/health/telling.ts	health	closed
 job	Cron::expirePaidUserAccount	Every run: ends paid levels whose time is over	src/Command/Cron.php:48	M10	rebuild			open
 job	Cron::processBandwidthOrderActivation	Every run: adds bought traffic	src/Command/Cron.php:39	M7	rebuild			open
 job	Cron::processEmailQueue	Every run: sends the mails that are waiting	src/Command/Cron.php:161	M10	rebuild			open

@@ -1,0 +1,13 @@
+{
+  "name": "@panel/program",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "exports": "./src/index.ts",
+  "dependencies": {
+    "@panel/core": "workspace:*",
+    "@panel/db": "workspace:*",
+    "pino": "catalog:",
+    "zod": "catalog:"
+  }
+}

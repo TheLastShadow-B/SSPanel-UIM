@@ -1,8 +1,15 @@
-import { colourNow, isFresh, lastMoment, lineState, type Carrier, type CarrierState } from '@panel/core';
+import {
+  colourNow,
+  isFresh,
+  lastMoment,
+  lineState,
+  secondsBetweenRounds,
+  type Carrier,
+  type CarrierState,
+} from '@panel/core';
 import { sql, type Unit } from '@panel/db';
 import { z } from 'zod';
-import type { Log } from '../../log/log.ts';
-import { secondsBetweenRounds } from '../node-api/probe-settings.ts';
+import type { Log } from '../log/log.ts';
 import { readStates, warnOfBroken, type StoredReading } from './rounds.ts';
 
 /** Something for each of the three carriers. */
@@ -47,7 +54,7 @@ const measuring = z.object({
  */
 export async function linesOfNodes(
   db: Unit,
-  { now, log, node }: { readonly now: number; readonly log: Log; readonly node?: number },
+  { now, log, node }: { readonly now: number; readonly log: Pick<Log, 'warn'>; readonly node?: number },
 ): Promise<(node: number) => Lines> {
   const targetsOfGroups = db
     .selectFrom('tcp_probe_target')
