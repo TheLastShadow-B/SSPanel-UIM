@@ -69,6 +69,7 @@ export function Beside({
   return (
     <SidePanel
       open={openId !== null}
+      item={openId}
       onClose={onClose}
       neighbours={neighbours}
       onStep={onStep}
