@@ -73,7 +73,7 @@ const everything = {
     hop_interval: 30,
     masquerade: {
       type: 'proxy',
-      url: `https://user:${secret('url')}@www.example.com:8443/${secret('url')}?token=${secret('url')}`,
+      url: `https://www.example.com:8443/${secret('url')}?token=${secret('url')}#${secret('url')}`,
       rewrite_host: true,
       insecure: false,
       dir: '/srv/www',
@@ -89,7 +89,21 @@ const everything = {
 const lists = {
   'ws-opts': [{ path: '/a', key: secret('in-a-list') }, secret('in-a-list'), null, []],
   'reality-opts': secret('instead-of-a-group'),
-  Hy2Opts: { masquerade: { url: `file:///${secret('url')}` } },
+  Hy2Opts: {
+    masquerade: {
+      // of these nobody can be sure which host is meant, or whether there is one
+      url: [
+        `https://user:${secret('url')}@www.example.com/`,
+        `https:${secret('url')}`,
+        `https://www.example.com\\@${secret('url')}/`,
+        `https://www.example.com ${secret('url')}`,
+        `file:///${secret('url')}`,
+        '',
+        null,
+        'http://www.example.com',
+      ],
+    },
+  },
   'grpc-opts': { 'grpc-service-name': [['a', 'b'], ['c'], [[true]]] },
   path: { '/': secret('inside-a-value') },
 };

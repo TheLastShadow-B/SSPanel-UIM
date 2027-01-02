@@ -1,6 +1,9 @@
 /** The settings of a node that is open, and what has to be seen of them, worked out from the rows of the database alone. */
 import { sql } from '@panel/db';
 import type { Page } from 'playwright';
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import Lock from 'reicon-react/icons/Lock';
 import { expect } from './expect.ts';
 import { openNode } from './nodes.ts';
 import type { World } from './world.ts';
@@ -97,15 +100,27 @@ const names: Names = {
   }),
 };
 
-const hidden = '已隐藏';
+/** The word alone looks like 空 and 未设置, so a lock has to stand before it. */
+const hidden = '🔒已隐藏';
+/** Of an address on the web, when the text is plainly one: its host and port, as they are written. */
+const plainHost = (text: string): string | undefined => {
+  const [, rest] = /^https?:\/\/(.*)$/s.exec(text) ?? [];
+  const [host = ''] = rest?.split(/[/?#]/) ?? [];
+  return /^(\[[0-9a-fA-F:.]+\]|[A-Za-z0-9_.-]+)(:[0-9]{1,5})?$/.test(host) ? host : undefined;
+};
 const isObject = (value: unknown): value is object => typeof value === 'object' && value !== null;
+/** A list or a group with nothing in it. */
 const isEmpty = (value: unknown): boolean =>
-  value === '' || (isObject(value) && (Array.isArray(value) ? value.length : Object.keys(value).length) === 0);
+  isObject(value) && (Array.isArray(value) ? value.length : Object.keys(value).length) === 0;
 const of = (known: Names, name: string): Known | undefined => (Object.hasOwn(known, name) ? known[name] : undefined);
 
 /** One value that holds no others. */
 function single(value: unknown, known: Known): string {
   if (value === null) return '未设置';
+  if (known.shown === 'host') {
+    const host = typeof value === 'string' ? plainHost(value) : undefined;
+    return host === undefined ? hidden : `${host}🔒其余已隐藏`;
+  }
   // one value where others should be: nobody knows what it is
   if (known.inside) return hidden;
   if (value === '') return '空';
@@ -121,10 +136,6 @@ interface Lines {
 
 function linesOf(name: string, value: unknown, known: Known | undefined): Lines {
   if (!known || known.shown === 'none') return { lines: [`${name}: ${hidden}`] };
-  if (known.shown === 'host' && value !== null) {
-    const url = typeof value === 'string' ? URL.parse(value) : null;
-    return { lines: [`${name}: ${url && /^https?:$/.test(url.protocol) ? `${url.host}其余${hidden}` : hidden}`] };
-  }
   if (isEmpty(value)) return { lines: [`${name}: 空`] };
   if (!isObject(value)) return { lines: [`${name}: ${single(value, known)}`] };
   if (!Array.isArray(value)) return { lines: settingsIn(value, known.inside ?? {}, `${name} › `), isGroup: true };
@@ -179,16 +190,25 @@ export async function settingsToSee(world: World): Promise<ReadonlyMap<string, r
   );
 }
 
-/** What is there, line by line: "REALITY › 公钥: …", the items of a list with a line between them, and a sentence. */
+const linesOfLock = [...renderToStaticMarkup(createElement(Lock)).matchAll(/ d="([^"]+)"/g)].map(([, d]) => d).join();
+
+/**
+ * What is there, line by line: "REALITY › 公钥: …", the items of a list with a line between them, and a sentence. A lock
+ * that is drawn is a 🔒, and any other drawing is a ⬚.
+ */
 export const settingsSeen = (page: Page): Promise<readonly string[]> =>
   openNode(page)
     .getByRole('tabpanel', { name: '设置' })
-    .evaluate((part) => {
+    .evaluate((part, lock) => {
       const textOf = (element: Element | null): string => {
         const copy = element?.cloneNode(true);
-        if (!(copy instanceof Element)) return '';
-        // the drawing of an icon has line breaks in it
-        for (const icon of copy.querySelectorAll('svg')) icon.remove();
+        if (!element || !(copy instanceof Element)) return '';
+        const drawn = [...element.querySelectorAll('svg')].map((icon) => {
+          const isSeen = icon.checkVisibility({ opacityProperty: true, visibilityProperty: true });
+          const lines = [...icon.querySelectorAll('path')].map((path) => path.getAttribute('d')).join();
+          return isSeen ? (lines === lock ? '🔒' : '⬚') : '';
+        });
+        for (const [at, icon] of copy.querySelectorAll('svg').entries()) icon.replaceWith(drawn[at] ?? '');
         return copy.textContent;
       };
       return [...part.querySelectorAll('dt, p')].flatMap((one) => {
@@ -203,7 +223,7 @@ export const settingsSeen = (page: Page): Promise<readonly string[]> =>
         const text = items.length > 0 ? items.join(' | ') : textOf(value);
         return `${[...above, textOf(one)].join(' › ')}: ${text}`;
       });
-    });
+    }, linesOfLock);
 
 /** The open node shows its settings as they are in the database, line by line. */
 export async function expectSettings(page: Page, id: string, wanted: readonly string[] | undefined): Promise<void> {

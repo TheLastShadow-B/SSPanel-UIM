@@ -16,6 +16,14 @@ const minute = 60;
 /** So far ahead may the clock of a node be: what it reports then counts at once, and what is later does not. */
 const ahead = 30;
 
+/** Of a text that is not plainly an address on the web nobody can be sure what in it is the host. */
+function hostIn(text: string): string | undefined {
+  const scheme = ['http://', 'https://'].find((one) => text.startsWith(one));
+  if (scheme === undefined) return undefined;
+  const [host = ''] = text.slice(scheme.length).split(/[/?#]/);
+  return /^([A-Za-z0-9_.-]+|\[[0-9A-Fa-f:.]+\])(:[0-9]{1,5})?$/.test(host) ? host : undefined;
+}
+
 function shown(value: unknown, place: string): unknown {
   const isKnown = harmless.has(place) || groups.has(place) || place === webAddress;
   if (!isKnown) return { hidden: true };
@@ -25,7 +33,7 @@ function shown(value: unknown, place: string): unknown {
   }
   if (value === null) return null;
   if (place === webAddress) {
-    const host = typeof value === 'string' ? /^https?:\/\/(?:[^/@]*@)?([^/?#]+)/.exec(value)?.[1] : undefined;
+    const host = typeof value === 'string' ? hostIn(value) : undefined;
     return host === undefined ? { hidden: true } : { hidden: true, host };
   }
   if (groups.has(place)) return { hidden: true };
