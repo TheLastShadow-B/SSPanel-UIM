@@ -49,10 +49,12 @@ CREATE TABLE IF NOT EXISTS health_fault (
   taken_in_by bigint(20) unsigned DEFAULT NULL COMMENT 'The fault that explains it',
   message_id bigint(20) unsigned DEFAULT NULL COMMENT 'The message by which the operator heard of it first; NULL when nobody was told. The message is removed after some weeks',
   reminded_at int(10) unsigned DEFAULT NULL COMMENT 'The last reminder',
+  end_told tinyint(1) unsigned DEFAULT NULL COMMENT 'Whether the operator has heard of the end; NULL when there is none, or nobody is to hear of it',
   PRIMARY KEY (id),
   UNIQUE KEY open_name (open_name),
   KEY subject (subject, opened_at),
   KEY ended_at (ended_at, id),
+  KEY end_told (end_told),
   CONSTRAINT health_fault_open CHECK ((open_name IS NULL) = (ended_at IS NOT NULL))
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 

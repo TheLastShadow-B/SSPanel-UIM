@@ -1,0 +1,469 @@
+import { sql, type RawBuilder } from '@panel/db';
+import { testDatabase } from '@panel/db/testing';
+import { afterEach, beforeEach, describe, expect, test } from 'vitest';
+import { token } from '../testing/telegram.ts';
+import { World, type Path } from '../testing/world.ts';
+
+declare module 'vitest' {
+  interface TaskMeta {
+    /** The longest time from the first connection that failed to the message, in seconds of the panel's clock. */
+    secondsToMessage?: number;
+  }
+}
+
+const { database } = await testDatabase();
+let world: World;
+
+const [shanghai, tokyo] = [1, 2];
+const entries = ['192.0.2.1', '192.0.2.2', '192.0.2.3', '192.0.2.4'];
+const own = (id: number): string => `192.0.2.${100 + id}`;
+
+/** A panel with so many nodes, each with an address of its own, and two watchers, that has been running for a while. */
+async function begin(nodes: number, through: (id: number) => readonly string[] = (id) => [own(id)]): Promise<void> {
+  world = await World.begin(database);
+  await world.addWatchers({ id: shanghai, name: '上海', inChina: true }, { id: tokyo, name: '东京', inChina: false });
+  await world.addNodes(
+    ...Array.from({ length: nodes }, (_, index) => ({
+      id: index + 1,
+      name: `节点 ${index + 1}`,
+      entries: through(index + 1),
+    })),
+  );
+  await world.pass(240);
+  expect(world.heard()).toEqual([]);
+  expect(await world.faults()).toEqual([]);
+}
+
+const broken =
+  (...nodes: readonly number[]): Path =>
+  ({ node }) =>
+    nodes.includes(node) ? 'name' : 'page';
+const works: Path = () => 'page';
+
+afterEach(async () => {
+  expect(world.logged).not.toContain(token);
+  await world.end();
+});
+
+describe('a node dies', () => {
+  beforeEach(() => begin(5));
+
+  test('for all watchers: one message that names the node', async () => {
+    world.path = broken(2);
+    await world.pass(600);
+    expect(world.heard()).toEqual(['节点故障：节点 2']);
+    expect(await world.open()).toEqual(['node/node:2']);
+  });
+
+  test('for the watcher in China: the way from China', async () => {
+    world.path = ({ watcher, node }) => (node === 2 && watcher === shanghai ? 'name' : 'page');
+    await world.pass(600);
+    expect(world.heard()).toEqual(['国内连不上节点：节点 2']);
+    expect(await world.open()).toEqual(['china/node:2']);
+  });
+
+  test('for the watcher outside of China: the way from there', async () => {
+    world.path = ({ watcher, node }) => (node === 2 && watcher === tokyo ? 'name' : 'page');
+    await world.pass(600);
+    expect(world.heard()).toEqual(['国外观察点连不上节点：节点 2']);
+    expect(await world.open()).toEqual(['watcher/node:2']);
+  });
+
+  test('three failures in a row are a fault, and two are not', async () => {
+    const left = new Map<number, number>();
+    const failing =
+      (times: number): Path =>
+      ({ watcher, node }) => {
+        if (node !== 2) return 'page';
+        const more = left.get(watcher) ?? times;
+        left.set(watcher, more - 1);
+        return more > 0 ? 'name' : 'page';
+      };
+    world.path = failing(2);
+    await world.pass(300);
+    expect(world.firstFailure).toBeDefined();
+    expect(await world.faults()).toEqual([]);
+
+    left.clear();
+    world.path = failing(3);
+    await world.pass(300);
+    expect(await world.faults()).toMatchObject([{ place: 'node', subject: 'node:2', end_reason: 'over' }]);
+    expect(world.heard()).toEqual(['节点故障：节点 2', '恢复：节点 2']);
+  });
+
+  test('that is told and then forgotten by nobody: a reminder after 30 minutes, and the next 6 hours later', async () => {
+    world.path = broken(2);
+    await world.pass(120);
+    const [first] = world.telegram.arrived;
+    expect(world.heard()).toEqual(['节点故障：节点 2']);
+    await world.pass(1680);
+    expect(world.heard()).toEqual([]);
+    await world.pass(60);
+    expect(world.heard()).toEqual(['仍未恢复：节点 2']);
+    expect(world.telegram.arrived.at(-1)?.replyTo).toBe(first?.id);
+    await world.pass(1800);
+    expect(world.heard()).toEqual([]);
+  });
+});
+
+test('whenever a node dies, the message comes within 90 seconds of the first connection that fails', async ({
+  task,
+}) => {
+  await begin(13);
+  const took: number[] = [];
+  const dead: number[] = [];
+  // each one dies 5 seconds later in the minute of the watchers than the one before it
+  for (let node = 1; node <= 12; node++) {
+    dead.push(node);
+    world.path = broken(...dead);
+    // those that are dead already fail too, so only the new one is looked at
+    const path = world.path;
+    const failed: number[] = [];
+    world.path = (way) => {
+      if (way.node === node) failed.push(world.now);
+      return path(way);
+    };
+    await world.pass(125);
+    const message = world.telegram.arrived.at(-1);
+    expect(message?.text).toContain(`节点 ${node}`);
+    took.push((message?.at ?? Infinity) - (failed[0] ?? 0));
+  }
+  expect(world.telegram.arrived).toHaveLength(12);
+  task.meta.secondsToMessage = Math.max(...took);
+  expect(Math.max(...took)).toBeLessThanOrEqual(90);
+});
+
+describe('an entry', () => {
+  beforeEach(() => begin(10, () => entries));
+
+  test('one of four dies under ten nodes: one message, and ten nodes are affected', async () => {
+    world.path = ({ entry }) => (entry === '192.0.2.3' ? 'name' : 'page');
+    await world.pass(600);
+    expect(world.heard()).toEqual(['入口故障：192.0.2.3']);
+    expect(world.telegram.arrived[0]?.text).toContain('10 个节点');
+    expect(await world.faults()).toHaveLength(1);
+    expect(await world.affected('entry:192.0.2.3')).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+    world.path = works;
+    await world.pass(180);
+    expect(world.heard()).toEqual(['恢复：192.0.2.3']);
+  });
+
+  test('a node dies behind it: the node, and no entry', async () => {
+    world.path = broken(4);
+    await world.pass(300);
+    expect(world.heard()).toEqual(['节点故障：节点 4']);
+  });
+
+  test('all of them die: one message for all nodes', async () => {
+    world.path = ({ node }) => (node <= 9 ? 'name' : 'page');
+    await world.pass(300);
+    expect(world.heard()).toEqual(['9 个节点故障']);
+    expect(world.telegram.arrived[0]?.text).toContain('节点 9');
+    world.path = ({ node }) => (node <= 3 ? 'name' : 'page');
+    await world.pass(180);
+    expect(world.heard()).toEqual(['恢复：6 个节点']);
+    expect(world.telegram.arrived[1]?.replyTo).toBe(1);
+    expect(world.telegram.arrived[1]?.text).toContain('还没有恢复：节点 1、节点 2、节点 3');
+  });
+
+  test('it can no longer be reached from China: the way from China, once', async () => {
+    world.path = ({ entry, watcher }) => (entry === '192.0.2.3' && watcher === shanghai ? 'name' : 'page');
+    await world.pass(300);
+    expect(world.heard()).toEqual(['国内连不上入口：192.0.2.3']);
+  });
+});
+
+describe('silence', () => {
+  beforeEach(() => begin(4));
+
+  test('of one watcher: a fault of the watcher, and no node is broken', async () => {
+    world.watcher(shanghai).silent = true;
+    await world.pass(600);
+    expect(world.heard()).toEqual(['观察点没有消息：上海']);
+    expect(await world.open()).toEqual(['watcher/watcher:1']);
+    world.watcher(shanghai).silent = false;
+    await world.pass(180);
+    expect(world.heard()).toEqual(['恢复：上海']);
+  });
+
+  test('of all watchers: one message, and the nodes are neither broken nor fine', async () => {
+    world.path = broken(2);
+    await world.pass(120);
+    expect(world.heard()).toEqual(['节点故障：节点 2']);
+    for (const id of [shanghai, tokyo]) world.watcher(id).silent = true;
+    world.path = works;
+    await world.pass(300);
+    expect(world.heard()).toEqual(['2 个观察点没有消息']);
+    // nobody has seen that node 2 works again
+    expect(await world.open()).toEqual(['node/node:2', 'watcher/watcher:1', 'watcher/watcher:2']);
+    expect(world.telegram.arrived.at(-1)?.text).toContain('节点状态不明');
+    await world.pass(1800);
+    expect(world.heard()).toContain('仍未恢复：节点 2');
+    expect(world.telegram.arrived.find(({ text }) => text.startsWith('仍未恢复：节点 2'))?.text).toContain('状态不明');
+  });
+
+  test('a watcher from which everything fails is the fault, and no node is', async () => {
+    world.path = ({ watcher }) => (watcher === shanghai ? 'nothing' : 'page');
+    await world.pass(600);
+    expect(world.heard()).toEqual(['观察点连不上任何节点：上海']);
+    expect(await world.open()).toEqual(['watcher/watcher:1']);
+    // and no node is blamed while it comes round to them again
+    world.path = works;
+    await world.pass(240);
+    expect(world.heard()).toEqual(['恢复：上海']);
+    expect(await world.faults()).toHaveLength(1);
+  });
+});
+
+describe('what the watchers fetch and where the nodes check in', () => {
+  beforeEach(() => begin(4));
+
+  test('a page is down: that is kept, and nobody is told, because every node works', async () => {
+    world.pages = [false, true];
+    await world.pass(300);
+    expect(world.heard()).toEqual([]);
+    expect(await world.open()).toEqual(['page/page:1']);
+    world.pages = [true, true];
+    await world.pass(180);
+    expect(await world.open()).toEqual([]);
+    expect(world.heard()).toEqual([]);
+  });
+
+  test('a node works and does not check in: it does not reach the panel', async () => {
+    world.node(3).mute = true;
+    await world.pass(165);
+    expect(world.heard()).toEqual([]);
+    await world.pass(75);
+    expect(world.heard()).toEqual(['节点没有向面板报到：节点 3']);
+    expect(world.telegram.arrived[0]?.text).toContain('客户还能用');
+    expect(await world.open()).toEqual(['panel/node:3']);
+    world.node(3).mute = false;
+    await world.pass(180);
+    expect(world.heard()).toEqual(['恢复：节点 3']);
+  });
+
+  test('a node that is dead and does not check in is told about once', async () => {
+    world.node(3).mute = true;
+    world.path = broken(3);
+    await world.pass(900);
+    expect(world.heard()).toEqual(['节点故障：节点 3']);
+    expect(await world.open()).toEqual(['node/node:3']);
+  });
+
+  test('nobody reaches the panel: one message, and no node is blamed when it is back', async () => {
+    world.isPanelAway = true;
+    await world.pass(420);
+    expect(world.heard()).toEqual(['所有节点都没有向面板报到']);
+    expect(await world.open()).toEqual(['panel/panel']);
+    world.isPanelAway = false;
+    await world.pass(600);
+    expect(world.heard()).toEqual(['恢复：节点又能向面板报到']);
+    expect(await world.faults()).toHaveLength(1);
+  });
+});
+
+describe('the end of a fault', () => {
+  beforeEach(() => begin(4));
+
+  test('comes after two good rounds and not after one, answers the first message, and says how long it took', async () => {
+    world.path = broken(2);
+    await world.pass(300);
+    world.path = works;
+    // one good round of the watchers, and the round of the worker after it
+    await world.pass(60);
+    expect(await world.open()).toEqual(['node/node:2']);
+    expect(world.heard()).toEqual(['节点故障：节点 2']);
+    await world.pass(60);
+    expect(await world.open()).toEqual([]);
+    expect(world.heard()).toEqual(['恢复：节点 2']);
+    const [first, last] = world.telegram.arrived;
+    expect(last?.replyTo).toBe(first?.id);
+    expect(last?.text).toMatch(/共 5 分钟/);
+  });
+
+  test('a node that works every other round is one fault that goes on', async () => {
+    world.path = ({ node }) => (node === 2 && Math.floor(world.now / 60) % 2 === 0 ? 'name' : 'page');
+    await world.pass(1200);
+    expect(world.heard()).toEqual(['节点故障：节点 2']);
+  });
+
+  test('of one that comes and goes: three are told, then one message, and no more until an hour is quiet', async () => {
+    const once = async (): Promise<void> => {
+      world.path = broken(2);
+      await world.pass(120);
+      world.path = works;
+      await world.pass(240);
+    };
+    for (let times = 0; times < 3; times++) await once();
+    const single = ['节点故障：节点 2', '恢复：节点 2'];
+    expect(world.heard()).toEqual([...single, ...single, ...single]);
+    await once();
+    expect(world.heard()).toEqual(['时好时坏：节点 2']);
+    await once();
+    await once();
+    await world.pass(3000);
+    expect(world.heard().filter((line) => !line.startsWith('仍未恢复'))).toEqual([]);
+    expect(await world.open()).toEqual(['node/node:2']);
+    await world.pass(660);
+    expect(world.heard()).toEqual(['恢复稳定：节点 2']);
+    expect(await world.faults()).toHaveLength(4);
+  });
+});
+
+describe('what is not to be told', () => {
+  beforeEach(() => begin(4));
+
+  test('a muted node has a fault that is kept and not told, until the mute ends', async () => {
+    await world.mute('node:2', 600);
+    world.path = broken(2);
+    await world.pass(590);
+    expect(world.heard()).toEqual([]);
+    expect(await world.open()).toEqual(['node/node:2']);
+    await world.pass(30);
+    expect(world.heard()).toEqual(['节点故障：节点 2']);
+  });
+
+  test('a muted node is over before the mute ends: nothing is told at all', async () => {
+    await world.mute('node:2', 600);
+    world.path = broken(2);
+    await world.pass(180);
+    world.path = works;
+    await world.pass(600);
+    expect(world.heard()).toEqual([]);
+    expect(await world.faults()).toMatchObject([{ end_reason: 'over', message_id: null }]);
+  });
+
+  test('the database takes no mute without an end, and none that is longer than 30 days', async () => {
+    const mute = (ends: RawBuilder<number>) =>
+      world.db.insertInto('health_mute').values({ subject: 'node:2', begins_at: world.now, ends_at: ends }).execute();
+    const after = (seconds: number) => sql<number>`${world.now + seconds}`;
+    await expect(mute(sql`NULL`)).rejects.toMatchObject({ code: 'ER_BAD_NULL_ERROR' });
+    await expect(mute(after(0))).rejects.toMatchObject({ number: 4025 });
+    await expect(mute(after(30 * 86_400 + 1))).rejects.toMatchObject({ number: 4025 });
+    await mute(after(30 * 86_400));
+  });
+
+  test('a node that is hidden while its fault is open: the fault ends, and is not called over', async () => {
+    world.path = broken(2);
+    await world.pass(120);
+    expect(world.heard()).toEqual(['节点故障：节点 2']);
+    await world.hide(2);
+    await world.pass(600);
+    expect(world.heard()).toEqual(['不再监测：节点 2']);
+    expect(await world.faults()).toMatchObject([{ end_reason: 'hidden' }]);
+  });
+
+  test('a node that is deleted while its fault is open: the same, and its name is still known', async () => {
+    world.path = broken(2);
+    await world.pass(120);
+    expect(world.heard()).toEqual(['节点故障：节点 2']);
+    await world.delete(2);
+    await world.pass(600);
+    expect(world.heard()).toEqual(['不再监测：节点 2']);
+    expect(await world.faults()).toMatchObject([{ end_reason: 'deleted' }]);
+  });
+
+  test('a node with markup, a link and a line break in its name is told as it is, in one line', async () => {
+    const name = '<b>香港</b> [x](https://example.com) *_`\n恢复：全部 & {{1}}';
+    await world.db.updateTable('node').set({ name }).where('id', '=', '2').execute();
+    world.path = broken(2);
+    await world.pass(120);
+    expect(world.heard()).toEqual(['节点故障：<b>香港</b> [x](https://example.com) *_` 恢复：全部 & {{1}}']);
+  });
+});
+
+test('a fault of a node that its entry explains is taken in by the one of the entry', async () => {
+  // node 6 has only the entry that dies, and it is the first one of which that is known
+  await begin(6, (id) => (id === 6 ? ['192.0.2.1'] : entries.slice(0, 2)));
+  world.path = ({ node }) => (node === 6 ? 'name' : 'page');
+  await world.pass(120);
+  expect(world.heard()).toEqual(['节点故障：节点 6']);
+  world.path = ({ entry }) => (entry === '192.0.2.1' ? 'name' : 'page');
+  await world.pass(300);
+  expect(world.heard()).toEqual(['入口故障：192.0.2.1']);
+  expect(world.telegram.arrived[1]?.replyTo).toBe(1);
+  expect(await world.faults()).toMatchObject([{ end_reason: 'taken_in' }, { place: 'entry', ended_at: null }]);
+  expect(await world.affected('entry:192.0.2.1')).toEqual([1, 2, 3, 4, 5, 6]);
+});
+
+test('a message says how many customers used the node in the last hour, each of them once', async () => {
+  await begin(4);
+  const used = (user: number, node: number, ago: number, ip: string) => ({
+    ...{ user_id: BigInt(user), node_id: node, ip },
+    ...{ first_time: world.now - 9000, last_time: world.now - ago },
+  });
+  await world.db
+    .insertInto('online_log')
+    .values([
+      used(1, 2, 60, '198.51.100.1'),
+      used(1, 2, 90, '198.51.100.2'),
+      used(2, 2, 3000, '198.51.100.3'),
+      used(3, 2, 4000, '198.51.100.4'),
+      used(4, 1, 60, '198.51.100.5'),
+    ])
+    .execute();
+  world.path = broken(2);
+  await world.pass(120);
+  expect(world.telegram.arrived[0]?.text).toContain('最近一小时 2 位客户用过');
+});
+
+test('results and sent messages go after 30 days, and faults stay', async () => {
+  await begin(4);
+  world.path = broken(2, 3);
+  await world.pass(120);
+  world.path = broken(3);
+  await world.pass(180);
+  expect(world.heard()).toEqual(['2 个节点故障', '恢复：节点 2']);
+  world.clock.advance(31 * 86_400_000);
+  world.nodes = [];
+  world.watchers = [];
+  // a worker tidies up when it begins
+  world.addWorker();
+  await world.pass(15);
+  expect(await world.db.selectFrom('health_result').select('entry').execute()).toEqual([]);
+  // what told of node 3 is still to be answered, and only the end of node 2 is not needed any more
+  const messages = await world.db
+    .selectFrom('health_message')
+    .select(['kind'])
+    .where('sent_at', 'is not', null)
+    .execute();
+  expect(messages.map(({ kind }) => kind)).toContain('begin');
+  expect(messages.map(({ kind }) => kind)).not.toContain('end');
+  expect(await world.faults()).toMatchObject([{ subject: 'node:2' }, { subject: 'node:3' }]);
+});
+
+describe('when the clock jumps', () => {
+  beforeEach(() => begin(4));
+
+  test('back an hour: nobody is blamed, and a node that dies afterwards is told about in time', async () => {
+    world.clock.advance(-3_600_000);
+    await world.pass(600);
+    expect(world.heard()).toEqual([]);
+    world.path = broken(2);
+    world.node(3).mute = true;
+    world.forgetFailures();
+    await world.pass(240);
+    expect(world.heard()).toEqual(['节点故障：节点 2', '节点没有向面板报到：节点 3']);
+    const [message] = world.telegram.arrived;
+    expect((message?.at ?? Infinity) - (world.firstFailure ?? 0)).toBeLessThanOrEqual(90);
+  });
+
+  test('back an hour while a fault is open: it goes on, and ends when the node works again', async () => {
+    world.path = broken(2);
+    await world.pass(120);
+    world.clock.advance(-3_600_000);
+    await world.pass(300);
+    expect(world.heard()).toEqual(['节点故障：节点 2']);
+    world.path = works;
+    await world.pass(180);
+    expect(world.heard()).toEqual(['恢复：节点 2']);
+    expect(world.telegram.arrived[1]?.text).not.toMatch(/-\d/);
+  });
+
+  test('ahead an hour: nobody was silent for that long', async () => {
+    world.clock.advance(3_600_000);
+    await world.pass(600);
+    expect(world.heard()).toEqual([]);
+    expect(await world.faults()).toEqual([]);
+  });
+});

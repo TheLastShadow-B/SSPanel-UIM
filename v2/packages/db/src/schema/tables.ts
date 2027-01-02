@@ -170,6 +170,8 @@ export interface HealthFaultTable {
   message_id: Nullable<Int64>;
   /** int(10) unsigned: The last reminder */
   reminded_at: Nullable<number>;
+  /** tinyint(1) unsigned: Whether the operator has heard of the end; NULL when there is none, or nobody is to hear of it */
+  end_told: Nullable<number>;
 }
 
 export interface HealthFaultNodeTable {
