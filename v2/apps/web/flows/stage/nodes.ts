@@ -40,6 +40,11 @@ export interface MadeUp {
     readonly node_bandwidth?: bigint;
     readonly node_bandwidth_limit?: bigint;
     readonly country?: string;
+    /** The settings of the protocol, as text. */
+    readonly custom_config?: string;
+    /** Where the address led to. */
+    readonly ipv4?: string;
+    readonly ipv6?: string;
   };
 }
 
