@@ -218,8 +218,8 @@ export const node = row
           'The settings of the protocol, by name. A value is shown when it is known to be harmless: texts, switches and ' +
           'lists as they are stored, and a number as the nearest one that JSON can hold, so above 2^53 its last digits ' +
           'can differ, and 1.0 is 1. Everything else, at any depth, is {"hidden": true} under its name, with the host ' +
-          'beside it when it is an address on the web. Only a setting with the name `__proto__` is left out. Null when ' +
-          'there is nothing to show; `config_problem` says why',
+          'beside it when it is plainly an address on the web. Only a setting with the name `__proto__` is left out. ' +
+          'Null when there is nothing to show; `config_problem` says why',
       }),
     config_problem: z
       .enum(['empty', 'unreadable', 'list', 'single_value'])
@@ -367,12 +367,25 @@ export const nodeConnectivity = single(
             carrier: z.enum(['telecom', 'unicom', 'mobile']).meta({ description: 'Which of the three it was' }),
             state: z.enum(['slow', 'down']).meta({ description: 'How it was all this time, as it was confirmed' }),
             from: time.meta({ description: 'Not before the cells begin, even when it began earlier' }),
-            to: time.nullable().meta({ description: 'Null while it goes on' }),
+            to: time.nullable().meta({
+              description:
+                'Null while it goes on. Otherwise, if `is_end_known` is true, the minute of the next round, which said ' +
+                'something else; if that is false, the minute of the last round that still said it, and how long it ' +
+                'went on after that is not known',
+            }),
+            is_end_known: z.boolean().meta({
+              description:
+                'Whether the next round that measured the carrier came before three times the time between two rounds ' +
+                'had passed, so that somebody knows when it ended. False when it came later or not at all, because the ' +
+                'node fell silent or has a gap there, and also while it goes on',
+            }),
           }),
         )
         .meta({
           description:
-            'When a carrier was slow or down, the newest first. Rounds without a break between them are one entry',
+            'When a carrier was slow or down, the newest first. Rounds that say the same are one entry, as long as each ' +
+            'comes before three times the time between two rounds have passed since the one before. So a round that is ' +
+            'lost neither ends a trouble nor hides its end, but the time without it still counts as not measured',
         }),
     })
     .meta({ id: 'NodeConnectivity' }),

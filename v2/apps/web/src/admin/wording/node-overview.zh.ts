@@ -6,11 +6,18 @@ export const overviewZh = {
   troubles: {
     name: '异常记录',
     failed: '线路记录没有加载成功',
-    since: (begin: string, what: string, length: string) => `${begin} 起，${what}，已 ${length}`,
+    // less than a minute is written with a word in front already
+    since: (begin: string, what: string, length: string) =>
+      `${begin} 起，${what}，${/^\d/.test(length) ? '已 ' : ''}${length}`,
     /** It was so already when the 24 hours began. */
     sinceBefore: (begin: string, what: string, length: string) => `${begin} 之前开始，${what}，超过 ${length}`,
     over: (span: string, what: string, length: string) => `${span}，${what}，${length}`,
     overFromBefore: (span: string, what: string, length: string) => `${span}，${what}，超过 ${length}`,
+    /** Nobody knows when it ended: nothing was measured after the last time that it was so. */
+    lastSeen: (begin: string, what: string, last: string) => `${begin} 起，${what}，${last} 后没有测量`,
+    lastSeenFromBefore: (begin: string, what: string, last: string) => `${begin} 之前开始，${what}，${last} 后没有测量`,
+    /** Only one round said it. */
+    seenOnce: (begin: string, what: string) => `${begin} 起，${what}，之后没有测量`,
     all: (count: number) => `查看全部 ${count} 次`,
   },
   lastCheckIn: '最后上报',

@@ -59,10 +59,10 @@ describe('what is wrong with a node, and since when', () => {
       says(
         wrong,
         day([
-          { carrier: 'mobile', state: 'down', from: at('09:20'), to: at('09:25') },
-          { carrier: 'telecom', state: 'slow', from: at('06:00'), to: null },
-          { carrier: 'unicom', state: 'down', from: at('08:00'), to: null },
-          { carrier: 'unicom', state: 'down', from: at('03:10'), to: at('04:40') },
+          { carrier: 'mobile', state: 'down', from: at('09:20'), to: at('09:25'), is_end_known: true },
+          { carrier: 'telecom', state: 'slow', from: at('06:00'), to: null, is_end_known: false },
+          { carrier: 'unicom', state: 'down', from: at('08:00'), to: null, is_end_known: false },
+          { carrier: 'unicom', state: 'down', from: at('03:10'), to: at('04:40'), is_end_known: true },
         ]),
       ),
     ).toEqual([
@@ -78,7 +78,8 @@ describe('what is wrong with a node, and since when', () => {
     expect(says(wrong, undefined)).toEqual(['联通中断']);
     expect(says(wrong, day([]))).toEqual(['联通中断']);
     // a line that is slow since this morning is not down since then
-    expect(says(wrong, day([{ carrier: 'unicom', state: 'slow', from: at('06:00'), to: null }]))).toEqual(['联通中断']);
+    const isSlow = { carrier: 'unicom', state: 'slow', from: at('06:00'), to: null, is_end_known: false } as const;
+    expect(says(wrong, day([isSlow]))).toEqual(['联通中断']);
   });
 
   it('does not call the beginning of the 24 hours the beginning of a trouble', () => {
@@ -88,19 +89,42 @@ describe('what is wrong with a node, and since when', () => {
       says(
         wrong,
         day([
-          { carrier: 'telecom', state: 'down', from, to: null },
-          { carrier: 'mobile', state: 'slow', from, to: at('09:45', '02-28') },
+          { carrier: 'telecom', state: 'down', from, to: null, is_end_known: false },
+          { carrier: 'mobile', state: 'slow', from, to: at('09:45', '02-28'), is_end_known: true },
         ]),
       ),
     ).toEqual(['昨天 09:30 之前开始，电信中断，超过 24 小时', '昨天 09:30 至 09:45，移动缓慢，超过 15 分钟']);
   });
 
   it('counts silence from the last check-in, and keeps what was over before it', () => {
-    const over = { carrier: 'unicom', state: 'down', from: at('03:10'), to: at('04:40') } as const;
+    const over = { carrier: 'unicom', state: 'down', from: at('03:10'), to: at('04:40'), is_end_known: true } as const;
     expect(says(node({ problem: 'offline' }, 'offline'), day([over]))).toEqual([
       '08:43 起，离线，已 47 分钟',
       '03:10 至 04:40，联通中断，90 分钟',
     ]);
+  });
+
+  it('tells no end and no length where nothing was measured after it, and when it was so the last time', () => {
+    const until = (from: string, to: string) =>
+      says(
+        node({ problem: 'offline' }, 'offline'),
+        day([{ carrier: 'mobile', state: 'down', from, to, is_end_known: false }]),
+      ).at(-1);
+    expect(until(at('08:20'), at('08:41'))).toBe('08:20 起，移动中断，08:41 后没有测量');
+    expect(until(at('08:41'), at('08:41'))).toBe('08:41 起，移动中断，之后没有测量');
+    expect(until(at('23:50', '02-28'), at('00:10'))).toBe('昨天 23:50 起，移动中断，今天 00:10 后没有测量');
+    expect(until(at('22:50', '02-28'), at('23:10', '02-28'))).toBe('昨天 22:50 起，移动中断，23:10 后没有测量');
+    const begin = at('09:30', '02-28');
+    expect(until(begin, at('09:50', '02-28'))).toBe('昨天 09:30 之前开始，移动中断，09:50 后没有测量');
+    expect(until(begin, begin)).toBe('昨天 09:30 之前开始，移动中断，09:30 后没有测量');
+  });
+
+  it('reads well when it has just begun', () => {
+    const wrong = node({ carriers: { telecom: fine, unicom: down, mobile: fine }, problem: 'carrier_down' }, 'online');
+    const since = (from: string) =>
+      says(wrong, day([{ carrier: 'unicom', state: 'down', from, to: null, is_end_known: false }]));
+    expect(since(at('09:30'))).toEqual(['09:30 起，联通中断，不到 1 分钟']);
+    expect(since(at('09:29'))).toEqual(['09:29 起，联通中断，已 1 分钟']);
   });
 
   it('shows that nothing is measured like any other problem', () => {
