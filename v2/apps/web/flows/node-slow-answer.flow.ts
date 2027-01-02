@@ -7,14 +7,13 @@ import { hearAll, hold } from './stage/steps.ts';
 export default flow({
   goal: 'The answer about a node is slow, and the operator goes on to the next one. What comes late is never shown there.',
   run: async (stage) => {
-    const { world, picture, named } = stage;
+    const { world } = stage;
     await onlyNodes(world, [
       { id: 1, name: '香港 01', row: { server: 'one.example.com', node_class: 1 } },
       { id: 2, name: '香港 02', row: { server: 'two.example.com', node_class: 2 } },
     ]);
     await measured(world, 1, [{ carrier: 'unicom', state: 'red', from: 200, to: 100 }]);
     await measured(world, 2, [{ carrier: 'mobile', state: 'yellow', from: 90, to: 60 }]);
-    named('GB', 'ms', 'K', 'J');
     const { operator, page } = await atTheNodes(stage);
     const [whole, day] = [await hold(page, wholeRequest(1)), await hold(page, dayRequest(1))];
     await opener(page, 1).click();
@@ -23,7 +22,6 @@ export default flow({
     // what the list knows is there at once, and it can be seen that more is on its way
     await expect(openNode(page)).toContainText(/最后上报.*人数\s*0 人/s);
     await expect(openNode(page).getByText('加载中…')).toHaveCount(2);
-    await picture(page, 'node-loading');
 
     // everything that is ever shown from now on
     await page.evaluate(`(() => {

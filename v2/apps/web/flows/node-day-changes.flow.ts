@@ -1,7 +1,7 @@
 import { expect } from './stage/expect.ts';
 import { flow } from './stage/flow.ts';
 import { atTheNodes, later, nowIn, onlyNodes, openNode, row } from './stage/nodes.ts';
-import { fullTimeOf, hasNode, measured, troublesNow, troublesOver, troublesSeen } from './stage/open-node.ts';
+import { expectTroubles, fullTimeOf, hasNode, measured, measuredAgain, troublesSeen } from './stage/open-node.ts';
 
 const day = 86_400;
 
@@ -11,20 +11,15 @@ export default flow({
     const { world } = stage;
     // four minutes before midnight where the panel is, which is in the afternoon where the browser is
     world.pass((day - 240 - ((nowIn(world) + 8 * 3600) % day)) * 1000);
-    const troubles = (later = 0) =>
-      [
-        { carrier: 'unicom', state: 'red', from: 30 + later },
-        { carrier: 'telecom', state: 'yellow', from: 60 + later, to: 45 + later },
-      ] as const;
     await onlyNodes(world, [{ id: 1, name: '香港 01' }]);
-    await measured(world, 1, troubles());
+    await measured(world, 1, [
+      { carrier: 'unicom', state: 'red', from: 30 },
+      { carrier: 'telecom', state: 'yellow', from: 60, to: 45 },
+    ]);
     const { operator, page } = await atTheNodes(stage);
     await page.goto('/admin/nodes?open=1');
     await hasNode(operator, 1);
-    const wanted = async () => [...(await troublesNow(world, 1)), ...(await troublesOver(world, 1))];
-    await expect
-      .poll(async () => JSON.stringify(await troublesSeen(page)) === JSON.stringify(await wanted()))
-      .toBe(true);
+    await expectTroubles(page, world, 1);
     expect((await troublesSeen(page)).join()).toMatch(
       /^23:\d\d 起，联通中断，已 \d\d 分钟,2[23]:\d\d 至 23:\d\d，电信缓慢，1\d 分钟$/,
     );
@@ -38,13 +33,11 @@ export default flow({
             .updateTable('node')
             .set({ node_heartbeat: nowIn(world) - 5 })
             .execute();
-          await measured(world, 1, troubles(minute));
+          await measuredAgain(world, 1);
         },
       });
     }
-    await expect
-      .poll(async () => JSON.stringify(await troublesSeen(page)) === JSON.stringify(await wanted()))
-      .toBe(true);
+    await expectTroubles(page, world, 1);
     expect((await troublesSeen(page)).join()).toMatch(
       /^昨天 23:\d\d 起，联通中断，已 \d\d 分钟,昨天 2[23]:\d\d 至 23:\d\d，电信缓慢，1\d 分钟$/,
     );

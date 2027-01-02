@@ -2,7 +2,16 @@ import type { Page } from 'playwright';
 import { expect } from './stage/expect.ts';
 import { flow } from './stage/flow.ts';
 import { atTheNodes, checkIn, deleteNode, later, onlyNodes, openNode, opener, statusRequest } from './stage/nodes.ts';
-import { dayRequest, factsSeen, factsToSee, hasNode, measured, troublesSeen, wholeRequest } from './stage/open-node.ts';
+import {
+  dayRequest,
+  factsSeen,
+  factsToSee,
+  hasNode,
+  measured,
+  measuredAgain,
+  troublesSeen,
+  wholeRequest,
+} from './stage/open-node.ts';
 import { count, hold, keepsRequests } from './stage/steps.ts';
 
 /** The panel refuses this so many times. */
@@ -27,21 +36,26 @@ async function refuse(page: Page, path: string, status: 500 | 503, times: number
 export default flow({
   goal: 'The panel is busy, fails or is away when a node is opened, or the node is gone: each looks different, the list stays, and it goes on by itself where it can.',
   run: async (stage) => {
-    const { world, size, picture, named } = stage;
+    const { world, size } = stage;
     await onlyNodes(
       world,
       [1, 2, 3, 4].map((id) => ({ id, name: `香港 0${id}` })),
     );
-    const areWell = async (): Promise<void> => {
-      await checkIn(world, 1, 2, 3, 4);
-      for (const id of [1, 2, 3]) await measured(world, id, [{ carrier: 'unicom', state: 'red', from: 200, to: 100 }]);
-    };
-    await areWell();
-    named('GB', 'ms', 'K', 'J', 'VLESS', 'example', 'com');
+    for (const id of [1, 2, 3]) await measured(world, id, [{ carrier: 'unicom', state: 'red', from: 200, to: 100 }]);
     const { operator, page } = await atTheNodes(stage);
     const open = openNode(page);
-    /** Nothing happens to the nodes meanwhile. */
-    const pass = (seconds: number): Promise<void> => later(stage, operator, seconds, { meanwhile: areWell });
+    /** So long that the list asks again. Nothing happens to the nodes meanwhile. */
+    const pass = (seconds: number): Promise<void> =>
+      later(stage, operator, seconds, {
+        meanwhile: async () => {
+          await checkIn(world, 1, 2, 3, 4);
+          await measuredAgain(world, 1, 2, 3);
+        },
+      });
+    /** The page tries each of its two questions three times, the second of them a moment later than the first. */
+    const triesAgain = async (): Promise<void> => {
+      for (const seconds of [1, 2, 2]) await later(stage, operator, seconds);
+    };
     const isWhole = async (id: number): Promise<void> => {
       const wanted = await factsToSee(world);
       await expect.poll(() => factsSeen(page)).toEqual(wanted.get(String(id)));
@@ -56,10 +70,9 @@ export default flow({
     await expect(open.getByText('服务器正忙，正在重试。')).toHaveCount(2);
     await expect(open).toContainText(/最后上报.*没有问题|没有问题.*最后上报/s);
     await expect(open.getByRole('button', { name: '重试' })).toHaveCount(0);
-    await picture(page, 'node-busy');
     await pass(15);
     expect([count(operator, wholeRequest(1)), count(operator, dayRequest(1))]).toEqual([1, 1]);
-    await pass(6);
+    await pass(15);
     await isWhole(1);
 
     // what is known stays when the next question fails, and how old it is stands over it, until an answer comes again
@@ -71,7 +84,6 @@ export default flow({
     await expect(age).toHaveText(/^状态没有更新成功，这是\s*\d+ (秒|分钟)前\s*的状态。$/);
     await expect(age).toBeInViewport({ ratio: 1 });
     await isWhole(1);
-    await picture(page, 'node-old');
     await pass(61);
     await expect(age).toHaveText('');
 
@@ -80,10 +92,11 @@ export default flow({
     await refuse(page, '2', 500, 3);
     await refuse(page, '2/connectivity', 500, 3);
     await page.keyboard.press('j');
+    await expect(open.getByRole('heading')).toHaveText('香港 02');
+    await triesAgain();
     await expect(open).toContainText('节点详情没有加载成功');
     await expect(open).toContainText('线路记录没有加载成功');
     await expect(open).toContainText(/最后上报.*人数/s);
-    await picture(page, 'node-failed');
     await open.getByRole('button', { name: '重试' }).first().click();
     await open.getByRole('button', { name: '重试' }).last().click();
     await isWhole(2);
@@ -95,6 +108,7 @@ export default flow({
     await world.server.cut();
     await page.keyboard.press('j');
     await expect(open.getByRole('heading')).toHaveText('香港 03');
+    await triesAgain();
     await expect(open).toContainText('节点详情没有加载成功');
     await expect(open).toContainText('线路记录没有加载成功');
     await pass(15);

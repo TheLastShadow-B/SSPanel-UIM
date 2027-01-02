@@ -28,7 +28,9 @@ export default flow({
     const wanted = await factsToSee(world);
     const openId = (): string => new URL(page.url()).searchParams.get('open') ?? '';
     const expectFacts = async (id: string): Promise<void> => {
-      await expect.poll(() => factsSeen(page), `the values of node ${id}`).toEqual(wanted.get(id));
+      // there are many of them, and an answer takes some milliseconds
+      const look = { message: `the values of node ${id}`, intervals: [20, 20, 50, 100] };
+      await expect.poll(() => factsSeen(page), look).toEqual(wanted.get(id));
     };
 
     for (const [word, least] of some) {

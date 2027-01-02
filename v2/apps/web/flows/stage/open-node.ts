@@ -227,6 +227,18 @@ export async function measured(
     .execute();
 }
 
+/** These nodes have measured once more, now, and found everything as it was the last time. */
+export async function measuredAgain(world: World, ...ids: readonly number[]): Promise<void> {
+  const now = Math.floor(nowIn(world) / 60);
+  const unit = world.database.unit();
+  for (const id of ids) {
+    await sql`
+      INSERT IGNORE INTO tcp_probe_round (node_id, minute, measured_at, config_hash, results, states)
+      SELECT node_id, ${now}, ${now * 60}, config_hash, results, states FROM tcp_probe_round
+      WHERE node_id = ${id} ORDER BY minute DESC LIMIT 1`.execute(unit);
+  }
+}
+
 const clock = (minute: number): string => fullTimeOf(minute * 60).slice(11, 16);
 const dayOf = (minute: number): number => Math.floor((minute * 60 + 8 * 3600) / 86_400);
 
@@ -291,3 +303,18 @@ async function troublesOf(world: World, id: number) {
 /** What the open node says is wrong or was, line by line. */
 export const troublesSeen = (page: Page): Promise<string[]> =>
   openNode(page).getByRole('list', { name: '异常记录' }).getByRole('listitem').allTextContents();
+
+/**
+ * The open node says what goes on and what is over, as the rounds in the database have it, and of that only so many.
+ * How long something has gone on changes with every minute, so both are looked at together.
+ */
+export async function expectTroubles(page: Page, world: World, id: number, most = Infinity): Promise<void> {
+  await expect
+    .poll(async () => {
+      const over = await troublesOver(world, id);
+      const wanted = [...(await troublesNow(world, id)), ...over.slice(0, most)];
+      const seen = await troublesSeen(page);
+      return JSON.stringify(seen) === JSON.stringify(wanted) ? 'as in the database' : { seen, wanted };
+    }, `what was wrong with node ${id}`)
+    .toBe('as in the database');
+}

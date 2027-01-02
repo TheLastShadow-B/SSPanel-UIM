@@ -1,7 +1,7 @@
 import { expect } from './stage/expect.ts';
 import { flow } from './stage/flow.ts';
-import { atTheNodes, gigabyte, onlyNodes, openNode } from './stage/nodes.ts';
-import { hasNode, measured, troublesNow, troublesOver, troublesSeen } from './stage/open-node.ts';
+import { atTheNodes, gigabyte, onlyNodes, openNode, opener } from './stage/nodes.ts';
+import { expectTroubles, hasNode, measured, part, troublesOver, troublesSeen } from './stage/open-node.ts';
 
 const times = Array.from({ length: 7 }, (_, index) => 60 + index * 40);
 
@@ -38,15 +38,34 @@ export default flow({
     named('GB', 'ms', 'K', 'J', 'VLESS', 'example', 'com');
     const { operator, page } = await atTheNodes(stage);
     const open = openNode(page);
-    const goTo = async (id: number): Promise<void> => {
-      await page.goto(`/admin/nodes?open=${id}`);
+    /** The next one in the order of the list, where the worst stands first. */
+    const goOnTo = async (id: number): Promise<void> => {
+      await page.keyboard.press('j');
+      await expect(open.getByRole('heading')).toHaveText(`香港 0${id}`);
       await hasNode(operator, id);
     };
+    const expectSentence = async (state: string, sentence: string): Promise<void> => {
+      await expect(open.locator('[data-slot="state"]')).toHaveText(state);
+      await expect(open.getByRole('tabpanel')).toContainText(new RegExp(`^\\s*${sentence}`));
+      expect(await troublesSeen(page)).toEqual([]);
+    };
 
-    await goTo(1);
+    // silent: since the last check-in, whatever its carriers were before
+    await opener(page, 2).click();
+    await hasNode(operator, 2);
     await expect
       .poll(() => troublesSeen(page))
-      .toEqual([...(await troublesNow(world, 1)), ...(await troublesOver(world, 1))]);
+      .toEqual([expect.stringMatching(/^\d\d:\d\d 起，离线，已 4[78] 分钟$/), ...(await troublesOver(world, 2))]);
+    await expect(open.locator('[data-look="down"]')).toHaveText('离线');
+
+    await goOnTo(7);
+    await expectSentence('从未上线', '还没有上报过。');
+    await goOnTo(6);
+    await expectSentence('流量用尽', '已用 500.00 GB，限额 400.00 GB。');
+
+    // two carriers at once: the one that is down stands first, whatever began later
+    await goOnTo(1);
+    await expectTroubles(page, world, 1);
     const [first, second] = await troublesSeen(page);
     expect(first).toMatch(/^\d\d:\d\d 起，联通中断，已 \d\d 分钟$/);
     expect(second).toMatch(/^\d\d:\d\d 起，电信缓慢，已 \d\d 分钟$/);
@@ -57,45 +76,12 @@ export default flow({
     await expect(open.locator('[data-look="down"]')).toHaveCount(0);
     await picture(page, 'node-troubles');
 
-    // silent: since the last check-in, whatever its carriers were before
-    await goTo(2);
-    await expect
-      .poll(() => troublesSeen(page))
-      .toEqual([expect.stringMatching(/^\d\d:\d\d 起，离线，已 4[78] 分钟$/), ...(await troublesOver(world, 2))]);
-    await expect(open.locator('[data-look="down"]')).toHaveText('离线');
-    await picture(page, 'node-offline');
-
     // one that comes and goes: the last five times, and a way to all of them
-    await goTo(3);
-    const over = await troublesOver(world, 3);
-    expect(over).toHaveLength(times.length);
-    await expect.poll(() => troublesSeen(page)).toEqual([...(await troublesNow(world, 3)), ...over.slice(0, 5)]);
+    await goOnTo(3);
+    await expectTroubles(page, world, 3, 5);
     expect((await troublesSeen(page))[0]).toMatch(/^昨天 \d\d:\d\d 之前开始，移动缓慢，超过 23 小时/);
-    await picture(page, 'node-unsteady');
-    await open.getByRole('button', { name: '查看全部 7 次', exact: true }).click();
-    await expect(page).toHaveURL(/\?open=3&part=connectivity$/);
-
-    // no round for a while, and none at all
-    await goTo(4);
-    await expect
-      .poll(() => troublesSeen(page))
-      .toEqual([expect.stringMatching(/^\d\d:\d\d 起，暂无测量，已 2[01] 分钟$/)]);
-    for (const [id, state, sentence] of [
-      [5, '暂无测量', '线路测量已开启，但没有收到结果。'],
-      [6, '流量用尽', '已用 500.00 GB，限额 400.00 GB。'],
-      [7, '从未上线', '还没有上报过。'],
-      [8, '已隐藏', '客户看不到这个节点，它也不会上报。'],
-      [9, '在线', '没有问题。'],
-    ] as const) {
-      await goTo(id);
-      await expect(open.locator('[data-slot="state"]')).toHaveText(state);
-      await expect(open.getByRole('tabpanel')).toContainText(new RegExp(`^\\s*${sentence}`));
-      expect(await troublesSeen(page)).toEqual([]);
-    }
-
     // at every width nothing is wider than its place, and every value can be read
-    await goTo(3);
-    for (const width of size.isPhone ? [360, size.width] : [1024, 1280, 1366]) {
+    for (const width of [...(size.isPhone ? [360] : [1024, 1280, 1366]), size.width]) {
       await page.setViewportSize({ width, height: size.height });
       await expect
         .poll(() => page.evaluate('document.documentElement.scrollWidth - innerWidth'))
@@ -105,5 +91,21 @@ export default flow({
         .evaluateAll((all) => all.filter((one) => one.scrollWidth > one.clientWidth + 1).map((one) => one.textContent));
       expect(await cut, `what is cut off at ${width}`).toEqual([]);
     }
+    await open.getByRole('button', { name: `查看全部 ${times.length} 次`, exact: true }).click();
+    await expect(page).toHaveURL(/\?open=3&part=connectivity$/);
+    await part(page, '概览').click();
+
+    // no round for a while, and none at all
+    await goOnTo(4);
+    await expect
+      .poll(() => troublesSeen(page))
+      .toEqual([expect.stringMatching(/^\d\d:\d\d 起，暂无测量，已 2[01] 分钟$/)]);
+    await goOnTo(5);
+    await expectSentence('暂无测量', '线路测量已开启，但没有收到结果。');
+
+    await goOnTo(9);
+    await expectSentence('在线', '没有问题。');
+    await goOnTo(8);
+    await expectSentence('已隐藏', '客户看不到这个节点，它也不会上报。');
   },
 });

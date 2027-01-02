@@ -6,7 +6,7 @@ import { contentOf, measured, openAndStay, part, troublesSeen } from './stage/op
 export default flow({
   goal: 'Somebody without a pointer opens a node, goes through its parts, on to the next one and back, and keeps the address of a part.',
   run: async (stage) => {
-    const { world, size, picture, named } = stage;
+    const { world, size } = stage;
     await onlyNodes(
       world,
       [1, 2, 3].map((id) => ({ id, name: `香港 0${id}` })),
@@ -20,7 +20,6 @@ export default flow({
         times.map((from) => ({ carrier: 'unicom', state: 'red', from, to: from - 20 })),
       );
     }
-    named('GB', 'ms', 'K', 'J');
     const { operator, page } = await atTheNodes(stage);
     const open = openNode(page);
     const name = open.getByRole('heading');
@@ -40,7 +39,6 @@ export default flow({
     await expect(page).toHaveURL(/\/admin\/nodes\?open=1&part=settings$/);
     await expect(open.getByRole('tabpanel', { name: '设置' })).toHaveText('这个部分正在制作中。');
     await expect(open.locator('[role="tabpanel"]')).toHaveCount(1);
-    await picture(page, 'node-part');
 
     // the next one shows the same part, and the keyboard is still where it was
     await page.keyboard.press('j');

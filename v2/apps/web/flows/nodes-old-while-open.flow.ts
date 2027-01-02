@@ -2,7 +2,7 @@ import type { Locator } from 'playwright';
 import { expect } from './stage/expect.ts';
 import { flow } from './stage/flow.ts';
 import { atTheNodes, checkIn, later, onlyNodes, openNode, statusRequest } from './stage/nodes.ts';
-import { contentOf, dayRequest, measured, openAndStay, wholeRequest } from './stage/open-node.ts';
+import { contentOf, dayRequest, measured, measuredAgain, openAndStay, wholeRequest } from './stage/open-node.ts';
 
 /** Nothing lies over the middle of it. */
 const isOnTop = (one: Locator): Promise<boolean> =>
@@ -58,7 +58,7 @@ export default flow({
 
     await world.server.mend();
     await checkIn(world, 1, 2);
-    await measured(world, 2, troubles);
+    await measuredAgain(world, 2);
     await later(stage, operator, 15);
     await expect(words).toHaveText('');
     await expect(openNode(page)).toContainText('没有问题。');
