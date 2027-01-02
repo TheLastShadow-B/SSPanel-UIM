@@ -80,6 +80,15 @@ test('a secret without a canary has a reason', () => {
   for (const { kind, where, why } of withoutCanary) expect([kind, where, why]).not.toContain('');
 });
 
+test('the themes with options that are left out have no others', () => {
+  // the base of an option must not have the option itself: its node "is not there" would have it
+  const leftOut = themesOf(1).find(({ name }) => name === 'left-out');
+  expect(leftOut?.nodes.map(({ name }) => name)).toEqual([
+    ...['security', 'network', 'host'].map((path) => `vmess without ${path}`),
+    ...['security', 'network', 'host'].map((path) => `vless without ${path}`),
+  ]);
+});
+
 test('a theme has a number, a customer and nodes of its own', () => {
   const themes = themesOf(1);
   for (const key of ['number', 'name'] as const) {

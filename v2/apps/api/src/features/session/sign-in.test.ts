@@ -33,7 +33,14 @@ describe('the email address', () => {
   test('an accent makes it another one, typed or stored', async () => {
     await account({ email: 'jose@example.com' });
     await account({ email: 'zoë@example.com' });
-    for (const typed of ['josé@example.com', 'josè@example.com', 'zoe@example.com', 'ｊｏｓｅ@example.com']) {
+    await account({ email: 'strasse@example.com' });
+    for (const typed of [
+      'straße@example.com',
+      'josé@example.com',
+      'josè@example.com',
+      'zoe@example.com',
+      'ｊｏｓｅ@example.com',
+    ]) {
       expect([typed, await problemOf(await visitor().signIn(typed))]).toEqual([typed, wrong]);
     }
     for (const typed of ['jose@example.com', 'zoë@example.com', 'ZOË@example.com']) {

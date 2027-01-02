@@ -73,6 +73,7 @@ const always = {
   'regions-several': 'nodes that fit several regions',
   'regions-none': 'nodes that fit no region',
   'entry-few': 'nodes with and without the address of an entry group',
+  'unread-method': 'a Shadowsocks node with a method, which does not count: it is the one of the customer',
 };
 /** In the three formats that write nodes in their own way. */
 const own = {
@@ -101,6 +102,8 @@ const own = {
   'reality-keys': 'REALITY private keys in both alphabets of base64, and with = at the end',
   'unread-ports': 'a Shadowsocks node with the ports of the other kinds, which do not count',
   'unread-options': 'options of other kinds, which do not count: sni, security, flow, fingerprint, plugin',
+  'left-out': 'VMess and VLESS where security, network and host are really not there',
+  'hysteria2-no-password': 'Hysteria 2 with gecko and no password for it',
 };
 const ofProfiles = {
   'passed-on': 'options that are passed on, with everything that JSON can hold',
@@ -173,12 +176,15 @@ const around = {
   'sub-log-agent-empty': 'no user agent',
   'sub-log-agent-long': 'a very long user agent',
   'sub-log-agent-cleaned': 'a user agent that xss_clean changes',
+  'sub-log-no-row': 'the setting of the subscription log has no row',
   'sub-notify': 'a customer is told of a new address',
+  'sub-notify-no-row': 'the setting of the notice has no row',
   'sub-level-and-group': 'customers of other levels and groups',
   'sub-administrator': 'administrators',
   'sub-entry-customer': 'customers with and without an entry group',
   'sub-entry-settings': 'the settings of the entry groups, right and wrong',
   'clash-levels': 'the nodes that a level and a group give',
+  'clash-entry-unread': 'nodes with the address of an entry group, and an option that their kind does not read',
   'clash-names-in-order': 'the order of nodes of one level',
   'surge-names-in-order': 'the order of nodes of one level, in Surge',
 };
@@ -193,6 +199,8 @@ export const subscriptions: Readonly<Record<string, string>> = {
   ...['clash', 'stash'].reduce((all, format) => ({ ...all, ...inFormat(format, { ...ofProfiles, ...ofBoth }) }), {}),
   ...inFormat('surge', ofRegions),
   'surge-unread-header': 'surge: type http in header over ws, where it does not count',
+  'surge-plugin-equals': 'surge: the options of a plugin as a text, with a second = in a value',
+  'surge-switch-words': 'surge: words for yes with something around them',
   'calsh-hako-regions-hk': 'calsh-hako: nodes of one region',
   ...options('clash', ofClash),
   ...options('stash', ofClash),

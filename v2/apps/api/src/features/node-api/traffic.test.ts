@@ -1,8 +1,9 @@
 import { sql } from '@panel/db';
 import { beforeEach, describe, expect, test } from 'vitest';
+import { watched, withoutSetting } from '../../testing/database.ts';
 import { at20, ok, reportBench, today } from './fixture.ts';
 
-const { db, program, send: sendTo, begin, people, whileHeld, booked, nodes, hours } = await reportBench();
+const { db, database, program, send: sendTo, begin, people, whileHeld, booked, nodes, hours } = await reportBench();
 const panel = program();
 
 beforeEach(() => begin(['1.00', '1.50', '0.00']));
@@ -84,10 +85,14 @@ test('50 reports at the same moment for the same customers all count, from sever
 describe('what others do with the same rows meanwhile', () => {
   const lockCustomers = '%from user%for update%';
 
-  test('customers are locked in the order of their ids, whatever the order of the report', async () => {
+  test.each([
+    ['from the last to the first', (at: number) => 700 - at],
+    ['from the first to the last', (at: number) => at + 1],
+    ['all mixed up', (at: number) => ((at * 303) % 700) + 1],
+  ])('customers are locked in the order of their ids, also when they come %s', async (_, idAt) => {
     // more than are locked with one statement
     await people(700);
-    const entries = Array.from({ length: 700 }, (_, at) => ({ user_id: 700 - at, u: 1, d: 1 }));
+    const entries = Array.from({ length: 700 }, (_, at) => ({ user_id: idAt(at), u: 1, d: 1 }));
     const { answer } = await whileHeld(async ({ trx, waiting }) => {
       await trx.selectFrom('user').select('id').where('id', '=', '600').forUpdate().execute();
       const sent = send(entries);
@@ -157,12 +162,14 @@ describe('what others do with the same rows meanwhile', () => {
   });
 
   test('when the node is removed, its customers are booked all the same', async () => {
+    const on = program();
     await people(2);
     const { answer } = await whileHeld(async ({ trx, waiting }) => {
       await trx.selectFrom('user').select('id').where('id', '=', '1').forUpdate().execute();
       const sent = send(
         [1, 2].map((user_id) => ({ user_id, u: 5, d: 6 })),
         2,
+        on,
       );
       await waiting(1, lockCustomers);
       await db.deleteFrom('node').where('id', '=', '2').execute();
@@ -173,6 +180,8 @@ describe('what others do with the same rows meanwhile', () => {
     expect(await booked()).toEqual(['1 8 9 11 17', '2 8 9 11 17']);
     expect(await hours()).toHaveLength(2);
     expect(await nodes()).toEqual(['0 0', '0 0']);
+    // and nothing was wrong with the report
+    expect(on.logged()).not.toContain('set aside');
   });
 });
 
@@ -241,4 +250,71 @@ test('without the log nothing is written there', async () => {
   await people(1);
   expect(await send([{ user_id: 1, u: 1, d: 2 }])).toBe(ok);
   expect(await hours()).toEqual([]);
+});
+
+test('without the row of the setting there is no log either', async () => {
+  await people(1);
+  await withoutSetting(db, 'traffic_log', async () => {
+    expect(await send([{ user_id: 1, u: 1, d: 2 }])).toBe(ok);
+  });
+  expect(await booked()).toEqual(['1 1 2 3 3']);
+  expect(await hours()).toEqual([]);
+});
+
+test('customers whom a report names by their numbers are not looked for one by one', async () => {
+  await people(300);
+  const sent: string[] = [];
+  const on = program({ on: watched(database, { sent: (what) => void sent.push(what) }) });
+  const entries = Array.from({ length: 300 }, (_, at) => ({
+    user_id: at % 2 === 0 ? at + 1 : `${at + 1}`,
+    u: 1,
+    d: 1,
+  }));
+  expect(await send(entries, 1, on)).toBe(ok);
+  expect((await booked()).every((row) => row.endsWith(' 1 1 2 2'))).toBe(true);
+  expect(sent.filter((what) => what === 'Select user')).toEqual([]);
+  // and a name that only the database understands is looked for once, however often it is there
+  await send([...['2abc', '2abc'].map((user_id) => ({ user_id, u: 1, d: 1 })), { user_id: 0, u: 1, d: 1 }], 1, on);
+  expect((await booked())[1]).toBe('2 3 3 6 6');
+  expect(sent.filter((what) => what === 'Select user')).toHaveLength(1);
+});
+
+test('a customer with a number that a float cannot hold is billed, and not the neighbour', async () => {
+  await people(2);
+  for (const [id, large] of [
+    ['1', 9007199254740993n],
+    ['2', 9007199254740992n],
+  ] as const) {
+    await db.updateTable('user').set({ id: large }).where('id', '=', id).execute();
+  }
+  const key = encodeURIComponent('the node key of the tests');
+  const answer = await panel.app.request(`/mod_mu/users/traffic?key=${key}&node_id=1`, {
+    method: 'POST',
+    headers: { host: 'panel.example.com' },
+    body: '{"data":[{"user_id":9007199254740993,"u":5,"d":6},{"user_id":true,"u":1,"d":1}]}',
+  });
+  expect(answer.status).toBe(200);
+  expect(await booked()).toEqual(['9007199254740992 0 0 0 0', '9007199254740993 5 6 11 11']);
+});
+
+test('the customer true is the one with the number 1, as in the old panel', async () => {
+  await people(2);
+  expect(await send([{ user_id: true, u: 5, d: 6 }])).toBe(ok);
+  expect(await booked()).toEqual(['1 5 6 11 11', '2 0 0 0 0']);
+});
+
+test('a day that is new is written once, and one that is there is locked and changed', async () => {
+  await people(1);
+  const sent: string[] = [];
+  const on = program({ on: watched(database, { sent: (what) => void sent.push(what) }) });
+  const counts: number[] = [];
+  for (const d of [1, 2]) {
+    sent.length = 0;
+    expect(await send([{ user_id: 1, u: 1, d }], 1, on)).toBe(ok);
+    // those that lock and change many rows at once are written as SQL
+    counts.push(sent.filter((what) => what.startsWith('Raw')).length);
+  }
+  // the customers are locked and changed each time
+  expect(counts).toEqual([2, 4]);
+  expect((await hours()).map(({ usage }) => usage)).toEqual([at20(5)]);
 });

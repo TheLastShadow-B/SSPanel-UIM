@@ -1,0 +1,8 @@
+# file, place, change and why nothing can notice it, with tabs between them: v2/docs/mutation.md
+apps/api/src/load/late.ts	override readonly name = 'LateError';	'LateError' → ""	only the kind of an error in the log; the code asks with instanceof
+apps/api/src/load/pieces.ts	return () => takeTurn(() => Promise.resolve());	() => Promise.resolve() → () => undefined	turns() awaits what the work gives, and nothing is as good there as a promise of nothing
+apps/api/src/load/turns.ts	override readonly name = 'HungUp';	'HungUp' → ""	only the kind of an error in the log; the code asks with instanceof
+apps/api/src/load/turns.ts	override readonly name = 'LineIsFull';	'LineIsFull' → ""	only the kind of an error in the log; the code asks with instanceof
+apps/api/src/load/turns.ts	signal?.addEventListener('abort', hangUp, { once: true });	{ once: true } → {}	a signal is aborted once at most, and the listener is taken away as soon as the waiting has ended
+apps/api/src/load/turns.ts	signal?.addEventListener('abort', hangUp, { once: true });	true → false	a signal is aborted once at most, and the listener is taken away as soon as the waiting has ended
+apps/api/src/load/turns.ts	: setTimeout(leave, patienceMs, new LateError('it was not its turn in time'));	'it was not its turn in time' → ""	only the text of a message for the log

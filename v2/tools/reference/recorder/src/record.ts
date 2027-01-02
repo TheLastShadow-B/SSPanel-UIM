@@ -93,7 +93,7 @@ export class Recorder {
   #now: State;
   #touched = new Set<string>();
   /** Settings of the table `config` that are not as the dataset has them at this moment. */
-  #settings: Readonly<Record<string, string>> = {};
+  #settings: Readonly<Record<string, string | null>> = {};
 
   private constructor(panel: Panel, database: PanelDatabase, dataset: Dataset, first: State) {
     this.#panel = panel;

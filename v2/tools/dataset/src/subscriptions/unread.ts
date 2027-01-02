@@ -1,4 +1,4 @@
-import { all, clashes, node, type Config, type Theme } from './theme.ts';
+import { all, clashes, every, node, type Config, type Json, type Theme } from './theme.ts';
 
 // Options that a kind of node does not read in a format, though another kind or another format does. They stay behind
 // when somebody changes the kind of a node, or are written out of habit. The node looks as if they were not there.
@@ -10,6 +10,16 @@ const port: Config = { offset_port_node: 443 };
 const usual: Config = { ...port, host };
 const tls: Config = { network: 'tcp', security: 'tls' };
 const overWs: Config = { ...usual, network: 'ws', 'ws-opts': { path: '/live', headers: { Host: 'cdn.example.com' } } };
+
+/** The customers of these nodes have aes-128-gcm. */
+const methods: readonly (readonly [says: string, method?: Json])[] = [
+  ['without a method'],
+  ['method is aes-256-gcm', 'aes-256-gcm'],
+  ['method is empty', ''],
+  ['method is null', null],
+  ['method is a number', 5],
+  ['method is a list', ['aes-256-gcm']],
+];
 
 export const unreadThemes: readonly Theme[] = [
   {
@@ -65,5 +75,15 @@ export const unreadThemes: readonly Theme[] = [
       node('VMess over ws, type in header is http', 'vmess', { ...overWs, security: 'tls', header: { type: 'http' } }),
       node('VLESS over ws, type in header is http', 'vless', { ...overWs, security: 'tls', header: { type: 'http' } }),
     ],
+  },
+  {
+    number: 895,
+    name: 'unread-method',
+    about: 'the method of a Shadowsocks node, which does not count: it is the one of the customer',
+    formats: every,
+    shows: ['unread-method'],
+    nodes: methods.map(([says, method]) =>
+      node(`Shadowsocks, ${says}`, 'shadowsocks', method === undefined ? {} : { method }),
+    ),
   },
 ];

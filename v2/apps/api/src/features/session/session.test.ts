@@ -3,12 +3,13 @@ import { createHash, randomBytes } from 'node:crypto';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { promisify } from 'node:util';
-import { sql } from '@panel/db';
+import { sql, transaction } from '@panel/db';
 import { testDatabase } from '@panel/db/testing';
 import { afterEach, describe, expect, test } from 'vitest';
 import { z } from 'zod';
 import { csrfToken } from '../../access/forgery.ts';
 import { endSession, startSession } from '../../sessions/session.ts';
+import { watched } from '../../testing/database.ts';
 import { problemOf, Visitor } from '../../testing/visitor.ts';
 import { storedPassword } from '../../testing/stored.ts';
 import { config, testPanel } from './fixture.ts';
@@ -184,6 +185,14 @@ describe('a session ends', () => {
     expect(await someone.status()).toBe(401);
   });
 
+  test('with "remember": after one day at the least and ten years at the most', async () => {
+    for (const days of [1, 3650]) {
+      await set('rememberMeDuration', String(days));
+      const { response } = await signedIn({}, true);
+      expect(response.headers.getSetCookie()[0]).toContain(`; Max-Age=${days * 86_400};`);
+    }
+  });
+
   test('with "remember": after as many days as the operator says', async () => {
     await set('rememberMeDuration', '2');
     const { someone, clock } = await withClock(true);
@@ -299,6 +308,34 @@ describe('the rows of the sessions', () => {
   });
 });
 
+test('a sign-in that the database breaks off, because it and another change wait for each other, is done again', async () => {
+  const { id, email } = await signedIn();
+  const [hasAccount, wantsAccount] = [Promise.withResolvers<undefined>(), Promise.withResolvers<undefined>()];
+  // the other one has done more by then, so the database breaks off the sign-in and not this
+  const more = Array.from({ length: 100 }, () => ({ userid: id, ip: '192.0.2.90', datetime: 0, type: 0 }));
+  const other = transaction(db, async (trx) => {
+    await trx.updateTable('user').set({ user_name: 'another name' }).where('id', '=', id).execute();
+    await trx.insertInto('login_ip').values(more).execute();
+    hasAccount.resolve(undefined);
+    await wantsAccount.promise;
+    await trx.selectFrom('session').select('id').where('user_id', '=', id).forUpdate().execute();
+  });
+  await hasAccount.promise;
+  let tries = 0;
+  const sent = (what: string): void => {
+    if (what !== 'Update user') return;
+    tries++;
+    wantsAccount.resolve(undefined);
+  };
+  const someone = new Visitor(start({ database: watched(database, { sent }) }).app);
+  expect((await someone.signIn(email)).status).toBe(200);
+  await other;
+  // once more, and not by the chance that they did not meet
+  expect(tries).toBe(2);
+  expect(await someone.status()).toBe(200);
+  expect(await sessionsOf(id)).toHaveLength(2);
+});
+
 describe('who may do what, looked up for each request', () => {
   const mine = '/api/v1/me/x';
   const most = '/api/v1/admin/x';
@@ -310,6 +347,22 @@ describe('who may do what, looked up for each request', () => {
     await change(id, { is_admin: 1 });
     expect([await get(someone, mine), await get(someone, most)]).toEqual(['200', '200']);
     expect((await someone.session()).account.operator).toBe(true);
+  });
+
+  test('the rest of the panel is told the account, its rights and its session', async () => {
+    const { id, visitor: someone } = await signedIn();
+    const ask = () =>
+      services.authenticate(
+        { kind: 'cookies', cookies: { '__Host-session': someone.token } },
+        { address: someone.address, browser: someone.browser },
+      );
+    const session = createHash('sha256').update(someone.token).digest('hex');
+    const same = { id: `customer:${id}`, customer: { id: Number(id) }, session };
+    expect(await ask()).toEqual({ ...same, grants: {}, banned: false });
+    await change(id, { is_admin: 1 });
+    expect(await ask()).toEqual({ ...same, grants: 'full', banned: false });
+    await change(id, { is_banned: 1 });
+    expect(await ask()).toEqual({ ...same, grants: {}, banned: true });
   });
 
   test('an operator who is one no longer has no module from that moment', async () => {
@@ -412,6 +465,18 @@ describe('X-CSRF-Token', () => {
   });
 });
 
+test('whoever is not signed in hears how to: every 401 says it, as HTTP wants it', async () => {
+  const { email } = await account();
+  const nobody = visitor();
+  for (const response of [
+    await nobody.send('GET', '/api/v1/session'),
+    await nobody.send('GET', '/api/v1/me/x'),
+    await nobody.signIn(email, { password: 'x' }),
+  ]) {
+    expect([response.status, response.headers.get('www-authenticate')]).toEqual([401, 'Bearer']);
+  }
+});
+
 describe('signing out', () => {
   test('ends this session, takes the cookie away, and is no error the second time', async () => {
     const { visitor: someone, email } = await signedIn();
@@ -470,7 +535,7 @@ test('the settings of the sessions are there from the start, with the defaults o
 describe('a setting with a text that does not fit', () => {
   test('for the days of "remember": the default counts, and the log names the setting and not the text', async () => {
     const { email } = await account();
-    for (const value of ['a week', '0', '', '7.5', ' 7', '4000', '-1']) {
+    for (const value of ['a week', '0', '', '7.5', ' 7', '3651', '-1']) {
       await set('rememberMeDuration', value);
       const { app: own, logged } = start();
       const response = await new Visitor(own).signIn(email, { remember: true });

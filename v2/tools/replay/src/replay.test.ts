@@ -71,6 +71,28 @@ test.concurrent('the new panel gets the time that a recording waits', async () =
   expect(performance.now() - start).toBeGreaterThan(2100);
 });
 
+test.concurrent('a setting that is taken away is back for the next recording, also after one that fails', async () => {
+  const missing = choose(all, ['sub-request/log/setting-missing']);
+  // the test server answers as it was recorded, so what is demanded here is different
+  const fails = missing.map(({ data, steps }) => ({
+    data,
+    steps: steps.map((step) =>
+      'answer' in step.recording
+        ? { ...step, recording: { ...step.recording, answer: { ...step.recording.answer, status: 201 } } }
+        : step,
+    ),
+  }));
+  // one sets this setting, and the other is only found when it is as usual
+  const others = choose(all, ['sub-request/log/agent-usual', 'sub-request/access/host-right']);
+  const outcomes = await replay([...fails, ...others, ...missing], testServer(), { workers: 1 });
+  expect(outcomes.map(({ name, differences }) => [name.replace('sub-request/', ''), differences.length])).toEqual([
+    ['log/setting-missing', 1],
+    ['access/host-right', 0],
+    ['log/agent-usual', 0],
+    ['log/setting-missing', 0],
+  ]);
+});
+
 const folder = mkdtempSync(join(tmpdir(), 'panel-replay-test-'));
 afterAll(() => {
   rmSync(folder, { recursive: true, force: true });
@@ -202,6 +224,15 @@ test.concurrent('a server that does not start, and one that dies, end in a diffe
   const chosen = choose(all, ['mod_mu-read/ping', 'mod_mu-read/detect-rules']);
   const broken = await replay(chosen, { ...testServer(), server: program('broken.mjs', 'throw new Error("no way");') });
   for (const said of firstLines(broken)) expect(said).toMatch(/^the server did not start; it said: .*no way/);
+  // it has ended before its last words arrive, as on a busy machine
+  const late = program(
+    'late.mjs',
+    `import { spawn } from 'node:child_process';
+     spawn(process.execPath, ['-e', 'setTimeout(() => console.error("last words"), 300)'], { stdio: 'inherit' });
+     process.exit(1);`,
+  );
+  const unheard = await replay(chosen, { ...testServer(), server: late });
+  for (const said of firstLines(unheard)) expect(said).toBe('the server did not start; it said: last words');
   const dying = program(
     'dying.mjs',
     `import { createServer } from 'node:net';

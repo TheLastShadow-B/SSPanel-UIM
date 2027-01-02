@@ -29,6 +29,28 @@ describe('the hours of a day', () => {
     expect(withHour(usage, 9, 11n)).toBe(expected);
   });
 
+  // what PHP makes of these there, for the hour that is named and 11 bytes
+  test.each<[string, string, number, string]>([
+    ['a space before the day', ' [1,2,3]', 1, '[1,13,3]'],
+    ['a space behind it', '[1,2,3] ', 1, '[1,13,3]'],
+    ['spaces between the hours', '[1 , 2 ,3]', 1, '[1,13,3]'],
+    ['a space before the first hour', '[ 1,2,3]', 1, '[1,13,3]'],
+    ['a space behind the first hour', '[1 ,2,3]', 1, '[1,13,3]'],
+    ['a space behind the last hour but one', '[1,2 ,3]', 0, '[12,2,3]'],
+    ['spaces all over', '[ 1, 2, 3 ]\n', 1, '[1,13,3]'],
+    ['an hour below zero', '[-5,7]', 1, '[-5,18]'],
+    ['a fraction in another hour', '[1.5,7]', 1, '[1.5,18]'],
+    ['an hour of 18 digits', '[999999999999999999,1]', 0, '[1000000000000000010,1]'],
+    ['an hour of 19 digits', '[1000000000000000000,1]', 0, '[1000000000000000011,1]'],
+    ['the largest whole number', '[9223372036854775807,1]', 0, '[9.223372036854776e+18,1]'],
+    ['the last hour that is there', '[7,8,9]', 2, '[7,8,20]'],
+    ['the first hour that is not', '[1,2,3]', 3, '[1,2,3,11]'],
+    ['the hour 0 of a day with names', '{"x":1}', 0, '{"x":1,"0":11}'],
+    ['the hour 0 of nothing', 'null', 0, '[11]'],
+  ])('%s', (_, usage, hour, expected) => {
+    expect(withHour(usage, hour, 11n)).toBe(expected);
+  });
+
   test.each(['0', '5', '""', '"text"', 'true', '{"9":"x"}', '{"9":[1]}', '{"9":{}}'])('fails with %s', (usage) => {
     expect(() => withHour(usage, 9, 11n)).toThrow(TypeError);
   });

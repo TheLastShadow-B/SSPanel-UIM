@@ -20,8 +20,8 @@ export interface Case {
   readonly zone?: Zone;
   /** Settings of config/.config.php. */
   readonly config?: Readonly<Record<string, Json>>;
-  /** Settings of the table `config`. */
-  readonly settings?: Readonly<Record<string, string>>;
+  /** Settings of the table `config`. null takes the row away. */
+  readonly settings?: Readonly<Record<string, string | null>>;
   /** Starts from what the case before it left. Without it, from the dataset and with fresh rate limits. */
   readonly follows?: true;
   /** Seconds of real time to let pass before the request, for the end of a minute that is counted. Needs `follows`. */

@@ -121,6 +121,44 @@ describe('while too many sign in', () => {
   });
 });
 
+test('only a wrong password is held against somebody, and not a right one, with a second step or without', async () => {
+  const passwordQueue = new PasswordQueue(fixedClock(new Date(0)), { shared: 1, waiting: 1 });
+  const { app } = start({ passwordQueue });
+  const { email } = await account();
+  const [right, careful, failed] = [new Visitor(app), new Visitor(app), new Visitor(app)];
+  for (let i = 0; i < 3; i++) {
+    expect(await heard(await right.signIn(email))).toBe('200');
+    // without the cookie it counts as its address
+    right.known = '';
+  }
+  const device = { type: 'totp', body: '{}', created_at: '2026-01-01 00:00:00' };
+  const other = await account();
+  await db
+    .insertInto('mfa_devices')
+    .values({ ...device, userid: Number(other.id) })
+    .execute();
+  for (let i = 0; i < 3; i++) {
+    expect(await heard(await careful.signIn(other.email))).toBe('403 second_step_required');
+  }
+  expect(await heard(await failed.signIn(email, { password: 'x' }))).toBe('401 wrong_email_or_password');
+
+  for (const [who, keepsPlace] of [
+    [right, true],
+    [careful, true],
+    [failed, false],
+  ] as const) {
+    const atWork = passwordQueue.enter({ name: 'at work', isKnown: false, isShared: false });
+    if (typeof atWork === 'string') throw new Error(atWork);
+    const waits = who.signIn((await account()).email).then(heard);
+    expect(await Promise.race([waits, patience(300)])).toBeUndefined();
+    // somebody who did nothing at all is better only than one against whom something is held
+    const stranger = new Visitor(app).signIn((await account()).email).then(heard);
+    expect(await Promise.race([waits, stranger])).toBe(tooBusy);
+    atWork.leave('anything else');
+    expect([await waits, await stranger]).toEqual(keepsPlace ? ['200', tooBusy] : [tooBusy, '200']);
+  }
+});
+
 describe('the network of 48 bits around an IPv6 address', () => {
   /** Somebody at `failed` types a wrong password. Then one place is left to wait in, and `waits` has it. */
   async function lastPlace(failed: string, waits: string) {
@@ -184,6 +222,23 @@ describe('three tries under way', () => {
       return browser.signIn(email);
     });
     expect(await allOf(tries, goAway)).toEqual({ '200': 3, [underWay]: 1 });
+  });
+
+  test('of the known browsers of one account are no matter to those of another', async () => {
+    const people = await Promise.all(Array.from({ length: 2 }, () => account()));
+    const first = start().app;
+    const { visitor, goAway } = crowded();
+    const tries: Promise<Response>[] = [];
+    for (const { email } of people) {
+      const browser = new Visitor(first);
+      expect((await browser.signIn(email)).status).toBe(200);
+      for (let i = 0; i < 3; i++) {
+        const here = visitor();
+        here.known = browser.known;
+        tries.push(here.signIn(email));
+      }
+    }
+    expect(await allOf(tries, goAway)).toEqual({ '200': 6 });
   });
 
   test('are ten for the address of a node', async () => {
@@ -266,5 +321,15 @@ describe('a body', () => {
     const { email } = await account();
     const response = await new Visitor(start().app).signIn(email, { password: password.padEnd(8000, 'x') });
     expect(response.status).toBe(401);
+  });
+
+  test('of exactly 8 KB is not either, and one of a single byte more is', async () => {
+    const { email } = await account();
+    const send = (length: number): Promise<Response> => {
+      const frame = JSON.stringify({ email, password: '' }).length;
+      return new Visitor(start().app).signIn(email, { password: 'x'.repeat(length - frame) });
+    };
+    expect(await problemOf(await send(8 * 1024))).toBe('401 wrong_email_or_password');
+    expect(await problemOf(await send(8 * 1024 + 1))).toBe('413 body_too_large');
   });
 });

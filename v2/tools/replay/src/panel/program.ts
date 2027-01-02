@@ -41,12 +41,15 @@ const run = (file: string, args: readonly string[], environment: Readonly<Record
 /** The new panel's server as a program of its own, listening on a port of this machine. */
 export class Server {
   readonly #child: ChildProcess;
+  /** It has ended, and everything that it said has been heard. */
+  readonly #closed: Promise<unknown>;
   readonly #said: string[] = [];
   #errors: string[] = [];
   #port: number | undefined;
 
   private constructor(child: ChildProcess) {
     this.#child = child;
+    this.#closed = new Promise((resolve) => child.once('close', resolve));
     for (const stream of [child.stdout, child.stderr]) {
       if (stream)
         createInterface({ input: stream }).on('line', (line) => {
@@ -74,6 +77,8 @@ export class Server {
     while (server.#port === undefined) {
       if (!server.runs || performance.now() > end) {
         await server.stop();
+        // it can have ended before its last words are here
+        await server.#closed;
         throw new ProgramError(`the server did not start; it said: ${server.#said.join(' ') || 'nothing'}`);
       }
       await new Promise((resolve) => setTimeout(resolve, 5));

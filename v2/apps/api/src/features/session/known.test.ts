@@ -133,8 +133,11 @@ describe('a browser that has signed in to the account before', () => {
     for (const browser of browsers) expect((await browser.signIn(email)).status).toBe(200);
     for (const browser of browsers.slice(0, 5)) await fail(browser, email, 4);
     for (const browser of browsers) expect(await problemOf(await browser.signIn(email))).toBe(tooMany);
-    // nobody else is touched by it
+    // nobody else is touched by it, and no browser that is known to another account
     expect((await visitor().signIn(email)).status).toBe(200);
+    const another = await account();
+    const stranger = visitor();
+    for (let i = 0; i < 2; i++) expect((await stranger.signIn(another.email)).status).toBe(200);
     clock.advance(15 * minute);
     for (const browser of browsers) expect((await browser.signIn(email)).status).toBe(200);
   });

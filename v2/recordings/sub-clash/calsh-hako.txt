@@ -3,7 +3,7 @@ group sub-clash
 commit 9175298e1d1af187233d2b620628f6d8a3b5778f
 seed 1
 size sub
-dataset a93fe6070d284ad1804df2c2dbe1ef45173fd7c24d812d142cc0101d376ec1f7
+dataset bb0a8898b70cea8f2b455f636d8c08f5385d4b0de91f6167d0052b061ccd27f1
 version php = 8.4.29
 version yaml extension = 2.3.0
 version libyaml = 0.2.5
@@ -3264,6 +3264,381 @@ header Subscription-Userinfo: upload=2147483648; download=8589934592; total=1073
 |   skip-cert-verify: false
 |   ws-opts: ~
 |   grpc-opts: ~
+| ...
+changes nothing
+
+=== calsh-hako/unread-method
+about the method of a Shadowsocks node, which does not count: it is the one of the customer
+shows calsh-hako-unread-method
+clock 1772328600 = 2026-03-01T09:30:00+08:00
+zone Asia/Shanghai
+start dataset
+client 127.0.0.1
+request GET /sub/canary-sub-token-20895/calsh-hako
+header Host: panel.example.com
+answer 200
+header Content-Disposition: attachment; filename="SSPanel-UIM"; filename*=UTF-8''SSPanel-UIM
+header Content-Type: application/yaml
+header Profile-Update-Interval: 6
+header Profile-Web-Page-Url: https://panel.example.com
+header Subscription-Userinfo: upload=2147483648; download=8589934592; total=107374182400; expire=1782835199
+| ---
+| mode: rule
+| unified-delay: true
+| tcp-concurrent: true
+| ipv6: true
+| log-level: warning
+| profile:
+|   store-selected: true
+|   store-fake-ip: true
+| dns:
+|   enable: true
+|   ipv6: true
+|   prefer-h3: false
+|   respect-rules: true
+|   enhanced-mode: fake-ip
+|   fake-ip-range: 198.18.0.1/16
+|   fake-ip-filter:
+|   - +.lan
+|   - +.local
+|   - localhost.ptlogin2.qq.com
+|   - +.msftconnecttest.com
+|   - +.msftncsi.com
+|   - time.*.com
+|   - ntp.*.com
+|   - +.pool.ntp.org
+|   - +.ntp.org.cn
+|   - +.time.edu.cn
+|   - time1.cloud.tencent.com
+|   nameserver:
+|   - tls://8.8.4.4#Global
+|   - tls://1.1.1.1#Global
+|   default-nameserver:
+|   - 223.5.5.5
+|   - 120.53.53.1
+|   proxy-server-nameserver:
+|   - https://doh.pub/dns-query
+|   - 223.5.5.5
+|   direct-nameserver:
+|   - https://223.5.5.5/dns-query#DIRECT
+|   - https://doh.pub/dns-query#DIRECT
+|   direct-nameserver-follow-policy: true
+|   nameserver-policy:
+|     rule-set:site-cn:
+|     - https://223.5.5.5/dns-query#DIRECT
+|     - https://doh.pub/dns-query#DIRECT
+|     +.lan: system
+|     +.local: system
+|   cache-algorithm: lru
+|   cache-max-size: 1024
+| sniffer:
+|   enable: false
+| proxy-groups:
+| - name: Default Proxy
+|   type: select
+|   proxies:
+|   - Global
+|   - DIRECT
+|   - REJECT
+| - name: Global
+|   type: select
+|   proxies:
+|   - HK
+|   - US
+|   - JP
+|   - TW
+| - name: JP
+|   type: select
+|   proxies:
+|   - REJECT
+| - name: HK
+|   type: select
+|   proxies:
+|   - REJECT
+| - name: US
+|   type: select
+|   proxies:
+|   - REJECT
+| - name: TW
+|   type: select
+|   proxies:
+|   - REJECT
+| - name: AI Services
+|   type: select
+|   proxies:
+|   - JP
+|   - US
+| - name: Microsoft & Apple
+|   type: select
+|   proxies:
+|   - Default Proxy
+|   - HK
+|   - JP
+|   - US
+|   - TW
+|   - DIRECT
+| - name: Stream
+|   type: select
+|   proxies:
+|   - Default Proxy
+|   - HK
+|   - JP
+|   - US
+|   - TW
+| - name: Steam Download
+|   type: select
+|   proxies:
+|   - DIRECT
+|   - Default Proxy
+|   - HK
+|   - JP
+|   - US
+|   - TW
+| - name: Securities
+|   type: select
+|   proxies:
+|   - Default Proxy
+|   - HK
+|   - US
+|   - JP
+|   - TW
+|   - DIRECT
+| - name: Final Match
+|   type: select
+|   proxies:
+|   - Default Proxy
+|   - HK
+|   - JP
+|   - US
+|   - TW
+|   - DIRECT
+| rule-providers:
+|   ad-reject:
+|     type: http
+|     behavior: domain
+|     format: mrs
+|     url: https://fastly.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geosite/category-ads-all.mrs
+|     path: ./ruleset/ad-reject.mrs
+|     interval: 86400
+|   ip-private:
+|     type: http
+|     behavior: ipcidr
+|     format: mrs
+|     url: https://fastly.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geoip/private.mrs
+|     path: ./ruleset/ip-private.mrs
+|     interval: 86400
+|   site-google:
+|     type: http
+|     behavior: domain
+|     format: mrs
+|     url: https://fastly.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geosite/google.mrs
+|     path: ./ruleset/site-google.mrs
+|     interval: 86400
+|   site-apple-cn:
+|     type: http
+|     behavior: domain
+|     format: mrs
+|     url: https://fastly.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geosite/apple@cn.mrs
+|     path: ./ruleset/site-apple-cn.mrs
+|     interval: 86400
+|   site-microsoft-cn:
+|     type: http
+|     behavior: domain
+|     format: mrs
+|     url: https://fastly.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geosite/microsoft@cn.mrs
+|     path: ./ruleset/site-microsoft-cn.mrs
+|     interval: 86400
+|   site-apple:
+|     type: http
+|     behavior: domain
+|     format: mrs
+|     url: https://fastly.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geosite/apple.mrs
+|     path: ./ruleset/site-apple.mrs
+|     interval: 86400
+|   site-microsoft:
+|     type: http
+|     behavior: domain
+|     format: mrs
+|     url: https://fastly.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geosite/microsoft.mrs
+|     path: ./ruleset/site-microsoft.mrs
+|     interval: 86400
+|   site-steam-cn:
+|     type: http
+|     behavior: domain
+|     format: mrs
+|     url: https://fastly.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geosite/steam@cn.mrs
+|     path: ./ruleset/site-steam-cn.mrs
+|     interval: 86400
+|   site-category-game-platforms-download-cn:
+|     type: http
+|     behavior: domain
+|     format: mrs
+|     url: https://fastly.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geosite/category-game-platforms-download@cn.mrs
+|     path: ./ruleset/site-category-game-platforms-download-cn.mrs
+|     interval: 86400
+|   site-category-game-platforms-download:
+|     type: http
+|     behavior: domain
+|     format: mrs
+|     url: https://fastly.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geosite/category-game-platforms-download.mrs
+|     path: ./ruleset/site-category-game-platforms-download.mrs
+|     interval: 86400
+|   site-category-entertainment:
+|     type: http
+|     behavior: domain
+|     format: mrs
+|     url: https://fastly.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geosite/category-entertainment.mrs
+|     path: ./ruleset/site-category-entertainment.mrs
+|     interval: 86400
+|   site-futu:
+|     type: http
+|     behavior: domain
+|     format: mrs
+|     url: https://fastly.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geosite/futu.mrs
+|     path: ./ruleset/site-futu.mrs
+|     interval: 86400
+|   site-itiger:
+|     type: http
+|     behavior: domain
+|     format: mrs
+|     url: https://fastly.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geosite/itiger.mrs
+|     path: ./ruleset/site-itiger.mrs
+|     interval: 86400
+|   site-ibkr:
+|     type: http
+|     behavior: domain
+|     format: mrs
+|     url: https://fastly.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geosite/ibkr.mrs
+|     path: ./ruleset/site-ibkr.mrs
+|     interval: 86400
+|   site-cn:
+|     type: http
+|     behavior: domain
+|     format: mrs
+|     url: https://fastly.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geosite/cn.mrs
+|     path: ./ruleset/site-cn.mrs
+|     interval: 86400
+|   ip-cn:
+|     type: http
+|     behavior: ipcidr
+|     format: mrs
+|     url: https://fastly.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geoip/cn.mrs
+|     path: ./ruleset/ip-cn.mrs
+|     interval: 86400
+| rules:
+| - DOMAIN-SUFFIX,local,DIRECT
+| - DOMAIN-SUFFIX,arpa,DIRECT
+| - RULE-SET,ip-private,DIRECT,no-resolve
+| - RULE-SET,ad-reject,REJECT
+| - DOMAIN,ai-gateway.vercel.sh,AI Services
+| - DOMAIN,api.github.com,AI Services
+| - DOMAIN,apple-relay.apple.com,AI Services
+| - DOMAIN,apple-relay.cloudflare.com,AI Services
+| - DOMAIN,apple-relay.fastly-edge.com,AI Services
+| - DOMAIN,cp4.cloudflare.com,AI Services
+| - DOMAIN,gateway.ai.cloudflare.com,AI Services
+| - DOMAIN,gateway.icloud.com,AI Services
+| - DOMAIN,gspe1-ssl.ls.apple.com,AI Services
+| - DOMAIN,guzzoni.apple.com,AI Services
+| - DOMAIN-KEYWORD,openai,AI Services
+| - DOMAIN-SUFFIX,ai.com,AI Services
+| - DOMAIN-SUFFIX,anthropic.com,AI Services
+| - DOMAIN-SUFFIX,cerebras.ai,AI Services
+| - DOMAIN-SUFFIX,chat.com,AI Services
+| - DOMAIN-SUFFIX,chatgpt.com,AI Services
+| - DOMAIN-SUFFIX,claude.ai,AI Services
+| - DOMAIN-SUFFIX,claude.com,AI Services
+| - DOMAIN-SUFFIX,clipdrop.co,AI Services
+| - DOMAIN-SUFFIX,dify.ai,AI Services
+| - DOMAIN-SUFFIX,grok.com,AI Services
+| - DOMAIN-SUFFIX,groq.com,AI Services
+| - DOMAIN-SUFFIX,jasper.ai,AI Services
+| - DOMAIN-SUFFIX,meta.ai,AI Services
+| - DOMAIN-SUFFIX,oaistatic.com,AI Services
+| - DOMAIN-SUFFIX,oaiusercontent.com,AI Services
+| - DOMAIN-SUFFIX,openart.ai,AI Services
+| - DOMAIN-SUFFIX,perplexity.ai,AI Services
+| - DOMAIN-SUFFIX,poe.com,AI Services
+| - DOMAIN-SUFFIX,smoot.apple.com,AI Services
+| - DOMAIN-SUFFIX,sora.com,AI Services
+| - DOMAIN-SUFFIX,x.ai,AI Services
+| - DOMAIN-SUFFIX,wifiman.com,Default Proxy
+| - RULE-SET,site-google,Default Proxy
+| - RULE-SET,site-apple-cn,DIRECT
+| - RULE-SET,site-microsoft-cn,DIRECT
+| - RULE-SET,site-apple,Microsoft & Apple
+| - RULE-SET,site-microsoft,Microsoft & Apple
+| - RULE-SET,site-steam-cn,Steam Download
+| - RULE-SET,site-category-game-platforms-download-cn,DIRECT
+| - DOMAIN-SUFFIX,steamcontent.com,Steam Download
+| - DOMAIN-SUFFIX,steamserver.net,Steam Download
+| - DOMAIN,steampipe.akamaized.net,Steam Download
+| - DOMAIN,steam.apac.qtlglb.com,Steam Download
+| - RULE-SET,site-category-game-platforms-download,Steam Download
+| - RULE-SET,site-category-entertainment,Stream
+| - RULE-SET,site-futu,Securities
+| - RULE-SET,site-itiger,Securities
+| - RULE-SET,site-ibkr,Securities
+| - RULE-SET,site-cn,DIRECT
+| - RULE-SET,ip-cn,DIRECT,no-resolve
+| - MATCH,Final Match
+| tun:
+|   stack: mixed
+| proxies:
+| - name: Shadowsocks, without a method
+|   type: ss
+|   server: node-89501.example.com
+|   port: 30895
+|   password: canary-passwd-20895
+|   cipher: aes-128-gcm
+|   udp: true
+|   plugin: ""
+|   plugin-opts: ~
+| - name: Shadowsocks, method is aes-256-gcm
+|   type: ss
+|   server: node-89502.example.com
+|   port: 30895
+|   password: canary-passwd-20895
+|   cipher: aes-128-gcm
+|   udp: true
+|   plugin: ""
+|   plugin-opts: ~
+| - name: Shadowsocks, method is empty
+|   type: ss
+|   server: node-89503.example.com
+|   port: 30895
+|   password: canary-passwd-20895
+|   cipher: aes-128-gcm
+|   udp: true
+|   plugin: ""
+|   plugin-opts: ~
+| - name: Shadowsocks, method is null
+|   type: ss
+|   server: node-89504.example.com
+|   port: 30895
+|   password: canary-passwd-20895
+|   cipher: aes-128-gcm
+|   udp: true
+|   plugin: ""
+|   plugin-opts: ~
+| - name: Shadowsocks, method is a number
+|   type: ss
+|   server: node-89505.example.com
+|   port: 30895
+|   password: canary-passwd-20895
+|   cipher: aes-128-gcm
+|   udp: true
+|   plugin: ""
+|   plugin-opts: ~
+| - name: Shadowsocks, method is a list
+|   type: ss
+|   server: node-89506.example.com
+|   port: 30895
+|   password: canary-passwd-20895
+|   cipher: aes-128-gcm
+|   udp: true
+|   plugin: ""
+|   plugin-opts: ~
 | ...
 changes nothing
 

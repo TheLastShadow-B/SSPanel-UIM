@@ -15,7 +15,7 @@ import {
 } from '@panel/db/tools';
 import { changedTables, differences, type Change, type State } from '@panel/recorder';
 import { apply, quote, undo, type Session } from './apply.ts';
-import { PlaceError, splitSettings } from './places.ts';
+import { PlaceError, splitSettings, type Settings } from './places.ts';
 
 type Row = Readonly<Record<string, string | null>>;
 
@@ -52,7 +52,7 @@ export class Bench {
   readonly #first: Snapshot;
   #now: Snapshot;
   /** Settings of the table `config` that are not as at the start. */
-  #settings: Readonly<Record<string, string>> = {};
+  #settings: Settings['settings'] = {};
   /** The rows of the table `app_profile`, as text. At the start there is none. */
   #profiles = '[]';
 
@@ -122,23 +122,30 @@ export class Bench {
   }
 
   /**
-   * Gives these settings of `config` their values, and all others the ones they have at the start. The same with the
-   * profiles of `app_profile`: a format that is not named has no row.
+   * Gives these settings of `config` their values, and all others the ones they have at the start. null takes the row
+   * away, and it comes back with the next value. The same with the profiles of `app_profile`: a format that is not named
+   * has no row.
    */
-  async setSettings(settings: Readonly<Record<string, string>>): Promise<void> {
+  async setSettings(settings: Settings['settings']): Promise<void> {
     const { config: wanted, profiles } = splitSettings(settings);
     await this.#setProfiles(profiles);
-    const usual = new Map(
-      [...(this.#first.rows.get('config')?.values() ?? [])].map((row) => [itemOf(row), row['value']]),
-    );
+    const usual = new Map([...(this.#first.rows.get('config')?.values() ?? [])].map((row) => [itemOf(row), row]));
     const given = {
-      ...Object.fromEntries(Object.keys(this.#settings).map((item) => [item, usual.get(item) ?? ''])),
+      ...Object.fromEntries(Object.keys(this.#settings).map((item) => [item, usual.get(item)?.['value'] ?? ''])),
       ...wanted,
     };
-    const fresh = Object.entries(given).filter(([item, value]) => (this.#settings[item] ?? usual.get(item)) !== value);
+    const now = (item: string): string | null | undefined =>
+      Object.hasOwn(this.#settings, item) ? this.#settings[item] : usual.get(item)?.['value'];
+    const fresh = Object.entries(given).filter(([item, value]) => now(item) !== value);
+    // before anything is changed, so that a row that is away is never forgotten
+    const unknown = fresh.find(([item]) => !usual.has(item));
+    if (unknown) throw new PlaceError(`the table config has no setting "${unknown[0]}"`);
     for (const [item, value] of fresh) {
-      if (!usual.has(item)) throw new PlaceError(`the table config has no setting "${item}"`);
-      await this.#session.run('UPDATE config SET value = ? WHERE item = ?', [value, item]);
+      if (value === null) await this.#session.run('DELETE FROM config WHERE item = ?', [item]);
+      else if (now(item) === null) {
+        const row = { ...usual.get(item), value };
+        await apply(this.#session, { table: 'config', key: {}, after: row });
+      } else await this.#session.run('UPDATE config SET value = ? WHERE item = ?', [value, item]);
     }
     if (fresh.length > 0) await this.changes();
     this.#settings = wanted;

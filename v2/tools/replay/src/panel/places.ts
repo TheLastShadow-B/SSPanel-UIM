@@ -47,15 +47,15 @@ const plain = (value: unknown): string => (typeof value === 'string' ? value : J
 const partName = (profile: string, part: string): string => `app_profile/${profile}/${part}`;
 
 /** Takes the settings apart again: those of `config`, and the rows of `app_profile` by their format. */
-export function splitSettings(settings: Readonly<Record<string, string>>): {
-  readonly config: Readonly<Record<string, string>>;
+export function splitSettings(settings: Settings['settings']): {
+  readonly config: Settings['settings'];
   readonly profiles: ReadonlyMap<string, Readonly<Record<string, string>>>;
 } {
-  const config: Record<string, string> = {};
+  const config: Record<string, string | null> = {};
   const profiles = new Map<string, Record<string, string>>();
   for (const [name, value] of Object.entries(settings)) {
     const [, profile, part] = /^app_profile\/(\w+)\/(\w+)$/.exec(name) ?? [];
-    if (profile === undefined || part === undefined) config[name] = value;
+    if (profile === undefined || part === undefined || value === null) config[name] = value;
     else profiles.set(profile, { ...profiles.get(profile), [part]: value });
   }
   return { config, profiles };
@@ -64,8 +64,8 @@ export function splitSettings(settings: Readonly<Record<string, string>>): {
 /** Values for the new panel. */
 export interface Settings {
   readonly keys: Readonly<Record<string, string>>;
-  /** Of the table `config`, and the parts of profiles; see `splitSettings`. */
-  readonly settings: Readonly<Record<string, string>>;
+  /** Of the table `config`, and the parts of profiles; see `splitSettings`. null: the table has no such row. */
+  readonly settings: Readonly<Record<string, string | null>>;
 }
 
 /** A state that the new panel cannot be put into. */
