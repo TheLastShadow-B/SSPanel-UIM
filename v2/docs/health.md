@@ -36,12 +36,16 @@ Start it with `node apps/worker/src/main.ts` in `v2/`. It needs the keys of the 
 | `panel/panel` | no node checks in any more |
 
 - **A watcher is there to test nodes, and speaking is not testing.** One that speaks and has brought no result for three minutes, while a node that customers can see checks in, is a fault: perhaps it was given an empty list, or its customer has expired. Only a connection that works ends a fault of a watcher, and not that it speaks again.
-- **What is not known is never a fault of a node, and never fine.** A result counts for three minutes. While nobody tests a node, its open fault stays open, and a reminder says that its state is not known.
+- **What is not known is never a fault of a node, and never fine.** A result counts for three minutes. While nobody tests a node that was dead for everybody, its fault stays open, and a reminder says that its state is not known.
 - **A fault takes in those that it explains.** They end with the reason `taken_in`, and nothing is said about it. A node that fails through an entry that is dead is one of the nodes _affected_ by it, and has no fault of its own.
 - **Hidden nodes, and nodes that never checked in, have no faults.**
 - **Watchers do not test everything in the same second**, so results are compared by the time for which each holds (`compare.ts`). One that was made before the last change began is outdated, and is waited for, until 35 seconds after that change at most. The same is true when an entry or a watcher comes back: a node that was not tested since then is not blamed.
 - **Nobody waits for ever.** A node can fail and be good again each time before the other watchers have come round. It is waited for during 30 seconds altogether (`health_held`), and after that the last results of the others count as they are.
-- **A fault ends where it was seen.** When a node failed from some watchers only, it is over when one of those gets through. What the others say does not count, unless none of those tests the node any more, because they are switched off or silent themselves.
+- **A recovery is only told when somebody saw it.** When something failed from some watchers only (`china`, `watcher/node:7` and `entry/node:7`), it worked for the others all the time, so they cannot say that it is over. Those that saw it can, and they are in `detail.watchers`:
+  - All of them test it again, and it works: it is over.
+  - One of them says nothing about it, because it is silent or tests nothing: nobody knows (`unseen`). The fault stays open, without reminders; the watcher has a fault of its own. When it is back and it still fails, the same fault goes on, without a new message, and that does not count as coming and going.
+  - It has said nothing about it for an hour, or is switched off or deleted: then those that are left decide. When none is left, the fault ends with the reason `not_watched`, and the words do not say that it works again. While the worker itself could hear nobody, the hour does not run.
+- **A fault never ends before it began.** The table takes none that does.
 - **With one watcher in China** nobody can tell whether its own network is broken or all nodes are blocked there. It is a fault of the watcher, and the message says that it may be the nodes. A second one in China decides it.
 
 ## Times
@@ -55,6 +59,7 @@ They all stand in `times.ts`.
 | a fault | three failures in a row |
 | over | two good rounds, each with news of its own |
 | no check-in, no word from a watcher, or a watcher that tests nothing | 3 minutes, counted from when the worker began to listen |
+| a watcher that saw a fault and says nothing about it any more | it is waited for during an hour, and then it does not count any more |
 | comes and goes | the fourth time within an hour: one message, and none until an hour was quiet |
 | a reminder | after 30 minutes, then every 6 hours |
 | a mute, and a watcher that is switched off | 30 days at most |
@@ -93,7 +98,8 @@ The API stamps the check-ins, and the worker compares them with its own time. **
 - **Stored first, sent afterwards.** A message is stored in the transaction that changes the fault. Whatever happens to the worker, it is neither lost nor about something that did not happen.
 - **What breaks together is one message.** While something else has failed and is not certain yet, a message waits until 35 seconds after the first failure, which is a round of the watchers and a little more (`wait` in `times.ts`). What is found later than that is a second message. Nodes that die together are one message at most moments, sometimes two, and seldom three, by where in their round the watchers were. That is the price for 90 seconds; an entry is always one message, however many nodes are behind it.
 - **The end answers the first message**, with from when to when. When several were told together, it says which of them are still broken.
-- **A node that was hidden or deleted** ends with words that do not say it works again.
+- **A node that was hidden or deleted, or that nobody watches any more** who saw it fail, ends with words that do not say it works again: `不再监测 … 故障没有确认恢复`.
+- **Nobody is reminded** of a fault that those who saw it say nothing about for now, or of one that has just begun to work.
 - **A page is never told**, because the nodes are fine.
 - **That the last watcher is switched off**, or the last one in China, is told once, without reminders.
 - **Muted** (`health_mute`): the fault is kept, and nothing new is told about it, neither its begin nor a reminder. When the mute ends and the fault is still open, it is told then. **The end of a fault that somebody was told about is told all the same**, also during the mute: it answers a message that was sent, and otherwise the last word about the node would be that it is broken. The table takes no mute without an end and none that is longer than 30 days. Nothing makes mutes yet; that comes with the page.
@@ -150,7 +156,7 @@ A message can come twice only when nobody could note that it went out: the worke
 
 A watcher has no switch that stays off. `off_from` and `off_until` in `health_watcher` say from when until when nobody waits for it, and what it says meanwhile does not count. The table takes none that is longer than 30 days. After that time it is waited for again and has three minutes to speak. To switch it on earlier, set `off_until` to the present, and not to NULL. To be rid of it, delete its row.
 
-A fault that it had ends without the words that it works again. When no other watcher is left, or none in China, that is a fault of its own, because then nobody tests the nodes from there.
+A fault that it had ends without the words that it works again, and so does a fault of a node that nobody saw but this watcher. When no other watcher is left, or none in China, that is a fault of its own, because then nobody tests the nodes from there.
 
 ## What a watcher has to write
 

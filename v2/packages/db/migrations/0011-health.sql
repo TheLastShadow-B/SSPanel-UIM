@@ -56,7 +56,7 @@ CREATE TABLE IF NOT EXISTS health_fault (
   good_news bigint(20) unsigned DEFAULT NULL COMMENT 'The first good round after the last bad one, and NULL while there is none',
   good_at int(10) unsigned DEFAULT NULL COMMENT 'Since when it has been good',
   ended_at int(10) unsigned DEFAULT NULL COMMENT 'NULL while it is open',
-  end_reason enum('over','hidden','deleted','not_tested','taken_in') CHARACTER SET ascii COLLATE ascii_bin DEFAULT NULL COMMENT 'over: it works again. hidden and deleted: what it was about is not there any more. not_tested: nobody uses this entry any more. taken_in: another fault explains it',
+  end_reason enum('over','hidden','deleted','not_tested','not_watched','taken_in') CHARACTER SET ascii COLLATE ascii_bin DEFAULT NULL COMMENT 'over: it works again. hidden and deleted: what it was about is not there any more. not_tested: nobody uses this entry any more. not_watched: nobody who saw it tests it any more. taken_in: another fault explains it',
   taken_in_by bigint(20) unsigned DEFAULT NULL COMMENT 'The fault that explains it',
   message_id bigint(20) unsigned DEFAULT NULL COMMENT 'The message by which the operator heard of it first; NULL when nobody was told. The message is removed after some weeks',
   reminded_at int(10) unsigned DEFAULT NULL COMMENT 'The last reminder',
@@ -66,7 +66,8 @@ CREATE TABLE IF NOT EXISTS health_fault (
   KEY subject (subject, opened_at),
   KEY ended_at (ended_at, id),
   KEY end_told (end_told),
-  CONSTRAINT health_fault_open CHECK ((open_name IS NULL) = (ended_at IS NOT NULL))
+  CONSTRAINT health_fault_open CHECK ((open_name IS NULL) = (ended_at IS NOT NULL)),
+  CONSTRAINT health_fault_end CHECK (ended_at IS NULL OR ended_at >= began_at)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- The nodes that a fault takes away from customers, or cuts off from the panel.

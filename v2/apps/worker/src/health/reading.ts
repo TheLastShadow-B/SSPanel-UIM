@@ -1,6 +1,7 @@
 import {
   faultPlaces,
   healthTimes,
+  isOfSome,
   steps,
   type CarrierState,
   type Course,
@@ -59,7 +60,7 @@ const faultRow = z.object({
   message_id: rowId.nullable(),
   reminded_at: whole.nullable(),
   ended_at: whole.nullable(),
-  end_reason: z.enum(['over', 'hidden', 'deleted', 'not_tested', 'taken_in']).nullable(),
+  end_reason: z.enum(['over', 'hidden', 'deleted', 'not_tested', 'not_watched', 'taken_in']).nullable(),
 });
 const affectedRow = z.object({ fault_id: rowId, node_id: nodeId, node_name: z.string() });
 const muteRow = z.object({ subject: z.string(), begins_at: whole, ends_at: whole });
@@ -81,7 +82,7 @@ export interface OpenFault extends Course {
 }
 
 /** Why a fault has ended. */
-export type EndReason = 'over' | 'hidden' | 'deleted' | 'not_tested' | 'taken_in';
+export type EndReason = 'over' | 'hidden' | 'deleted' | 'not_tested' | 'not_watched' | 'taken_in';
 
 /** A fault that has ended. */
 export interface EndedFault {
@@ -116,7 +117,7 @@ export interface Facts {
   readonly mutes: readonly Mute[];
 }
 
-/** Results that are older say nothing about now, and only whether anybody still uses an entry. */
+/** Results that are older say nothing about now, and only whether anybody still uses an entry, or sees a fault. */
 const oldest = healthTimes.forgotten;
 
 /** Reads it all, the newest there is. Call it in the transaction that holds the row of the rounds. */
@@ -127,6 +128,17 @@ export async function readFacts(db: Unit, { now, log }: { readonly now: number; 
     .execute();
   const held = await db.selectFrom('health_held').select(['node_id', 'seconds', 'held_at']).execute();
   const nodes = await db.selectFrom('node').select(['id', 'name', 'type', 'node_heartbeat']).execute();
+  const faults = db
+    .selectFrom('health_fault')
+    .select(['id', 'place', 'subject', 'subject_name', 'unstable', 'detail', 'began_at', 'opened_at'])
+    .select(['good_news', 'good_at', 'message_id', 'reminded_at', 'ended_at', 'end_reason'])
+    .orderBy('id');
+  const open = await faults.where('open_name', 'is not', null).execute();
+  const untold = await faults.where('end_told', '=', 0).execute();
+  // who saw one of these may have fallen silent, and what counts is when they tested it last
+  const ofSome = open.filter(({ place }) => isOfSome(place)).map(({ subject }) => subject.split(/:(.*)/s));
+  const named = (kind: string): string[] => ofSome.flatMap(([one, id = '']) => (one === kind ? [id] : []));
+  const [nodesOfSome, entriesOfSome] = [named('node'), named('entry')];
   const results = await db
     .selectFrom('health_result')
     .select([
@@ -141,15 +153,14 @@ export async function readFacts(db: Unit, { now, log }: { readonly now: number; 
       'failures',
       'since',
     ])
-    .where('tested_at', '>', now - oldest)
+    .where((row) =>
+      row.or([
+        row('tested_at', '>', now - oldest),
+        ...(nodesOfSome.length > 0 ? [row('node_id', 'in', nodesOfSome)] : []),
+        ...(entriesOfSome.length > 0 ? [row('entry', 'in', entriesOfSome)] : []),
+      ]),
+    )
     .execute();
-  const faults = db
-    .selectFrom('health_fault')
-    .select(['id', 'place', 'subject', 'subject_name', 'unstable', 'detail', 'began_at', 'opened_at'])
-    .select(['good_news', 'good_at', 'message_id', 'reminded_at', 'ended_at', 'end_reason'])
-    .orderBy('id');
-  const open = await faults.where('open_name', 'is not', null).execute();
-  const untold = await faults.where('end_told', '=', 0).execute();
   const affected =
     open.length === 0
       ? []

@@ -112,11 +112,17 @@ function beginsToTell(news: News): readonly Some<OpenFault>[] {
 
 /**
  * The open faults of which the operator was told so long ago that they have to hear of them again. By message. Nobody
- * has to be reminded of a watcher that they have switched off, which ends by itself.
+ * has to be reminded of a watcher that they have switched off, which ends by itself, or of what nobody sees for now, or
+ * of what has just begun to work.
  */
 async function remindersToTell(db: Unit, news: News): Promise<readonly [string, Some<News['left'][number]>][]> {
   const known = news.left.filter(
-    ({ fault }) => fault.messageId !== null && kindOf(fault) !== 'watchers' && !isSilent(fault, news),
+    ({ fault, judgement }) =>
+      fault.messageId !== null &&
+      kindOf(fault) !== 'watchers' &&
+      judgement.state !== 'unseen' &&
+      (fault.unstable || fault.goodNews === null) &&
+      !isSilent(fault, news),
   );
   const messages = [...new Set(known.flatMap(({ fault }) => fault.messageId ?? []))];
   if (messages.length === 0) return [];

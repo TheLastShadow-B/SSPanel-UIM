@@ -11,6 +11,8 @@ import { failuresOfAFault, isAhead, times } from './times.ts';
  */
 export const faultPlaces = ['node', 'entry', 'china', 'watcher', 'page', 'panel'] as const;
 export type FaultPlace = (typeof faultPlaces)[number];
+/** Whether a fault of a node is one that only some watchers see, while others get through. */
+export const isOfSome = (place: FaultPlace): boolean => place === 'china' || place === 'watcher' || place === 'entry';
 
 /** What a fault is about. Together with the place it names a fault; only one of each can be open. */
 export type Subject =
@@ -62,6 +64,7 @@ export interface Seen {
     readonly lastCheckIn: number;
     readonly carriers: readonly CarrierState[];
   }[];
+  /** Of the last minutes, and the last ones of whatever an open fault is about that only some watchers saw. */
   readonly tests: readonly Tested[];
   /** The faults that are open. They explain things too. */
   readonly open: readonly Named[];
@@ -106,14 +109,15 @@ export interface Finding extends Named {
 /**
  * What has become of a fault that is open. `gone`: it was seen to be good, and `news` tells one such round from the
  * next. `waiting`: nothing to say yet, the watchers are at work. `failing`: it still fails, and where is not decided yet.
- * `unknown`: nobody knows. `taken_in`: another one explains it. `dropped`: there is nothing left that could be broken.
+ * `unknown`: nobody knows. `unseen`: one of those that saw it says nothing about it for now. `taken_in`: another one
+ * explains it. `dropped`: there is nothing left that could be broken, or nobody left who could see it.
  */
 export type Judgement =
   | { readonly state: 'present'; readonly finding: Finding }
   | { readonly state: 'gone'; readonly news: number; readonly at: number }
-  | { readonly state: 'waiting' | 'failing' | 'unknown' }
+  | { readonly state: 'waiting' | 'failing' | 'unknown' | 'unseen' }
   | { readonly state: 'taken_in'; readonly by: FaultName }
-  | { readonly state: 'dropped'; readonly reason: 'hidden' | 'deleted' | 'not_tested' };
+  | { readonly state: 'dropped'; readonly reason: 'hidden' | 'deleted' | 'not_tested' | 'not_watched' };
 
 export interface Diagnosis {
   readonly findings: ReadonlyMap<FaultName, Finding>;
@@ -121,8 +125,10 @@ export interface Diagnosis {
   readonly isSettling: boolean;
   /** The nodes that fail for certain, and about which it is not decided yet where. */
   readonly held: readonly number[];
-  judge(open: Named & { readonly unstable?: boolean; readonly detail?: FaultDetail }): Judgement;
+  judge(open: Open): Judgement;
 }
+/** A fault that is open, as far as the rules need it. */
+type Open = Named & { readonly unstable?: boolean; readonly detail?: FaultDetail };
 
 function groupBy<K, T>(items: readonly T[], key: (item: T) => K): Map<K, T[]> {
   const groups = new Map<K, T[]>();
@@ -143,10 +149,10 @@ const detailOf = (tests: readonly Tested[]): FaultDetail => ({
   reached: furthest(tests),
 });
 /** A connection that works, as news: the round that said so last, and since when it has been so. */
-const goodNews = (works: readonly Tested[]): Judgement => ({
+const goodNews = (works: readonly Tested[], sinceWhen = ({ since }: Tested): number => since): Judgement => ({
   state: 'gone',
   news: Math.max(...works.map(({ round }) => round)),
-  at: Math.max(...works.map(({ since }) => since)),
+  at: Math.max(...works.map(sinceWhen)),
 });
 
 /** What the watchers say about one node, or about one entry. */
@@ -515,23 +521,73 @@ class Round {
     );
   }
 
-  judge(open: Parameters<Diagnosis['judge']>[0]): Judgement {
+  judge(open: Open): Judgement {
     const exact = this.findings.get(faultName(open));
-    if (exact) return { state: 'present', finding: exact };
+    if (exact) return { state: 'present', finding: this.#withThoseAway(open, exact) };
     if (open.unstable === true) {
       const same = [...this.findings.values()].find(({ subject }) => subject === open.subject);
       if (same) return { state: 'present', finding: same };
     }
     const [kind, id = ''] = open.subject.split(/:(.*)/s);
     if (kind === 'node') return this.#judgeNode(open, Number(id));
-    if (kind === 'entry') return this.#judgeEntry(open.place, id);
+    if (kind === 'entry') return this.#judgeEntry(open, id);
     if (kind === 'watcher') return this.#judgeWatcher(Number(id));
     if (kind === 'watchers') return this.#judgeThoseThatAreOff(id === 'china' ? 'watchers:all' : 'watchers:china');
     if (kind === 'page') return this.#judgePage(Number(id) - 1);
     return this.#judgePanel(this.#seen.nodes.filter((node) => this.#hasFaults(node.id)));
   }
 
-  #judgeNode(open: Parameters<Diagnosis['judge']>[0], id: number): Judgement {
+  /**
+   * What the watchers that saw a fault say about it now. Only they can say that it is over, because it works for all
+   * others anyway. `away`: one that says nothing about it, for an hour at most, and after that it is as if it were
+   * switched off. Undefined: everybody can say it.
+   */
+  #thoseWhoSawIt({
+    place,
+    subject,
+    detail,
+  }: Open): { readonly tests: readonly Tested[]; readonly away: readonly number[] } | undefined {
+    const [kind, id = ''] = subject.split(/:(.*)/s);
+    const isPartly = kind === 'node' ? isOfSome(place) : kind === 'entry' && place === 'china';
+    if (!isPartly) return undefined;
+    const { now, listening, watchers, tests } = this.#seen;
+    const sawIt = watchers.filter((one) => detail?.watchers?.includes(one.id) ?? (place !== 'china' || one.inChina));
+    const isAbout = (test: Tested): boolean =>
+      kind === 'entry'
+        ? test.entry === id
+        : test.node === Number(id) && (place !== 'entry' || detail?.entries?.includes(test.entry) !== false);
+    const said = this.#tests.filter((test) => isAbout(test) && sawIt.some((one) => one.id === test.watcher));
+    const away = sawIt.filter((one) => {
+      if (said.some(({ watcher }) => watcher === one.id)) return false;
+      const last = Math.max(0, ...tests.filter((test) => test.watcher === one.id && isAbout(test)).map(({ at }) => at));
+      return now - lastHeard(last, Math.max(listening.since, one.onSince), now) < times.hour;
+    });
+    return { tests: said, away: away.map((one) => one.id) };
+  }
+
+  /** It is there, and nobody forgets those that saw it too and say nothing for now. */
+  #withThoseAway(open: Open, finding: Finding): Finding {
+    const away = this.#thoseWhoSawIt(open)?.away ?? [];
+    if (away.length === 0) return finding;
+    return {
+      ...finding,
+      detail: { ...finding.detail, watchers: numbers([...(finding.detail.watchers ?? []), ...away]) },
+    };
+  }
+
+  /** What those say who saw it. Undefined: everybody can say something about it. */
+  #askThoseWhoSawIt(open: Open): Judgement | undefined {
+    const sawIt = this.#thoseWhoSawIt(open);
+    if (!sawIt) return undefined;
+    if (sawIt.away.length > 0) return { state: 'unseen' };
+    if (sawIt.tests.length === 0) return { state: 'dropped', reason: 'not_watched' };
+    const { works, fails, isWaiting } = this.#compare(sawIt.tests);
+    if (works.length > 0) return goodNews(works);
+    if (fails.length > 0) return { state: 'failing' };
+    return { state: isWaiting ? 'waiting' : 'unknown' };
+  }
+
+  #judgeNode(open: Open, id: number): Judgement {
     const node = this.#nodes.get(id);
     if (!node) return { state: 'dropped', reason: 'deleted' };
     if (!node.visible) return { state: 'dropped', reason: 'hidden' };
@@ -542,34 +598,23 @@ class Round {
         return { state: 'taken_in', by: 'panel/panel' };
       return this.#judgePanel([node]);
     }
-    if (!view) return { state: 'unknown' };
-    if (view.explainedBy !== undefined) return { state: 'taken_in', by: view.explainedBy };
+    if (view?.explainedBy !== undefined) return { state: 'taken_in', by: view.explainedBy };
     const moved = (['china', 'entry', 'watcher'] as const)
       .map((place): FaultName => `${place}/node:${id}`)
       .find((name) => this.findings.has(name));
     if (moved !== undefined) return { state: 'taken_in', by: moved };
-    const { works, fails, isWaiting } = this.#waysOf(open, view);
+    const said = this.#askThoseWhoSawIt(open);
+    if (said?.state === 'unknown' && view?.isHeld === true) return { state: 'waiting' };
+    if (said) return said;
+    if (!view) return { state: 'unknown' };
+    const { works, fails, isWaiting } = view.all;
     if (works.length > 0) return goodNews(works);
     if (fails.length > 0) return { state: 'failing' };
     return { state: isWaiting || view.isHeld ? 'waiting' : 'unknown' };
   }
 
-  /**
-   * The connections to a node that a fault of it is about. When it failed only from some watchers, the others have
-   * nothing to say about it, unless none of those tests the node any more.
-   */
-  #waysOf({ place, detail }: Parameters<Diagnosis['judge']>[0], { all, inside, tests }: NodeView): Compared {
-    if (place === 'node') return all;
-    const concerned = (detail?.watchers ?? []).filter((id) => tests.some(({ watcher }) => watcher === id));
-    const counts = ({ watcher, entry }: Tested): boolean =>
-      (concerned.length === 0 || concerned.includes(watcher)) &&
-      (place !== 'entry' || detail?.entries?.includes(entry) !== false) &&
-      (place !== 'watcher' || !this.#inChina.has(watcher));
-    const ways = place === 'china' ? inside : all;
-    return { ...ways, works: ways.works.filter(counts), fails: ways.fails.filter(counts) };
-  }
-
-  #judgeEntry(place: FaultPlace, entry: string): Judgement {
+  #judgeEntry(open: Open, entry: string): Judgement {
+    const { place, detail } = open;
     const moved = (['entry', 'china'] as const)
       .map((other): FaultName => `${other}/entry:${entry}`)
       .find((name) => this.findings.has(name));
@@ -577,10 +622,17 @@ class Round {
     const view = this.#entries.get(entry);
     if (!view) {
       const last = Math.max(0, ...this.#seen.tests.filter((test) => test.entry === entry).map(({ at }) => at));
-      const isForgotten = this.#tests.length > 0 && this.#seen.now - last >= times.forgotten;
-      return isForgotten ? { state: 'dropped', reason: 'not_tested' } : { state: 'unknown' };
+      // those that could still see it test other things, and not this
+      const others = this.#tests.filter(
+        ({ watcher }) => place === 'entry' || detail?.watchers?.includes(watcher) !== false,
+      );
+      if (others.length > 0 && this.#seen.now - last >= times.forgotten)
+        return { state: 'dropped', reason: 'not_tested' };
     }
-    const { works, fails, isWaiting } = place === 'china' ? view.inside : view.all;
+    const said = this.#askThoseWhoSawIt(open);
+    if (said) return said.state === 'failing' ? { state: 'waiting' } : said;
+    if (!view) return { state: 'unknown' };
+    const { works, fails, isWaiting } = view.all;
     if (works.length > 0) return goodNews(works);
     return { state: isWaiting || fails.length > 0 ? 'waiting' : 'unknown' };
   }
@@ -609,7 +661,8 @@ class Round {
 
   #judgePage(index: number): Judgement {
     const came = this.#tests.filter(({ failures, pages }) => failures === 0 && pages[index] !== false);
-    return came.length > 0 ? goodNews(came) : { state: 'unknown' };
+    // the connection has worked for longer, which says nothing about the page
+    return came.length > 0 ? goodNews(came, ({ at }) => at) : { state: 'unknown' };
   }
 
   /** Whether one of these nodes has checked in again. */

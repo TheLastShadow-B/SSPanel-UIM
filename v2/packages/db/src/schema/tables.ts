@@ -162,8 +162,8 @@ export interface HealthFaultTable {
   good_at: Nullable<number>;
   /** int(10) unsigned: NULL while it is open */
   ended_at: Nullable<number>;
-  /** enum('over','hidden','deleted','not_tested','taken_in'): over: it works again. hidden and deleted: what it was about is not there any more. not_tested: nobody uses this entry any more. taken_in: another fault explains it */
-  end_reason: Nullable<'over' | 'hidden' | 'deleted' | 'not_tested' | 'taken_in'>;
+  /** enum('over','hidden','deleted','not_tested','not_watched','taken_in'): over: it works again. hidden and deleted: what it was about is not there any more. not_tested: nobody uses this entry any more. not_watched: nobody who saw it tests it any more. taken_in: another fault explains it */
+  end_reason: Nullable<'over' | 'hidden' | 'deleted' | 'not_tested' | 'not_watched' | 'taken_in'>;
   /** bigint(20) unsigned: The fault that explains it */
   taken_in_by: Nullable<Int64>;
   /** bigint(20) unsigned: The message by which the operator heard of it first; NULL when nobody was told. The message is removed after some weeks */

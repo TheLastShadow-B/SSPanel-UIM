@@ -83,7 +83,7 @@ function lasting(seconds: number): string {
 
 /** From when to when, and how long. Where the clock was set back in between, nobody knows how long. */
 function period(from: number, to: number, zone: string): string {
-  if (from > to) return `到 ${moment(to, zone)}`;
+  if (from >= to) return `到 ${moment(to, zone)}`;
   const sameDay = moment(from, zone).split(' ')[0] === moment(to, zone).split(' ')[0];
   return `${moment(from, zone)} 至 ${moment(to, zone, !sameDay)}，共 ${lasting(to - from)}`;
 }
@@ -238,7 +238,7 @@ export function began(faults: Some, setting: Setting): string {
 /** What has become of a fault that the operator was told about. */
 export interface Ended extends Told {
   readonly endedAt: number;
-  readonly reason: 'over' | 'hidden' | 'deleted' | 'not_tested';
+  readonly reason: 'over' | 'hidden' | 'deleted' | 'not_tested' | 'not_watched';
 }
 
 const called = (faults: readonly Told[]): string => {
@@ -254,6 +254,7 @@ const reasons = {
   hidden: '节点已隐藏',
   deleted: '节点已删除',
   not_tested: '已没有节点使用这个入口',
+  not_watched: '看到故障的观察点已停用，或者不再测试这里',
 } as const;
 
 /** The end of some or all of what one message was about. `left`: those of them that are still open. */

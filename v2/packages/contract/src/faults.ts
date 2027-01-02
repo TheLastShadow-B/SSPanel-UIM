@@ -84,13 +84,14 @@ export const fault = z
     certain: time.meta({ description: 'When it was certain. Three connections in a row have to fail' }),
     ended: time.nullable().meta({ description: 'Since when it works again. Null while it is open' }),
     end_reason: z
-      .enum(['over', 'hidden', 'deleted', 'not_tested', 'taken_in'])
+      .enum(['over', 'hidden', 'deleted', 'not_tested', 'not_watched', 'taken_in'])
       .nullable()
       .meta({
         description:
           '`over`: it works again. `hidden`, `deleted`: what it was about was hidden or deleted, or is a watcher that ' +
-          'was switched off, and nobody knows whether it would work. `not_tested`: no node uses this address any more. `taken_in`: another fault explains ' +
-          'it. Null while it is open',
+          'was switched off, and nobody knows whether it would work. `not_tested`: no node uses this address any more. ' +
+          '`not_watched`: those of the watchers that saw it were switched off, or have not tested it for an hour, and ' +
+          'nobody knows whether it works. `taken_in`: another fault explains it. Null while it is open',
       }),
     taken_in_by: id.nullable().meta({ description: 'The fault that explains it. Null for every other reason' }),
     affected: z.array(named).meta({

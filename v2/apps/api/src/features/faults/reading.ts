@@ -21,7 +21,7 @@ const faultRow = z.object({
   began_at: whole,
   opened_at: whole,
   ended_at: whole.nullable(),
-  end_reason: z.enum(['over', 'hidden', 'deleted', 'not_tested', 'taken_in']).nullable(),
+  end_reason: z.enum(['over', 'hidden', 'deleted', 'not_tested', 'not_watched', 'taken_in']).nullable(),
   taken_in_by: number.nullable(),
   message_id: number.nullable(),
   waiting_id: number.nullable(),

@@ -653,15 +653,82 @@ describe('what has become of a fault that is open', () => {
   test('a node is over from China only when a watcher in China says so', () => {
     const judge = (tests: readonly Tested[]) => diagnose(seen({ tests })).judge({ place: 'china', subject: 'node:2' });
     expect(judge(working).state).toBe('gone');
-    expect(judge(working.filter(({ watcher }) => watcher === abroad)).state).toBe('unknown');
+    const old = { at: now - 200, since: now - 200 };
+    expect(judge(working.map((one) => (one.watcher === inside ? { ...one, ...old } : one))).state).toBe('unseen');
+  });
+
+  describe('from China, and the one that saw it', () => {
+    const third = 3;
+    const china = { place: 'china', subject: 'node:2', detail: { watchers: [inside] } } as const;
+    const entry = { place: 'china', subject: `entry:${e1}`, detail: { watchers: [inside] } } as const;
+    /** The third watcher is in China too, and gets through everywhere. The first one said something so long ago. */
+    const after = (seconds: number, more: Partial<Seen> = {}): Diagnosis => {
+      const tests = table([1, 2, 3], [e1], () => false).flatMap((test) =>
+        test.watcher === inside
+          ? [{ ...test, at: now - seconds, since: now - seconds, failures: 3, reached: 'name' as const }]
+          : [test, { ...test, watcher: third }],
+      );
+      const watchers = [
+        watcherOf(inside, { heardAt: now - seconds }),
+        watcherOf(abroad),
+        watcherOf(third, { inChina: true }),
+      ];
+      return diagnose(seen({ tests, watchers, ...more }));
+    };
+
+    const both = [
+      ['a node', china],
+      ['an entry', entry],
+    ] as const;
+    test.each(both)('is silent: nobody knows, and after an hour nobody watches it: %s', (_, open) => {
+      expect(after(180).judge(open)).toEqual({ state: 'unseen' });
+      expect(after(3599).judge(open)).toEqual({ state: 'unseen' });
+      expect(after(3600).judge(open)).toEqual({ state: 'dropped', reason: 'not_watched' });
+      // the worker was away, and could not hear it either
+      const listening = { since: now - 60, nodesSince: now - 60 };
+      expect(after(3600, { listening }).judge(open)).toEqual({ state: 'unseen' });
+    });
+
+    test.each(both)('is switched off or deleted: nobody watches it, at once: %s', (_, open) => {
+      const watchers = [watcherOf(abroad), watcherOf(third, { inChina: true })];
+      expect(after(20, { watchers }).judge(open)).toEqual({ state: 'dropped', reason: 'not_watched' });
+    });
+
+    test('was switched on again a while ago: it has an hour to test', () => {
+      const on = (seconds: number) => [
+        watcherOf(inside, { heardAt: now - 9000, onSince: now - seconds }),
+        watcherOf(abroad),
+      ];
+      expect(after(9000, { watchers: on(3599) }).judge(china)).toEqual({ state: 'unseen' });
+      expect(after(9000, { watchers: on(3600) }).judge(china)).toEqual({ state: 'dropped', reason: 'not_watched' });
+    });
+
+    test('tests other nodes, and nobody tests this entry any more: no node uses it', () => {
+      const tests = [
+        ...direct([1, 2, 3], () => false),
+        ...table([1], [e1], () => true).map((one) => ({ ...one, at: now - 600 })),
+      ];
+      expect(diagnose(seen({ tests })).judge(entry)).toEqual({ state: 'dropped', reason: 'not_tested' });
+    });
+
+    test('is not forgotten while it is silent and another one fails too', () => {
+      const tests = direct([1, 2, 3], (watcher, node) => watcher === inside && node === 2);
+      const watchers = [watcherOf(inside), watcherOf(abroad), watcherOf(third, { inChina: true, heardAt: now - 900 })];
+      const old = direct([2], () => true).map((one) => ({ ...one, watcher: third, at: now - 900 }));
+      const judged = diagnose(seen({ tests: [...tests, ...old], watchers })).judge({
+        ...china,
+        detail: { watchers: [inside, third] },
+      });
+      expect(judged).toMatchObject({ state: 'present', finding: { detail: { watchers: [inside, third] } } });
+    });
   });
 
   test('a way through an entry is over only when that way was tested', () => {
     const open = { place: 'entry', subject: 'node:2', detail: { entries: [e1] } } as const;
     const all = table([1, 2, 3], [e1, e2], () => false);
     expect(diagnose(seen({ tests: all })).judge(open).state).toBe('gone');
-    const without = all.filter(({ node, entry }) => node !== 2 || entry !== e1);
-    expect(diagnose(seen({ tests: without })).judge(open).state).toBe('unknown');
+    const without = all.map((one) => (one.node === 2 && one.entry === e1 ? { ...one, at: now - 200 } : one));
+    expect(diagnose(seen({ tests: without })).judge(open).state).toBe('unseen');
   });
 
   test('a check-in is news by its time, and an old one is none', () => {

@@ -7,6 +7,7 @@ export {
   diagnose,
   faultName,
   faultPlaces,
+  isOfSome,
   watcherTroubles,
   type Diagnosis,
   type FaultDetail,
