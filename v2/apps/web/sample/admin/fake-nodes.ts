@@ -106,15 +106,61 @@ const rates: Readonly<Record<number, Rate>> = {
   10: { mode: 'dynamic', value: 3, now: 1, dynamic: { ...hours, in_use: false, max_hour: 4, min_hour: 22 } },
 };
 
+const hidden = { hidden: true };
+type Config = Pick<WholeNode, 'config' | 'config_problem'>;
+const config = (settings: WholeNode['config']): Config => ({ config: settings, config_problem: null });
+/** The settings of some of them, by their number. The others have none. */
+const configs: Readonly<Record<number, Config>> = {
+  2: config({
+    offset_port_node: 443,
+    host: 'www.example.com',
+    Hy2Opts: {
+      up_mbps: 100,
+      down_mbps: 500,
+      obfs: 'salamander',
+      obfs_password: hidden,
+      hop_ports: '20000-20100',
+      masquerade: { type: 'proxy', url: { hidden: true, host: 'www.example.com' }, rewrite_host: true },
+    },
+  }),
+  3: config({
+    offset_port_user: '443',
+    offset_port_node: '8443',
+    network: 'tcp',
+    security: 'reality',
+    flow: 'xtls-rprx-vision',
+    host: '',
+    something_new: hidden,
+    'reality-opts': {
+      dest: 'www.example.com:443',
+      server_names: ['www.example.com', 'example.com'],
+      private_key: hidden,
+      short_ids: ['', '0123abcd'],
+      min_client_ver: null,
+    },
+  }),
+  5: { config: null, config_problem: 'unreadable' },
+  // what is long, has markup, or is a list where nobody expects one
+  12: config({
+    offset_port_user: 443,
+    host: '<b onclick="alert(1)">www.example.com</b> &amp; <i>"cdn"</i>',
+    path: `/live/${'0123456789abcdef'.repeat(16)}?ed=2048`,
+    a_name_that_nobody_knows_and_that_is_much_longer_than_a_phone_has_room_for_in_one_line: hidden,
+    'ws-opts': [{ path: '/a', headers: { Host: 'www.example.com', Authorization: hidden } }, hidden],
+    'reality-opts': {
+      server_names: ['a-name-that-is-so-long-that-it-needs-a-line-of-its-own.cdn.example.com', 'example.com'],
+    },
+  }),
+};
+
 const wholeOf = (node: NodeRow): WholeNode => ({
   ...node,
   country_source: node.country === null ? null : node.id % 2 === 0 ? 'set' : 'recognised',
   protocol_number: 12,
   speed_limit_mbps: node.id % 2 === 0 ? 200 : null,
   rate: rates[node.id] ?? { mode: 'fixed', value: 1, now: 1, dynamic: null },
-  config: {},
-  config_problem: 'empty',
-  resolved: { ipv4: '192.0.2.10', ipv6: null },
+  ...(configs[node.id] ?? { config: null, config_problem: 'empty' }),
+  resolved: { ipv4: '192.0.2.10', ipv6: node.id % 2 === 0 ? '2001:db8:1234:5678:9abc:def0:1234:5678' : null },
 });
 
 type Trouble = Connectivity['troubles'][number];
