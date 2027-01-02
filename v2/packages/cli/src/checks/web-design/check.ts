@@ -1,13 +1,11 @@
 import { readFileSync, rmSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { exec } from '../../lib/exec.ts';
+import { exec, pagesHangAfter } from '../../lib/exec.ts';
 import { array, object, parseJson, string } from '../../lib/json.ts';
 import { out } from '../../lib/paths.ts';
 import type { Check } from '../../runner/check.ts';
 
 const report = resolve(out, 'web-design.json');
-/** In seconds, and only for a run that hangs. It has to be less than the limit of "exec", which lets nobody speak. */
-const limit = 300;
 
 const check: Check = {
   name: 'web-design',
@@ -18,7 +16,7 @@ const check: Check = {
   async run() {
     rmSync(report, { force: true });
     const { code, output } = await exec('timeout', [
-      String(limit),
+      String(pagesHangAfter),
       'node',
       'apps/web/tools/design.ts',
       resolve(out, 'web'),
@@ -26,7 +24,7 @@ const check: Check = {
     ]);
     // it says what it was at when it is stopped
     if (code === 124)
-      return { notRun: `the browser run was not done after ${limit} seconds: ${output.trim().slice(-2000)}` };
+      return { notRun: `the browser run was not done after ${pagesHangAfter} seconds: ${output.trim().slice(-2000)}` };
     if (code !== 0) return { notRun: `the browser run failed with exit code ${code}: ${output.trim().slice(0, 2000)}` };
     const found = object(parseJson(readFileSync(report, 'utf8')), 'the report');
     const looks = array(found['looks'], 'looks').map((entry) => {
