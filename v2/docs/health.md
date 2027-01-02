@@ -127,10 +127,13 @@ When one of the settings is missing, empty or not what it has to be, nobody is t
 | --- | --- |
 | 429 | nothing is sent for as long as it says, but for 10 minutes at most: it can ask for a whole day |
 | 400 | this message waits longer and longer, from a minute up to an hour, and the others go on |
-| the request went out, and no answer came back, or one that is none of Telegram | the same, because nobody knows whether Telegram took the message |
-| everything else, also a connection that cannot be opened | nothing is sent for 15, 30, 60 and then 120 seconds |
+| the request went out, and no answer came back, or one that is none of Telegram, such as the page of a gateway | the message is **in doubt**: nobody knows whether Telegram took it, and every further try can be one more copy. It waits as with 400, and Telegram is asked who the bot is (`getMe`), which changes nothing |
+| everything else, also a connection that cannot be opened | nothing is sent for 15, 30, 60 and then 75 seconds |
 
-The third row is why the request is made with `node:http` and not with `fetch`, which does not say whether a request had left when it failed. A proxy in front of Telegram that loses the answers would otherwise bring the same message every two minutes for ever. As it is, it comes again after 1, 2, 4, 8, 16, 32 and then every 60 minutes.
+The third row is why the request is made with `node:http` and not with `fetch`, which does not say whether a request had left when it failed. **The question decides who is at fault:**
+
+- **It is not answered either: Telegram is away.** Nothing is sent for 15, 30, 60 and then 75 seconds, as in the last row, and then it is asked again. As soon as it answers, every message in doubt is due. So whatever waited is out within two minutes after Telegram is back.
+- **It is answered: it is about this message.** The others go on. When one of them goes out, those in doubt are due once more, in the same transaction. Otherwise a proxy that loses the answers about messages brings the same one again after 1, 2, 4, 8, 16, 32 and then every 60 minutes, and not every minute for ever.
 
 No message is given up, and none is removed while it waits. There is one exception: when a message failed by itself and its fault ends meanwhile, only the end is sent. It tells everything, and the old message after it would say that the node is broken when it works again. When the operator has heard nothing for five minutes, the log says so with the level `error`, and again every hour: `nobody hears of faults: Telegram takes no message`. Every round of sending decides about that, also one that tries nothing because it has to wait.
 

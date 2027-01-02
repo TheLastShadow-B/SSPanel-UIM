@@ -2,7 +2,7 @@ import { once } from 'node:events';
 import { createServer, type Socket } from 'node:net';
 import { afterEach, describe, expect, test } from 'vitest';
 import { chat, token } from '../testing/telegram.ts';
-import { sendMessage } from './telegram.ts';
+import { askWhoItIs, sendMessage } from './telegram.ts';
 
 const recipient = { token, chat };
 const head = 'HTTP/1.1 200 OK\r\ncontent-type: application/json\r\n';
@@ -74,6 +74,51 @@ describe('nobody knows whether Telegram has the message, when', () => {
     const address = await serve((socket) => void socket.once('data', () => void socket.write(answer)));
     const reason = '502, an answer that is none of Telegram';
     expect(await send(`http://${address}`)).toEqual({ result: 'unknown', reason });
+  });
+});
+
+describe('whether Telegram is there', () => {
+  const answering = (status: string, body: string) =>
+    serve(
+      (socket) =>
+        void socket.once(
+          'data',
+          () => void socket.write(`HTTP/1.1 ${status}\r\ncontent-length: ${body.length}\r\n\r\n${body}`),
+        ),
+    );
+  const askAt = (address: string) => askWhoItIs({ url: `http://${address}`, limitMs: 300, recipient });
+
+  test('it is, when it says who the bot is', async () => {
+    expect(await askAt(await answering('200 OK', '{"ok":true,"result":{"id":1,"is_bot":true}}'))).toEqual({
+      result: 'there',
+    });
+  });
+
+  test.each([
+    [
+      'somebody else answers',
+      '502 Bad Gateway',
+      '<html></html>',
+      { reason: '502, an answer that is none of Telegram' },
+    ],
+    ['somebody else says that all is well', '200 OK', 'ok', { reason: '200, an answer that is none of Telegram' }],
+    [
+      'it wants to be left alone',
+      '429 Too Many Requests',
+      '{"ok":false,"description":"later","parameters":{"retry_after":7}}',
+      { reason: '429, later', waitSeconds: 7 },
+    ],
+    ['it does not know the bot', '401 Unauthorized', '{"ok":false,"description":"who"}', { reason: '401, who' }],
+  ])('it is not, when %s', async (_, status, body, why) => {
+    expect(await askAt(await answering(status, body))).toEqual({ result: 'failed', ...why });
+  });
+
+  test('it is not, when no answer comes, or nobody is at the address', async () => {
+    const address = await serve(() => undefined);
+    expect(await askAt(address)).toEqual({ result: 'failed', reason: 'no answer within 300 ms' });
+    await close?.();
+    close = undefined;
+    expect(await askAt(address)).toMatchObject({ result: 'failed' });
   });
 });
 

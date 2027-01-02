@@ -2,14 +2,14 @@ import { DatabaseError, transaction, type Database, type Unit } from '@panel/db'
 import { readRecipient, type Log, type Recipient } from '@panel/program';
 import { z } from 'zod';
 import type { Unheard } from '../unheard.ts';
-import { sendMessage, type Outcome } from './telegram.ts';
+import { askWhoItIs, sendMessage, type Failed, type Outcome } from './telegram.ts';
 
 const way = 'telegram';
 
 /** Telegram can ask for a whole day. It is asked again after this time all the same, because one try does no harm. */
 const longestWait = 600;
-/** How long nothing is sent after so many failures in a row. */
-const waitOfWay = (failures: number): number => Math.min(15 * 2 ** (failures - 1), 120);
+/** How long nothing is sent after so many failures in a row. Whatever waits is out two minutes after Telegram is back. */
+const waitOfWay = (failures: number): number => Math.min(15 * 2 ** (failures - 1), 75);
 /** How long a message waits by itself that Telegram refused, or whose answer was lost, so many times. Others go out. */
 const waitOfMessage = (failures: number): number => Math.min(60 * 2 ** (failures - 1), 3600);
 
@@ -27,6 +27,7 @@ const waitingRow = z.object({
   reply_to: id.nullable(),
   failures: z.int(),
   tried_at: z.int().nullable(),
+  in_doubt: z.int().transform((value) => value !== 0),
   created_at: z.int(),
 });
 type Waiting = z.output<typeof waitingRow>;
@@ -64,6 +65,8 @@ export class Sender {
   readonly #limitMs: number;
   /** What went out while the database could not note it. */
   #unnoted: readonly Sent[] = [];
+  /** What was tried since `send` began. None is tried twice at a time. */
+  readonly #tried = new Set<string>();
   /** Why the last message did not go out. */
   #reason = 'it took none before this worker began';
   #isStopped = false;
@@ -87,6 +90,7 @@ export class Sender {
 
   /** Sends everything that is due, until something fails. */
   async send(): Promise<void> {
+    this.#tried.clear();
     while (!this.#isStopped && (await this.#sendNext())) {
       // one after the other
     }
@@ -116,7 +120,7 @@ export class Sender {
     const now = this.#now();
     const waiting = await trx
       .selectFrom('health_message')
-      .select(['id', 'kind', 'reply_to', 'failures', 'tried_at', 'created_at'])
+      .select(['id', 'kind', 'reply_to', 'failures', 'tried_at', 'in_doubt', 'created_at'])
       .where('sent_at', 'is', null)
       .orderBy('id')
       .execute();
@@ -129,13 +133,16 @@ export class Sender {
       }
       // One that failed is not tried again when its end waits too: that tells everything, and has to be the last word.
       const answered = new Set(messages.map(answeredBy));
-      const next = isDue(sender.tried_at, sender.wait_s, now)
-        ? messages.find(
-            ({ id, failures, tried_at }) =>
-              failures === 0 || (!answered.has(id) && isDue(tried_at, waitOfMessage(failures), now)),
-          )
-        : undefined;
-      if (next) return this.#try(trx, { sender, messages, next, recipient });
+      if (isDue(sender.tried_at, sender.wait_s, now)) {
+        const next = messages.find(
+          ({ id, failures, tried_at }) =>
+            !this.#tried.has(id) &&
+            (failures === 0 || (!answered.has(id) && isDue(tried_at, waitOfMessage(failures), now))),
+        );
+        if (next) return this.#try(trx, { sender, messages, next, recipient });
+        const isInDoubt = messages.some(({ in_doubt }) => in_doubt);
+        if (sender.failures > 0 && isInDoubt) return this.#askWhetherItIsThere(trx, { sender, messages, recipient });
+      }
     }
     this.#sayWhetherHeard(sender, messages, now);
     return false;
@@ -156,6 +163,7 @@ export class Sender {
       readonly recipient: Recipient;
     },
   ): Promise<boolean> {
+    this.#tried.add(next.id);
     const outcome = await this.#deliver(trx, next.id, recipient);
     if (outcome.result === 'sent') {
       const sent: Sent = {
@@ -166,30 +174,85 @@ export class Sender {
       };
       this.#unnoted = [...this.#unnoted, sent];
       await this.#note(trx, sent);
-      if (sender.failures > 0) this.#log.info('Telegram takes messages again');
-      await this.#keep(trx, { failures: 0, failing_since: null, tried_at: null, wait_s: 0 });
+      await this.#isBack(trx, sender);
       return true;
     }
-    const at = this.#now();
+    if (outcome.result === 'failed') {
+      await this.#rest(trx, { sender, messages, message: next.id }, outcome);
+      return false;
+    }
+    // it concerns this message alone, and when Telegram has taken it, every further try makes one more of it
     const { result, reason } = outcome;
     this.#reason = reason;
-    if (result !== 'failed') {
-      // it concerns this message alone, and when Telegram has taken it, every further try makes one more of it
-      const failures = next.failures + 1;
-      const what =
-        result === 'refused' ? 'Telegram did not take a message' : 'nobody knows whether Telegram took a message';
-      this.#log.warn({ message: next.id, reason, failures, seconds: waitOfMessage(failures) }, what);
-      await trx.updateTable('health_message').set({ failures, tried_at: at }).where('id', '=', next.id).execute();
-      return true;
+    const failures = next.failures + 1;
+    const isInDoubt = result === 'unknown';
+    this.#log.warn(
+      { message: next.id, reason, failures, seconds: waitOfMessage(failures) },
+      isInDoubt ? 'nobody knows whether Telegram took a message' : 'Telegram did not take a message',
+    );
+    await trx
+      .updateTable('health_message')
+      .set({ failures, tried_at: this.#now(), in_doubt: Number(isInDoubt) })
+      .where('id', '=', next.id)
+      .execute();
+    return isInDoubt ? this.#askWhetherItIsThere(trx, { sender, messages, recipient }) : true;
+  }
+
+  /**
+   * An answer was lost. Whether that was for the message or for Telegram itself is told by a question that changes
+   * nothing. While that one is not answered either, nothing is sent, and it is asked again. As soon as it is, whatever
+   * waits for its answer is due. Returns whether a message may follow.
+   */
+  async #askWhetherItIsThere(
+    trx: Unit,
+    {
+      sender,
+      messages,
+      recipient,
+    }: { readonly sender: SenderState; readonly messages: readonly Waiting[]; readonly recipient: Recipient },
+  ): Promise<boolean> {
+    const outcome = await askWhoItIs({ url: this.#url, limitMs: this.#limitMs, recipient });
+    if (outcome.result === 'failed') {
+      await this.#rest(trx, { sender, messages }, outcome);
+      return false;
     }
+    if (sender.failures > 0) {
+      await this.#isBack(trx, sender);
+      await trx
+        .updateTable('health_message')
+        .set({ tried_at: null })
+        .where('sent_at', 'is', null)
+        .where('in_doubt', '=', 1)
+        .execute();
+    }
+    return true;
+  }
+
+  /** Nothing is sent for a while. */
+  async #rest(
+    trx: Unit,
+    {
+      sender,
+      messages,
+      message,
+    }: { readonly sender: SenderState; readonly messages: readonly Waiting[]; readonly message?: string },
+    { reason, waitSeconds }: Failed,
+  ): Promise<void> {
+    const at = this.#now();
+    this.#reason = reason;
     const failures = sender.failures + 1;
-    const wait = Math.min(outcome.waitSeconds ?? waitOfWay(failures), longestWait);
-    this.#log.warn({ message: next.id, reason, failures, seconds: wait }, 'Telegram did not take a message');
+    const wait = Math.min(waitSeconds ?? waitOfWay(failures), longestWait);
+    const what = message === undefined ? 'Telegram does not answer' : 'Telegram did not take a message';
+    this.#log.warn({ message, reason, failures, seconds: wait }, what);
     const since = sender.failing_since !== null && sender.failing_since <= at ? sender.failing_since : at;
     const state: SenderState = { failures, failing_since: since, tried_at: at, wait_s: wait };
     await this.#keep(trx, state);
     this.#sayWhetherHeard(state, messages, at);
-    return false;
+  }
+
+  async #isBack(trx: Unit, sender: SenderState): Promise<void> {
+    if (sender.failures > 0) this.#log.info('Telegram takes messages again');
+    await this.#keep(trx, { failures: 0, failing_since: null, tried_at: null, wait_s: 0 });
   }
 
   /**
@@ -246,6 +309,14 @@ export class Sender {
       .updateTable('health_message')
       .set({ sent_at: at, telegram_id: BigInt(telegramId) })
       .where('id', '=', message)
+      .execute();
+    // Telegram answers, so what waits for an answer that was lost is tried again, but for what was tried just now
+    await trx
+      .updateTable('health_message')
+      .set({ tried_at: null })
+      .where('sent_at', 'is', null)
+      .where('in_doubt', '=', 1)
+      .where('id', 'not in', [message, ...this.#tried])
       .execute();
     if (answers === null) return;
     // the end has overtaken it, so it does not wait any more, and has no number that anything could answer

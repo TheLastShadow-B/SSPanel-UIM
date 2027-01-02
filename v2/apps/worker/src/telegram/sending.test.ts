@@ -7,7 +7,7 @@ import { openDatabase } from '@panel/db';
 import { testDatabase } from '@panel/db/testing';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { gateTo } from '../testing/gate.ts';
-import { refuse, token, chat, type Behaviour } from '../testing/telegram.ts';
+import { refuse, saysWhoItIs, token, chat, type Behaviour } from '../testing/telegram.ts';
 import { through, World } from '../testing/world.ts';
 
 // hours of the panel pass in some of them, and the machine has other things to do as well
@@ -32,6 +32,13 @@ async function begin(nodes = 4, settings?: Readonly<Record<string, string>>): Pr
 const dies = (...dead: readonly number[]): void => {
   world.path = ({ node }) => (dead.includes(node) ? 'name' : 'page');
 };
+/** What a gateway says that stands before Telegram and does not reach it. */
+const page =
+  (status: number): Behaviour =>
+  ({ response }) => {
+    response.writeHead(status, { 'content-type': 'text/html' });
+    response.end(`<html>${status}</html>`);
+  };
 const messages = () =>
   world.db.selectFrom('health_message').select(['id', 'kind', 'sent_at', 'telegram_id']).orderBy('id').execute();
 
@@ -57,6 +64,70 @@ describe('Telegram does not take a message', () => {
     await world.pass(135);
     expect(world.heard()).toEqual(['节点故障：节点 2']);
     expect(world.logged).toContain('Telegram takes messages again');
+  });
+
+  // it comes back at different moments of the longest wait
+  test.each<[string, number, Behaviour]>([
+    ['a gateway answers with a page', 2400, page(502)],
+    ['a gateway answers with a page', 2430, page(502)],
+    ['it hangs up', 2400, ({ response }) => void response.destroy()],
+    ['it hangs up', 2430, ({ response }) => void response.destroy()],
+    ['it gives no answer at all', 2415, () => undefined],
+  ])(
+    'away for 40 minutes, and %s (%i s): when it is back, everything comes within two minutes, once',
+    async (_, seconds, behaviour) => {
+      await begin();
+      world.telegram.behave(behaviour);
+      dies(2);
+      await world.pass(1200);
+      world.path = ({ node, watcher }) => (node === 2 || (node === 3 && watcher === 1) ? 'name' : 'page');
+      await world.pass(seconds - 1200);
+      expect(world.heard()).toEqual([]);
+      world.telegram.behave();
+      await world.pass(120);
+      expect(world.heard()).toEqual(['节点故障：节点 2', '国内连不上节点：节点 3']);
+      await world.pass(300);
+      expect(world.heard()).toEqual([]);
+    },
+  );
+
+  test('a message goes out: one whose answer was lost is due at once, and comes once more', async () => {
+    await begin();
+    dies(2);
+    // only the answers about messages are lost, so nothing but a message shows that they arrive again
+    world.telegram.behave(({ take }) => void take(), saysWhoItIs);
+    // the next time would be after a quarter of an hour
+    await world.pass(600);
+    world.heard();
+    world.path = ({ node, watcher }) => (node === 2 || (node === 3 && watcher === 1) ? 'name' : 'page');
+    world.telegram.behave();
+    await world.pass(120);
+    expect(world.heard()).toEqual(['国内连不上节点：节点 3', '节点故障：节点 2']);
+    expect((await messages()).filter(({ sent_at }) => sent_at === null)).toEqual([]);
+  });
+
+  test('the answer about one message is lost each time, and others go out: each brings it once more at most', async () => {
+    await begin(6);
+    world.telegram.behave((answer) => {
+      const id = answer.take();
+      if (answer.message.text.startsWith('节点故障：节点 2')) return;
+      answer.response.writeHead(200, { 'content-type': 'application/json' });
+      answer.response.end(JSON.stringify({ ok: true, result: { message_id: id } }));
+    }, saysWhoItIs);
+    dies(2);
+    await world.pass(600);
+    const before = world.heard().length;
+    expect(before).toBeLessThanOrEqual(4);
+    // three messages in the same round
+    world.path = ({ node, watcher, entry }) =>
+      node === 2 || (node === 3 && watcher === 1) || (node === 4 && watcher === 2) || entry === '192.0.2.5'
+        ? 'name'
+        : 'page';
+    await world.pass(120);
+    const heard = world.heard();
+    const again = heard.filter((line) => line === '节点故障：节点 2');
+    expect(heard.length - again.length).toBeGreaterThanOrEqual(2);
+    expect(again.length).toBeLessThanOrEqual(heard.length - again.length);
   });
 
   test('429: nothing at all is sent for as long as it says', async () => {
@@ -92,7 +163,7 @@ describe('Telegram does not take a message', () => {
     expect(world.heard()).toEqual(['节点故障：节点 2']);
   });
 
-  test.each<[string, Behaviour]>([
+  const oddAnswers: readonly [string, Behaviour][] = [
     ['gets lost', ({ take }) => void take()],
     [
       'makes no sense',
@@ -108,21 +179,35 @@ describe('Telegram does not take a message', () => {
         response.destroy();
       },
     ],
-  ])('it takes the message and its answer %s: the same one comes less and less often', async (_, behaviour) => {
-    await begin();
-    dies(2);
-    world.telegram.behave(behaviour);
-    await world.pass(1700);
-    // after 1, 2, 4, 8 and 16 minutes more
-    expect(world.telegram.arrived.length).toBeLessThanOrEqual(5);
-    expect(world.logged).toContain('nobody hears of faults');
-    // and the others are not held up by it
-    world.telegram.behave();
-    world.path = ({ node, watcher }) => (node === 2 || (node === 3 && watcher === 1) ? 'name' : 'page');
-    world.heard();
-    await world.pass(210);
-    expect(world.heard()).toContain('国内连不上节点：节点 3');
-  });
+    [
+      'comes too late for the gateway',
+      (answer) => {
+        answer.take();
+        return page(504)(answer);
+      },
+    ],
+  ];
+  test.each([
+    ...oddAnswers.map(([what, behaviour]) => [what, behaviour, behaviour] as const),
+    ...oddAnswers.map(([what, behaviour]) => [`${what}, and no other one`, behaviour, saysWhoItIs] as const),
+  ])(
+    'it takes the message and its answer %s: the same one comes less and less often',
+    async (_, behaviour, saysWho) => {
+      await begin();
+      dies(2);
+      world.telegram.behave(behaviour, saysWho);
+      await world.pass(1700);
+      // after 1, 2, 4, 8 and 16 minutes more
+      expect(world.telegram.arrived.length).toBeLessThanOrEqual(5);
+      expect(world.logged).toContain('nobody hears of faults');
+      // and the others are not held up by it
+      world.telegram.behave();
+      world.path = ({ node, watcher }) => (node === 2 || (node === 3 && watcher === 1) ? 'name' : 'page');
+      world.heard();
+      await world.pass(210);
+      expect(world.heard()).toContain('国内连不上节点：节点 3');
+    },
+  );
 
   test.each<[string, Behaviour]>([
     ['its answer was lost', ({ take }) => void take()],
@@ -133,9 +218,11 @@ describe('Telegram does not take a message', () => {
     world.telegram.behave(behaviour);
     // after this it waits for a quarter of an hour
     await world.pass(1000);
+    dies();
+    await world.pass(120);
+    expect(await world.open()).toEqual([]);
     world.heard();
     world.telegram.behave();
-    dies();
     await world.pass(1500);
     expect(world.heard()).toEqual(['恢复：节点 2']);
     expect((await messages()).filter(({ sent_at }) => sent_at === null)).toEqual([]);

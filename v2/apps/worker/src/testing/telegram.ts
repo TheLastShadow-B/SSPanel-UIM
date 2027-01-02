@@ -40,13 +40,21 @@ const good: Behaviour = ({ take, response }) => {
   response.writeHead(200, { 'content-type': 'application/json' });
   response.end(JSON.stringify({ ok: true, result: { message_id: take(), date: 0, chat: { id: -1, type: 'group' } } }));
 };
+/** What it says when it is asked who the bot is, which changes nothing. */
+export const saysWhoItIs: Behaviour = ({ response }) => {
+  response.writeHead(200, { 'content-type': 'application/json' });
+  response.end(JSON.stringify({ ok: true, result: { id: 123456789, is_bot: true, first_name: 'made up' } }));
+};
 
 /** Stands in for Telegram. No test ever talks to the real one. */
 export class TelegramStandIn {
   readonly arrived: Arrived[] = [];
-  /** How many requests there were, taken or not. */
+  /** How many messages came to it, taken or not. */
   asked = 0;
+  /** How often it was asked who the bot is. */
+  askedWho = 0;
   #behaviour: Behaviour = good;
+  #saysWho: Behaviour = saysWhoItIs;
   #next = 1;
   readonly #now: () => number;
   readonly #server = createServer((incoming, response) => {
@@ -77,21 +85,31 @@ export class TelegramStandIn {
     await closed;
   }
 
-  /** From now on it does this instead of taking what comes. Without an argument it is as it should be. */
-  behave(behaviour: Behaviour = good): void {
-    this.#behaviour = behaviour;
+  /**
+   * From now on it does this instead of taking what comes, and the same when it is asked who the bot is, unless that is
+   * said too. Without an argument it is as it should be.
+   */
+  behave(behaviour?: Behaviour, saysWho: Behaviour = behaviour ?? saysWhoItIs): void {
+    this.#behaviour = behaviour ?? good;
+    this.#saysWho = saysWho;
   }
 
   async #answer(incoming: IncomingMessage, response: ServerResponse): Promise<void> {
-    this.asked++;
     const body = await text(incoming);
+    const nothing = { message: { text: '', replyTo: undefined, at: 0 }, take: () => 0, response };
+    if (incoming.method === 'POST' && incoming.url === `/bot${token}/getMe`) {
+      this.askedWho++;
+      await this.#saysWho(nothing);
+      return;
+    }
+    this.asked++;
     if (incoming.method !== 'POST' || incoming.url !== `/bot${token}/sendMessage`) {
-      await refuse(404, 'Not Found')({ message: { text: '', replyTo: undefined, at: 0 }, take: () => 0, response });
+      await refuse(404, 'Not Found')(nothing);
       return;
     }
     const parsed = request.safeParse(JSON.parse(body));
     if (!parsed.success || parsed.data.chat_id !== chat) {
-      await refuse(400, 'Bad Request')({ message: { text: '', replyTo: undefined, at: 0 }, take: () => 0, response });
+      await refuse(400, 'Bad Request')(nothing);
       return;
     }
     const message = { text: parsed.data.text, replyTo: parsed.data.reply_parameters?.message_id, at: this.#now() };
