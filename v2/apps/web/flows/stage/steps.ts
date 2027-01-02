@@ -168,6 +168,8 @@ export async function hold(
 const askFor = (page: Page, address: string): Promise<unknown> =>
   page.evaluate(`fetch(${JSON.stringify(address)}).then((answer) => answer.text()).then(() => null)`);
 const newAddress = (): string => `/icon.svg?${crypto.randomUUID()}`;
+/** Whether the stage asked for this itself, and no page. */
+export const isOfTheStage = (url: string): boolean => url.includes('/icon.svg?');
 
 /** Waits until the requests of this page come by here, after `route`. The page asks until one does. */
 export async function keepsRequests(page: Page): Promise<void> {
@@ -189,11 +191,15 @@ export async function keepsRequests(page: Page): Promise<void> {
 
 /**
  * Waits until the browser has told of everything that the page sent so far: requests are told of in their order, and
- * this sends one more. What a flow has not heard of by then was not sent.
+ * this sends one more. What a flow has not heard of by then was not sent. That one needs no answer, so the panel can be
+ * away.
  */
 export async function hearAll(page: Page): Promise<void> {
   const last = newAddress();
-  await Promise.all([page.waitForResponse((response) => response.url().endsWith(last)), askFor(page, last)]);
+  await Promise.all([
+    page.waitForRequest((request) => request.url().endsWith(last)),
+    page.evaluate(`void fetch(${JSON.stringify(last)}).catch(() => null)`),
+  ]);
 }
 
 /** Every text that the page has in its memory, once what is no longer used is gone. */
