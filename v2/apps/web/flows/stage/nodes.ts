@@ -50,7 +50,7 @@ const tables = ['node', 'tcp_probe', 'tcp_probe_round', 'online_log'] as const;
 const kept = (table: string) => sql.table(`kept_${table}`);
 
 /** The time in this world, in seconds. */
-const nowIn = (world: World): number => Math.floor((Date.now() + world.ahead()) / 1000);
+export const nowIn = (world: World): number => Math.floor((Date.now() + world.ahead()) / 1000);
 
 /** The databases whose own nodes were put aside before the first flow changed them. */
 const putAside = new WeakSet<World>();
@@ -188,9 +188,9 @@ export interface Seen {
   readonly users: string;
 }
 
-const fieldOf = (value: unknown, name: string): unknown =>
+export const fieldOf = (value: unknown, name: string): unknown =>
   typeof value === 'object' && value !== null ? Reflect.get(value, name) : undefined;
-const plain = (text: string): string => text.replaceAll(/\s+/g, ' ').trim();
+export const plain = (text: string): string => text.replaceAll(/\s+/g, ' ').trim();
 const inOrder = new Intl.Collator('zh-CN', { numeric: true, sensitivity: 'base' });
 
 function amount(bytes: bigint): string {

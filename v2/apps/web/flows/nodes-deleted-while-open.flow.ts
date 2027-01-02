@@ -11,6 +11,7 @@ import {
   openNode,
   opener,
 } from './stage/nodes.ts';
+import { openAndStay } from './stage/open-node.ts';
 import { count, hearAll } from './stage/steps.ts';
 
 export default flow({
@@ -23,7 +24,7 @@ export default flow({
     );
     named('GB', 'ms', 'K', 'J');
     const { operator, page } = await atTheNodes(stage);
-    await opener(page, 2).click();
+    await openAndStay(operator, page, 2);
     const open = openNode(page);
     await expect(open).toContainText('没有问题。');
 

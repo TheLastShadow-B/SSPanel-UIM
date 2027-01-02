@@ -15,7 +15,7 @@ export default flow({
       { id: 4, name: '同名' },
       { id: 5, name: '   ' },
     ]);
-    named('GB', 'ms', 'K', 'J', markup);
+    named('GB', 'ms', 'K', 'J', 'VLESS', 'example', 'com', markup);
     const { operator, page } = await atTheNodes(stage);
     await expectAllNodes(page, stage);
     await expect(opener(page, 3)).toHaveText(size.isPhone ? /^同名 #3/ : '同名 #3');

@@ -1,6 +1,7 @@
 import { expect } from './stage/expect.ts';
 import { flow } from './stage/flow.ts';
-import { atTheNodes, checkIn, later, onlyNodes, openNode, opener, row, statusRequest } from './stage/nodes.ts';
+import { atTheNodes, checkIn, later, onlyNodes, openNode, row, statusRequest } from './stage/nodes.ts';
+import { dayRequest, openAndStay, wholeRequest } from './stage/open-node.ts';
 import { count, expectSignInWindow, hearAll, signInAgain, signInWindow } from './stage/steps.ts';
 
 export default flow({
@@ -11,12 +12,12 @@ export default flow({
       { id: 1, name: '一号' },
       { id: 2, name: '二号' },
     ]);
-    named('GB', 'ms', 'K', 'J');
+    named('GB', 'ms', 'K', 'J', 'VLESS', 'example', 'com');
     const { operator, page, login } = await atTheNodes(stage);
-    await opener(page, 2).click();
+    await openAndStay(operator, page, 2);
     await expect(openNode(page)).toContainText('在线');
 
-    operator.expect(`401 ${statusRequest}`);
+    operator.expect(`401 ${statusRequest}`, `401 ${wholeRequest(2)}`, `401 ${dayRequest(2)}`);
     await later(stage, operator, 61 * 60);
     await expectSignInWindow(page);
     await hearAll(page);

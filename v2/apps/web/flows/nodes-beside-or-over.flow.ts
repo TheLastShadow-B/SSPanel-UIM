@@ -23,7 +23,7 @@ export default flow({
       world,
       names.map((name, index) => ({ id: index + 1, name, users: index, ...(index % 5 === 2 && { secondsAgo: 3600 }) })),
     );
-    named('GB', 'ms');
+    named('GB', 'ms', 'K', 'J', 'VLESS', 'example', 'com');
     const { page } = await atTheNodes(stage);
     const list = page.locator('section[aria-label="节点"]');
     const widths = size.isPhone ? [size.width] : [768, 1024, 1251, 1252, 1280, 1366, 1440];
