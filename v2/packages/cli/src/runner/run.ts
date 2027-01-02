@@ -69,9 +69,10 @@ const lateMs = 10 * 60 * 1000;
 export async function runChecks(
   ordered: readonly Check[],
   argsOf: (check: Check) => readonly string[],
+  places = heavyAtOnce,
 ): Promise<Outcome[]> {
   const running = new Map<string, Promise<Outcome>>();
-  const heavy = limitTo(heavyAtOnce);
+  const heavy = limitTo(places);
   const runOne = async (check: Check): Promise<Outcome> => {
     const needed = await Promise.all(check.needs.flatMap((name) => running.get(name) ?? []));
     const missing = needed.filter(({ state }) => state !== 'passed').map((outcome) => outcome.check.name);

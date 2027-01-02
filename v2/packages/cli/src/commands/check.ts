@@ -1,3 +1,4 @@
+import { availableParallelism } from 'node:os';
 import { install } from '../lib/install.ts';
 import { checkNames, loadCheck } from '../runner/registry.ts';
 import { score, summary } from '../runner/print.ts';
@@ -46,7 +47,9 @@ export async function check(args: readonly string[]): Promise<number> {
     return 2;
   }
   forget(ordered.map((one) => one.name));
-  const outcomes = await runChecks(ordered, (one) => (one === target ? rest : []));
+  // each check of the pages keeps four cores busy by itself, and side by side they only take time from each other
+  const places = name === '--web' && availableParallelism() < 8 ? 1 : undefined;
+  const outcomes = await runChecks(ordered, (one) => (one === target ? rest : []), places);
   for (const outcome of outcomes) keep(outcome, outcome.check !== target || rest.length === 0);
   for (const line of summary(outcomes)) console.log(line);
 
