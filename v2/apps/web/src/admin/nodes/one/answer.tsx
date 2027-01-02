@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { isBusy } from '../../../api/ask-again.ts';
 import { FailedState, LoadingRows } from '../../../components/states.tsx';
 import { useLate } from '../../../components/use-late.ts';
@@ -27,15 +27,23 @@ export function Answer<T>({
 }) {
   const words = useWording().nodes;
   const isLate = useLate(to.isLoading, usuallyWithin);
+  const [last, setLast] = useState<unknown>(null);
+  const [pressedAfter, setPressedAfter] = useState<unknown>(null);
+  if (to.isError && to.error !== last) setLast(to.error);
+
   if (to.data) return children(to.data.value);
-  if (to.isError) {
+  // asked for again by itself: that it has failed stays there until more is known, and is not read out each time
+  const isQuiet = to.errorUpdateCount > 0 && last !== pressedAfter && !isBusy(to.failureReason);
+  const error = to.error ?? (isQuiet ? last : null);
+  if (error !== null) {
     const retry = (): void => {
+      setPressedAfter(error);
       void to.refetch();
     };
     return typeof failed === 'string' ? (
-      <FailedState title={failed} error={to.error} onRetry={retry} />
+      <FailedState title={failed} error={error} onRetry={retry} />
     ) : (
-      failed(to.error, retry)
+      failed(error, retry)
     );
   }
   const note = isBusy(to.failureReason) ? words.busy : undefined;

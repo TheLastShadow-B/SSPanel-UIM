@@ -36,6 +36,7 @@ export function useWhole(id: number | undefined): Question<WholeNode> {
     every: everyMinute,
     isWanted: id !== undefined,
     keepFor: 0,
+    isPrompted: true,
     ask: (signal) => known(api.get(`/admin/nodes/${String(id)}`, readWhole, { signal })),
   });
 }
@@ -67,6 +68,7 @@ export function useConnectivity(node: Node | undefined, isNeeded: boolean): Ques
     every: everyMinute,
     isWanted,
     keepFor: 0,
+    isPrompted: true,
     ask: (signal) => known(api.get(`/admin/nodes/${String(id)}/connectivity`, readConnectivity, { signal })),
   });
   const states = node && carrierNames.map((name) => node.carriers[name].state).join();

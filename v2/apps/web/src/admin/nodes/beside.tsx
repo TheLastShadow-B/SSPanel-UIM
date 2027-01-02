@@ -1,5 +1,5 @@
 import { useEffect, useEffectEvent, useRef, useState, type ReactNode, type RefCallback } from 'react';
-import { isBusy } from '../../api/ask-again.ts';
+import { isBusy, isLost, isSignedOut } from '../../api/ask-again.ts';
 import { failedWith } from '../../api/problem.ts';
 import type { Load } from '../../components/data-table/data-table.tsx';
 import { useOpenPart } from '../../components/data-table/use-list-address.ts';
@@ -121,15 +121,25 @@ export function Beside({
   );
 }
 
-/** What failed while the panel was away is asked for again as soon as the list has an answer. */
-function useTriesAgain(list: Asked | undefined, own: readonly Question<unknown>[]): void {
-  const isAway = list !== undefined && list.error !== null;
+/**
+ * What was lost on the way is asked for again with the next answer of the list, and that once: the connection can be gone
+ * for a moment between two questions of the list, which notices nothing then. After the list itself had no answer,
+ * everything that failed is asked for again. Who is busy or signed out is left alone.
+ */
+export function useTriesAgain(list: Asked | undefined, own: readonly Question<unknown>[]): void {
+  // each answer has a time of its own
+  const answeredAt = list?.error === null ? list.at : undefined;
+  const wasAway = useRef(false);
   const again = useEffectEvent(() => {
-    for (const question of own) if (question.isError && !isBusy(question.error)) void question.refetch();
+    for (const { isError, error, refetch } of own) {
+      if (!isError || isBusy(error) || isSignedOut(error)) continue;
+      if (wasAway.current || isLost(error)) void refetch();
+    }
   });
   useEffect(() => {
-    if (!isAway) again();
-  }, [isAway]);
+    if (answeredAt !== undefined) again();
+    wasAway.current = answeredAt === undefined;
+  }, [answeredAt]);
 }
 
 /**

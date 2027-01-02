@@ -8,6 +8,12 @@ export const isSignedOut = (error: unknown): boolean => failedWith(error, 'not_s
 /** The server is there and asks for a moment. That is no fault. */
 export const isBusy = (error: unknown): boolean =>
   error instanceof ApiProblem && error.status === 503 && error.retryAfterSeconds !== null;
+/**
+ * The question or its answer was lost on the way, or what stands before the panel did not find it. A 500 is not that: the
+ * panel has the question, and says that it cannot answer it.
+ */
+export const isLost = (error: unknown): boolean =>
+  error instanceof ApiProblem && (error.status === 0 || error.status > 500) && !isBusy(error);
 
 /** Whether somebody who comes back to the page sees it refreshed at once. */
 function atOnce<T>({ state }: Query<T>): 'always' | false {
@@ -23,6 +29,7 @@ export function useAskedAgain<T>({
   every,
   ask,
   isWanted = true,
+  isPrompted = false,
   keepFor,
 }: {
   readonly key: readonly unknown[];
@@ -30,6 +37,8 @@ export function useAskedAgain<T>({
   readonly every: number;
   readonly ask: (signal: AbortSignal) => Promise<T>;
   readonly isWanted?: boolean;
+  /** Something else says when to ask again for what has failed. Each time is one request then, and not three. */
+  readonly isPrompted?: boolean;
   /** How long an answer is kept that no page shows any more, in milliseconds. Without it, for some minutes. */
   readonly keepFor?: number;
 }): UseQueryResult<T> {
@@ -43,9 +52,12 @@ export function useAskedAgain<T>({
     ...(keepFor !== undefined && { gcTime: keepFor }),
     // the browser can be wrong about having no connection, and only a question finds out
     networkMode: 'always',
-    // with something to show, the next question is the next try
-    retry: (attempts, error) =>
-      client.getQueryData(key) === undefined && (isBusy(error) || worthAnotherTry(attempts, error)),
+    retry: (attempts, error) => {
+      const { data, errorUpdateCount = 0 } = client.getQueryState<T>(key) ?? {};
+      // with something to show, the next question is the next try
+      if (data !== undefined) return false;
+      return isBusy(error) || (!(isPrompted && errorUpdateCount > 0) && worthAnotherTry(attempts, error));
+    },
     retryDelay: pause,
     refetchInterval: ({ state: { data, error } }) =>
       data === undefined || isSignedOut(error) ? false : Math.max(every, waitFor(error) ?? 0),
