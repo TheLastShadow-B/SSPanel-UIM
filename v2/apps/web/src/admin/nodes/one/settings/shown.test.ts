@@ -39,6 +39,10 @@ describe('the settings of a node', () => {
     expect(show(Object.fromEntries(unknown.map((name) => [name, hidden])))).toEqual(
       unknown.map((name) => `${name}: hidden`),
     );
+    expect(show({ path: { host: hidden }, unknown: { host: hidden } })).toEqual([
+      '路径: {host: hidden}',
+      'unknown: {host: hidden}',
+    ]);
     expect(show({ '': hidden, ' \u200b': hidden })).toEqual(['没有名称: hidden', '没有名称: hidden']);
   });
 

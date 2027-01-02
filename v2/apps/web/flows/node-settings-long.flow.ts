@@ -26,26 +26,28 @@ const settings = (secret: string) => ({
 const secrets = ['', 'x', `canary-config-${'long'.repeat(100)}`];
 
 /**
- * What cannot be read: a name or a value that is not seen where it stands once somebody scrolls to it, or is wider than
- * its place. And what makes the page wider than the window.
+ * What cannot be read: a name or a value with a line that is not seen where it stands once somebody scrolls to it, or is
+ * wider than its place. And what makes the page wider than the window.
  */
 const unread = (page: Page): Promise<readonly string[]> =>
   contentOf(page).evaluate((content) => {
     const around = content.getBoundingClientRect();
     const all = [...content.querySelectorAll<HTMLElement>('bdi, dd span:not([data-slot])')];
-    const hidden = all.filter((one) => {
-      one.scrollIntoView({ block: 'center' });
-      const lines = [...one.getClientRects()];
-      const isSeen = ({ left, top, width, height }: DOMRect): boolean => {
-        const found = document.elementFromPoint(left + width / 2, top + height / 2);
-        return found !== null && (one.contains(found) || found.contains(one));
-      };
-      const fits = lines.every(({ left, right }) => left >= around.left && right <= around.right);
-      // one that is higher than the window is seen in two looks
+    const canBeRead = (one: HTMLElement): boolean => {
+      const lines = one.getClientRects().length;
       return (
-        lines.length === 0 || !fits || !lines.filter(({ top, bottom }) => top > 0 && bottom < innerHeight).every(isSeen)
+        lines > 0 &&
+        Array.from({ length: lines }, (_, at) => at).every((at) => {
+          const line = (): DOMRect => one.getClientRects()[at] ?? new DOMRect();
+          // only what a person can scroll: a box that cuts something off stays as it is
+          content.scrollBy(0, line().top - innerHeight / 2);
+          const { left, right, top, height } = line();
+          const found = document.elementFromPoint((left + right) / 2, top + height / 2);
+          return left >= around.left && right <= around.right && found !== null && one.contains(found);
+        })
       );
-    });
+    };
+    const hidden = all.filter((one) => !canBeRead(one));
     content.scrollTo(0, 0);
     const tooWide = document.documentElement.scrollWidth - innerWidth;
     return [
