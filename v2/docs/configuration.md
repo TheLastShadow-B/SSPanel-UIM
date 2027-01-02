@@ -2,6 +2,8 @@
 
 The panel is two programs: the server (`apps/api`) and the worker (`apps/worker`), which looks after the nodes and tells the operator about faults. Each reads its configuration once, when it starts, from the environment. `PANEL_CONFIG_FILE` may name a file of `KEY=value` lines to read as well; a value in the environment wins over the same key in the file. A key that is wrong or missing stops the start, with a message that names the key and never its value. An empty value counts as not given. Both can be given the same file. The rules are in `v2/packages/program/src/config/settings.ts`, and what each program makes of them is in its own `config.ts`. The worker uses `PANEL_ENV`, `PANEL_LOG_LEVEL`, `PANEL_TIME_ZONE`, `PANEL_TELEGRAM_URL` and the keys that begin with `PANEL_DB_`; it needs no other one, and no secret but the password of the database.
 
+**Both programs need the same clock.** The worker compares times that the server has written with its own. Run them on one machine, or on machines whose clocks are kept right (NTP). When the clock of the worker is more than half a minute behind, it tells the operator that nodes do not check in, while all is well; [health.md](health.md#one-clock) says how the log shows it.
+
 What belongs here is what the program needs before it can reach its database, and the secrets of the installation. Everything an operator changes while the panel runs is a **database setting**.
 
 ## Keys
@@ -168,7 +170,7 @@ The profiles of the subscriptions had a file of their own, `config/appprofile.ph
 | `auto_detect_ban_time` | database setting | Bans by the audit rules, in minutes |
 | `detect_gfw_port` | database setting | The test whether nodes can be reached |
 | `detect_gfw_url` | database setting | The test whether nodes can be reached |
-| `enable_detect_offline` | database setting `telegram_operator_chat` | The Telegram chat in which the operators hear of faults of nodes. Empty: nobody is told, the faults are kept all the same, and the log and the page say so. The bot is the one in `telegram_token`. `telegram_chatid` is the group of the customers, which is another one |
+| `enable_detect_offline` | database setting `telegram_operator_chat` | The Telegram chat in which the operators hear of faults of nodes: its number, such as `-1001234567890`, and not its `@name`; [health.md](health.md#who-is-told) says how to find it. It cannot be the one in `telegram_chatid`, which is the group of the customers, and that one has to be a number too, or nobody can tell. Empty, or refused for one of these reasons: nobody is told, the faults are kept all the same, and the log and the page say so. The bot is the one in `telegram_token` |
 | `enable_login_bind_ip` | database setting `enable_login_bind_ip` | Whether a login ends when the address changes |
 | `enable_login_bind_device` | database setting `enable_login_bind_device` | Whether a login ends when the browser changes |
 | `rememberMeDuration` | database setting `rememberMeDuration` | How many days a login lasts |

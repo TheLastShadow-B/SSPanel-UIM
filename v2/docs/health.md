@@ -11,7 +11,7 @@ The watchers and the address they report to are not built yet. Until they are, t
 | `packages/core/src/health/` | the rules: what a row of failures is, where a fault is, when it begins and ends. Pure: no SQL, no system time |
 | `packages/db/migrations/0011-health.sql` | the tables, with a comment for each column |
 | `apps/worker/src/health/` | a round: `reading.ts` reads, `round.ts` decides and stores, `telling.ts` says who hears what, `words.zh.ts` has all words, `tidy.ts` removes what is old |
-| `apps/worker/src/telegram/` | sending: `telegram.ts` one request, `sender.ts` the line of messages |
+| `apps/worker/src/telegram/` | sending: `telegram.ts` one request and what became of it, `sender.ts` the line of messages |
 | `apps/worker/src/unheard.ts` | what the operator should hear and cannot be told. **Mail goes in here** |
 | `apps/api/src/features/faults/` | `GET /api/v1/admin/health/faults`, for the page of the operator |
 | `packages/program/` | what both programs need: the configuration, the log, the start and the stop, and who is told (`faults/recipient.ts`) |
@@ -28,16 +28,21 @@ Start it with `node apps/worker/src/main.ts` in `v2/`. It needs the keys of the 
 | `entry/entry:<address>` | no node is reached through the entry, and one of them is through another; or several nodes have only this one |
 | `entry/node:7` | some entries lead to the node and others do not |
 | `china/node:7`, `china/entry:<address>` | it works from outside of China and not from inside |
-| `watcher/watcher:2` | the watcher says nothing, or nothing at all works from there and it does elsewhere |
+| `watcher/watcher:2` | the watcher says nothing, or it speaks and tests nothing, or nothing at all works from there and it does elsewhere |
+| `watcher/watchers:all`, `watcher/watchers:china` | every watcher is switched off, or every one in China |
 | `watcher/node:7` | only a watcher outside of China does not reach the node |
 | `page/page:1` | one of the two pages that the watchers fetch comes through no node, and the other one does |
 | `panel/node:7` | the node does not check in, and is not known to be dead |
 | `panel/panel` | no node checks in any more |
 
+- **A watcher is there to test nodes, and speaking is not testing.** One that speaks and has brought no result for three minutes, while a node that customers can see checks in, is a fault: perhaps it was given an empty list, or its customer has expired. Only a connection that works ends a fault of a watcher, and not that it speaks again.
 - **What is not known is never a fault of a node, and never fine.** A result counts for three minutes. While nobody tests a node, its open fault stays open, and a reminder says that its state is not known.
 - **A fault takes in those that it explains.** They end with the reason `taken_in`, and nothing is said about it. A node that fails through an entry that is dead is one of the nodes _affected_ by it, and has no fault of its own.
 - **Hidden nodes, and nodes that never checked in, have no faults.**
 - **Watchers do not test everything in the same second**, so results are compared by the time for which each holds (`compare.ts`). One that was made before the last change began is outdated, and is waited for, until 35 seconds after that change at most. The same is true when an entry or a watcher comes back: a node that was not tested since then is not blamed.
+- **Nobody waits for ever.** A node can fail and be good again each time before the other watchers have come round. It is waited for during 30 seconds altogether (`health_held`), and after that the last results of the others count as they are.
+- **A fault ends where it was seen.** When a node failed from some watchers only, it is over when one of those gets through. What the others say does not count, unless none of those tests the node any more, because they are switched off or silent themselves.
+- **With one watcher in China** nobody can tell whether its own network is broken or all nodes are blocked there. It is a fault of the watcher, and the message says that it may be the nodes. A second one in China decides it.
 
 ## Times
 
@@ -49,9 +54,12 @@ They all stand in `times.ts`.
 | one try | 8 s at most, and then it has failed |
 | a fault | three failures in a row |
 | over | two good rounds, each with news of its own |
-| no check-in, or no word from a watcher | 3 minutes, counted from when the worker began to listen |
+| no check-in, no word from a watcher, or a watcher that tests nothing | 3 minutes, counted from when the worker began to listen |
 | comes and goes | the fourth time within an hour: one message, and none until an hour was quiet |
 | a reminder | after 30 minutes, then every 6 hours |
+| a mute, and a watcher that is switched off | 30 days at most |
+| silence cannot be judged, or Telegram takes nothing | after 5 minutes the log says so loudly |
+| Telegram is asked again, whatever it says | after 10 minutes at the latest |
 | a round of the worker | every 15 s, never two at once |
 
 ### 90 seconds from the death of a node to the message
@@ -66,13 +74,19 @@ Nobody knows when a node dies, so the worst case counts: it dies just after a go
 | the worker comes round | 15 s | 15 s |
 | **together** | **76 s** | **88 s** |
 
-**So the round of the watchers has to be 30 seconds.** The round and the limit of a try are bound to each other: with tries of 8 seconds, a round of 31 seconds is the longest that fits, and a shorter one always does. A minute does not fit: it took up to 105 seconds alone. Whoever changes a time sees in `times.test.ts` whether the sum still holds, and `panel check health` measures both cases with a worker and a database: 75 and 87 seconds. On top comes what no rule can shorten: the way of a result from the watcher into the database, and the answer of Telegram.
+**So the round of the watchers has to be 30 seconds.** The round and the limit of a try are bound to each other: with tries of 8 seconds, a round of 31 seconds is the longest that fits, and a shorter one always does. A minute does not fit: it took up to 105 seconds alone. Whoever changes a time sees in `times.test.ts` whether the sum still holds, and `panel check health` measures both cases with a worker and a database: 75 and 87 seconds. It prints the longer one. On top comes what no rule can shorten: the way of a result from the watcher into the database, and the answer of Telegram.
 
 This holds for what the watchers find. Somebody who only falls silent, be it a node that does not check in or a watcher, is told about after 3 minutes.
 
 ### Silence
 
-The worker counts silence only while it listens itself. After more than a minute without a round, because the worker or the database was away or the clock was moved, it begins to count anew (`listening.ts`). So nobody is blamed for a silence in which nobody could be heard.
+The worker counts silence only while it listens itself. After more than a minute without a round, because the worker or the database was away or the clock was moved, it begins to count anew (`listening.ts`). So nobody is blamed for a silence in which nobody could be heard. Nor does anybody count as heard because of it: a watcher that was silent before is silent afterwards.
+
+When the rounds are so far apart that the count begins anew again and again, nobody who falls silent is noticed. After five minutes of that the log says so with the level `error`, and again every hour, and the address of the faults says `notices_silence: false`.
+
+### One clock
+
+The API stamps the check-ins, and the worker compares them with its own time. **Both need the same clock**, so they run on one machine, or on machines whose clocks are kept right (NTP). When the clock of the worker is more than half a minute behind, check-ins lie ahead of it and count for nothing, and it tells that nodes do not check in, while all is well. The log says it before that, with the level `error`, when a check-in lies more than 15 seconds ahead: `the clocks of the API and the worker differ`. It can also say so once when the clock was set back, and then it is over within a minute. When the clock of the worker is two minutes or more ahead, every node looks silent, and that cannot be told from real silence.
 
 ## What is told
 
@@ -81,18 +95,27 @@ The worker counts silence only while it listens itself. After more than a minute
 - **The end answers the first message**, with from when to when. When several were told together, it says which of them are still broken.
 - **A node that was hidden or deleted** ends with words that do not say it works again.
 - **A page is never told**, because the nodes are fine.
-- **Muted** (`health_mute`): the fault is kept, and nothing is told about it, neither its begin nor its end. When the mute ends and the fault is still open, it is told then. The table takes no mute without an end and none that is longer than 30 days. Nothing makes mutes yet; that comes with the page.
+- **That the last watcher is switched off**, or the last one in China, is told once, without reminders.
+- **Muted** (`health_mute`): the fault is kept, and nothing new is told about it, neither its begin nor a reminder. When the mute ends and the fault is still open, it is told then. **The end of a fault that somebody was told about is told all the same**, also during the mute: it answers a message that was sent, and otherwise the last word about the node would be that it is broken. The table takes no mute without an end and none that is longer than 30 days. Nothing makes mutes yet; that comes with the page.
 - **Names are data.** Messages are plain text, never Markdown or HTML, and `plain()` keeps a name on one line and takes out what cannot be seen.
 
 ## Who is told
 
-The bot is the one in the setting `telegram_token`, and the chat is in `telegram_operator_chat`. To find the number of a chat, add the bot to it and ask Telegram's `getUpdates`. **`telegram_chatid` is the group of the customers.** A fault is never told there, also not when nothing else is set.
+The bot is the one in the setting `telegram_token`, and the chat is in `telegram_operator_chat`. **`telegram_chatid` is the group of the customers.** A fault is never told there, also not when nothing else is set.
 
-When one of the two settings is missing, empty or not what it has to be, nobody is told. That is never silent:
+The chat is given by its **number**, such as `-1001234567890`, and never by its `@name`, because a name and a number can be the same chat and only Telegram knows. So these are refused, as if the setting were empty:
+
+- `telegram_operator_chat` is no number.
+- It is the same number as `telegram_chatid`.
+- `telegram_chatid` is set and is no number. Then nobody can tell whether both are the same chat, and it is `telegram_chatid` that has to be changed.
+
+To find the number of a chat, add the bot to it and write `/ping` there. While the old panel runs, its bot answers with the number behind `Group ID is`, unless `telegram_group_quiet` is on. Without the old panel, ask Telegram's `getUpdates` for it after that; the number stands in `message.chat.id`. Telegram refuses this question as long as the bot has a webhook, which is how the old panel hears of messages.
+
+When one of the settings is missing, empty or not what it has to be, nobody is told. That is never silent:
 
 - **The log** says it once at the start, whether or not anything is broken: `nobody is told of faults`. Whenever something could not be told because of it, it says `nobody hears of faults` with the level `error` and the numbers of the faults or messages: once for each when it begins, when it is over and when a message waits, and again every six hours while it is so.
 - **The address of the faults** says `is_anybody_told: false`, and in `settings_to_mend` which settings it is. The page has to show it.
-- **Nothing counts as told.** No message is stored for a fault, and one that waits already goes on waiting. So as soon as both settings are good, the operator hears of every fault that is still open, and of the end of those that somebody was told about before.
+- **Nothing counts as told.** No message is stored for a fault, and one that waits already goes on waiting. So as soon as the settings are good, the operator hears of every fault that is still open, and of the end of those that somebody was told about before.
 
 **Mail is to be the second way**, and the panel cannot send any yet (M10). Its place is the class `Unheard`: both cases in which it is needed come there, `missed` when nobody is set on Telegram and `away` when Telegram has taken nothing for five minutes. The comment there says what else has to change.
 
@@ -102,11 +125,14 @@ When one of the two settings is missing, empty or not what it has to be, nobody 
 
 | Answer | What happens |
 | --- | --- |
-| 429 | nothing is sent for as long as it says |
-| 400 | this message waits longer and longer, up to an hour, and the others go on |
-| everything else, or none in time | nothing is sent for 15, 30, 60 and then 120 seconds |
+| 429 | nothing is sent for as long as it says, but for 10 minutes at most: it can ask for a whole day |
+| 400 | this message waits longer and longer, from a minute up to an hour, and the others go on |
+| the request went out, and no answer came back, or one that is none of Telegram | the same, because nobody knows whether Telegram took the message |
+| everything else, also a connection that cannot be opened | nothing is sent for 15, 30, 60 and then 120 seconds |
 
-No message is given up. When the operator has heard nothing for five minutes, the log says so with the level `error`, and again every hour: `nobody hears of faults: Telegram takes no message`.
+The third row is why the request is made with `node:http` and not with `fetch`, which does not say whether a request had left when it failed. A proxy in front of Telegram that loses the answers would otherwise bring the same message every two minutes for ever. As it is, it comes again after 1, 2, 4, 8, 16, 32 and then every 60 minutes.
+
+No message is given up, and none is removed while it waits. When the operator has heard nothing for five minutes, the log says so with the level `error`, and again every hour: `nobody hears of faults: Telegram takes no message`. Every round of sending decides about that, also one that tries nothing because it has to wait.
 
 ## Two workers, and a worker that dies
 
@@ -115,7 +141,13 @@ The database decides, so a second worker that somebody starts by mistake does no
 - A round locks the row of `health_round`. The other worker waits, and then finds everything done. `open_name` has a unique key besides.
 - Sending locks the row of `health_sender` until the result is noted. The other worker does not wait for it and goes on.
 
-A message can come twice only when nobody could note that it went out: the worker was killed in that moment, the answer of Telegram was lost, or the database went away and the worker ended before it came back. As long as the worker lives, it remembers what it has sent and notes it later.
+A message can come twice only when nobody could note that it went out: the worker was killed in that moment, the answer of Telegram was lost, or the database went away and the worker ended before it came back. As long as the worker lives, it remembers everything that it has sent and could not note, and notes it later.
+
+## Switching a watcher off
+
+A watcher has no switch that stays off. `off_from` and `off_until` in `health_watcher` say from when until when nobody waits for it, and what it says meanwhile does not count. The table takes none that is longer than 30 days. After that time it is waited for again and has three minutes to speak. To switch it on earlier, set `off_until` to the present, and not to NULL. To be rid of it, delete its row.
+
+A fault that it had ends without the words that it works again. When no other watcher is left, or none in China, that is a fault of its own, because then nobody tests the nodes from there.
 
 ## What a watcher has to write
 
@@ -128,7 +160,7 @@ For whoever builds the address that they report to:
 - What fails is tried again 5 seconds after it failed first and 15 seconds after that first failure, or as soon as the try before it has ended. A round that begins meanwhile does not open a second connection for the same node and entry.
 - A watcher should be through with everything in the first 15 seconds of its round, and try nodes with the same address right after each other. The closer together they are tried, the more often what breaks together is one message.
 - All times are by the clock of the panel, and not by that of the watcher.
-- `heard_at` of the watcher, whenever it says anything, also when it had nothing to test.
+- `heard_at` of the watcher, whenever it says anything, also when it had nothing to test: then the operator is told after three minutes that it tests nothing, and not that it is silent. Write no result that was not tested.
 - A result is written as soon as it is there, and not at the end of the round. Every second until it is in the database comes on top of the 90.
 
 ## Testing
