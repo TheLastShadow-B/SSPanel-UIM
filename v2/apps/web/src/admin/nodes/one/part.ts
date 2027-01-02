@@ -12,8 +12,11 @@ export interface PartProps {
   readonly node: Node;
   /** Everything about it, its settings among it. */
   readonly whole: Question<WholeNode>;
-  /** How it reached the carriers in the last 24 hours. Only a part with `isAboutTheDay` has an answer. */
+  /** How it reached the carriers in the last 24 hours. It is asked for only while a part is open that shows it. */
   readonly connectivity: Question<Connectivity>;
   /** Goes to another part. */
   readonly show: (part: PartName) => void;
 }
+
+/** The questions about this node alone. */
+export type QuestionName = 'whole' | 'connectivity';

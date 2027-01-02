@@ -81,7 +81,7 @@ export function Page() {
           empty={{ title: words.none }}
           failedTitle={words.failed}
         />
-        {asked && <Freshness nodes={nodes} {...asked} isSigningIn={isSigningIn} onSignIn={ask} />}
+        {asked && <Freshness nodes={nodes} asked={[asked]} isSigningIn={isSigningIn} onSignIn={ask} />}
         <NewsReader text={news.isInItem ? '' : news.text} />
       </div>
       <Beside

@@ -4,7 +4,7 @@ import type { Page } from 'playwright';
 import { expect } from './expect.ts';
 import { fieldOf, nodesToSee, nowIn, openNode, opener, plain } from './nodes.ts';
 import type { Person } from './person.ts';
-import { count } from './steps.ts';
+import { count, keepsRequests } from './steps.ts';
 import type { World } from './world.ts';
 
 /** Everything about one node. */
@@ -22,6 +22,25 @@ export async function openAndStay(person: Person, page: Page, id: number): Promi
 export async function hasNode(person: Person, id: number): Promise<void> {
   await expect.poll(() => count(person, dayRequest(id)), `the last 24 hours of ${id} are asked for`).toBeGreaterThan(0);
   await person.hasAnswers();
+}
+
+/** The panel refuses to say this about a node, such as "1/connectivity", so many times or until the route is taken away. */
+export async function refuse(page: Page, path: string, status: 500 | 503, times?: number): Promise<void> {
+  await page.route(
+    `**/api/v1/admin/nodes/${path}`,
+    (route) =>
+      route.fulfill({
+        status,
+        contentType: 'application/problem+json',
+        ...(status === 503 && { headers: { 'retry-after': '20' } }),
+        body: JSON.stringify({
+          ...{ type: 'about:blank', title: '', status, request_id: null },
+          code: status === 503 ? 'unavailable' : 'internal_error',
+        }),
+      }),
+    times === undefined ? {} : { times },
+  );
+  await keepsRequests(page);
 }
 
 export const part = (page: Page, name: string) => openNode(page).getByRole('tab', { name, exact: true });

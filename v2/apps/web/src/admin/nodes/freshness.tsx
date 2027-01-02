@@ -10,9 +10,8 @@ import { cn } from 'cn';
 import type { ReactNode } from 'react';
 import { useWording } from '../wording/index.ts';
 import type { Node } from './condition.ts';
+import { oldestOf, type Asked } from './one/how-old.ts';
 
-/** What the page shows is as good as new for so long, unless something is at fault. */
-const freshFor = 60_000;
 /** An answer usually comes sooner than this, and then nobody has to hear that it was on its way. */
 const usuallyWithin = 500;
 
@@ -26,10 +25,8 @@ export const CheckIn = ({ time }: { readonly time: string }) => <Ago since={Date
 export function Freshness({
   name,
   nodes,
-  at,
-  isAsking,
+  asked,
   isSigningIn,
-  error,
   onSignIn,
   note,
   className,
@@ -37,14 +34,10 @@ export function Freshness({
   /** What this place is called, where there is another one. */
   readonly name?: string;
   readonly nodes: readonly Node[];
-  /** When the last answer came, by the clock of the panel. */
-  readonly at: number;
-  /** The next question is on its way. */
-  readonly isAsking: boolean;
-  /** It is not: it waits for somebody to sign in again, in a window that has all that is needed for that. */
+  /** All that is shown here and has to be new. The sentence is about one of them: see `oldestOf`. */
+  readonly asked: readonly Asked[];
+  /** No question is on its way: they wait for somebody to sign in again, in a window that has all that is needed. */
   readonly isSigningIn: boolean;
-  /** Why the last question has no answer. */
-  readonly error: unknown;
   readonly onSignIn: () => void;
   /** What else has to be seen from everywhere, where it has no place of its own. It stands first. */
   readonly note?: ReactNode;
@@ -52,13 +45,14 @@ export function Freshness({
 }) {
   const words = useWording().nodes.freshness;
   const wording = useComponentWording();
-  const age = useNow(1000) - at;
+  const now = useNow(1000);
+  const isAsking = asked.some((one) => one.isAsking && one.error === null);
   // the time in the window does not count: once it is closed without signing in, nothing is on its way either
   const isLate = useLate(isAsking && !isSigningIn, usuallyWithin);
-  // a server that asks for a moment is no fault
-  const isFault = error !== null && !isBusy(error);
-  const isOld = isFault || (age > freshFor && (error !== null || isLate || isSigningIn));
-  const isWaiting = !isOld && nodes.some((node) => node.isAwaited);
+  const old = oldestOf(asked, now, { isLate, isSigningIn });
+  const isWaiting = !old && nodes.some((node) => node.isAwaited);
+  const hasWords = old !== undefined || isWaiting;
+  const error = old?.error ?? null;
   const why =
     isSigningIn || isSignedOut(error)
       ? words.signedOut
@@ -75,19 +69,19 @@ export function Freshness({
       aria-label={name ?? words.name}
       className={cn(
         'sticky bottom-[calc(var(--bottom-menu,0px)+1rem)] z-30 mx-auto w-fit max-w-full rounded-xl text-sm',
-        (isOld || isWaiting || note) && 'bg-popover px-4 shadow-float',
+        (hasWords || note) && 'bg-popover px-4 shadow-float',
         className,
       )}
     >
-      {note && <div className={cn('pt-3', !isOld && !isWaiting && 'pb-3')}>{note}</div>}
-      <p role="status" className={cn('flex flex-wrap items-center', (isOld || isWaiting) && 'min-h-12')}>
+      {note && <div className={cn('pt-3', !hasWords && 'pb-3')}>{note}</div>}
+      <p role="status" className={cn('flex flex-wrap items-center', hasWords && 'min-h-12')}>
         {isWaiting && words.waiting}
-        {isOld && (
+        {old && (
           <>
             <span>
               {why}
               <span aria-live="off" className="px-1 font-medium">
-                {agoText(age, wording)}
+                {agoText(now - old.at, wording)}
               </span>
               {words.end}
             </span>
