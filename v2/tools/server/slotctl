@@ -255,7 +255,9 @@ doctor() {
   rc=0; docker info >/dev/null 2>&1 || rc=1; item "container runtime" $rc "$(docker version -f '{{.Server.Version}}' 2>/dev/null), rootless"
   [ $rc = 0 ] || { echo "RESULT doctor pass=false score=$((all - bad))/$all"; return 1; }
   rc=0; (shared_up) || rc=1; item "shared MariaDB and Redis" $rc
-  rc=0; out=$(ss -tulnpH | awk '/pid=/ {print $5}' | grep -vE '^(127\.|\[::1\])' || true); [ -z "$out" ] || rc=1
+  # slirp4netns carries what containers ask outside; each question over UDP, such as for a name, has a port until the
+  # answer is there. What a container offers is opened by another program, rootlesskit
+  rc=0; out=$(ss -tulnpH | awk '/pid=/ && !(/^udp/ && /"slirp4netns"/) {print $5}' | grep -vE '^(127\.|\[::1\])' || true); [ -z "$out" ] || rc=1
   item "nothing of the project listens beyond localhost" $rc "$out"
   out=$(df --output=avail -BG $base | tail -1 | tr -dc 0-9); rc=0; [ "$out" -ge 15 ] || rc=1; item "disk space, at least 15 GB free" $rc "$out GB"
   out=$(awk '/MemAvailable/ {print int($2/1048576)}' /proc/meminfo); rc=0; [ "$out" -ge 8 ] || rc=1; item "memory, at least 8 GB available" $rc "$out GB"
