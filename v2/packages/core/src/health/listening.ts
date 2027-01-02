@@ -13,15 +13,15 @@ export interface Listening {
   readonly nodesSince: number;
 }
 
-/** What a round of the worker makes of it. `newestCheckIn` is the last one of any node, 0 when there is none. */
+/** What a round of the worker makes of it. `checkIns`: the last one of each node that has ever checked in. */
 export function listen(
   before: Listening,
-  { now, newestCheckIn }: { readonly now: number; readonly newestCheckIn: number },
+  { now, checkIns }: { readonly now: number; readonly checkIns: readonly number[] },
 ): Listening {
-  const isBroken = before.roundAt === 0 || before.roundAt > now || now - before.roundAt > times.round;
+  const isBroken = before.roundAt === 0 || isAhead(before.roundAt, now) || now - before.roundAt > times.round;
   if (isBroken) return { roundAt: now, since: now, nodesSince: now };
-  const isQuiet = now - lastHeard(newestCheckIn, before.since, now) >= times.quiet;
-  const nodesSince = isQuiet ? 0 : before.nodesSince === 0 ? now : before.nodesSince;
+  const newest = checkIns.reduce((last, at) => (isAhead(at, now) ? last : Math.max(last, at)), before.since);
+  const nodesSince = now - newest >= times.quiet ? 0 : before.nodesSince === 0 ? now : before.nodesSince;
   return { roundAt: now, since: before.since, nodesSince };
 }
 

@@ -60,7 +60,7 @@ export interface FaultDetail {
   readonly watchers?: readonly number[];
   /** How far the best connection got. */
   readonly reached?: Step;
-  /** Of a node that does not check in: whether customers can use it. Missing when nobody knows. */
+  /** Some get through to the node, or through the entry, all the same. Missing when nobody knows. */
   readonly works?: boolean;
   /** Of a watcher: it says nothing, or else everything fails from it. */
   readonly silent?: boolean;
@@ -89,6 +89,8 @@ export type Judgement =
 
 export interface Diagnosis {
   readonly findings: ReadonlyMap<FaultName, Finding>;
+  /** Something else may be found very soon: it has failed, and it is not certain yet. */
+  readonly isSettling: boolean;
   judge(open: Named & { readonly unstable?: boolean; readonly detail?: FaultDetail }): Judgement;
 }
 
@@ -134,6 +136,7 @@ interface NodeView extends View {
 /** Looks at everything once. What is not known is never a fault of a node, and never fine either. */
 class Round {
   readonly findings = new Map<FaultName, Finding>();
+  isSettling = false;
   readonly #seen: Seen;
   readonly #nodes: ReadonlyMap<number, WatchedNode>;
   readonly #inChina: ReadonlySet<number>;
@@ -145,6 +148,8 @@ class Round {
   readonly #views = new Map<number, NodeView>();
   #tests: readonly Tested[];
   #ofWatchers: ReadonlyMap<number, Compared> = new Map();
+  /** When the first connection worked, of those that work now: from a watcher, and from it through an entry. */
+  readonly #firstSuccess = new Map<string, number>();
 
   constructor(seen: Seen) {
     this.#seen = seen;
@@ -156,12 +161,34 @@ class Round {
     this.#tests = seen.tests.filter(
       (test) => heard.has(test.watcher) && this.#hasFaults(test.node) && isKnown(test, seen.now),
     );
+    for (const { watcher, entry, failures, since } of this.#tests) {
+      if (failures > 0) continue;
+      for (const way of [`${watcher}`, `${watcher} ${entry}`]) {
+        this.#firstSuccess.set(way, Math.min(since, this.#firstSuccess.get(way) ?? since));
+      }
+    }
     this.#lookAtCheckInsOfAll();
     this.#lookAtWatchers();
     this.#lookAtPages();
     this.#lookAtEntries();
     for (const [node, tests] of groupBy(this.#tests, (test) => test.node)) this.#lookAtNode(node, tests);
     for (const node of seen.nodes) this.#lookAtCheckIn(node);
+    this.isSettling = this.#isMoreToCome();
+  }
+
+  #isMoreToCome(): boolean {
+    const { now, watchers, nodes, listening } = this.#seen;
+    const isLate = (at: number): boolean => {
+      const silent = now - lastHeard(at, listening.since, now);
+      return at > 0 && silent >= times.quiet && silent < times.silence;
+    };
+    return (
+      this.#doubtful.size > 0 ||
+      this.#undecided.size > 0 ||
+      [...this.#views.values()].some(({ isHeld, all }) => isHeld || all.isWaiting) ||
+      watchers.some(({ heardAt }) => isLate(heardAt)) ||
+      nodes.some(({ id, lastCheckIn }) => this.#hasFaults(id) && isLate(lastCheckIn))
+    );
   }
 
   #add(place: FaultPlace, subject: Subject, rest: Omit<Finding, 'place' | 'subject'>): FaultName {
@@ -306,6 +333,17 @@ class Round {
     this.#undecided.has(`entry/entry:${entry}`) ||
     (this.#inChina.has(watcher) && this.#undecided.has(`china/entry:${entry}`));
 
+  /**
+   * Nothing worked from its watcher, or through its entry, when this connection failed, and something does now. Then it
+   * is not known yet whether it is the node: the watcher comes round to it again.
+   */
+  #isOvertaken({ watcher, entry, at }: Tested): boolean {
+    return [`${watcher}`, `${watcher} ${entry}`].some((way) => {
+      const first = this.#firstSuccess.get(way);
+      return first !== undefined && first > at && this.#seen.now - first < times.round;
+    });
+  }
+
   #lookAtNode(node: number, tests: readonly Tested[]): void {
     const view = this.#view(tests);
     const { works, fails, isWaiting } = view.all;
@@ -313,7 +351,7 @@ class Round {
     const isHeld =
       (isWaiting && (fails.length > 0 || works.length === 0)) ||
       this.#isDoubtful(fails) ||
-      own.some((test) => this.#mayBeDead(test));
+      own.some((test) => this.#mayBeDead(test) || this.#isOvertaken(test));
     let explainedBy: FaultName | undefined;
     if (fails.length > 0 && !isHeld) {
       if (works.length > 0) {
@@ -352,7 +390,8 @@ class Round {
         : partly.length > 0
           ? (['entry', partly] as const)
           : (['watcher', shutOut] as const);
-    this.#add(place, `node:${node}`, { since: changeBegan(tests), affected: [node], detail: detailOf(tests) });
+    const detail = { ...detailOf(tests), works: true };
+    this.#add(place, `node:${node}`, { since: changeBegan(tests), affected: [node], detail });
   }
 
   #lookAtCheckIn(node: WatchedNode): void {
@@ -478,5 +517,5 @@ class Round {
 /** Says what is broken and where, from what all watchers, the check-ins and the measurements say at one moment. */
 export function diagnose(seen: Seen): Diagnosis {
   const round = new Round(seen);
-  return { findings: round.findings, judge: (open) => round.judge(open) };
+  return { findings: round.findings, isSettling: round.isSettling, judge: (open) => round.judge(open) };
 }

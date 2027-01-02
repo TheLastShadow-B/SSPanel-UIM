@@ -274,6 +274,32 @@ describe('results that do not belong to the same time', () => {
     expect(diagnosis.judge({ place: 'node', subject: 'node:2' })).toEqual({ state: 'gone', news: t, at: t + 15 });
   });
 
+  test('when an entry works again, a node that was not tested through it since then is waited for', () => {
+    const again = { failures: 0, since: now - 5, at: now - 5 };
+    const before = { failures: 12, since: t - 600, at: t - 15, reached: 'name' } as const;
+    const tests = [1, 2, 3].flatMap((node) =>
+      [inside, abroad].flatMap((watcher) => [
+        cell(watcher, node, e1, node === 3 ? before : again),
+        cell(watcher, node, e2, 'works'),
+      ]),
+    );
+    const diagnosis = diagnose(seen({ tests }));
+    expect(found(diagnosis)).toEqual([]);
+    expect(diagnosis.judge({ place: 'entry', subject: `entry:${e1}` })).toMatchObject({ state: 'gone' });
+    // it was tested again, and still fails
+    const later = tests.map((test) => ({ ...test, at: test.at + 60 }));
+    expect(found(diagnose(seen({ tests: later, now: now + 60 })))).toEqual(['entry/node:3']);
+  });
+
+  test('when a watcher gets out again, the nodes that it has not tested since then are waited for', () => {
+    const before = { failures: 12, since: t - 600, at: t - 15, reached: 'nothing' } as const;
+    const again = { failures: 0, since: now - 5, at: now - 5 };
+    const tests = direct([1, 2, 3], () => false).map((test) =>
+      test.watcher === inside ? { ...test, ...(test.node === 1 ? again : before) } : test,
+    );
+    expect(found(diagnose(seen({ tests })))).toEqual([]);
+  });
+
   test('a result older than three minutes says nothing', () => {
     const old = (ago: number) => direct([1, 2, 3], (_, node) => node === 2).map((one) => ({ ...one, at: now - ago }));
     expect(found(diagnose(seen({ tests: old(179).map((one) => ({ ...one, since: t - 600 })) })))).toEqual([
@@ -381,6 +407,48 @@ describe('check-ins', () => {
     const since = (ago: number) => ({ since: now - ago, nodesSince: now - ago });
     expect(found(diagnose(seen({ nodes, tests: [], listening: since(179) })))).toEqual([]);
     expect(found(diagnose(seen({ nodes, tests: [], listening: since(180) })))).toEqual(['panel/node:2']);
+  });
+});
+
+describe('whether more is to come', () => {
+  const isSettling = (more: Partial<Seen> & Pick<Seen, 'tests'>): boolean => diagnose(seen(more)).isSettling;
+
+  test('nothing when everything works, or has failed for certain', () => {
+    expect(isSettling({ tests: direct([1, 2, 3], () => false) })).toBe(false);
+    expect(isSettling({ tests: direct([1, 2, 3], (_, node) => node === 2) })).toBe(false);
+  });
+
+  test('a connection that failed once or twice and is being tried again', () => {
+    const tests = direct([1, 2, 3], (_, node) => node === 2).map((test) =>
+      test.node === 3 && test.watcher === inside
+        ? { ...test, failures: 2, since: now - 8, at: now - 3, reached: 'name' as const }
+        : test,
+    );
+    expect(isSettling({ tests })).toBe(true);
+  });
+
+  test('a node that fails from one place and was not tested from the other since then', () => {
+    const tests = direct([1, 2, 3], (watcher, node) => node === 2 && watcher === inside).map((test) =>
+      test.watcher === abroad ? { ...test, at: t - 30 } : test,
+    );
+    expect(isSettling({ tests })).toBe(true);
+  });
+
+  test('a watcher or a node that should have spoken by now', () => {
+    const tests = direct([1, 2, 3], () => false);
+    const watchers = (heardAt: number) => [
+      { id: inside, inChina: true, heardAt: now },
+      { id: abroad, inChina: false, heardAt },
+    ];
+    const nodes = (lastCheckIn: number) => [
+      { id: 1, visible: true, lastCheckIn: now, carriers: [] },
+      { id: 2, visible: true, lastCheckIn, carriers: [] },
+    ];
+    expect(isSettling({ tests, watchers: watchers(now - 170) })).toBe(true);
+    expect(isSettling({ tests, watchers: watchers(now - 80) })).toBe(false);
+    expect(isSettling({ tests, watchers: watchers(0) })).toBe(false);
+    expect(isSettling({ tests, nodes: nodes(now - 170) })).toBe(true);
+    expect(isSettling({ tests, nodes: nodes(now - 80) })).toBe(false);
   });
 });
 
