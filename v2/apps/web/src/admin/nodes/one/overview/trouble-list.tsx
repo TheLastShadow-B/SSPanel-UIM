@@ -49,7 +49,7 @@ function sentenceOf(node: Node, limit: number | null, day: Connectivity | undefi
     case 'never':
       return words.open.never;
     case 'out_of_traffic':
-      return words.open.usedUp(amountOf(node.traffic.used_bytes), amountOf(limit ?? 0));
+      return words.open.usedUp(amountOf(node.traffic.used_bytes), limit === null ? words.noLimit : amountOf(limit));
     case 'online':
       return words.open.fine;
     case 'not_measured':
