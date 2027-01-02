@@ -18,7 +18,7 @@ export function listen(
   before: Listening,
   { now, checkIns }: { readonly now: number; readonly checkIns: readonly number[] },
 ): Listening {
-  const isBroken = before.roundAt === 0 || isAhead(before.roundAt, now) || now - before.roundAt > times.round;
+  const isBroken = before.roundAt === 0 || isAhead(before.roundAt, now) || now - before.roundAt > times.gap;
   if (isBroken) return { roundAt: now, since: now, nodesSince: now };
   const newest = checkIns.reduce((last, at) => (isAhead(at, now) ? last : Math.max(last, at)), before.since);
   const nodesSince = now - newest >= times.quiet ? 0 : before.nodesSince === 0 ? now : before.nodesSince;

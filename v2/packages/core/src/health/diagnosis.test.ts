@@ -1,14 +1,15 @@
 import { describe, expect, test } from 'vitest';
 import { diagnose, type Diagnosis, type Seen, type Tested } from './diagnosis.ts';
+import { times } from './times.ts';
 
-// A minute of the watchers begins at `t`, and it is 40 seconds into it.
+// A round of the watchers begins at `t`, and it is 28 seconds into it.
 const t = 1_800_000_000;
-const now = t + 40;
+const now = t + 28;
 const [inside, abroad] = [1, 2];
 const e1 = '192.0.2.1';
 const e2 = '192.0.2.2';
 
-/** One result: it works all day, it fails since the beginning of this minute, or what the test says. */
+/** One result: it works all day, it fails since the beginning of this round, or what the test says. */
 function cell(watcher: number, node: number, entry: string, how: 'works' | 'fails' | Partial<Tested>): Tested {
   const fine = { failures: 0, since: t - 86_400, at: t + 10, round: t, reached: 'page' } as const;
   const more =
@@ -205,9 +206,9 @@ describe('results that do not belong to the same time', () => {
   const others = direct([1, 3], () => false);
   const failing = cell(abroad, 2, mine, 'fails');
 
-  test('a watcher that has not tested since the failure began is waited for, for one round at most', () => {
+  test('a watcher that has not tested since the failure began is waited for, until its next round should be over', () => {
     // it worked from China ten seconds before it failed from elsewhere
-    const older = cell(inside, 2, mine, { at: t - 10, round: t - 60 });
+    const older = cell(inside, 2, mine, { at: t - 10, round: t - times.round });
     const at = (later: number) =>
       diagnose(
         seen({
@@ -215,10 +216,10 @@ describe('results that do not belong to the same time', () => {
           tests: [...others.map((one) => ({ ...one, at: t + later - 5 })), failing, older],
         }),
       );
-    expect(found(at(40))).toEqual([]);
-    expect(at(40).judge({ place: 'node', subject: 'node:2' }).state).toBe('waiting');
-    expect(found(at(59))).toEqual([]);
-    expect(found(at(60))).toEqual(['node/node:2']);
+    expect(found(at(20))).toEqual([]);
+    expect(at(20).judge({ place: 'node', subject: 'node:2' }).state).toBe('waiting');
+    expect(found(at(times.wait - 1))).toEqual([]);
+    expect(found(at(times.wait))).toEqual(['node/node:2']);
   });
 
   test('one that tested after the failure began has its say at once', () => {
@@ -227,7 +228,11 @@ describe('results that do not belong to the same time', () => {
   });
 
   test('the nodes that were not tested yet through an entry are waited for before it is called dead or alive', () => {
-    const tests = table([1, 2, 3], [e1, e2], () => false).map((one) => ({ ...one, at: t - 20, round: t - 60 }));
+    const tests = table([1, 2, 3], [e1, e2], () => false).map((one) => ({
+      ...one,
+      at: t - 20,
+      round: t - times.round,
+    }));
     const first = tests.map((one) => (one.node === 1 && one.entry === e1 ? cell(one.watcher, 1, e1, 'fails') : one));
     expect(found(diagnose(seen({ now: t + 25, tests: first })))).toEqual([]);
     const all = table([1, 2, 3], [e1, e2], (_, __, entry) => entry === e1);
@@ -237,7 +242,7 @@ describe('results that do not belong to the same time', () => {
   test('an entry is not called dead while it is not known whether its nodes work through another one', () => {
     // all entries have died, and the watchers have only found out about the first
     const tests = table([1, 2, 3], [e1, e2], () => false).map((one) =>
-      one.entry === e1 ? cell(one.watcher, one.node, e1, 'fails') : { ...one, at: t - 20, round: t - 60 },
+      one.entry === e1 ? cell(one.watcher, one.node, e1, 'fails') : { ...one, at: t - 20, round: t - times.round },
     );
     expect(found(diagnose(seen({ now: t + 25, tests })))).toEqual([]);
     const both = table([1, 2, 3], [e1, e2], () => true);
@@ -246,10 +251,12 @@ describe('results that do not belong to the same time', () => {
 
   test('a node that is being tried again through a dead entry is affected too, when nobody waits for it any more', () => {
     const tests = table([1, 2, 3], [e1, e2], (_, __, entry) => entry === e1).map((one) =>
-      one.node === 3 && one.entry === e1 ? { ...one, failures: 1, since: t + 45, at: t + 45 } : one,
+      one.node === 3 && one.entry === e1 ? { ...one, failures: 1, since: t + 25, at: t + 25 } : one,
     );
-    expect(found(diagnose(seen({ now: t + 50, tests })))).toEqual([]);
-    expect(diagnose(seen({ now: t + 60, tests })).findings.get(`entry/entry:${e1}`)?.affected).toEqual([1, 2, 3]);
+    expect(found(diagnose(seen({ now: t + times.wait - 1, tests })))).toEqual([]);
+    expect(diagnose(seen({ now: t + times.wait, tests })).findings.get(`entry/entry:${e1}`)?.affected).toEqual([
+      1, 2, 3,
+    ]);
   });
 
   test('a fault began when the last way was lost, and not when the first one was', () => {
@@ -267,7 +274,7 @@ describe('results that do not belong to the same time', () => {
     const tests = [
       ...others,
       cell(inside, 2, mine, { since: t + 15, at: t + 15 }),
-      cell(abroad, 2, mine, { failures: 30, since: t - 600, at: t - 20, round: t - 60, reached: 'nothing' }),
+      cell(abroad, 2, mine, { failures: 30, since: t - 600, at: t - 20, round: t - times.round, reached: 'nothing' }),
     ];
     const diagnosis = diagnose(seen({ tests }));
     expect(found(diagnosis)).toEqual([]);

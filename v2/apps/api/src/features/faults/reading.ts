@@ -164,7 +164,7 @@ export async function readFaults(
       total: z.coerce.number().int().parse(total),
       next_cursor: found.length > page.length && last ? `${last.ended_at ?? 0}-${last.id}` : null,
       last_look: lookedAt === 0 ? null : timeIn(zone, lookedAt),
-      is_looking: lookedAt !== 0 && Math.abs(now - lookedAt) < healthTimes.round,
+      is_looking: lookedAt !== 0 && Math.abs(now - lookedAt) < healthTimes.gap,
       is_anybody_told: told.recipient !== undefined,
       settings_to_mend: [...(told.toMend ?? [])],
     },

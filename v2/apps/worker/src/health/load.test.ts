@@ -41,8 +41,8 @@ test('500 nodes and 4 watchers: a round takes less than a second, also when ever
       }
     };
     await minute();
-    // it happens between two rounds of the watchers, which need 25 seconds of each minute
-    await world.pass(30);
+    // it happens between two rounds of the watchers, which are through with everything after half of each
+    await world.pass(15);
     // The machine does other things at the same time, so everything breaks three times, and the best of them counts.
     const longest: number[] = [];
     for (let times = 0; times < 3; times++) {
@@ -50,10 +50,8 @@ test('500 nodes and 4 watchers: a round takes less than a second, also when ever
       // every second node, so that it is no matter of an entry: 250 faults at once
       world.path = ({ node }) => (node % 2 === 0 ? 'connection' : 'page');
       await minute();
-      await minute();
       expect(await world.open()).toHaveLength(250);
       world.path = () => 'page';
-      await minute();
       await minute();
       await minute();
       expect(await world.open()).toEqual([]);

@@ -1,10 +1,10 @@
-import type { Clock } from '@panel/core';
+import { healthTimes, type Clock } from '@panel/core';
 import { startProgram } from '@panel/program';
 import { loadConfig, secretsOf } from './config.ts';
 import { repeat } from './repeat.ts';
 import { createWorker } from './worker.ts';
 
-const everyMs = 15_000;
+const everyMs = healthTimes.look * 1000;
 /** The row of the sender is held meanwhile, and the database ends a transaction that is idle for longer than an answer may take. */
 const telegramLimitMs = (readTimeoutMs: number): number => Math.min(8000, readTimeoutMs / 2);
 

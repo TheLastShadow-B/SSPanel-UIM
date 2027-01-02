@@ -1,3 +1,4 @@
+import { healthTimes } from '@panel/core';
 import { sql, type RawBuilder } from '@panel/db';
 import { testDatabase } from '@panel/db/testing';
 import { afterEach, beforeEach, describe, expect, test } from 'vitest';
@@ -8,6 +9,8 @@ declare module 'vitest' {
   interface TaskMeta {
     /** The longest time from the first connection that failed to the message, in seconds of the panel's clock. */
     secondsToMessage?: number;
+    /** The longest time from the death of a node to the message. */
+    secondsFromDeath?: number;
   }
 }
 
@@ -131,6 +134,60 @@ test('whenever a node dies, the message comes within 90 seconds of the first con
   expect(world.telegram.arrived).toHaveLength(12);
   task.meta.secondsToMessage = Math.max(...took);
   expect(Math.max(...took)).toBeLessThanOrEqual(90);
+});
+
+describe('a node dies just after a good try, and every try takes as long as it may: told within 90 seconds of its death', () => {
+  /** Lets one node after the other die, each at another moment in the round of the worker. Returns the longest time. */
+  async function measure(path: Path = works): Promise<number> {
+    // both watchers test a node in the same second, so nobody notices before the round comes again
+    world.apart = 0;
+    world.failureTakes = healthTimes.attempt;
+    const dead = new Set<number>();
+    world.path = (way) => (dead.has(way.node) ? 'name' : path(way));
+    await world.pass(60);
+    const took: number[] = [];
+    for (let node = 1; node <= 15; node++) {
+      do await world.pass(1);
+      while (world.lastGood.get(node) !== world.now);
+      const death = world.now;
+      dead.add(node);
+      await world.pass(115);
+      const message = world.telegram.arrived.at(-1);
+      expect(message?.text).toContain(`节点 ${node}`);
+      took.push((message?.at ?? Infinity) - death);
+    }
+    expect(world.telegram.arrived).toHaveLength(15);
+    expect(await world.faults()).toHaveLength(15);
+    return Math.max(...took);
+  }
+
+  test('with an address of its own', async ({ task }) => {
+    await begin(16);
+    task.meta.secondsFromDeath = await measure();
+    expect(task.meta.secondsFromDeath).toBeLessThanOrEqual(90);
+  });
+
+  test('behind entries that others use too', async ({ task }) => {
+    await begin(20, () => entries);
+    task.meta.secondsFromDeath = await measure();
+    expect(task.meta.secondsFromDeath).toBeLessThanOrEqual(90);
+  });
+
+  test('while something else fails again and again, and is never certain', async ({ task }) => {
+    await begin(30);
+    // Two tries fail, and the third one works. One node is the first of a round and the other one the last, so there is
+    // always something to wait for.
+    const tries = new Map<string, number>();
+    const longest = await measure(({ watcher, node }) => {
+      if (node !== 16 && node !== 30) return 'page';
+      const way = `${watcher} ${node}`;
+      const count = (tries.get(way) ?? 0) + 1;
+      tries.set(way, count);
+      return count % 3 === 0 ? 'page' : 'name';
+    });
+    task.meta.secondsFromDeath = longest;
+    expect(longest).toBeLessThanOrEqual(90);
+  });
 });
 
 describe('an entry', () => {
@@ -270,10 +327,10 @@ describe('the end of a fault', () => {
     await world.pass(300);
     world.path = works;
     // one good round of the watchers, and the round of the worker after it
-    await world.pass(60);
+    await world.pass(healthTimes.round);
     expect(await world.open()).toEqual(['node/node:2']);
     expect(world.heard()).toEqual(['节点故障：节点 2']);
-    await world.pass(60);
+    await world.pass(healthTimes.round);
     expect(await world.open()).toEqual([]);
     expect(world.heard()).toEqual(['恢复：节点 2']);
     const [first, last] = world.telegram.arrived;
@@ -282,7 +339,7 @@ describe('the end of a fault', () => {
   });
 
   test('a node that works every other round is one fault that goes on', async () => {
-    world.path = ({ node }) => (node === 2 && Math.floor(world.now / 60) % 2 === 0 ? 'name' : 'page');
+    world.path = ({ node }) => (node === 2 && Math.floor(world.now / healthTimes.round) % 2 === 0 ? 'name' : 'page');
     await world.pass(1200);
     expect(world.heard()).toEqual(['节点故障：节点 2']);
   });

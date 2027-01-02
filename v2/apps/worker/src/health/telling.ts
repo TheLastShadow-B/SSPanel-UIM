@@ -23,12 +23,11 @@ export interface Ended extends EndedFault {
 }
 
 /**
- * What breaks at the same moment is found bit by bit, because every watcher needs a minute to come round and every node
- * checks in once a minute. So a message waits for the rest, if there is any, until the first thing failed so long ago.
- * With the round that comes after it, the operator still hears of it within 90 seconds.
+ * What breaks at the same moment is found bit by bit, because the watchers and the check-ins come round one after the
+ * other. So a message waits for the rest, if there is any, until the first thing failed so long ago.
  */
 const patience = ({ place }: OpenFault): number =>
-  place === 'watcher' || place === 'panel' ? healthTimes.silence + healthTimes.round : healthTimes.round;
+  place === 'watcher' || place === 'panel' ? healthTimes.silence + healthTimes.checkIn : healthTimes.wait;
 /** What works again is found in the same way. Counted from when it began to work, because two rounds are needed. */
 const patienceAtTheEnd = 180;
 

@@ -340,7 +340,7 @@ class Round {
   #isOvertaken({ watcher, entry, at }: Tested): boolean {
     return [`${watcher}`, `${watcher} ${entry}`].some((way) => {
       const first = this.#firstSuccess.get(way);
-      return first !== undefined && first > at && this.#seen.now - first < times.round;
+      return first !== undefined && first > at && this.#seen.now - first < times.turn;
     });
   }
 

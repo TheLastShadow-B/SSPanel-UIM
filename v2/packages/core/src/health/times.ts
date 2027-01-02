@@ -1,10 +1,33 @@
+/** The watchers test everything once in this time. They begin together, when such a stretch of the panel's time begins. */
+const round = 30;
+/** A connection that has brought no page after so long has failed. */
+const attempt = 8;
+
 /** Every length of time that the rules about faults go by, in seconds. */
 export const times = {
-  /** The watchers test everything once in this time. They begin together, when a minute of the panel begins. */
-  round: 60,
-  /** After so long without a word, somebody who should speak every minute has fallen silent, and what they said last is old. */
+  round,
+  attempt,
+  /** What fails is tried again so long after it failed first, or when the try before it has ended. */
+  secondTry: 5,
+  thirdTry: 15,
+  /** After so long everything was tried again, and what came out is there. */
+  turn: round + attempt,
+  /** The worker looks at everything once in this time. */
+  look: 15,
+  /**
+   * So long after the first failure a fault waits for what may belong to it, and no longer: for the watchers that have
+   * not come round yet, and for whatever else has begun to fail. So it is a round, and a little for the last results.
+   */
+  wait: round + 5,
+  /** From the death of a node to the message it takes at most so long. */
+  promise: 90,
+  /** After so long without a round the worker begins to count silence anew, because it could not hear anybody. */
+  gap: 60,
+  /** Every node checks in once in this time. */
+  checkIn: 60,
+  /** After so long without a word, somebody who should speak every minute or more often has fallen silent, and what they said last is old. */
   silence: 180,
-  /** When nobody at all checks in for so long, it is not for the nodes to explain. Each of them does so once a minute. */
+  /** When nobody at all checks in for so long, it is not for the nodes to explain. */
   quiet: 90,
   /** Nodes whose last check-ins are no further apart than this have fallen silent together. */
   together: 120,

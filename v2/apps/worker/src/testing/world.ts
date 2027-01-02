@@ -1,4 +1,4 @@
-import { countAttempt, fixedClock, type Counted, type FixedClock, type Step } from '@panel/core';
+import { countAttempt, fixedClock, healthTimes, type Counted, type FixedClock, type Step } from '@panel/core';
 import { openDatabase, type Database, type DatabaseOptions, type Unit } from '@panel/db';
 import { createLog } from '@panel/program';
 import { createWorker, type Worker } from '../worker.ts';
@@ -43,11 +43,24 @@ const tables = [
 
 const good: Path = () => 'page';
 const key = (...parts: readonly (string | number)[]): string => parts.join('|');
+const { round, secondTry, thirdTry, look } = healthTimes;
+/** A watcher has begun with every node after so long. The second watcher is a little later with each of them. */
+const spread = 15;
+
+/** A connection that a watcher is at. */
+interface Attempt {
+  readonly watcher: number;
+  readonly node: number;
+  readonly entry: string;
+  readonly round: number;
+  readonly reached: Step;
+  readonly endsAt: number;
+}
 
 /**
  * Nodes, watchers and time, as the worker finds them: every node checks in once a minute, every watcher tests every node
- * through every entry once a minute and tries again after 5 and after 15 seconds, and the worker does a round every 15
- * seconds. Everything goes through the database, as it will when the watchers are there.
+ * through every entry in each of its rounds and tries again what fails, and the worker does its rounds. All of it takes
+ * as long as the rules say. Everything goes through the database, as it will when the watchers are there.
  */
 export class World {
   readonly clock: FixedClock;
@@ -58,6 +71,12 @@ export class World {
   path: Path = good;
   /** Whether each of the two pages comes, where a connection gets so far. At least one of them has to. */
   pages: readonly [boolean, boolean] = [true, true];
+  /** How long a connection takes that fails: a closed port answers at once, and a dead machine never does. */
+  failureTakes = 0;
+  /** How many seconds the second watcher is behind the first one. */
+  apart = 3;
+  /** When a watcher last got through to each node. */
+  readonly lastGood = new Map<number, number>();
   /** The panel is not there for nodes and watchers: nothing that they say is heard. */
   isPanelAway = false;
   /** Usually one. */
@@ -69,6 +88,7 @@ export class World {
     this.firstFailure = undefined;
   }
   readonly #results = new Map<string, Counted>();
+  #attempts: Attempt[] = [];
   #retries: { at: number; watcher: number; node: number; entry: string }[] = [];
   #heard = new Map<number, number>();
   #checkIns = new Map<number, number>();
@@ -184,15 +204,27 @@ export class World {
       .execute();
   }
 
+  /** A watcher opens a connection, unless it is still at the one before it. */
   #test(watcher: number, node: number, entry: string): void {
     const at = this.now;
-    const name = key(watcher, node, entry);
+    const isAtIt = this.#attempts.some((one) => one.watcher === watcher && one.node === node && one.entry === entry);
+    if (isAtIt) return;
     const reached = this.path({ watcher, node, entry });
-    const counted = countAttempt(this.#results.get(name), { round: at - (at % 60), at, reached });
-    if (reached !== 'page') this.firstFailure ??= at;
-    // what fails is tried again after 5 and after 15 seconds, until it is certain
-    if (counted.failures === 1) this.#retries.push({ at: at + 5, watcher, node, entry });
-    if (counted.failures === 2) this.#retries.push({ at: at + 15, watcher, node, entry });
+    const endsAt = reached === 'page' ? at : at + this.failureTakes;
+    const attempt = { watcher, node, entry, round: at - (at % round), reached, endsAt };
+    if (endsAt > at) this.#attempts.push(attempt);
+    else this.#end(attempt);
+  }
+
+  #end({ watcher, node, entry, round: ofRound, reached }: Attempt): void {
+    const at = this.now;
+    const name = key(watcher, node, entry);
+    const counted = countAttempt(this.#results.get(name), { round: ofRound, at, reached });
+    if (reached === 'page') this.lastGood.set(node, at);
+    else this.firstFailure ??= at;
+    // what fails is tried again twice, until it is certain
+    if (counted.failures === 1) this.#retries.push({ at: counted.since + secondTry, watcher, node, entry });
+    if (counted.failures === 2) this.#retries.push({ at: counted.since + thirdTry, watcher, node, entry });
     if (this.isPanelAway) return;
     this.#results.set(name, counted);
     this.#waiting.set(name, { watcher, node, entry, counted });
@@ -206,14 +238,16 @@ export class World {
       if (node.hidden === true || node.mute === true || this.isPanelAway) continue;
       if ((at + node.id * 7) % 60 === 0) this.#checkIns.set(node.id, at);
     }
+    const ending = this.#attempts.filter((one) => one.endsAt <= at);
+    this.#attempts = this.#attempts.filter((one) => one.endsAt > at);
+    for (const attempt of ending) this.#end(attempt);
     const due = this.#retries.filter((one) => one.at <= at);
     this.#retries = this.#retries.filter((one) => one.at > at);
     for (const { watcher, node, entry } of due) this.#test(watcher, node, entry);
     this.watchers.forEach((watcher, place) => {
       if (watcher.silent === true) return;
       this.nodes.forEach((node, index) => {
-        // each watcher is through with everything in less than half a minute, and they are not in step
-        if (node.hidden === true || at % 60 !== (index + place * 3) % 25) return;
+        if (node.hidden === true || at % round !== (index + place * this.apart) % spread) return;
         for (const entry of node.entries) this.#test(watcher.id, node.id, entry);
       });
     });
@@ -250,7 +284,7 @@ export class World {
     for (let second = 0; second < seconds; second++) {
       this.clock.advance(1000);
       this.#second();
-      if (this.now % 15 !== 8) continue;
+      if (this.now % look !== 8) continue;
       await this.write();
       if (works) await this.work();
     }

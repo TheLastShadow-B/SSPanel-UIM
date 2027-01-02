@@ -15,17 +15,17 @@ export const isKnown = ({ at }: Pick<Tested, 'at'>, now: number): boolean =>
 
 const newest = (tests: readonly Tested[]): number => Math.max(-Infinity, ...tests.map(({ since }) => since));
 
-/** When the last change began: what follows within a round belongs to it, because one round finds it bit by bit. */
+/** When the last change began: what follows until everything was tried again belongs to it, because it is found bit by bit. */
 export function changeBegan(tests: readonly Tested[]): number {
   const last = newest(tests);
-  return Math.min(Infinity, ...tests.map(({ since }) => since).filter((since) => last - since <= times.round));
+  return Math.min(Infinity, ...tests.map(({ since }) => since).filter((since) => last - since <= times.turn));
 }
 
 /**
  * Compares results of several watchers, or through several entries. They are not made at the same moment, so two that
  * differ can both be right, one after the other. Each says since when it has been so: when one of them was made before
- * the other began, it is outdated, and the same watcher tests it again within a round. Until then there is nothing to
- * say, and after that the outdated one does not count.
+ * the other began, it is outdated, and the same watcher tests it again in the next round. Until then there is nothing to
+ * say, but nobody waits for it longer than for anything else.
  */
 export function compare(tests: readonly Tested[], now: number): Compared {
   const working = tests.filter(({ failures }) => failures === 0);
@@ -33,7 +33,7 @@ export function compare(tests: readonly Tested[], now: number): Compared {
   const [lastFailure, lastSuccess] = [newest(failing), newest(working)];
   const works = working.filter(({ at }) => at >= lastFailure);
   const fails = failing.filter(({ at }) => at >= lastSuccess);
-  const isPatient = (began: number): boolean => now - began < times.round;
+  const isPatient = (began: number): boolean => now - began < times.wait;
   const beingTried = tests.filter(({ failures }) => failures > 0 && failures < failuresOfAFault);
   const isWaiting =
     (works.length < working.length && isPatient(changeBegan(failing))) ||

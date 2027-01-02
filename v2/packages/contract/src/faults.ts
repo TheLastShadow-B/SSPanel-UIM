@@ -13,7 +13,7 @@ const place = z.enum(faultPlaces).meta({
   id: 'FaultPlace',
   description:
     'Where it is broken, as far as the watchers can tell. They are programs in several places that use every node as a ' +
-    'customer does, once a minute. `node`: nobody gets through to the node, from anywhere. `entry`: nobody gets through ' +
+    'customer does, twice a minute. `node`: nobody gets through to the node, from anywhere. `entry`: nobody gets through ' +
     'an address by which nodes are reached; or, when it is about a node, it is reached through some of its addresses ' +
     'and not through others. `china`: it works from outside of China and not from inside. `watcher`: a watcher says ' +
     'nothing, or nothing works from where it is, so the nodes are not to blame; or, when it is about a node, only some ' +

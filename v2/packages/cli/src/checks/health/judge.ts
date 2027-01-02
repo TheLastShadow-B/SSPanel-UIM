@@ -11,6 +11,12 @@ export interface Limit {
 
 export const limits: readonly Limit[] = [
   {
+    name: 'secondsFromDeath',
+    what: 'from the death of a node, just after a good try, to the message',
+    unit: 's by the clock of the panel',
+    most: 90,
+  },
+  {
     name: 'secondsToMessage',
     what: 'from the first failed result to the message',
     unit: 's by the clock of the panel',

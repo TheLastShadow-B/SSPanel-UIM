@@ -17,6 +17,7 @@ a letter with hundreds of marks on it, or one that is cut in half, does not spoi
 a message about hundreds of nodes fits into one of Telegram, and counts those that it does not name
 a message is stored before it is sent
 a message says how many customers used the node in the last hour, each of them once
+a message waits long enough for every watcher to have come round
 a mute ends by itself
 a mute is for one thing, and for a fault whose nodes are all muted
 a mute says until when: the last mute of the thing itself, or the first end among those of all its nodes
@@ -25,8 +26,12 @@ a name is data it stays on one line, and nothing in it turns the writing around 
 a node dies for all watchers: one message that names the node
 a node dies for the watcher in China: the way from China
 a node dies for the watcher outside of China: the way from there
+a node dies just after a good try, and every try takes as long as it may: told within 90 seconds of its death behind entries that others use too
+a node dies just after a good try, and every try takes as long as it may: told within 90 seconds of its death while something else fails again and again, and is never certain
+a node dies just after a good try, and every try takes as long as it may: told within 90 seconds of its death with an address of its own
 a node dies that is told and then forgotten by nobody: a reminder after 30 minutes, and the next 6 hours later
 a node dies three failures in a row are a fault, and two are not
+a node that dies just after a good try is told about in time, when every try takes as long as it may
 a question that makes no sense is refused: ?cursor=1-1
 a question that makes no sense is refused: ?limit=10
 a question that makes no sense is refused: ?state=all
@@ -86,7 +91,7 @@ results that do not belong to the same time a fault began when the last way was 
 results that do not belong to the same time a node that is being tried again through a dead entry is affected too, when nobody waits for it any more
 results that do not belong to the same time a node that works again from one place is not yet broken from the other
 results that do not belong to the same time a result older than three minutes says nothing
-results that do not belong to the same time a watcher that has not tested since the failure began is waited for, for one round at most
+results that do not belong to the same time a watcher that has not tested since the failure began is waited for, until its next round should be over
 results that do not belong to the same time an entry is not called dead while it is not known whether its nodes work through another one
 results that do not belong to the same time one that tested after the failure began has its say at once
 results that do not belong to the same time the nodes that were not tested yet through an entry are waited for before it is called dead or alive
@@ -118,6 +123,7 @@ the program does not start with a configuration that is wrong, and names what is
 the program ends by itself when it is asked to, with everything done that it had begun
 the program killed between sending a message and noting it: it may come twice, and the fault is the same one
 the program killed between storing a message and sending it: the next one sends it, once
+the same when it waits for something else that began to fail
 times are those of the panel, and the day is named again when it is another one
 two workers at once, again and again: one fault, and one message for each thing that happens
 two workers one sends, and the other has nothing to send meanwhile
