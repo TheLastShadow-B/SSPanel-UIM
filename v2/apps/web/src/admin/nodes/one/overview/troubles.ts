@@ -14,7 +14,7 @@ export interface Trouble {
   readonly isFromBefore: boolean;
   /** Null: it goes on. */
   readonly to: string | null;
-  /** Where it is not, nothing was measured after `to`, and nobody knows how long it went on. */
+  /** Where it is not, no round came in time after `to`, and nobody knows how long it went on. */
   readonly isEndKnown: boolean;
 }
 

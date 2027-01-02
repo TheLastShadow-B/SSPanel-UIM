@@ -369,19 +369,23 @@ export const nodeConnectivity = single(
             from: time.meta({ description: 'Not before the cells begin, even when it began earlier' }),
             to: time.nullable().meta({
               description:
-                'Null while it goes on. Otherwise when it ended, if `is_end_known` is true; if that is false, the ' +
-                'minute of the last round that still said it, and how long it went on after that is not known',
+                'Null while it goes on. Otherwise, if `is_end_known` is true, the minute of the next round, which said ' +
+                'something else; if that is false, the minute of the last round that still said it, and how long it ' +
+                'went on after that is not known',
             }),
             is_end_known: z.boolean().meta({
               description:
-                'Whether the carrier was measured right after it, so that somebody knows when it ended. False when ' +
-                'nothing was measured then, because the node fell silent or has a gap there, and also while it goes on',
+                'Whether the next round that measured the carrier came before three times the time between two rounds ' +
+                'had passed, so that somebody knows when it ended. False when it came later or not at all, because the ' +
+                'node fell silent or has a gap there, and also while it goes on',
             }),
           }),
         )
         .meta({
           description:
-            'When a carrier was slow or down, the newest first. Rounds without a break between them are one entry',
+            'When a carrier was slow or down, the newest first. Rounds that say the same are one entry, as long as each ' +
+            'comes before three times the time between two rounds have passed since the one before. So a round that is ' +
+            'lost neither ends a trouble nor hides its end, but the time without it still counts as not measured',
         }),
     })
     .meta({ id: 'NodeConnectivity' }),

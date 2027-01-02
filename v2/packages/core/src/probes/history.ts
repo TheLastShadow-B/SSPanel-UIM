@@ -1,5 +1,5 @@
 import { roundTo } from '../round/round.ts';
-import { lineState, type LineState } from './line-state.ts';
+import { isFresh, lineState, type LineState } from './line-state.ts';
 import type { ProbeColour } from './probe-status.ts';
 
 /** What a round said about a carrier or a target. */
@@ -33,14 +33,14 @@ export interface History {
   readonly coveragePercent: number;
 }
 
-/** The time in which a carrier was down or slow without a break. */
+/** A time in which a carrier was down or slow, and no round said anything else. */
 export interface Trouble {
   readonly state: 'down' | 'slow';
   /** Seconds since 1970. */
   readonly from: number;
   /** Undefined while it goes on. Where nobody knows the end, this is the last round that still said it. */
   readonly to: number | undefined;
-  /** Whether it was measured right after it. Otherwise it can have gone on for any time. */
+  /** Whether the next round came in time to tell. Otherwise it can have gone on for any time. */
   readonly isEndKnown: boolean;
 }
 
@@ -136,24 +136,27 @@ export function historyOf(rounds: readonly TimedReading[], now: number, colourNo
 }
 
 /**
- * When it was down or slow, oldest first. Rounds that follow each other and say the same are one piece; where nothing
- * was measured in between, or something else was, there are two. `isFresh` says whether the last round still counts: a
- * piece that ends with it is then not over. Only a round that measured this right after a piece tells when that ended.
+ * When it was down or slow, oldest first. A round speaks until the third one after it should have come, as the newest
+ * one does: when the next round that measured this comes in that time, the two say the same and are one piece, or the
+ * piece ended with the second. When it comes later or not at all, nobody knows how long the piece went on.
+ * `isLastFresh` says whether the last round still counts: a piece that ends with it is then not over.
  */
-export function troublesOf(rounds: readonly TimedReading[], now: number, isFresh: boolean): Trouble[] {
+export function troublesOf(rounds: readonly TimedReading[], now: number, isLastFresh: boolean): Trouble[] {
   const found: Trouble[] = [];
   const latest = rounds.at(-1);
   const all = stretches(rounds, now);
-  for (const [index, { round, from, until, reading }] of all.entries()) {
+  let begin: number | undefined;
+  for (const [index, { round, from, reading }] of all.entries()) {
+    begin ??= from;
+    const next = all[index + 1];
+    const isInTime = next !== undefined && isFresh(round.measuredAt, next.round.measuredAt, reading.seconds);
+    if (isInTime && next.reading.status === reading.status) continue;
     const state = lineState(reading.status);
-    if (state !== 'down' && state !== 'slow') continue;
-    const goesOn = isFresh && round === latest;
-    const isEndKnown = !goesOn && all[index + 1]?.from === until;
-    const to = goesOn ? undefined : isEndKnown ? until : from;
-    const last = found.at(-1);
-    const isOnePiece = last?.state === state && last.to === from;
-    if (isOnePiece) found.pop();
-    found.push({ state, from: isOnePiece ? last.from : from, to, isEndKnown });
+    if (state === 'down' || state === 'slow') {
+      const goesOn = isLastFresh && round === latest;
+      found.push({ state, from: begin, to: goesOn ? undefined : isInTime ? next.from : from, isEndKnown: isInTime });
+    }
+    begin = undefined;
   }
   return found;
 }

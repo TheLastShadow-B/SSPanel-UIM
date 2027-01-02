@@ -308,7 +308,8 @@ async function linesNow(world: World, id: number): Promise<readonly Line[]> {
 
 /**
  * When a carrier was down or slow, piece by piece. A piece goes on while its last round counts. Otherwise it ended when
- * the next round said something else of the carrier, if that came when it was due. If not, nobody knows when.
+ * the next round said something else of the carrier, if that came before the third one was missing. If not, nobody knows
+ * when.
  */
 async function troublesOf(world: World, id: number) {
   const unit = world.database.unit();
@@ -324,22 +325,22 @@ async function troublesOf(world: World, id: number) {
       FROM tcp_probe p WHERE p.node_id = ${id}`.execute(unit),
   ]);
   const [setUp] = own.rows;
-  const rounds = stored.rows.map(({ minute, states }) => ({ minute, states: JSON.parse(states) as unknown }));
+  const rounds = stored.rows.map((row) => ({ ...row, states: JSON.parse(row.states) as unknown }));
   // six targets are measured at once and take 22 seconds, and a round counts until the third one after it is missing
   const every = Math.ceil((Math.ceil(Number(setUp?.targets ?? 0) / 6) * 22 + 15) / 60) * 60;
   const isFresh = Number(setUp?.enabled ?? 0) === 1 && nowIn(world) - (stored.rows.at(-1)?.measured ?? 0) <= 3 * every;
   return Object.entries(carriers).flatMap(([carrier, word]) => {
     const pieces: { state: string; from: number; to: number | undefined; isEndKnown: boolean }[] = [];
-    for (const [index, { minute, states }] of rounds.entries()) {
+    const own = rounds.filter(({ states }) => fieldOf(states, carrier) !== undefined);
+    for (const [index, { minute, measured, states }] of own.entries()) {
       const said = fieldOf(states, carrier);
       const state = String(fieldOf(said, 'status'));
       if (state !== 'red' && state !== 'yellow') continue;
-      const next = rounds[index + 1];
+      const next = own[index + 1];
       const isEndKnown =
-        next !== undefined &&
-        next.minute <= minute + Number(fieldOf(said, 'interval_seconds')) / 60 &&
-        fieldOf(next.states, carrier) !== undefined;
-      const to = isEndKnown ? next.minute : next === undefined && isFresh ? undefined : minute;
+        next !== undefined && next.measured - measured <= 3 * Number(fieldOf(said, 'interval_seconds'));
+      const isNewest = minute === rounds.at(-1)?.minute;
+      const to = isEndKnown ? next.minute : isNewest && isFresh ? undefined : minute;
       const last = pieces.at(-1);
       if (last?.state === state && last.isEndKnown && last.to === minute) Object.assign(last, { to, isEndKnown });
       else pieces.push({ state, from: minute, to, isEndKnown });

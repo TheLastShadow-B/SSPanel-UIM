@@ -20,7 +20,7 @@ const oddTargets: readonly MadeUpTarget[] = [
 ];
 
 export default flow({
-  goal: 'A node measured only a part of the day: nobody is told an end that nobody measured, and a share says how much of the day it is about.',
+  goal: 'A node measured only a part of the day: nobody is told an end that nobody measured, a few lost rounds hide none, and a share says how much of the day it is about.',
   run: async (stage) => {
     const { world, size, picture, named } = stage;
     await onlyNodes(world, [
@@ -44,6 +44,9 @@ export default flow({
         { carrier: 'unicom', state: 'red', from: 305, to: 300 },
         // the same again right after it
         { carrier: 'telecom', state: 'yellow', from: 240, to: 220 },
+        // one round was lost in the middle of it, and the first two after it
+        { carrier: 'unicom', state: 'red', from: 200, to: 170 },
+        { carrier: 'telecom', state: 'yellow', from: 160, to: 140 },
         // over midnight where the panel is, and then silent
         { carrier: 'unicom', state: 'yellow', from: 10 * 60, to: 9 * 60 },
       ],
@@ -51,6 +54,8 @@ export default flow({
         lastRound: 47,
         gaps: [
           { from: 300, to: 240 },
+          { from: 185, to: 180 },
+          { from: 140, to: 130 },
           { from: 9 * 60 + 20, to: 8 * 60 },
         ],
       },
@@ -76,18 +81,19 @@ export default flow({
     const silence = { first: /^\d\d:\d\d 起，离线，已 4[78] 分钟$/ };
     await openAndStay(operator, page, 1);
     await expectTroubles(page, world, 1, { ...silence, most: 5 });
-    const sentences = await troublesSeen(page);
-    expect(sentences).toEqual([
+    await part(page, '连通性').click();
+    await expectDay(page, world, 1);
+    await expectTroubles(page, world, 1, silence);
+    expect(await troublesSeen(page)).toEqual([
       expect.stringMatching(silence.first),
       expect.stringMatching(/^\d\d:\d\d 起，移动中断，\d\d:\d\d 后没有测量$/),
+      expect.stringMatching(/^\d\d:\d\d 至 \d\d:\d\d，电信缓慢，30 分钟$/),
+      expect.stringMatching(/^\d\d:\d\d 至 \d\d:\d\d，联通中断，30 分钟$/),
       expect.stringMatching(/^\d\d:\d\d 至 \d\d:\d\d，电信缓慢，\d+ 分钟$/),
       expect.stringMatching(/^\d\d:\d\d 起，联通中断，之后没有测量$/),
       expect.stringMatching(/^\d\d:\d\d 起，电信缓慢，\d\d:\d\d 后没有测量$/),
       expect.stringMatching(/^昨天 23:\d\d 起，联通缓慢，今天 00:\d\d 后没有测量$/),
     ]);
-    await part(page, '连通性').click();
-    await expectDay(page, world, 1);
-    await expectTroubles(page, world, 1, silence);
     await picture(page, 'node-unmeasured');
 
     await page.keyboard.press('j');

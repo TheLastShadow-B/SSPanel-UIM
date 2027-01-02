@@ -239,8 +239,6 @@ interface Said {
 interface Measured {
   readonly said: Said;
   readonly seconds: number;
-  /** The minute in which that round was. */
-  readonly round: number;
 }
 
 interface Trouble {
@@ -249,6 +247,33 @@ interface Trouble {
   readonly from: number;
   readonly to: number | null;
   readonly is_end_known: boolean;
+}
+
+/**
+ * When a carrier was down or slow. What a round said of it holds until three times the time between two rounds have
+ * passed, and what the next one said that measured it counts only if it came by then. `fresh` still counts at the
+ * moment.
+ */
+function troublesOf(carrier: Carrier, rounds: readonly Round[], fresh: Round | undefined): readonly Trouble[] {
+  const heard = rounds.flatMap((round) => {
+    const said = round.states[carrier];
+    return said && said.attempts > 0 ? [{ round, colour: said.status, holdsUntil: round.at + 3 * said.seconds }] : [];
+  });
+  // a new piece begins with whatever came too late, or said something else than the one before
+  const begins = heard.flatMap(({ round, colour }, index) => {
+    const before = heard[index - 1];
+    return before?.colour === colour && round.at <= before.holdsUntil ? [] : [index];
+  });
+  const minuteOf = ({ at }: Round): number => Math.floor(at / minute) * minute;
+  return begins.flatMap((begin, index) => {
+    const end = begins[index + 1] ?? heard.length;
+    const [first, last, next] = [heard[begin], heard[end - 1], heard[end]];
+    const state = first && ({ red: 'down', yellow: 'slow', green: undefined, gray: undefined } as const)[first.colour];
+    if (!state || !last) return [];
+    const is_end_known = next !== undefined && next.round.at <= last.holdsUntil;
+    const to = last.round === fresh ? null : minuteOf(is_end_known ? next.round : last.round);
+    return [{ carrier, state, from: minuteOf(first.round), to, is_end_known }];
+  });
 }
 
 /** The content of a database, a moment and a zone: everything that the answers depend on. */
@@ -404,7 +429,6 @@ export class Expected {
           minutes[at - start] = {
             said: one,
             seconds: Math.min(minute, one.seconds - (at - from) * minute),
-            round: from,
           };
         }
       }
@@ -431,14 +455,10 @@ export class Expected {
     });
     const covered = measured(0, 96 * 15).seconds;
     return {
-      answer: {
-        availability_percent:
-          all.length === 0 ? null : percent(all.filter((one) => one.success > 0).length, all.length, 2),
-        coverage_percent: Math.min(100, percent(covered, minutesUntil(0, 96 * 15) * minute, 1)),
-        cells,
-      },
-      minutes,
-      start,
+      availability_percent:
+        all.length === 0 ? null : percent(all.filter((one) => one.success > 0).length, all.length, 2),
+      coverage_percent: Math.min(100, percent(covered, minutesUntil(0, 96 * 15) * minute, 1)),
+      cells,
     };
   }
 
@@ -465,29 +485,7 @@ export class Expected {
         },
         line.state === 'not_tested' ? 'unknown' : line.state,
       );
-      for (const [state, colour] of [
-        ['down', 'red'],
-        ['slow', 'yellow'],
-      ] as const) {
-        const own: { from: number; to: number; lastRound: number }[] = [];
-        history.minutes.forEach((one, at) => {
-          if (one?.said.colour !== colour) return;
-          const from = (history.start + at) * minute;
-          const last = own.at(-1);
-          const now = { to: from + one.seconds, lastRound: one.round * minute };
-          if (last?.to === from) Object.assign(last, now);
-          else own.push({ from, ...now });
-        });
-        // it is known when one ended if something was measured from that very moment on
-        const begun = new Set(
-          history.minutes.flatMap((one, at) => (one?.round === history.start + at ? [one.round * minute] : [])),
-        );
-        for (const { from, to, lastRound } of own) {
-          const goesOn = fresh !== undefined && to > fresh.at;
-          const is_end_known = !goesOn && begun.has(to);
-          troubles.push({ carrier, state, from, to: goesOn ? null : is_end_known ? to : lastRound, is_end_known });
-        }
-      }
+      troubles.push(...troublesOf(carrier, rounds, fresh));
       const ofTarget = (target: Row) => {
         const read = (round: Round) => {
           const found = round.results.find((one) => one.target === number(target, 'id'));
@@ -518,12 +516,12 @@ export class Expected {
           latency_ms: last?.latency ?? null,
           successes: last?.success ?? 0,
           attempts: last?.attempts ?? 0,
-          ...this.#history(rounds, read, state).answer,
+          ...this.#history(rounds, read, state),
         };
       };
       return {
         ...line,
-        ...history.answer,
+        ...history,
         targets: targets.filter((target) => target['carrier'] === carrier).map(ofTarget),
       };
     };
