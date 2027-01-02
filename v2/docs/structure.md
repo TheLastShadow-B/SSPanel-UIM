@@ -50,7 +50,7 @@ v2/bin/panel run --pull v2/pnpm-lock.yaml -- bash -c 'cd v2 && pnpm install --lo
 `panel check` runs every check it finds. A check is one folder, `packages/cli/src/checks/<name>/`, whose `check.ts` has the check as its default export; there is no list to edit. It has a name, a goal in one sentence, the names of the checks that must pass before it, and a function that returns how much passed, how much there was, and what is different. A difference is one line, or a `Problem` of several lines that is printed whole or not at all. `packages/cli/src/runner/check.ts` describes it exactly, and `checks/old-tree` is a short example.
 
 - Checks run at the same time unless one needs another.
-- On GitHub two machines do a half each: `panel check --web` is every check whose name begins with `web-`, and `panel check --no-web` is the rest. A new check is in one of them by its name.
+- On GitHub two machines do a half each: `panel check --web` is every check whose name begins with `web-`, and `panel check --no-web` is the rest. A new check is in one of them by its name. On a machine with few cores the checks of the pages run one after the other.
 - A check that could not do its work returns `{ notRun: '<reason>' }`. That, an exception, and a check that found nothing to look at are shown as NOT RUN, and the whole result is then not a pass.
 - Put the most useful difference first: only the first few are printed. Everything goes to `v2/.out/<name>.txt`.
 - Never print a secret: the output of the workflow on GitHub is public.
