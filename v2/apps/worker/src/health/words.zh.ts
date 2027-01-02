@@ -182,6 +182,8 @@ function effect(faults: Some, { customers, isBlind }: Setting): string[] {
   if (kind === 'watcher') {
     const isUnknown = isBlind || detail.alone === true;
     lines.push(isUnknown ? '现在没有人能测试节点，节点状态不明' : '其他观察点照常测试节点');
+    // then the watcher is not the only thing that can be wrong, and the other one weighs more
+    if (detail.aloneInChina === true) lines.push('也可能是所有节点在国内都被封：没有第二个国内观察点可以对照');
   } else {
     lines.push(customers > 0 ? `最近一小时 ${customers} 位客户用过` : '最近一小时没有客户用过');
   }
@@ -195,7 +197,11 @@ function advice(faults: Some): string[] {
   if (kind === 'watcher') {
     if (detail.trouble === 'silent') return ['先看：观察点的机器是否在线'];
     if (detail.trouble === 'idle') return ['先看：测试用的客户账号是否过期或停用，观察点的日志'];
-    return ['先看：观察点机器自己的网络'];
+    return [
+      detail.aloneInChina === true
+        ? '先看：用国内的网络连一个节点试试，再看观察点机器自己的网络'
+        : '先看：观察点机器自己的网络',
+    ];
   }
   if (where === 'panel') {
     return [kind === 'panel' ? '先看：面板的域名、证书和前面的网页服务器' : '先看：节点机器到面板的网络，XrayR 的日志'];
