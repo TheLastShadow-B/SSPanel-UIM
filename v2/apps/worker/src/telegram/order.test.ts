@@ -74,7 +74,7 @@ describe('several faults in one message that Telegram does not take, and one of 
 
   test('only the answers about messages are lost: the end does not have to wait until its message is due by itself', async () => {
     await dead(losesAnswer, saysWhoItIs);
-    // the next time would be after half an hour
+    // the next time would be after more than five minutes
     await world.pass(1200);
     world.heard();
     world.telegram.behave();
@@ -167,7 +167,8 @@ describe('what happens to the faults while Telegram is away', () => {
     await world.pass(600);
     await world.switchOff(1, 86_400);
     await world.pass(600);
-    expect(await back()).toEqual(['不再监测：节点 2', '国内的观察点都已停用']);
+    // they are about different things, so either can be the first
+    expect((await back()).sort()).toEqual(['不再监测：节点 2', '国内的观察点都已停用']);
   });
 
   test('of two in one message one works again, and the watcher falls silent: the message, and that end', async () => {
@@ -179,11 +180,14 @@ describe('what happens to the faults while Telegram is away', () => {
     await world.pass(200);
     world.watcher(1).silent = true;
     await world.pass(600);
-    expect(await back()).toEqual(['国内连不上 2 个节点', '恢复：节点 2', '观察点没有消息：上海']);
-    expect(world.telegram.arrived[1]?.text).toContain('还没有恢复：节点 3');
+    const heard = await back();
+    const arrived = (words: string) => world.telegram.arrived.find(({ text }) => text.startsWith(words));
+    // the one about the watcher is about something else, so it can come before them
+    expect(heard.filter((line) => line !== '观察点没有消息：上海')).toEqual(['国内连不上 2 个节点', '恢复：节点 2']);
+    expect(heard).toHaveLength(3);
+    expect(arrived('恢复：节点 2')?.text).toContain('还没有恢复：节点 3');
     await world.pass(3000);
-    const end = world.telegram.arrived.find(({ text }) => text.startsWith('不再监测：节点 3'));
-    expect(end?.replyTo).toBe(world.telegram.arrived[0]?.id);
+    expect(arrived('不再监测：节点 3')?.replyTo).toBe(arrived('国内连不上 2 个节点')?.id);
   });
 
   test('one of three works every other minute: it is not over, so only the message comes', async () => {

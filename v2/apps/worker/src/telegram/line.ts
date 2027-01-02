@@ -7,14 +7,46 @@ export const waitingRow = z.object({
   reply_to: id.nullable(),
   failures: z.int(),
   tried_at: z.int().nullable(),
-  in_doubt: z.int().transform((value) => value !== 0),
+  wait_s: z.int(),
+  doubt_since: z.int().nullable(),
+  hurried_at: z
+    .string()
+    .regex(/^([0-9]+(,[0-9]+)*)?$/)
+    .transform((list) => (list === '' ? [] : list.split(',').map(Number))),
   created_at: z.int(),
 });
 /** A message that is stored and has not gone out yet. */
 export type Waiting = z.output<typeof waitingRow>;
 
-/** How long a message waits by itself that Telegram refused, or whose answer was lost, so many times. Others go out. */
-export const waitOfMessage = (failures: number): number => Math.min(60 * 2 ** (failures - 1), 3600);
+const hour = 3600;
+
+/**
+ * How long a message waits by itself that failed so many times, while others go out: twice as long each time, and an
+ * hour at most. `inDoubtFor`: for so long nobody has known whether Telegram took it. Each further try can be one more
+ * copy then. During the first hour it is tried every ten minutes all the same, so that it is not late after a short
+ * trouble, and afterwards once an hour.
+ */
+export function waitOfMessage(failures: number, inDoubtFor?: number): number {
+  if (inDoubtFor !== undefined && inDoubtFor >= hour) return hour;
+  return Math.min(60 * 2 ** (failures - 1), inDoubtFor === undefined ? hour : 600);
+}
+
+/** What shows that Telegram answers again makes a message in doubt wait no longer than this after it was tried last. */
+const shortWait = 120;
+/** So often within an hour. What comes and goes would bring the same message again and again otherwise. */
+const hurriesInAnHour = 3;
+
+/** A message in doubt when Telegram answers again. Undefined: it goes on waiting as it does. */
+export function hurry(
+  { tried_at, wait_s, hurried_at }: Waiting,
+  now: number,
+): Pick<Waiting, 'wait_s' | 'hurried_at'> | undefined {
+  if (tried_at === null || isDue(tried_at, wait_s, now)) return undefined;
+  const due = Math.max(now, tried_at + shortWait);
+  if (isDue(tried_at, wait_s, due)) return undefined;
+  const before = hurried_at.filter((at) => at <= due && due - at < hour);
+  return before.length < hurriesInAnHour ? { wait_s: shortWait, hurried_at: [...before, due] } : undefined;
+}
 
 /** Whether it is time again. A try that lies ahead is from before the clock was set back, and holds up nothing. */
 export const isDue = (triedAt: number | null, wait: number, now: number): boolean =>
@@ -40,7 +72,7 @@ export function nextOf(
 ): Waiting | undefined {
   const groups = Map.groupBy(messages, firstOf);
   return messages.find((message) => {
-    const { id: own, failures, tried_at } = message;
+    const { id: own, failures, tried_at, wait_s } = message;
     const first = firstOf(message);
     const group = groups.get(first) ?? [];
     const isOver = !stillOpen.has(first) && group.some(({ kind }) => kind === 'end');
@@ -49,6 +81,6 @@ export function nextOf(
     if (tried.has(own) || isGivenUp(message) || !group.slice(0, place).every(isGivenUp)) return false;
     // something newer waits for it, and it was not tried since
     const isWaitedFor = tried_at !== null && group.slice(place + 1).some(({ created_at }) => created_at > tried_at);
-    return failures === 0 || isWaitedFor || isDue(tried_at, waitOfMessage(failures), now);
+    return failures === 0 || isWaitedFor || isDue(tried_at, wait_s, now);
   });
 }

@@ -67,6 +67,92 @@ describe('Telegram does not take a message', () => {
     },
   );
 
+  test('away while the message is tried, and back right after it: it comes within two minutes all the same', async () => {
+    await begin();
+    dies(2);
+    world.telegram.behave(pageOfGateway(502));
+    await world.pass(1000);
+    const { asked } = world.telegram;
+    while (world.telegram.asked === asked) await world.pass(15);
+    world.telegram.behave();
+    await world.pass(120);
+    expect(world.heard()).toEqual(['节点故障：节点 2']);
+  });
+
+  test.each<[string, number, Behaviour]>([
+    ['a gateway answers with a page', 2400, pageOfGateway(502)],
+    ['there is no answer at all', 2400, () => undefined],
+    // that is just after a try, so the next one is almost ten minutes later
+    ['a gateway answers with a page', 2760, pageOfGateway(502)],
+    ['a gateway answers with a page', 3600, pageOfGateway(502)],
+  ])(
+    'only messages fail, %s, for %i s: when they do not any more, the message is there within ten minutes',
+    async (_, seconds, behaviour) => {
+      await begin();
+      dies(2);
+      world.telegram.behave(behaviour, saysWhoItIs);
+      await world.pass(seconds);
+      expect(world.heard()).toEqual([]);
+      world.telegram.behave();
+      await world.pass(600);
+      expect(world.heard()).toEqual(['节点故障：节点 2']);
+    },
+  );
+
+  /** How many seconds after the first one each of them arrived. */
+  const arrivals = (words: string): number[] => {
+    const at = world.telegram.arrived.filter(({ text }) => text.startsWith(words)).map((one) => one.at);
+    return at.map((one) => one - (at[0] ?? 0));
+  };
+
+  test('every answer about a message is lost: it comes every ten minutes during its first hour, and then every hour', async () => {
+    await begin();
+    dies(2);
+    world.telegram.behave(losesAnswer, saysWhoItIs);
+    await world.pass(7800);
+    expect(arrivals('节点故障：节点 2')).toEqual([0, 60, 180, 420, 900, 1500, 2100, 2700, 3300, 3900, 7500]);
+  });
+
+  test('every answer about a message is lost, and every other one about the bot: at most 13 come in the first hour', async () => {
+    await begin();
+    dies(2);
+    let questions = 0;
+    world.telegram.behave(losesAnswer, (answer) =>
+      questions++ % 2 === 0 ? void answer.response.destroy() : saysWhoItIs(answer),
+    );
+    await world.pass(7800);
+    const all = arrivals('节点故障：节点 2');
+    const copies = (from: number, to: number): number => all.filter((at) => at >= from && at < to).length;
+    expect(copies(0, 3600)).toBeGreaterThanOrEqual(9);
+    expect(copies(0, 3600)).toBeLessThanOrEqual(13);
+    // by itself it comes once in that hour
+    expect(copies(3600, 7200)).toBeLessThanOrEqual(5);
+    // a minute after the first one it comes by itself, and nothing makes it come sooner than two minutes after the last
+    const gaps = all.slice(2).map((at, index) => at - (all[index + 1] ?? 0));
+    expect(Math.min(...gaps)).toBeGreaterThanOrEqual(120);
+  });
+
+  test('the answer about one message is lost each time, and others go out every three minutes: it comes at most 13 times in an hour', async () => {
+    await begin(22);
+    world.telegram.behave((answer) => {
+      if (answer.message.text.startsWith('节点故障：节点 2\n')) return losesAnswer(answer);
+      answer.response.writeHead(200, { 'content-type': 'application/json' });
+      answer.response.end(JSON.stringify({ ok: true, result: { message_id: answer.take() } }));
+    }, saysWhoItIs);
+    const dead = [2];
+    dies(...dead);
+    await world.pass(180);
+    for (let node = 3; node <= 21; node++) {
+      dead.push(node);
+      dies(...dead);
+      await world.pass(180);
+    }
+    expect(world.telegram.arrived.length).toBeGreaterThan(25);
+    const copies = arrivals('节点故障：节点 2\n').filter((at) => at < 3600);
+    expect(copies.length).toBeGreaterThanOrEqual(9);
+    expect(copies.length).toBeLessThanOrEqual(13);
+  });
+
   test('a message goes out: one whose answer was lost is due at once, and comes once more', async () => {
     await begin();
     dies(2);
@@ -167,8 +253,8 @@ describe('Telegram does not take a message', () => {
       dies(2);
       world.telegram.behave(behaviour, saysWho);
       await world.pass(1700);
-      // after 1, 2, 4, 8 and 16 minutes more
-      expect(world.telegram.arrived.length).toBeLessThanOrEqual(5);
+      // after 1, 2, 4, 8 and 10 minutes more
+      expect(world.telegram.arrived.length).toBeLessThanOrEqual(6);
       expect(world.logged).toContain('nobody hears of faults');
       // and the others are not held up by it
       world.telegram.behave();

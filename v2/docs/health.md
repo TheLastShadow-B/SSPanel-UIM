@@ -134,13 +134,22 @@ When one of the settings is missing, empty or not what it has to be, nobody is t
 | --- | --- |
 | 429 | nothing is sent for as long as it says, but for 10 minutes at most: it can ask for a whole day |
 | 400 | this message waits longer and longer, from a minute up to an hour, and the others go on |
-| the request went out, and no answer came back, or one that is none of Telegram, such as the page of a gateway | the message is **in doubt**: nobody knows whether Telegram took it, and every further try can be one more copy. It waits as with 400, and Telegram is asked who the bot is (`getMe`), which changes nothing |
+| the request went out, and no answer came back, or one that is none of Telegram, such as the page of a gateway | the message is **in doubt**: nobody knows whether Telegram took it, and every further try can be one more copy. It waits by rules of its own, see below, and Telegram is asked who the bot is (`getMe`), which changes nothing |
 | everything else, also a connection that cannot be opened | nothing is sent for 15, 30, 60 and then 75 seconds |
 
 The third row is why the request is made with `node:http` and not with `fetch`, which does not say whether a request had left when it failed. **The question decides who is at fault:**
 
-- **It is not answered either: Telegram is away.** Nothing is sent for 15, 30, 60 and then 75 seconds, as in the last row, and then it is asked again. As soon as it answers, every message in doubt is due. So whatever waited is out within two minutes after Telegram is back.
-- **It is answered: it is about this message.** The others go on. When one of them goes out, those in doubt are due once more, in the same transaction. Otherwise a proxy that loses the answers about messages brings the same one again after 1, 2, 4, 8, 16, 32 and then every 60 minutes, and not every minute for ever.
+- **It is not answered either: Telegram is away.** Nothing is sent for 15, 30, 60 and then 75 seconds, as in the last row, and then it is asked again. As soon as it answers, every message in doubt hurries. So whatever waited is out within two minutes after Telegram is back.
+- **It is answered: it is about this message.** The others go on. When one of them goes out, those in doubt hurry too, in the same transaction.
+
+### How long a message in doubt waits
+
+Nobody can tell a message that is lost from one that arrived and whose answer is lost. Waiting long makes the first one late, and trying often brings copies of the second one. So there are two rules (`line.ts`), and each message keeps its own count:
+
+- **By itself** it is tried again after 1, 2, 4 and 8 minutes and then every 10 minutes, until an hour has passed since its answer was lost for the first time. From then on it is tried every 60 minutes. So after a trouble of up to an hour it is 10 minutes late at most, whatever `getMe` says, and it comes 10 times within that hour at most.
+- **It hurries** when Telegram answers again or takes another message: then it is due as soon as its own last try is two minutes ago, which is at once for most. It does so three times within an hour at most (`hurried_at`). When the answers come and go, the same message would come every 15 seconds otherwise.
+
+Together that is 13 copies in the first hour at most, when Telegram takes every message and every answer is lost, and one more for each later message about the same faults that waits for it. A message that Telegram refused (400) brings no copies and does not hurry.
 
 **Messages about the same faults keep their order** (`line.ts`), because the last one that arrives is what the operator believes. So the end of one fault waits for the message that told of it together with others, and for the end of another one before it. A message that something newer waits for is tried once more at once, and not only when its own wait is over.
 

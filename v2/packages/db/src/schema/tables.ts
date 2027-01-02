@@ -205,10 +205,14 @@ export interface HealthMessageTable {
   created_at: number;
   /** int(10) unsigned: How often it was refused for a reason of its own, or its answer was lost */
   failures: HasDefault<number>;
-  /** int(10) unsigned: When that was last. How long it waits follows from the failures. NULL when it does not wait */
+  /** int(10) unsigned: When that was last */
   tried_at: Nullable<number>;
-  /** tinyint(1) unsigned: Whether the answer was lost the last time, so that nobody knows whether Telegram has it. It is due as soon as Telegram answers again */
-  in_doubt: HasDefault<number>;
+  /** int(10) unsigned: It is not tried again for so many seconds after that */
+  wait_s: HasDefault<number>;
+  /** int(10) unsigned: Since when its answer has been lost each time, so that nobody knows whether Telegram has it. NULL when that is not so */
+  doubt_since: Nullable<number>;
+  /** varchar(32): When it was last due sooner because Telegram answered again: three times at most, with commas between them */
+  hurried_at: HasDefault<string>;
   /** int(10) unsigned: NULL while it waits. Also set when its end was sent first, because then nobody needs it any more */
   sent_at: Nullable<number>;
   /** bigint(20): The number that Telegram gave it; NULL when it is not known to have arrived */
