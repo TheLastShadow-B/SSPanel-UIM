@@ -17,7 +17,7 @@ export interface Trouble {
 }
 
 /** Whether a trouble may have begun before the first round of the 24 hours: the round before it is not in them. */
-const isFromBefore = ({ from, interval_seconds }: Connectivity, trouble: string): boolean =>
+export const isFromBefore = ({ from, interval_seconds }: Connectivity, trouble: string): boolean =>
   Date.parse(trouble) - Date.parse(from) < interval_seconds * 1000;
 
 /** What is wrong now. That it is so comes from the list; since when, for a carrier, from its last 24 hours. */
