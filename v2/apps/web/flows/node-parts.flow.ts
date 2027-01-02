@@ -11,16 +11,15 @@ export default flow({
       world,
       [1, 2, 3].map((id) => ({ id, name: `香港 0${id}` })),
     );
-    await measured(
-      world,
-      2,
-      [0, 1, 2, 3, 4, 5].map((index) => ({
-        carrier: 'unicom',
-        state: 'red',
-        from: 60 + index * 40,
-        to: 40 + index * 40,
-      })),
-    );
+    // so much was wrong with these two that they are longer than the window
+    const times = [60, 100, 140, 180, 220, 260];
+    for (const id of [1, 2]) {
+      await measured(
+        world,
+        id,
+        times.map((from) => ({ carrier: 'unicom', state: 'red', from, to: from - 20 })),
+      );
+    }
     named('GB', 'ms', 'K', 'J');
     const { operator, page } = await atTheNodes(stage);
     const open = openNode(page);
@@ -95,13 +94,25 @@ export default flow({
     await page.keyboard.press('Home');
     await expect(contentOf(page).getByRole('listitem').first()).toBeInViewport({ ratio: 1 });
 
-    // the next one begins at its top, and has the keyboard also when what had it is not there any more
-    await page.keyboard.press('Shift+Tab');
-    await expect(open.getByRole('button', { name: '查看全部 6 次' })).toBeFocused();
+    // another one begins at its top
+    const scrolled = (): Promise<number> => contentOf(page).evaluate((content) => content.scrollTop);
+    const left = (): Promise<number> =>
+      contentOf(page).evaluate(({ scrollHeight, clientHeight, scrollTop }) => scrollHeight - clientHeight - scrollTop);
     await page.keyboard.press('End');
+    await expect.poll(left).toBeLessThanOrEqual(1);
+    expect(await scrolled()).toBeGreaterThan(0);
+    await page.keyboard.press('k');
+    await expect(name).toHaveText('香港 01');
+    await expect.poll(async () => (await troublesSeen(page)).length).toBe(5);
+    await expect.poll(scrolled).toBe(0);
+    await page.keyboard.press('j');
+    await expect(name).toHaveText('香港 02');
+    await expect.poll(async () => (await troublesSeen(page)).length).toBe(5);
+
+    // and has the keyboard also when what had it is not there any more
+    await open.getByRole('button', { name: '查看全部 6 次' }).focus();
     await page.keyboard.press('j');
     await expect(name).toHaveText('香港 03');
-    await expect.poll(() => contentOf(page).evaluate((content) => content.scrollTop)).toBe(0);
     await expect(open).toBeFocused();
     await page.keyboard.press('k');
     await expect(name).toHaveText('香港 02');
