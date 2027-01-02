@@ -179,12 +179,11 @@ describe('a node dies just after a good try, and every try takes as long as it m
     expect(task.meta.secondsFromDeath).toBeLessThanOrEqual(90);
   });
 
-  test.each([
+  test.for<readonly [string, number | undefined]>([
     ['for all watchers', undefined],
     ['for the one in China', shanghai],
     ['for the one outside of China', tokyo],
-  ])('%s, while something else fails again and again, and is never certain', async (_, from) => {
-    const { task } = expect.getState();
+  ])('%s, while something else fails again and again, and is never certain', async ([, from], { task }) => {
     await begin(30);
     // Two tries fail, and the third one works. One node is the first of a round and the other one the last, so there is
     // always something to wait for.
@@ -196,7 +195,7 @@ describe('a node dies just after a good try, and every try takes as long as it m
       tries.set(way, count);
       return count % 3 === 0 ? 'page' : 'name';
     }, from);
-    if (task) task.meta.secondsFromDeath = longest;
+    task.meta.secondsFromDeath = longest;
     expect(longest).toBeLessThanOrEqual(90);
   });
 });
@@ -686,13 +685,17 @@ test('a message that still waits after 30 days is not thrown away', async () => 
   await world.telegram.close();
   world.path = broken(2);
   await world.pass(120);
+  // an open fault would keep its message in any case
+  world.path = works;
+  await world.pass(120);
+  expect(await world.open()).toEqual([]);
   world.clock.advance(31 * 86_400_000);
   // a worker tidies up when it begins
   world.addWorker();
   await world.pass(15);
   await world.telegram.listen();
   await world.pass(150);
-  expect(world.heard()).toContain('节点故障：节点 2');
+  expect(world.heard()).toEqual(['节点故障：节点 2', '恢复：节点 2']);
 });
 
 test('results and sent messages go after 30 days, and faults stay', async () => {

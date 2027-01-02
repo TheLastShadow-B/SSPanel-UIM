@@ -1,23 +1,30 @@
 500 nodes and 4 watchers: a round takes less than a second, also when everything breaks at once
+Telegram does not have the message, when nobody is at the address
+Telegram does not have the message, when the connection never becomes a secure one
 Telegram does not take a message 400 for one message: it does not hold up the others
 Telegram does not take a message 403, because the bot was thrown out: it goes on trying, and says why
+Telegram does not take a message 429 for a whole day: it is asked again after ten minutes, and the log says loudly that nobody hears anything
 Telegram does not take a message 429: nothing at all is sent for as long as it says
 Telegram does not take a message an answer that makes no sense, or repeats the key of the bot, stays out of the log
 Telegram does not take a message away for ten minutes: the log says loudly that nobody hears anything, and the message comes afterwards
 Telegram does not take a message it gives no answer: the message is tried again, and the next round is not held up
+Telegram does not take a message it takes the message and its answer gets lost: the same one comes less and less often
+Telegram does not take a message it takes the message and its answer is cut off: the same one comes less and less often
+Telegram does not take a message it takes the message and its answer makes no sense: the same one comes less and less often
 Telegram may be away for five minutes before it is said, and then it is said every hour
 a chat: " -1001234567890 "
 a chat: "-1001234567890"
 a chat: "123456789"
-a chat: "@operators_of_it"
 a check-in from before the clock was set back hides neither silence nor the check-ins of the others
 a clock that is set back does not keep it quiet
 a fault about all watchers, or those in China, says so
 a fault of a node that its entry explains is taken in by the one of the entry
 a letter with hundreds of marks on it, or one that is cut in half, does not spoil the message
 a message about hundreds of nodes fits into one of Telegram, and counts those that it does not name
+a message goes out as plain text in letters of every kind, whole
 a message is stored before it is sent
 a message says how many customers used the node in the last hour, each of them once
+a message that still waits after 30 days is not thrown away
 a message waits long enough for every watcher to have come round
 a mute ends by itself
 a mute is for one thing, and for a fault whose nodes are all muted
@@ -28,7 +35,9 @@ a node dies for all watchers: one message that names the node
 a node dies for the watcher in China: the way from China
 a node dies for the watcher outside of China: the way from there
 a node dies just after a good try, and every try takes as long as it may: told within 90 seconds of its death behind entries that others use too
-a node dies just after a good try, and every try takes as long as it may: told within 90 seconds of its death while something else fails again and again, and is never certain
+a node dies just after a good try, and every try takes as long as it may: told within 90 seconds of its death for all watchers, while something else fails again and again, and is never certain
+a node dies just after a good try, and every try takes as long as it may: told within 90 seconds of its death for the one in China, while something else fails again and again, and is never certain
+a node dies just after a good try, and every try takes as long as it may: told within 90 seconds of its death for the one outside of China, while something else fails again and again, and is never certain
 a node dies just after a good try, and every try takes as long as it may: told within 90 seconds of its death with an address of its own
 a node dies that is told and then forgotten by nobody: a reminder after 30 minutes, and the next 6 hours later
 a node dies three failures in a row are a fault, and two are not
@@ -97,6 +106,8 @@ it says when nobody is told, so that the page can show it the bot is missing
 it says when nobody is told, so that the page can show it the chat is empty
 it says when nobody is told, so that the page can show it the chat is missing
 it says when nobody is told, so that the page can show it the chat is no number
+it says when nobody is told, so that the page can show it the chat is the group of the customers
+it says when nobody is told, so that the page can show it the group of the customers is a name, which could be the same chat
 it says when nobody who falls silent would be noticed, because the worker looks too seldom
 it says whether anybody is looking, because nothing found by nobody is no good news
 no chat, and what it is stays out of the reason: "-"
@@ -105,8 +116,14 @@ no chat, and what it is stays out of the reason: "0"
 no chat, and what it is stays out of the reason: "1 2"
 no chat, and what it is stays out of the reason: "12a"
 no chat, and what it is stays out of the reason: "@ab"
+no chat, and what it is stays out of the reason: "@operators_of_it"
 no chat, and what it is stays out of the reason: "https://example.com"
+nobody knows whether Telegram has the message, when no answer comes
+nobody knows whether Telegram has the message, when somebody else answers in its place
+nobody knows whether Telegram has the message, when the answer stops in the middle
+nobody knows whether Telegram has the message, when the connection is cut off after it was sent
 nothing secret is in it: no key of the bot or of a watcher, and not the words of a message
+of the only watcher in China from which everything fails it says that it may also be the nodes
 of watchers it says whether anybody still tests the nodes
 one that takes longer is followed by the next, and never overlaps it
 results and sent messages go after 30 days, and faults stay
@@ -140,7 +157,15 @@ the end of a fault two good rounds end it, at the time of the first one, and one
 the end of a fault when the clock was set back, the good time begins anew instead of lasting for ever
 the first message: what and how bad, since when, where, how many customers, and what to look at
 the fourth fault within an hour is one that comes and goes
-the group of the customers is nobody who is told
+the group of the customers is never told a name there could be the same chat, and nobody can tell
+the group of the customers is never told both are named when the operators have no chat either
+the group of the customers is never told it does not take the place of a chat that is missing
+the group of the customers is never told no group, or another one, is fine: ""
+the group of the customers is never told no group, or another one, is fine: "-1009999999999"
+the group of the customers is never told no group, or another one, is fine: "0"
+the group of the customers is never told the chat of the operators must be another one: " -1001234567890 "
+the group of the customers is never told the chat of the operators must be another one: "-01001234567890"
+the group of the customers is never told the chat of the operators must be another one: "-1001234567890"
 the password of the database is a secret
 the program does not start with a configuration that is wrong, and names what is wrong
 the program ends by itself when it is asked to, with everything done that it had begun
@@ -150,6 +175,7 @@ the rounds of the worker are too far apart a watcher that is still silent is not
 the rounds of the worker are too far apart silence cannot be judged: after five minutes the log says so loudly, and not in every round
 the same when it waits for something else that began to fail
 times are those of the panel, and the day is named again when it is another one
+two messages that nobody could note one after the other: both are noted later, and neither is sent again
 two workers at once, again and again: one fault, and one message for each thing that happens
 two workers one sends, and the other has nothing to send meanwhile
 watchers that are switched off is over when one is switched on again, and dropped when there are none any more
@@ -168,6 +194,7 @@ what has become of a fault that is open it is there, or gone, with the round tha
 what has no faults a hidden node, and one that never checked in
 what has no faults they say nothing about an entry either
 what is broken now comes all at once, the newest first, with everything that is known about it
+what is not to be told a mute that begins after the message keeps the reminder away, and not the end
 what is not to be told a muted node has a fault that is kept and not told, until the mute ends
 what is not to be told a muted node is over before the mute ends: nothing is told at all
 what is not to be told a node that is deleted while its fault is open: the same, and its name is still known
@@ -183,9 +210,11 @@ what was broken comes by page, from the one that ended last, and none twice
 what was missed is said once for each thing, and again every six hours while it is so
 what was tested before a silence of three minutes is not in a row with what comes after it
 when it begins anew again and again, it knows since when nobody who falls silent would be noticed
+when it was heard in between, the next time is said as soon as it has lasted five minutes
 when the clock jumps ahead an hour: nobody was silent for that long
 when the clock jumps back an hour while a fault is open: it goes on, and ends when the node works again
 when the clock jumps back an hour: nobody is blamed, and a node that dies afterwards is told about in time
+when the clock jumps of the API is ahead of the one of the worker: the log says so loudly, and no node is blamed
 when the clock was set back, what is stamped later begins anew
 whenever a node dies, the message comes within 90 seconds of the first connection that fails
 where a fault is a measurement alone is no fault, because no customer goes that way
@@ -212,14 +241,19 @@ whether more is to come a node that fails from one place and was not tested from
 whether more is to come a watcher or a node that should have spoken by now
 whether more is to come nothing when everything works, or has failed for certain
 while no node checks in, nodes are not heard; they are again from the next check-in on
-who is told never the group of the customers, whose number stands in telegram_chatid
 who is told nobody any more, when a fault ends that was told: the end is kept for whoever is set later
 who is told nobody any more, while a message waits: it does not count as sent, the log says so, and it goes out later
 who is told nobody, when a setting is of no use: the log names the setting and not what it holds
 who is told nobody, when the chat of the operators holds only spaces no fault counts as told, and whoever is set later hears of every one that is still open
 who is told nobody, when the chat of the operators holds only spaces the log says it once at the start, and again for every fault that nobody hears of
+who is told nobody, when the chat of the operators is a name no fault counts as told, and whoever is set later hears of every one that is still open
+who is told nobody, when the chat of the operators is a name the log says it once at the start, and again for every fault that nobody hears of
 who is told nobody, when the chat of the operators is empty no fault counts as told, and whoever is set later hears of every one that is still open
 who is told nobody, when the chat of the operators is empty the log says it once at the start, and again for every fault that nobody hears of
 who is told nobody, when the chat of the operators is missing no fault counts as told, and whoever is set later hears of every one that is still open
 who is told nobody, when the chat of the operators is missing the log says it once at the start, and again for every fault that nobody hears of
+who is told nobody, when the chat of the operators is no number no fault counts as told, and whoever is set later hears of every one that is still open
+who is told nobody, when the chat of the operators is no number the log says it once at the start, and again for every fault that nobody hears of
+who is told nobody, when the chat of the operators is the group of the customers no fault counts as told, and whoever is set later hears of every one that is still open
+who is told nobody, when the chat of the operators is the group of the customers the log says it once at the start, and again for every fault that nobody hears of
 who may ask, and what happens without a database

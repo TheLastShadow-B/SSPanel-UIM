@@ -32,8 +32,7 @@ async function serve(behaviour: (socket: Socket) => void): Promise<string> {
   if (typeof address !== 'object' || address === null) throw new Error('the server has no port');
   return `127.0.0.1:${address.port}`;
 }
-const send = (url: string) =>
-  sendMessage({ url, limitMs: 300, recipient }, { text: 'a message', replyTo: undefined });
+const send = (url: string) => sendMessage({ url, limitMs: 300, recipient }, { text: 'a message', replyTo: undefined });
 
 describe('Telegram does not have the message, when', () => {
   test('nobody is at the address', async () => {
