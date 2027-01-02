@@ -90,6 +90,39 @@ export async function expectToTypeAnew(page: Page, refused: string): Promise<voi
   await expect.poll(() => page.evaluate<string>(selected), 'what is selected in the field').toBe(refused);
 }
 
+/** Writes down what a screen reader says by itself: what comes into a live region that is not hidden from it. */
+const writeDownWhatIsSaid = `(() => {
+    globalThis.saidByItself = [];
+    const regionOf = (node) =>
+      (node instanceof Element ? node : node.parentElement)?.closest('[aria-live], [role=status], [role=alert], [role=log]');
+    new MutationObserver((changes) => {
+      const regions = new Set();
+      for (const { target, addedNodes } of changes) {
+        regions.add(regionOf(target));
+        for (const added of addedNodes) {
+          if (!(added instanceof Element)) continue;
+          for (const one of [added, ...added.querySelectorAll('*')]) regions.add(regionOf(one));
+        }
+      }
+      for (const region of regions) {
+        if (!region?.isConnected || region.getAttribute('aria-live') === 'off') continue;
+        if (region.closest('[aria-hidden=true]')) continue;
+        const text = region.textContent.replaceAll(/\\s+/g, ' ').trim();
+        if (text !== '') saidByItself.push(text);
+      }
+    }).observe(document, { childList: true, characterData: true, subtree: true });
+  })()`;
+
+/**
+ * Listens to the page from now on, and from the first moment of every page that is loaded after this. What comes back
+ * tells what was said since it was asked the last time.
+ */
+export async function listen(page: Page): Promise<() => Promise<readonly string[]>> {
+  await page.addInitScript(writeDownWhatIsSaid);
+  await page.evaluate(writeDownWhatIsSaid);
+  return () => page.evaluate<readonly string[]>('saidByItself.splice(0)');
+}
+
 /** How often this was asked for. */
 export const count = (person: Person, request: string): number =>
   person.requests.filter((one) => one === request).length;

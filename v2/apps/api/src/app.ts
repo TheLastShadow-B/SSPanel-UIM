@@ -238,6 +238,11 @@ export function createApp(services: Services, { features, web, onAnswer }: AppOp
       'request',
     );
   });
+  // the pages count from it, and every other time in an answer goes by the clock of the panel too
+  app.use('/api/*', async (context, next) => {
+    await next();
+    context.res.headers.set('date', clock.now().toUTCString());
+  });
   app.use(async (context, next) => {
     refuseForgedRequest(context.req.raw, context.req.path, config.baseUrl);
     await next();

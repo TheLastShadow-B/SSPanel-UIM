@@ -11,6 +11,16 @@ export interface ComponentWording {
   readonly optional: (label: string) => string;
   readonly retry: string;
   readonly loading: string;
+  /** How long ago something was. */
+  readonly ago: {
+    readonly seconds: (count: number) => string;
+    readonly minutes: (count: number) => string;
+    readonly hours: (count: number) => string;
+    readonly days: (count: number) => string;
+  };
+  /** The item before the open one in its list, and the one after it. */
+  readonly previous: string;
+  readonly next: string;
   readonly notifications: string;
   /** What went wrong, and the number under which the server wrote it down. */
   readonly requestId: (text: string, id: string) => string;
@@ -58,6 +68,10 @@ export interface ComponentWording {
     readonly descending: (column: string) => string;
     /** Said after the name of a filter: "State, late: filter". */
     readonly filter: string;
+    /** The button for the filters and the order, where there is no room for them. */
+    readonly filterAndSort: string;
+    /** Instead of what is chosen in a filter, when that is a lot. */
+    readonly chosen: (count: number) => string;
     readonly count: (shown: number) => string;
     readonly hidden: (hidden: number) => string;
     readonly clearFilters: string;

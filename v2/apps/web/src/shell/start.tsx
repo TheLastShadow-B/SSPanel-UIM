@@ -12,6 +12,7 @@ import { StrictMode, type ComponentType, type Context, type ReactNode } from 're
 import { createRoot } from 'react-dom/client';
 import { ApiContext } from '../api/context.ts';
 import { createQueries } from '../api/queries.ts';
+import { scrollKeyOf } from '../components/scroll-key.ts';
 import { FailedState, LoadingRows } from '../components/states.tsx';
 import { Toaster } from '../components/toaster.tsx';
 import { ComponentWordingProvider } from '../components/wording.ts';
@@ -81,6 +82,7 @@ export function startApp<Wording extends AppWording>(
     stringifySearch,
     defaultPreload: 'intent',
     scrollRestoration: true,
+    getScrollRestorationKey: scrollKeyOf,
     defaultPendingComponent: () => <LoadingRows />,
     defaultErrorComponent: ({ error }) => (
       // the code of a page can be gone after an update of the panel; loading everything again finds the new one

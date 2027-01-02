@@ -7,16 +7,31 @@ export interface ListState {
 
 export const emptyList: ListState = { search: '', sort: null, filters: {} };
 
+/**
+ * What a filter takes: one of these values, or whatever passes this test. The test is for values that only the rows
+ * know, such as the countries in a list: an address is read before the rows are there, and one that was kept for a
+ * country that nobody is in today has to say so instead of showing everything.
+ */
+export type Accepted = readonly string[] | ((value: string) => boolean);
+
 /** What a list accepts from an address. Anybody can write an address, so nothing else gets through. */
 export interface ListRules {
   readonly sortable: readonly string[];
-  readonly filters: Readonly<Record<string, readonly string[]>>;
+  readonly filters: Readonly<Record<string, Accepted>>;
 }
 
 /** The part of an address that belongs to the list: `q=hk&sort=-users&state=offline,late`. */
 export type ListAddress = Readonly<Record<string, string | undefined>>;
 
 const maxSearch = 100;
+/** More than anybody chooses by hand. */
+const maxChosen = 50;
+
+const chosenFrom = (text: string, accepted: Accepted): readonly string[] => {
+  const wanted = new Set(text.split(','));
+  if (typeof accepted === 'function') return [...wanted].filter((value) => accepted(value)).slice(0, maxChosen);
+  return accepted.filter((value) => wanted.has(value));
+};
 
 export function readAddress(address: Readonly<Record<string, unknown>>, rules: ListRules): ListState {
   const text = (name: string): string => {
@@ -26,9 +41,8 @@ export function readAddress(address: Readonly<Record<string, unknown>>, rules: L
   const sort = text('sort');
   const column = sort.replace(/^-/, '');
   const filters: Record<string, readonly string[]> = {};
-  for (const [name, allowed] of Object.entries(rules.filters)) {
-    const wanted = new Set(text(name).split(','));
-    const chosen = allowed.filter((value) => wanted.has(value));
+  for (const [name, accepted] of Object.entries(rules.filters)) {
+    const chosen = chosenFrom(text(name), accepted);
     if (chosen.length > 0) filters[name] = chosen;
   }
   return {

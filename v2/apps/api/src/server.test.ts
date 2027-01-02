@@ -1,6 +1,7 @@
 import { expect, test } from 'vitest';
 import type { Feature } from './routing/feature.ts';
 import { createHttpServer, listen, stop } from './server.ts';
+import { example, rawExample } from './testing/example.ts';
 import { fetchFrom, testApp } from './testing/harness.ts';
 
 test('a request that is running when the server stops still gets its answer', async () => {
@@ -36,4 +37,21 @@ test('a request that is running when the server stops still gets its answer', as
   expect(response.statusCode).toBe(200);
   response.resume();
   await stopped;
+});
+
+test('the time of the panel is the only one on the wire, and the nodes get that of the server as before', async () => {
+  const { app, services } = testApp({ features: [example, rawExample] });
+  const server = createHttpServer(app, services);
+  const port = await listen(server, { host: '127.0.0.1', port: 0 });
+  const datesOf = async (path: string): Promise<readonly string[]> => {
+    const response = await fetchFrom(port, path);
+    response.resume();
+    return response.headersDistinct['date'] ?? [];
+  };
+  const ofThePanel = ['Sat, 31 Jan 2026 12:00:00 GMT'];
+  expect(await datesOf('/api/v1/admin/things')).toEqual(ofThePanel);
+  const forTheNodes = await datesOf('/mod_mu/bytes');
+  expect(forTheNodes).toHaveLength(1);
+  expect(forTheNodes).not.toEqual(ofThePanel);
+  await stop(server);
 });

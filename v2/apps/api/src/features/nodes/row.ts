@@ -53,8 +53,9 @@ const orNone = (value: number): number | null => (value === 0 ? null : value);
 export function describeStatus(row: z.output<typeof statusRow>, around: Around): z.input<typeof nodeStatus> {
   const state = nodeState(row.node_heartbeat, inSeconds(around.now));
   const { carriers, isUnmeasured } = around.lines(row.id);
+  const visible = row.type !== 0;
   const problem = nodeProblem({
-    visible: row.type !== 0,
+    visible,
     state,
     usedBytes: row.node_bandwidth,
     limitBytes: row.node_bandwidth_limit,
@@ -63,6 +64,7 @@ export function describeStatus(row: z.output<typeof statusRow>, around: Around):
   });
   return {
     id: row.id,
+    visible,
     status: {
       state,
       last_check_in: state === 'never' ? null : timeIn(around.zone, row.node_heartbeat),
@@ -94,7 +96,6 @@ export function describeRow(row: z.output<typeof listedRow>, around: Around): z.
     ...countryOf(row),
     protocol: protocolOf(row.sort),
     protocol_number: row.sort,
-    visible: row.type !== 0,
     level: row.node_class,
     group: row.node_group,
     speed_limit_mbps: orNone(row.node_speedlimit),

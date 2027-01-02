@@ -39,6 +39,7 @@ export const nodes: Feature = { name: 'nodes', routes: [list] };
 4. The body must be JSON (415), not too large (413; 1 MiB unless the route says otherwise) and readable (400). Then the input is checked (422).
 5. A `POST` by a known caller with an `Idempotency-Key` runs once. For 24 hours the same request gets the first answer again, with `Idempotency-Replayed: true`; the same key with another request gets 422; while the first is still running, 409. Only a success is kept. Without Redis such a request gets 503 and does not run.
 6. The answer is compared with its schema. Outside production a mismatch is a 500. In production it is logged, and only what the schema describes is sent.
+7. Below `/api` the header `Date` is set from the panel's clock, also with a failure, because the web apps count "… ago" from it and every other time in an answer goes by that clock.
 
 ## Raw addresses
 
@@ -97,7 +98,7 @@ export const nodes: Feature = { name: 'nodes', routes: [list] };
 | Address below `/api/v1/admin` | What it is for |
 | --- | --- |
 | `GET /nodes` | all nodes at once, or those that the filters let through; `meta.total_unfiltered` says how many there are |
-| `GET /nodes/status` | only what changes all the time, for a page that asks every 15 seconds |
+| `GET /nodes/status` | only what changes all the time, and whether customers can see the node, for a page that asks every 15 seconds |
 | `GET /nodes/{id}` | everything about one node, its settings among it |
 | `GET /nodes/{id}/connectivity` | the last 24 hours to each carrier and target. It belongs to the module `probes` |
 

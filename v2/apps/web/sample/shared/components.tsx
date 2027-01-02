@@ -1,5 +1,5 @@
 /** Every component in every state, for the checks. The words here are examples and belong to no app. */
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import Copy from 'reicon-react/icons/Copy';
 import Folder from 'reicon-react/icons/Folder';
 import Pen from 'reicon-react/icons/Pen';
@@ -111,6 +111,12 @@ export function Windows() {
   const follow = (next: boolean): void => {
     if (!next) close();
   };
+  // a list brings the keyboard back to the item that was open; here is none
+  const opener = useRef<HTMLButtonElement>(null);
+  const closePanel = (): void => {
+    close();
+    requestAnimationFrame(() => opener.current?.focus());
+  };
   return (
     <Section title="窗口、菜单和提示">
       <Row>
@@ -131,6 +137,7 @@ export function Windows() {
           打开确认
         </Button>
         <Button
+          ref={opener}
           variant="secondary"
           onClick={() => {
             setOpen('panel');
@@ -223,10 +230,10 @@ export function Windows() {
       />
       <SidePanel
         open={open === 'panel'}
-        onClose={close}
+        onClose={closePanel}
         title="HK 01"
         status={<StateBadge state="normal" word="在线" />}
-        footer={<Button onClick={close}>完成</Button>}
+        footer={<Button onClick={closePanel}>完成</Button>}
       >
         <p>侧栏里的内容。</p>
       </SidePanel>

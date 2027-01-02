@@ -30,7 +30,6 @@ const columns: readonly Column<Node>[] = [
     id: 'state',
     header: '状态',
     value: (node) => stateOf[node.state].order,
-    searchText: (node) => stateOf[node.state].word,
     cell: (node) => <StateBadge state={stateOf[node.state].state} word={stateOf[node.state].word} />,
     sortable: true,
     phone: 'state',
@@ -62,7 +61,7 @@ const filters: readonly Filter<Node>[] = [
     value: (node) => node.state,
     options: [
       { value: 'offline', label: '离线' },
-      { value: 'late', label: '延迟' },
+      { value: 'late', label: '上报中断' },
       { value: 'online', label: '在线' },
     ],
   },
@@ -74,6 +73,7 @@ const filters: readonly Filter<Node>[] = [
   },
 ];
 const rules = rulesOf(columns, filters);
+const searchIn = (node: Node): readonly string[] => [node.name, stateOf[node.state].word, countryNames[node.country]];
 
 function Nodes({ count }: { readonly count: number }) {
   const [nodes] = useState(() => makeNodes(count).sort((a, b) => stateOf[a.state].order - stateOf[b.state].order));
@@ -96,9 +96,10 @@ function Nodes({ count }: { readonly count: number }) {
         />
         <DataTable
           name="节点"
-          load={{ state: 'ready', rows: nodes }}
+          load={{ state: 'ready', rows: nodes, at: 0 }}
           columns={columns}
           filters={filters}
+          searchIn={searchIn}
           rowId={(node) => node.id}
           rowName={(node) => node.name}
           list={list}

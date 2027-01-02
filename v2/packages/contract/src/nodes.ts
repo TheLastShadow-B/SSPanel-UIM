@@ -110,6 +110,11 @@ const status = z
 export const nodeStatus = z
   .object({
     id: id.meta({ description: 'The number of the node' }),
+    visible: z.boolean().meta({
+      description:
+        'Whether customers can see it. A hidden node cannot check in, so some minutes after it was hidden its state is ' +
+        '`offline`. That is no fault, and `problem` is null for it',
+    }),
     status,
     traffic: z.object({ used_bytes: usedBytes }).meta({ description: 'What customers sent and received through it' }),
     carriers: perCarrier(carrier),
@@ -179,11 +184,6 @@ const row = nodeStatus.extend({
       'the later kind, where the node has a key as well. `unknown`: the panel has no name for the number',
   }),
   protocol_number: whole.meta({ description: 'The number that the database has for it, also of an unknown one' }),
-  visible: z.boolean().meta({
-    description:
-      'Whether customers can see it. A hidden node cannot check in, so some minutes after it was hidden its state is ' +
-      '`offline`. That is no fault, and `problem` is null for it',
-  }),
   level: whole.meta({ description: 'Customers of this level and above can use it' }),
   group: whole.meta({ description: 'The group of customers who can use it. 0: every group' }),
   speed_limit_mbps: z.int().positive().nullable().meta({ description: 'Megabits per second. Null: no limit' }),

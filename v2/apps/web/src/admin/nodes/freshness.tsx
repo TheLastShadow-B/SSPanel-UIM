@@ -1,0 +1,92 @@
+import { Ago, agoText } from '../../components/ago.tsx';
+import { fullTime } from '../../components/time.ts';
+import { useLate } from '../../components/use-late.ts';
+import { useNow } from '../../components/use-now.ts';
+import { useComponentWording } from '../../components/wording.ts';
+import { ApiProblem } from '../../api/problem.ts';
+import { Button } from '../../ui/button.tsx';
+import { cn } from 'cn';
+import { useWording } from '../wording/index.ts';
+import type { Node } from './condition.ts';
+import { isBusy, isSignedOut } from './use-nodes.ts';
+
+/** What the page shows is as good as new for so long, unless something is at fault. */
+const freshFor = 60_000;
+/** An answer usually comes sooner than this, and then nobody has to hear that it was on its way. */
+const usuallyWithin = 500;
+
+/** When a node was last heard of. */
+export const CheckIn = ({ time }: { readonly time: string }) => <Ago since={Date.parse(time)} full={fullTime(time)} />;
+
+/**
+ * Says since when what the page shows is old, or that it waits for the nodes. It floats, so that no row moves when it
+ * comes and goes, and it can be seen wherever the list is scrolled to.
+ */
+export function Freshness({
+  nodes,
+  at,
+  isAsking,
+  error,
+  onSignIn,
+  className,
+}: {
+  readonly nodes: readonly Node[];
+  /** When the last answer came, by the clock of the panel. */
+  readonly at: number;
+  /** The next question is on its way. */
+  readonly isAsking: boolean;
+  /** Why the last question has no answer. */
+  readonly error: unknown;
+  readonly onSignIn: () => void;
+  readonly className?: string;
+}) {
+  const words = useWording().nodes.freshness;
+  const wording = useComponentWording();
+  const age = useNow(1000) - at;
+  const isLate = useLate(isAsking, usuallyWithin);
+  // a server that asks for a moment is no fault
+  const isFault = error !== null && !isBusy(error);
+  const isOld = isFault || (age > freshFor && (error !== null || isLate));
+  const isWaiting = !isOld && nodes.some((node) => node.isAwaited);
+  const why =
+    error === null
+      ? words.asking
+      : isSignedOut(error)
+        ? words.signedOut
+        : isBusy(error)
+          ? words.busy
+          : error instanceof ApiProblem && error.status === 0
+            ? words.away
+            : words.failed;
+  return (
+    <div
+      role="group"
+      aria-label={words.name}
+      className={cn(
+        'sticky bottom-[calc(var(--bottom-menu,0px)+1rem)] z-30 mx-auto w-fit max-w-full rounded-xl text-sm',
+        (isOld || isWaiting) && 'bg-popover px-4 shadow-float',
+        className,
+      )}
+    >
+      <p role="status" className={cn('flex flex-wrap items-center', (isOld || isWaiting) && 'min-h-12')}>
+        {isWaiting && words.waiting}
+        {isOld && (
+          <>
+            <span>
+              {why}
+              <span aria-live="off" className="px-1 font-medium">
+                {agoText(age, wording)}
+              </span>
+              {words.end}
+            </span>
+            {isSignedOut(error) && (
+              <Button variant="link" className="h-12 px-2" onClick={onSignIn}>
+                {wording.signIn.again}
+              </Button>
+            )}
+          </>
+        )}
+      </p>
+    </div>
+  );
+}

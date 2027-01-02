@@ -94,6 +94,7 @@ afterEach(() => {
 
 const status = {
   id: 1,
+  visible: true,
   status: { state: 'online', last_check_in: '2026-01-31T19:59:40+08:00', users_online: 1 },
   traffic: { used_bytes: 7 },
   carriers: {
@@ -111,7 +112,6 @@ const row = {
   country_source: 'recognised',
   protocol: 'vless',
   protocol_number: 12,
-  visible: true,
   level: 1,
   group: 2,
   speed_limit_mbps: 500,
@@ -150,7 +150,7 @@ test('the status has what changes, and nothing else', async () => {
   const { data, meta } = nodeStatusList.parse(await json('/status'));
   expect(meta).toEqual({ total: 2, next_cursor: null });
   expect(data[0]).toEqual(status);
-  expect(data[1]).toMatchObject({ id: 2, problem: null });
+  expect(data[1]).toMatchObject({ id: 2, visible: false, problem: null });
 });
 
 test('a node has its settings too, without what is secret', async () => {

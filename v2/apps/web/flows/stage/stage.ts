@@ -62,14 +62,19 @@ export async function perform(
       world.pass(minutes * 60 * 1000);
       await Promise.all(people.map((person) => person.followClock()));
     },
+    named: (...more) => {
+      names.push(...more);
+    },
     picture: async (page: Page, what: string) => {
       const words = foreignWords(await page.evaluate<string>(readAll), names);
+      // a flow can have made the window wider or narrower
+      const { width } = page.viewportSize() ?? size;
       if (words.length > 0) problems.push(`${what}: not Chinese: ${words.join(', ')}`);
       await withChineseLetters(page, async () => {
         for (const colorScheme of ['light', 'dark'] as const) {
           await page.emulateMedia({ colorScheme });
           await settle(page);
-          await page.screenshot({ path: `${pictures}/${what}-${size.width}-${colorScheme}.png` });
+          await page.screenshot({ path: `${pictures}/${what}-${width}-${colorScheme}.png` });
         }
       });
       await page.emulateMedia({ colorScheme: null });

@@ -4,7 +4,7 @@ import { accountMenu, expectPage, expectPath, expectSignInScreen, signIn } from 
 
 export default flow({
   goal: 'An operator opens "/admin/nodes", signs in and is there, and goes to the customers\' app and back.',
-  run: async ({ person, account, picture }) => {
+  run: async ({ person, account, picture, named }) => {
     // what people call themselves is text, also when it looks like a part of the page
     const markup = '<img src="/x" onerror="alert(1)"><b>店长</b> &amp;';
     const [someone, own] = [await person(), await account({ operator: true, name: markup })];
@@ -15,6 +15,8 @@ export default flow({
     await expectPage(page, '节点');
     await expectPath(page, '/admin/nodes');
 
+    // the list of nodes is behind the menu
+    named('GB', 'TB', 'ms');
     await accountMenu(page).click();
     const menu = page.getByRole('menu');
     await expect(menu).toContainText(own.name);

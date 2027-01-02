@@ -41,6 +41,8 @@ export interface Stage {
    * sample pages have: the test machine has one weight of its own, and headings would look as light as the text.
    */
   readonly picture: (page: Page, name: string) => Promise<void>;
+  /** Names and units in letters of another language, which may be in the pictures from now on. */
+  readonly named: (...names: readonly string[]) => void;
 }
 
 export interface Flow {

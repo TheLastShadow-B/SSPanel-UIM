@@ -1,4 +1,5 @@
 import type { Page } from 'playwright';
+import { nodeSteps, showFilters } from './node-steps.ts';
 
 /** Says what is not as it should be. */
 function expect(holds: boolean, what: string): void {
@@ -13,7 +14,7 @@ function expect(holds: boolean, what: string): void {
 export const patienceMs = 20_000;
 
 /** Asks until it holds. For what comes a moment after something else: how long that is depends on the machine. */
-async function until(holds: () => Promise<boolean>, what: string): Promise<void> {
+export async function until(holds: () => Promise<boolean>, what: string): Promise<void> {
   for (const end = performance.now() + patienceMs; !(await holds());) {
     expect(performance.now() < end, what);
     await new Promise((done) => setTimeout(done, 20));
@@ -409,6 +410,7 @@ export const steps: Readonly<Record<'customer-sample' | 'admin-sample', readonly
     components,
     ...windows,
     { name: 'start', path: '' },
+    ...nodeSteps,
     { name: 'no-operator', path: 'nodes?session=customer', picture: true, main: true },
     {
       name: 'account-menu',
@@ -421,12 +423,12 @@ export const steps: Readonly<Record<'customer-sample' | 'admin-sample', readonly
         await page.getByText('user@example.com').waitFor();
       },
     },
-    { name: 'nodes', path: 'nodes/sample', picture: true, main: true },
-    { name: 'nodes-filtered', path: 'nodes/sample?q=hk&sort=-users&state=late,online', picture: true },
-    { name: 'nodes-nothing', path: 'nodes/sample?q=nothing' },
-    { name: 'nodes-open', path: 'nodes/sample?open=hk-1', picture: 'window', main: true },
+    { name: 'sample-nodes', path: 'nodes/sample', picture: true, main: true },
+    { name: 'sample-nodes-filtered', path: 'nodes/sample?q=hk&sort=-users&state=late,online', picture: true },
+    { name: 'sample-nodes-nothing', path: 'nodes/sample?q=nothing' },
+    { name: 'sample-nodes-open', path: 'nodes/sample?open=hk-1', picture: 'window', main: true },
     {
-      name: 'nodes-selected',
+      name: 'sample-nodes-selected',
       path: 'nodes/sample',
       picture: true,
       act: async (page) => {
@@ -439,16 +441,17 @@ export const steps: Readonly<Record<'customer-sample' | 'admin-sample', readonly
       },
     },
     {
-      name: 'nodes-filter-menu',
+      name: 'sample-nodes-filter-menu',
       path: 'nodes/sample',
       popUp: true,
       act: async (page) => {
+        await showFilters(page);
         await press('状态 筛选')(page);
         await page.getByRole('menuitemcheckbox', { name: '离线' }).waitFor();
       },
     },
     {
-      name: 'nodes-refused',
+      name: 'sample-nodes-refused',
       path: 'nodes/sample?open=hk-1',
       picture: true,
       act: async (page) => {
@@ -461,7 +464,7 @@ export const steps: Readonly<Record<'customer-sample' | 'admin-sample', readonly
     },
     {
       // the refusal goes away with the first change, and the button says that the second try was taken
-      name: 'nodes-saved',
+      name: 'sample-nodes-saved',
       path: 'nodes/sample?open=hk-1',
       picture: true,
       act: async (page) => {
@@ -480,7 +483,7 @@ export const steps: Readonly<Record<'customer-sample' | 'admin-sample', readonly
     },
     {
       // the list, its address and "back"
-      name: 'nodes-address',
+      name: 'sample-nodes-address',
       path: 'nodes/sample',
       act: async (page) => {
         await page.getByRole('searchbox').pressSequentially('hk 0', { delay: 20 });

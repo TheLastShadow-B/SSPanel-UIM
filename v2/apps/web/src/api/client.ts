@@ -1,5 +1,6 @@
 import { ApiProblem, clientCodes, readProblem } from './problem.ts';
 import type { Read } from './read.ts';
+import { serverClock, type ServerClock } from './server-clock.ts';
 
 export type { Read } from './read.ts';
 
@@ -15,6 +16,8 @@ export interface ClientOptions {
   /** Where the API lives, without a slash at the end. */
   readonly base?: string;
   readonly fetch?: typeof fetch;
+  /** Is told what time each answer says. */
+  readonly clock?: ServerClock;
   /**
    * The token that goes with the login. Every request carries it, one that reads too: by it the server sees that the
    * browser has another login by now, and refuses. Null means that this page shows nobody, and then nothing is sent.
@@ -56,7 +59,7 @@ const noConnection = (cause: unknown): ApiProblem =>
   );
 
 /** The same answer that the server gives, without asking it. */
-const nobodyHere = (): ApiProblem =>
+export const nobodyHere = (): ApiProblem =>
   new ApiProblem({ title: 'nobody is signed in', status: 401, code: 'not_signed_in', errors: [], request_id: null });
 
 const unreadable = (status: number, cause: unknown): ApiProblem =>
@@ -66,9 +69,10 @@ const unreadable = (status: number, cause: unknown): ApiProblem =>
     cause,
   );
 
+/** A number of any length, so that whoever says it is still known to have said one. */
 function seconds(header: string | null): number | null {
-  if (header === null || !/^\d{1,6}$/.test(header)) return null;
-  return Number(header);
+  if (header === null || !/^\d+$/.test(header)) return null;
+  return Math.min(Number(header), 999_999);
 }
 
 /** Everybody who asks while the work is under way waits for the same answer. */
@@ -85,6 +89,7 @@ function shared<Given extends unknown[], T>(work: (...given: Given) => Promise<T
 export function createClient(options: ClientOptions = {}): ApiClient {
   const base = options.base ?? '/api/v1';
   const send = options.fetch ?? ((input, init) => fetch(input, init));
+  const clock = options.clock ?? serverClock;
   const signInAgain = shared(options.signInAgain ?? (() => Promise.resolve(false)));
   const renewSession = shared(options.renewSession ?? (() => Promise.resolve<Standing>('other')));
   const tokenNow = (): string | null => options.csrfToken?.() ?? null;
@@ -135,14 +140,17 @@ export function createClient(options: ClientOptions = {}): ApiClient {
     if (given.idempotencyKey !== undefined) headers['Idempotency-Key'] = given.idempotencyKey;
     if (token !== null) headers['X-CSRF-Token'] = token;
     const query = search.toString();
+    const askedAt = Date.now();
     try {
-      return await send(`${base}${path}${query ? `?${query}` : ''}`, {
+      const response = await send(`${base}${path}${query ? `?${query}` : ''}`, {
         method,
         headers,
         credentials: 'same-origin',
         ...(given.body === undefined ? {} : { body: JSON.stringify(given.body) }),
         ...(given.signal ? { signal: given.signal } : {}),
       });
+      clock.hear(response.headers.get('date'), askedAt, Date.now());
+      return response;
     } catch (error) {
       given.signal?.throwIfAborted();
       throw noConnection(error);

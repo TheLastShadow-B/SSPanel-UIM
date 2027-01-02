@@ -328,6 +328,7 @@ export class Expected {
     ];
     return {
       id,
+      visible: number(row, 'type') !== 0,
       status: {
         state,
         last_check_in: last === 0 ? null : this.#clock.text(last),
@@ -357,7 +358,6 @@ export class Expected {
       country_source: set ? 'set' : none ? null : 'recognised',
       protocol: protocols[text(row, 'sort')] ?? 'unknown',
       protocol_number: number(row, 'sort'),
-      visible: number(row, 'type') !== 0,
       level: number(row, 'node_class'),
       group: number(row, 'node_group'),
       speed_limit_mbps: speed === 0 ? null : speed,

@@ -52,6 +52,23 @@ test('an answer without a body and an answer with several cookies', async () => 
   expect(signedIn.headers.getSetCookie()).toEqual(['a=1', 'b=2']);
 });
 
+test('every answer of the API tells the time of the panel, a failure too, and no raw answer does', async () => {
+  const { app: panel, clock } = testApp({ features: [example, rawExample], callers });
+  const dateOf = async (path: string, init?: RequestInit): Promise<string> => {
+    const { status, headers } = await panel.request(path, init);
+    return `${status} ${headers.get('date')}`;
+  };
+  expect(await dateOf(things, { headers: as('reader') })).toBe('200 Sat, 31 Jan 2026 12:00:00 GMT');
+  clock.advance(86_407_900);
+  expect(await dateOf(`${things}/7`, { method: 'DELETE', headers: as('editor') })).toBe(
+    '204 Sun, 01 Feb 2026 12:00:07 GMT',
+  );
+  expect(await dateOf(things)).toBe('401 Sun, 01 Feb 2026 12:00:07 GMT');
+  expect(await dateOf('/api/v1/nothing')).toBe('404 Sun, 01 Feb 2026 12:00:07 GMT');
+  expect(await dateOf(things, { method: 'PUT' })).toBe('405 Sun, 01 Feb 2026 12:00:07 GMT');
+  expect(await dateOf('/mod_mu/bytes')).toBe('299 null');
+});
+
 test('an address that does not exist', async () => {
   expect(await failure(app, '/api/v1/nothing')).toMatchObject({ status: 404, code: 'not_found', type: 'about:blank' });
   expect(await failure(app, '/')).toMatchObject({ code: 'not_found' });

@@ -25,6 +25,14 @@ describe('the address of a list', () => {
     expect(readAddress({ q: 'x'.repeat(5000) }, rules).search).toHaveLength(100);
   });
 
+  it('keeps a value that no row has now, when its form is right', () => {
+    const open = { sortable: [], filters: { country: (value: string) => /^[A-Z]{2}$/.test(value) } };
+    const list = readAddress({ country: 'FR,<b>,HK,,FR,fr' }, open);
+    expect(list.filters).toEqual({ country: ['FR', 'HK'] });
+    expect(writeAddress(list, open)).toMatchObject({ country: 'FR,HK' });
+    expect(readAddress({ country: '<b>' }, open).filters).toEqual({});
+  });
+
   it('knows whether something is hidden', () => {
     expect(isFiltered(emptyList)).toBe(false);
     expect(isFiltered({ ...emptyList, search: '  ' })).toBe(false);

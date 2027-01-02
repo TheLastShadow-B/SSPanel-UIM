@@ -11,6 +11,14 @@ export const componentsZh: ComponentWording = {
   optional: (label) => `${label}（选填）`,
   retry: '重试',
   loading: '加载中…',
+  ago: {
+    seconds: (count) => `${count} 秒前`,
+    minutes: (count) => `${count} 分钟前`,
+    hours: (count) => `${count} 小时前`,
+    days: (count) => `${count} 天前`,
+  },
+  previous: '上一个（K）',
+  next: '下一个（J）',
   notifications: '通知',
   // the invisible sign and the hard space keep the word and the number on one line
   requestId: (text, id) => `${text}编\u2060号\u00a0${id}`,
@@ -49,6 +57,8 @@ export const componentsZh: ComponentWording = {
     ascending: (column) => `${column}，从低到高`,
     descending: (column) => `${column}，从高到低`,
     filter: '筛选',
+    filterAndSort: '筛选和排序',
+    chosen: (count) => `${count} 项`,
     count: (shown) => `共 ${shown} 项`,
     hidden: (hidden) => `另有 ${hidden} 项被筛选隐藏。`,
     clearFilters: '清除筛选',

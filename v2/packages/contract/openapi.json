@@ -105,6 +105,10 @@
         "type": "object",
         "properties": {
           "id": { "type": "integer", "exclusiveMinimum": 0, "description": "The number of the node" },
+          "visible": {
+            "type": "boolean",
+            "description": "Whether customers can see it. A hidden node cannot check in, so some minutes after it was hidden its state is `offline`. That is no fault, and `problem` is null for it"
+          },
           "status": {
             "type": "object",
             "properties": {
@@ -185,10 +189,6 @@
             "minimum": 0,
             "description": "The number that the database has for it, also of an unknown one"
           },
-          "visible": {
-            "type": "boolean",
-            "description": "Whether customers can see it. A hidden node cannot check in, so some minutes after it was hidden its state is `offline`. That is no fault, and `problem` is null for it"
-          },
           "level": { "type": "integer", "minimum": 0, "description": "Customers of this level and above can use it" },
           "group": {
             "type": "integer",
@@ -204,6 +204,7 @@
         },
         "required": [
           "id",
+          "visible",
           "status",
           "traffic",
           "carriers",
@@ -214,7 +215,6 @@
           "country_source",
           "protocol",
           "protocol_number",
-          "visible",
           "level",
           "group",
           "speed_limit_mbps",
@@ -295,6 +295,10 @@
         "type": "object",
         "properties": {
           "id": { "type": "integer", "exclusiveMinimum": 0, "description": "The number of the node" },
+          "visible": {
+            "type": "boolean",
+            "description": "Whether customers can see it. A hidden node cannot check in, so some minutes after it was hidden its state is `offline`. That is no fault, and `problem` is null for it"
+          },
           "status": {
             "type": "object",
             "properties": {
@@ -336,12 +340,16 @@
           },
           "problem": { "$ref": "#/components/schemas/NodeProblem" }
         },
-        "required": ["id", "status", "traffic", "carriers", "problem"]
+        "required": ["id", "visible", "status", "traffic", "carriers", "problem"]
       },
       "Node": {
         "type": "object",
         "properties": {
           "id": { "type": "integer", "exclusiveMinimum": 0, "description": "The number of the node" },
+          "visible": {
+            "type": "boolean",
+            "description": "Whether customers can see it. A hidden node cannot check in, so some minutes after it was hidden its state is `offline`. That is no fault, and `problem` is null for it"
+          },
           "status": {
             "type": "object",
             "properties": {
@@ -422,10 +430,6 @@
             "minimum": 0,
             "description": "The number that the database has for it, also of an unknown one"
           },
-          "visible": {
-            "type": "boolean",
-            "description": "Whether customers can see it. A hidden node cannot check in, so some minutes after it was hidden its state is `offline`. That is no fault, and `problem` is null for it"
-          },
           "level": { "type": "integer", "minimum": 0, "description": "Customers of this level and above can use it" },
           "group": {
             "type": "integer",
@@ -468,6 +472,7 @@
         },
         "required": [
           "id",
+          "visible",
           "status",
           "traffic",
           "carriers",
@@ -478,7 +483,6 @@
           "country_source",
           "protocol",
           "protocol_number",
-          "visible",
           "level",
           "group",
           "speed_limit_mbps",
