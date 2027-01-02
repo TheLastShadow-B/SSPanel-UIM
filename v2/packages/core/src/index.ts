@@ -1,6 +1,24 @@
 export { fixedClock, type Clock, type FixedClock } from './clock/clock.ts';
 export { systemClock } from './clock/system-clock.ts';
 export { deviceFinder, type DeviceOf } from './devices/device.ts';
+export { countAttempt, steps, type Attempt, type Counted, type Step } from './health/attempt.ts';
+export { follow, isMuted, isReminderDue, isUnstable, type Course, type Mute } from './health/course.ts';
+export {
+  diagnose,
+  faultName,
+  faultPlaces,
+  type Diagnosis,
+  type FaultDetail,
+  type FaultName,
+  type FaultPlace,
+  type Finding,
+  type Judgement,
+  type Seen,
+  type Subject,
+  type Tested,
+} from './health/diagnosis.ts';
+export { listen, type Listening } from './health/listening.ts';
+export { times as healthTimes } from './health/times.ts';
 export { Money, type Rounding } from './money/money.ts';
 export { nodeProblem, nodeState, type NodeCondition, type NodeProblem, type NodeState } from './nodes/node-state.ts';
 export {
