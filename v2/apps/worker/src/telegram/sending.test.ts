@@ -141,6 +141,19 @@ describe('Telegram does not take a message', () => {
     expect((await messages()).filter(({ sent_at }) => sent_at === null)).toEqual([]);
   });
 
+  test('every answer is lost, and the node works again meanwhile: from then on only that comes again', async () => {
+    await begin();
+    dies(2);
+    world.telegram.behave(({ take }) => void take());
+    await world.pass(200);
+    dies();
+    await world.pass(1500);
+    const heard = world.heard();
+    const afterwards = heard.slice(heard.indexOf('恢复：节点 2'));
+    expect(afterwards.length).toBeGreaterThan(1);
+    expect(new Set(afterwards)).toEqual(new Set(['恢复：节点 2']));
+  });
+
   test('403, because the bot was thrown out: it goes on trying, and says why', async () => {
     await begin();
     dies(2);

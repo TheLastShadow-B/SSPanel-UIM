@@ -7,6 +7,7 @@ Telegram does not take a message 429 for a whole day: it is asked again after te
 Telegram does not take a message 429: nothing at all is sent for as long as it says
 Telegram does not take a message an answer that makes no sense, or repeats the key of the bot, stays out of the log
 Telegram does not take a message away for ten minutes: the log says loudly that nobody hears anything, and the message comes afterwards
+Telegram does not take a message every answer is lost, and the node works again meanwhile: from then on only that comes again
 Telegram does not take a message it gives no answer: the message is tried again, and the next round is not held up
 Telegram does not take a message it takes the message and its answer gets lost: the same one comes less and less often
 Telegram does not take a message it takes the message and its answer is cut off: the same one comes less and less often
