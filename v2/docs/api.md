@@ -116,7 +116,7 @@ What the words and numbers mean is in the description of the API (`packages/cont
 
 ## The faults of nodes
 
-`GET /api/v1/admin/health/faults` (`src/features/faults/`) says what is broken now, all at once, or with `state=ended` what was broken, by page. It belongs to the module `nodes`. The worker finds the faults and the API only reads them; `health.md` says how. `meta.is_looking` is false when the worker stands still: then an empty list does not mean that all is well.
+`GET /api/v1/admin/health/faults` (`src/features/faults/`) says what is broken now, all at once, or with `state=ended` what was broken, by page. It belongs to the module `nodes`. The worker finds the faults and the API only reads them; `health.md` says how. `meta.is_looking` is false when the worker stands still: then an empty list does not mean that all is well. `meta.is_anybody_told` is false when no chat or no bot is set: then the faults are kept and nobody hears of them, and the page has to say so.
 
 ## Long work
 

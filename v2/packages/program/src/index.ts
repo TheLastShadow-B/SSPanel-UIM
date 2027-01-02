@@ -10,6 +10,7 @@ export {
   type DatabaseConfig,
   type Values,
 } from './config/settings.ts';
+export { readRecipient, type Recipient, type Recipients, type RecipientSetting } from './faults/recipient.ts';
 export { readDetail, readSubject } from './faults/stored.ts';
 export { describeFailure, type Failure } from './log/failure.ts';
 export { createLog, type Log } from './log/log.ts';

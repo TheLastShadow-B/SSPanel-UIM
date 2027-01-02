@@ -145,5 +145,15 @@ export const faultList = answer.extend({
         'Whether that was less than a minute ago. When it is false, the worker stands still, and a list without open ' +
         'faults does not mean that all is well',
     }),
+    is_anybody_told: z.boolean().meta({
+      description:
+        'Whether somebody is set who hears of faults. When it is false, every fault is kept and nobody is told, and ' +
+        'the page has to say so. That Telegram takes no message for a while is not meant: then `told` is `waiting`',
+    }),
+    settings_to_mend: z.array(z.enum(['telegram_token', 'telegram_operator_chat'])).meta({
+      description:
+        'The settings because of which nobody is told: they are empty, or not what they have to be. What is in them ' +
+        'is not said. Empty when somebody is told',
+    }),
   }),
 });

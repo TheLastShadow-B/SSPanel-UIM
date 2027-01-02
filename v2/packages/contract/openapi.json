@@ -1257,9 +1257,25 @@
                         "is_looking": {
                           "type": "boolean",
                           "description": "Whether that was less than a minute ago. When it is false, the worker stands still, and a list without open faults does not mean that all is well"
+                        },
+                        "is_anybody_told": {
+                          "type": "boolean",
+                          "description": "Whether somebody is set who hears of faults. When it is false, every fault is kept and nobody is told, and the page has to say so. That Telegram takes no message for a while is not meant: then `told` is `waiting`"
+                        },
+                        "settings_to_mend": {
+                          "type": "array",
+                          "items": { "type": "string", "enum": ["telegram_token", "telegram_operator_chat"] },
+                          "description": "The settings because of which nobody is told: they are empty, or not what they have to be. What is in them is not said. Empty when somebody is told"
                         }
                       },
-                      "required": ["total", "next_cursor", "last_look", "is_looking"]
+                      "required": [
+                        "total",
+                        "next_cursor",
+                        "last_look",
+                        "is_looking",
+                        "is_anybody_told",
+                        "settings_to_mend"
+                      ]
                     }
                   },
                   "required": ["data", "meta"]

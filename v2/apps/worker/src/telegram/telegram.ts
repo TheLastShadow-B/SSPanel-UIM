@@ -1,6 +1,5 @@
-import { describeFailure } from '@panel/program';
+import { describeFailure, type Recipient } from '@panel/program';
 import { z } from 'zod';
-import type { Recipient } from './settings.ts';
 
 /** What became of a message. */
 export type Outcome =

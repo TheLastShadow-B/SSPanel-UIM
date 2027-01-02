@@ -1,13 +1,10 @@
 import { DatabaseError, transaction, type Database, type Unit } from '@panel/db';
-import type { Log } from '@panel/program';
+import { readRecipient, type Log, type Recipient } from '@panel/program';
 import { z } from 'zod';
-import { readRecipient, type Recipient } from './settings.ts';
+import type { Unheard } from '../unheard.ts';
 import { sendMessage, type Outcome } from './telegram.ts';
 
 const way = 'telegram';
-/** Telegram may be away for a moment. After so long the operator hears nothing of faults, and the log has to say so. */
-const loudAfter = 300;
-const loudAgainAfter = 3600;
 
 /** How long nothing is sent after so many failures in a row. */
 const waitOfWay = (failures: number): number => Math.min(15 * 2 ** (failures - 1), 120);
@@ -47,23 +44,26 @@ export class Sender {
   readonly #database: Database;
   readonly #now: () => number;
   readonly #log: Log;
+  readonly #unheard: Unheard;
   readonly #url: string;
   readonly #limitMs: number;
   /** What went out while the database could not note it. */
   #unnoted: Sent | undefined;
-  #loudAt: number | undefined;
   #isStopped = false;
 
   constructor(options: {
     readonly database: Database;
     readonly now: () => number;
     readonly log: Log;
+    /** Hears of it when a message cannot go out. */
+    readonly unheard: Unheard;
     readonly url: string;
     readonly limitMs: number;
   }) {
     this.#database = options.database;
     this.#now = options.now;
     this.#log = options.log;
+    this.#unheard = options.unheard;
     this.#url = options.url;
     this.#limitMs = options.limitMs;
   }
@@ -104,12 +104,17 @@ export class Sender {
       .where('sent_at', 'is', null)
       .orderBy('id')
       .execute();
-    const next = waiting
-      .map((row) => waitingRow.parse(row))
-      .find(({ failures, tried_at }) => isDue(tried_at, failures === 0 ? 0 : waitOfMessage(failures), now));
+    if (waiting.length === 0) return false;
+    const messages = waiting.map((row) => waitingRow.parse(row));
+    const { recipient, reason: nobody } = await readRecipient(trx);
+    if (!recipient) {
+      this.#unheard.missed(nobody, { messages: messages.map(({ id }) => id) }, now);
+      return false;
+    }
+    const next = messages.find(({ failures, tried_at }) =>
+      isDue(tried_at, failures === 0 ? 0 : waitOfMessage(failures), now),
+    );
     if (!next) return false;
-    const { recipient } = await readRecipient(trx);
-    if (!recipient) return false;
 
     const outcome = await this.#deliver(trx, next.id, recipient);
     if (outcome.result === 'sent') {
@@ -127,12 +132,12 @@ export class Sender {
     this.#log.warn({ message: next.id, reason, failures, seconds: wait }, 'Telegram did not take a message');
     if (isRefused) {
       await trx.updateTable('health_message').set({ failures, tried_at: at }).where('id', '=', next.id).execute();
-      this.#sayLoudly(next.created_at, at, reason);
+      this.#unheard.away(reason, { since: next.created_at, now: at });
       return true;
     }
     const since = sender.failing_since !== null && sender.failing_since <= at ? sender.failing_since : at;
     await this.#keep(trx, { failures, failing_since: since, tried_at: at, wait_s: wait });
-    this.#sayLoudly(since, at, reason);
+    this.#unheard.away(reason, { since, now: at });
     return false;
   }
 
@@ -187,16 +192,5 @@ export class Sender {
     state: { failures: number; failing_since: number | null; tried_at: number | null; wait_s: number },
   ): Promise<void> {
     await trx.updateTable('health_sender').set(state).where('way', '=', way).execute();
-  }
-
-  /** `since`: from when on the operator could not hear something. */
-  #sayLoudly(since: number, now: number, reason: string): void {
-    if (now - since < loudAfter) return;
-    if (this.#loudAt !== undefined && this.#loudAt <= now && now - this.#loudAt < loudAgainAfter) return;
-    this.#loudAt = now;
-    this.#log.error(
-      { reason, minutes: Math.floor((now - since) / 60) },
-      'nobody hears of faults: Telegram takes no message',
-    );
   }
 }

@@ -168,7 +168,7 @@ The profiles of the subscriptions had a file of their own, `config/appprofile.ph
 | `auto_detect_ban_time` | database setting | Bans by the audit rules, in minutes |
 | `detect_gfw_port` | database setting | The test whether nodes can be reached |
 | `detect_gfw_url` | database setting | The test whether nodes can be reached |
-| `enable_detect_offline` | database setting `telegram_operator_chat` | The Telegram chat in which the operators hear of faults of nodes. Empty: nobody is told, and the faults are kept all the same. The bot is the one in `telegram_token`. `telegram_chatid` is the group of the customers, which is another one |
+| `enable_detect_offline` | database setting `telegram_operator_chat` | The Telegram chat in which the operators hear of faults of nodes. Empty: nobody is told, the faults are kept all the same, and the log and the page say so. The bot is the one in `telegram_token`. `telegram_chatid` is the group of the customers, which is another one |
 | `enable_login_bind_ip` | database setting `enable_login_bind_ip` | Whether a login ends when the address changes |
 | `enable_login_bind_device` | database setting `enable_login_bind_device` | Whether a login ends when the browser changes |
 | `rememberMeDuration` | database setting `rememberMeDuration` | How many days a login lasts |

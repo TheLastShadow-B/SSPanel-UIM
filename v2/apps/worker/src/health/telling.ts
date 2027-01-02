@@ -1,6 +1,7 @@
 import { healthTimes, isMuted, isReminderDue, type Judgement } from '@panel/core';
 import type { Unit } from '@panel/db';
 import { z } from 'zod';
+import type { Missed } from '../unheard.ts';
 import { rowId, type EndedFault, type Facts, type OpenFault } from './reading.ts';
 import * as words from './words.zh.ts';
 
@@ -73,20 +74,61 @@ async function store(
 const sortOf = (fault: OpenFault): string =>
   [fault.place, kindOf(fault), fault.unstable, fault.detail.silent === true].join('/');
 
+const idsOf = (faults: readonly { readonly id: string }[]): string[] => faults.map(({ id }) => id);
+const isSilent = (fault: OpenFault, { facts, now }: News): boolean =>
+  isMuted({ subject: fault.subject, affected: [...fault.affected.keys()] }, facts.mutes, now);
+
+/** What was told about and is over, or is not there any more. That another fault explains it says the one of that. */
+const endsToTell = (news: News): readonly EndedFault[] =>
+  news.ended.filter(({ fault, reason }) => fault.messageId !== null && reason !== 'taken_in' && !isSilent(fault, news));
+
+/** The open faults of which nobody was told and somebody should be now. Each group is one message. */
+function beginsToTell(news: News): readonly Some<OpenFault>[] {
+  const { left, isSettling, now } = news;
+  // every node works while a page does not come, so nobody has to do anything about a page
+  const untold = left
+    .map(({ fault }) => fault)
+    .filter((fault) => fault.messageId === null && fault.place !== 'page' && !isSilent(fault, news));
+  return [...Map.groupBy(untold, sortOf).values()].flatMap((group) => {
+    const isEarly = group.every((fault) => fault.beganAt <= now && now - fault.beganAt < patience(fault));
+    return (isSettling && isEarly) || !isSome(group) ? [] : [group];
+  });
+}
+
+/** The open faults of which the operator was told so long ago that they have to hear of them again. By message. */
+async function remindersToTell(db: Unit, news: News): Promise<readonly [string, Some<News['left'][number]>][]> {
+  const known = news.left.filter(({ fault }) => fault.messageId !== null && !isSilent(fault, news));
+  const messages = [...new Set(known.flatMap(({ fault }) => fault.messageId ?? []))];
+  if (messages.length === 0) return [];
+  const rows = await db.selectFrom('health_message').select(['id', 'sent_at']).where('id', 'in', messages).execute();
+  const sentAt = new Map(rows.map((row) => sentRow.parse(row)).map(({ id, sent_at }) => [id, sent_at]));
+  return [...Map.groupBy(known, ({ fault }) => fault.messageId)].flatMap(([message, group]) => {
+    if (message === null || !isSome(group)) return [];
+    const reminders = group.flatMap(({ fault }) => fault.remindedAt ?? []);
+    const remindedAt = reminders.length > 0 ? Math.max(...reminders) : null;
+    return isReminderDue({ toldAt: sentAt.get(message) ?? null, remindedAt }, news.now) ? [[message, group]] : [];
+  });
+}
+
+/**
+ * For when nobody is set who is told. No fault counts as told, so whoever is set later hears of those that are still
+ * open, and of the end of those that somebody was told about. Returns what would have been told now.
+ */
+export async function keepUntold(db: Unit, news: News): Promise<Missed> {
+  const over = idsOf(endsToTell(news).map(({ fault }) => fault));
+  if (over.length > 0) await db.updateTable('health_fault').set({ end_told: 0 }).where('id', 'in', over).execute();
+  const due = (await remindersToTell(db, news)).flatMap(([, group]) => group.map(({ fault }) => fault));
+  return { began: idsOf(beginsToTell(news).flat()), open: idsOf(due), over };
+}
+
 /** Stores what the operator is to hear, in the transaction in which it happens. It is sent afterwards. */
-export async function storeMessages(db: Unit, { left, ended, isSettling, facts, now, zone }: News): Promise<void> {
-  const isSilent = (fault: OpenFault): boolean =>
-    isMuted({ subject: fault.subject, affected: [...fault.affected.keys()] }, facts.mutes, now);
-  const open = left.filter(({ fault }) => !isSilent(fault));
+export async function storeMessages(db: Unit, news: News): Promise<void> {
+  const { left, ended, facts, now, zone } = news;
   const watchers = new Map(facts.watchers.map(({ id, name }) => [id, name]));
   const silent = new Set(left.flatMap(({ fault }) => (fault.detail.silent === true ? [fault.subject] : [])));
   const isBlind = facts.watchers.every(({ id }) => silent.has(`watcher:${id}`));
 
-  // what was told about and is over, or is not there any more; that another fault explains it says the one of that
-  const over = ended.filter(
-    ({ fault, reason }) => fault.messageId !== null && reason !== 'taken_in' && !isSilent(fault),
-  );
-  const ends = [...facts.untold, ...over];
+  const ends = [...facts.untold, ...endsToTell(news)];
   for (const [message, group] of Map.groupBy(ends, ({ fault }) => fault.messageId)) {
     const faults = group.flatMap(({ fault, reason, endedAt }) =>
       reason === 'taken_in' ? [] : [{ ...told(fault, facts), reason, endedAt }],
@@ -107,26 +149,17 @@ export async function storeMessages(db: Unit, { left, ended, isSettling, facts, 
     await db
       .updateTable('health_fault')
       .set({ end_told: waits ? 0 : 1 })
-      .where(
-        'id',
-        'in',
-        group.map(({ fault }) => fault.id),
-      )
+      .where('id', 'in', idsOf(group.map(({ fault }) => fault)))
       .execute();
   }
 
-  // every node works while a page does not come, so nobody has to do anything about a page
-  const untold = open
-    .filter(({ fault }) => fault.messageId === null && fault.place !== 'page')
-    .map(({ fault }) => fault);
-  for (const group of Map.groupBy(untold, sortOf).values()) {
-    const isEarly = group.every((fault) => fault.beganAt <= now && now - fault.beganAt < patience(fault));
-    if (isSettling && isEarly) continue;
-    const faults = group.map((fault) => told(fault, facts));
-    if (!isSome(faults)) continue;
-    const ids = group.map(({ id }) => id);
+  for (const group of beginsToTell(news)) {
+    const [one, ...more] = group;
+    const ids = idsOf(group);
     const nodes = [...new Set(group.flatMap(({ affected }) => [...affected.keys()]))];
-    const body = words.began(faults, { zone, watchers, isBlind, customers: await customersOf(db, nodes, now) });
+    const customers = await customersOf(db, nodes, now);
+    const faults = [told(one, facts), ...more.map((fault) => told(fault, facts))] as const;
+    const body = words.began(faults, { zone, watchers, isBlind, customers });
     // it goes on with what the operator knows already about the faults that it explains
     const explained = ended.filter(({ takenInBy }) => takenInBy !== undefined && ids.includes(takenInBy));
     const [first = null] = explained.flatMap(({ fault }) => fault.messageId ?? []);
@@ -134,30 +167,18 @@ export async function storeMessages(db: Unit, { left, ended, isSettling, facts, 
     await db.updateTable('health_fault').set({ message_id: id }).where('id', 'in', ids).execute();
   }
 
-  const known = open.filter(({ fault }) => fault.messageId !== null);
-  const messages = [...new Set(known.flatMap(({ fault }) => fault.messageId ?? []))];
-  if (messages.length === 0) return;
-  const rows = await db.selectFrom('health_message').select(['id', 'sent_at']).where('id', 'in', messages).execute();
-  const sentAt = new Map(rows.map((row) => sentRow.parse(row)).map(({ id, sent_at }) => [id, sent_at]));
-  for (const [message, group] of Map.groupBy(known, ({ fault }) => fault.messageId)) {
-    if (message === null) continue;
-    const reminders = group.flatMap(({ fault }) => fault.remindedAt ?? []);
-    const remindedAt = reminders.length > 0 ? Math.max(...reminders) : null;
-    if (!isReminderDue({ toldAt: sentAt.get(message) ?? null, remindedAt }, now)) continue;
-    const faults = group.map(({ fault }) => told(fault, facts));
+  for (const [message, group] of await remindersToTell(db, news)) {
+    const [one, ...more] = group.map(({ fault }) => told(fault, facts));
     const unknown = group
       .filter(({ judgement }) => judgement.state === 'unknown')
       .map(({ fault }) => told(fault, facts));
-    if (!isSome(faults)) continue;
-    await store(db, { kind: 'reminder', body: words.reminded(faults, unknown, now, zone), reply_to: message }, now);
+    if (!one) continue;
+    const body = words.reminded([one, ...more], unknown, now, zone);
+    await store(db, { kind: 'reminder', body, reply_to: message }, now);
     await db
       .updateTable('health_fault')
       .set({ reminded_at: now })
-      .where(
-        'id',
-        'in',
-        group.map(({ fault }) => fault.id),
-      )
+      .where('id', 'in', idsOf(group.map(({ fault }) => fault)))
       .execute();
   }
 }

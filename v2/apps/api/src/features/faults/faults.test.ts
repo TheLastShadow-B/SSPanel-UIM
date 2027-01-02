@@ -1,7 +1,7 @@
 import { faultList } from '@panel/contract';
 import { openDatabase } from '@panel/db';
 import { testDatabase } from '@panel/db/testing';
-import { beforeAll, expect, test } from 'vitest';
+import { beforeAll, describe, expect, test } from 'vitest';
 import type { Principal } from '../../access/principal.ts';
 import { testApp } from '../../testing/harness.ts';
 import { problemOf } from '../../testing/visitor.ts';
@@ -157,6 +157,40 @@ test('it says whether anybody is looking, because nothing found by nobody is no 
   expect((await looked(60)).is_looking).toBe(false);
   // the clock was set back, and the worker has not looked since
   expect((await looked(-3600)).is_looking).toBe(false);
+});
+
+describe('it says when nobody is told, so that the page can show it', () => {
+  const bot = '123456789:made-up-token-of-the-tests_AAAAAAAAAAAA';
+  const group = '-1001234567890';
+  const set = async (settings: Readonly<Record<string, string>>) => {
+    const names = ['telegram_token', 'telegram_operator_chat', 'telegram_chatid'];
+    await db.deleteFrom('config').where('item', 'in', names).execute();
+    for (const [item, value] of Object.entries(settings)) {
+      await db.insertInto('config').values({ item, value, class: 'im' }).execute();
+    }
+    return (await read()).meta;
+  };
+
+  test.each<[string, Readonly<Record<string, string>>, string[]]>([
+    ['the chat is missing', { telegram_token: bot }, ['telegram_operator_chat']],
+    ['the chat is empty', { telegram_token: bot, telegram_operator_chat: '' }, ['telegram_operator_chat']],
+    ['the chat is no number', { telegram_token: bot, telegram_operator_chat: 'us' }, ['telegram_operator_chat']],
+    [
+      'only the group of the customers is set',
+      { telegram_token: bot, telegram_operator_chat: '', telegram_chatid: group },
+      ['telegram_operator_chat'],
+    ],
+    ['the bot is missing', { telegram_operator_chat: group }, ['telegram_token']],
+    ['nothing is set', {}, ['telegram_token', 'telegram_operator_chat']],
+  ])('%s', async (_, settings, toMend) => {
+    expect(await set(settings)).toMatchObject({ is_anybody_told: false, settings_to_mend: toMend });
+  });
+
+  test('and that somebody is, when both are set', async () => {
+    const meta = await set({ telegram_token: bot, telegram_operator_chat: group });
+    expect(meta).toMatchObject({ is_anybody_told: true, settings_to_mend: [] });
+    expect(JSON.stringify(await read())).not.toContain('made-up-token');
+  });
 });
 
 test('nothing secret is in it: no key of the bot or of a watcher, and not the words of a message', async () => {

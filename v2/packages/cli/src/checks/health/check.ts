@@ -8,7 +8,12 @@ import type { Check } from '../../runner/check.ts';
 import { judgeCases, type Case } from '../sign-in/judge.ts';
 import { judgeLimits } from './judge.ts';
 
-const places = ['packages/core/src/health', 'apps/worker/src', 'apps/api/src/features/faults'];
+const places = [
+  'packages/core/src/health',
+  'packages/program/src/faults',
+  'apps/worker/src',
+  'apps/api/src/features/faults',
+];
 
 interface Ran {
   readonly cases: readonly Case[];

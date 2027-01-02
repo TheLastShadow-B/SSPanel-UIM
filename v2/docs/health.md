@@ -11,9 +11,10 @@ The watchers and the address they report to are not built yet. Until they are, t
 | `packages/core/src/health/` | the rules: what a row of failures is, where a fault is, when it begins and ends. Pure: no SQL, no system time |
 | `packages/db/migrations/0011-health.sql` | the tables, with a comment for each column |
 | `apps/worker/src/health/` | a round: `reading.ts` reads, `round.ts` decides and stores, `telling.ts` says who hears what, `words.zh.ts` has all words, `tidy.ts` removes what is old |
-| `apps/worker/src/telegram/` | sending: `settings.ts` who is told, `telegram.ts` one request, `sender.ts` the line of messages |
+| `apps/worker/src/telegram/` | sending: `telegram.ts` one request, `sender.ts` the line of messages |
+| `apps/worker/src/unheard.ts` | what the operator should hear and cannot be told. **Mail goes in here** |
 | `apps/api/src/features/faults/` | `GET /api/v1/admin/health/faults`, for the page of the operator |
-| `packages/program/` | what both programs need: the configuration, the log, the start and the stop |
+| `packages/program/` | what both programs need: the configuration, the log, the start and the stop, and who is told (`faults/recipient.ts`) |
 
 Start it with `node apps/worker/src/main.ts` in `v2/`. It needs the keys of the database, and nothing else has to be given (`configuration.md`). The local copy (`local-copy.md`) does not start it.
 
@@ -64,7 +65,17 @@ The worker counts silence only while it listens itself. After more than a minute
 - **Muted** (`health_mute`): the fault is kept, and nothing is told about it, neither its begin nor its end. When the mute ends and the fault is still open, it is told then. The table takes no mute without an end and none that is longer than 30 days. Nothing makes mutes yet; that comes with the page.
 - **Names are data.** Messages are plain text, never Markdown or HTML, and `plain()` keeps a name on one line and takes out what cannot be seen.
 
-Who is told: the bot is the one in the setting `telegram_token`, and the chat is in `telegram_operator_chat`. **`telegram_chatid` is the group of the customers**; never send a fault there. Without the two settings the worker keeps the faults and says once in the log that nobody is told. As soon as they are there, it tells what is open. To find the number of a chat, add the bot to it and ask Telegram's `getUpdates`.
+## Who is told
+
+The bot is the one in the setting `telegram_token`, and the chat is in `telegram_operator_chat`. To find the number of a chat, add the bot to it and ask Telegram's `getUpdates`. **`telegram_chatid` is the group of the customers.** A fault is never told there, also not when nothing else is set.
+
+When one of the two settings is missing, empty or not what it has to be, nobody is told. That is never silent:
+
+- **The log** says it once at the start, whether or not anything is broken: `nobody is told of faults`. Whenever something could not be told because of it, it says `nobody hears of faults` with the level `error` and the numbers of the faults or messages: once for each when it begins, when it is over and when a message waits, and again every six hours while it is so.
+- **The address of the faults** says `is_anybody_told: false`, and in `settings_to_mend` which settings it is. The page has to show it.
+- **Nothing counts as told.** No message is stored for a fault, and one that waits already goes on waiting. So as soon as both settings are good, the operator hears of every fault that is still open, and of the end of those that somebody was told about before.
+
+**Mail is to be the second way**, and the panel cannot send any yet (M10). Its place is the class `Unheard`: both cases in which it is needed come there, `missed` when nobody is set on Telegram and `away` when Telegram has taken nothing for five minutes. The comment there says what else has to change.
 
 ## Sending
 
@@ -76,7 +87,7 @@ Who is told: the bot is the one in the setting `telegram_token`, and the chat is
 | 400 | this message waits longer and longer, up to an hour, and the others go on |
 | everything else, or none in time | nothing is sent for 15, 30, 60 and then 120 seconds |
 
-No message is given up. When the operator has heard nothing for five minutes, the log says so with the level `error`, and again every hour: `nobody hears of faults`.
+No message is given up. When the operator has heard nothing for five minutes, the log says so with the level `error`, and again every hour: `nobody hears of faults: Telegram takes no message`.
 
 ## Two workers, and a worker that dies
 

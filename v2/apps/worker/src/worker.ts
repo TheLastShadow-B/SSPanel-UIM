@@ -1,10 +1,10 @@
 import type { Clock } from '@panel/core';
 import { DatabaseError, type Database } from '@panel/db';
-import { describeFailure, type Log } from '@panel/program';
+import { describeFailure, readRecipient, type Log } from '@panel/program';
 import { doRound } from './health/round.ts';
 import { tidy } from './health/tidy.ts';
 import { Sender } from './telegram/sender.ts';
-import { readRecipient } from './telegram/settings.ts';
+import { Unheard } from './unheard.ts';
 
 /** The work that is done again and again. None of it throws: what goes wrong is a line in the log, and is tried again. */
 export interface Worker {
@@ -39,9 +39,9 @@ export function createWorker({
   readonly secrets?: readonly string[];
 }): Worker {
   const now = (): number => Math.floor(clock.now().getTime() / 1000);
-  const sender = new Sender({ database, now, log, url: telegramUrl, limitMs: telegramLimitMs });
+  const unheard = new Unheard(log);
+  const sender = new Sender({ database, now, log, unheard, url: telegramUrl, limitMs: telegramLimitMs });
   let isAway = false;
-  let reasonTold: string | undefined;
   let tidiedAt: number | undefined;
   let token: string | undefined;
 
@@ -62,23 +62,23 @@ export function createWorker({
     }
   };
 
-  const findRecipient = async (): Promise<boolean> => {
-    const found = await readRecipient(database.unit({ newest: true }));
-    if (found.recipient) {
-      token = found.recipient.token;
-      reasonTold = undefined;
-      return true;
-    }
-    if (found.reason !== reasonTold) log.warn({ reason: found.reason }, 'nobody is told of faults, they are only kept');
-    reasonTold = found.reason;
-    return false;
-  };
-
   return {
     round: () =>
       attempt('the round', async () => {
-        const isTold = await findRecipient();
-        await doRound(database.unit({ newest: true }), { now, log, zone, isTold });
+        const { recipient, reason } = await readRecipient(database.unit({ newest: true }));
+        if (recipient) {
+          token = recipient.token;
+          unheard.somebody();
+        } else {
+          unheard.nobody(reason);
+        }
+        const missed = await doRound(database.unit({ newest: true }), {
+          now,
+          log,
+          zone,
+          isTold: recipient !== undefined,
+        });
+        if (!recipient) unheard.missed(reason, missed, now());
         const at = now();
         if (tidiedAt !== undefined && tidiedAt <= at && at - tidiedAt < hour) return;
         await tidy(database.unit({ newest: true }), at);

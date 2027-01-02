@@ -85,15 +85,15 @@ export class World {
     database: Database,
     {
       start = '2026-03-01T01:30:00Z',
-      configured = true,
-    }: { readonly start?: string; readonly configured?: boolean } = {},
+      settings = { telegram_token: token, telegram_operator_chat: chat },
+    }: { readonly start?: string; readonly settings?: Readonly<Record<string, string>> } = {},
   ): Promise<World> {
     const clock = fixedClock(new Date(start));
     const telegram = new TelegramStandIn(() => clock.now().getTime() / 1000);
     await telegram.listen();
     const world = new World(database, clock, telegram);
     for (const table of tables) await world.db.deleteFrom(table).execute();
-    await world.configure(configured ? { telegram_token: token, telegram_operator_chat: chat } : {});
+    await world.configure(settings);
     world.addWorker();
     return world;
   }
@@ -109,8 +109,9 @@ export class World {
     await this.telegram.close();
   }
 
+  /** Who is told. A setting that is not given has no row. */
   async configure(settings: Readonly<Record<string, string>>): Promise<void> {
-    const names = ['telegram_token', 'telegram_operator_chat'];
+    const names = ['telegram_token', 'telegram_operator_chat', 'telegram_chatid'];
     await this.db.deleteFrom('config').where('item', 'in', names).execute();
     for (const [item, value] of Object.entries(settings)) {
       await this.db.insertInto('config').values({ item, value, class: 'im', type: 'string' }).execute();
@@ -277,7 +278,7 @@ export class World {
   faults = () =>
     this.db
       .selectFrom('health_fault')
-      .select(['id', 'place', 'subject', 'unstable', 'began_at', 'ended_at', 'end_reason', 'message_id'])
+      .select(['id', 'place', 'subject', 'unstable', 'began_at', 'ended_at', 'end_reason', 'message_id', 'end_told'])
       .orderBy('id')
       .execute();
   /** The names of the faults that are open. */

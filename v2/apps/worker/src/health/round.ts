@@ -15,7 +15,8 @@ import { transaction, type Unit } from '@panel/db';
 import type { Log } from '@panel/program';
 import { z } from 'zod';
 import { readCarriers, readFacts, rowId, seenBy, type Facts, type OpenFault } from './reading.ts';
-import { storeMessages, type Ended } from './telling.ts';
+import type { Missed } from '../unheard.ts';
+import { keepUntold, storeMessages, type Ended, type News } from './telling.ts';
 
 const listeningRow = z.object({ round_at: z.int(), since: z.int(), nodes_since: z.int() });
 
@@ -176,6 +177,7 @@ function newOnes({ findings }: Diagnosis, open: readonly OpenFault[]): Finding[]
 /**
  * One look at everything: faults begin, go on and end, and what the operator is to hear of them is stored together with
  * that. All of it happens or nothing, and never in two workers at once. `isTold`: whether there is anybody to hear it.
+ * Returns what would have been told if there were.
  */
 export async function doRound(
   db: Unit,
@@ -185,9 +187,9 @@ export async function doRound(
     zone,
     isTold,
   }: { readonly now: () => number; readonly log: Log; readonly zone: string; readonly isTold: boolean },
-): Promise<void> {
+): Promise<Missed> {
   const carriers = await readCarriers(db, readNow());
-  await transaction(
+  return transaction(
     db,
     async (trx) => {
       const before = await lockRounds(trx);
@@ -211,15 +213,16 @@ export async function doRound(
         return (exact ?? all.find(({ subject, unstable }) => unstable && subject === taker?.subject))?.id;
       };
       const { left, ended } = await goOn(trx, judged, idOf, now);
-      if (isTold) {
-        await storeMessages(trx, { left, ended, isSettling: diagnosis.isSettling, facts, now, zone });
-      }
+      const news: News = { left, ended, isSettling: diagnosis.isSettling, facts, now, zone };
+      const missed = isTold ? {} : await keepUntold(trx, news);
+      if (isTold) await storeMessages(trx, news);
 
       await trx
         .updateTable('health_round')
         .set({ round_at: now, since: listening.since, nodes_since: listening.nodesSince })
         .where('id', '=', 1)
         .execute();
+      return missed;
     },
     { retryDeadlocks: 2 },
   );

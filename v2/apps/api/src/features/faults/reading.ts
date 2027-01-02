@@ -1,7 +1,7 @@
 import type { fault, faultList, faultQuestions } from '@panel/contract';
 import { healthTimes, mutedUntil, type Mute } from '@panel/core';
 import type { Unit } from '@panel/db';
-import { readDetail, readSubject, type Log } from '@panel/program';
+import { readDetail, readRecipient, readSubject, type Log } from '@panel/program';
 import { z } from 'zod';
 import { timeIn } from '../nodes/time.ts';
 
@@ -113,7 +113,7 @@ export async function readFaults(
       );
     }
   }
-  const [rows, { total }, round, watchers, mutes] = await Promise.all([
+  const [rows, { total }, round, watchers, mutes, told] = await Promise.all([
     query.execute(),
     ofState.select((row) => row.fn.countAll().as('total')).executeTakeFirstOrThrow(),
     db.selectFrom('health_round').select('round_at').where('id', '=', 1).executeTakeFirst(),
@@ -121,6 +121,7 @@ export async function readFaults(
     isOpen
       ? db.selectFrom('health_mute').select(['subject', 'begins_at', 'ends_at']).where('ends_at', '>', now).execute()
       : [],
+    readRecipient(db),
   ]);
   const found = rows.map((row) => faultRow.parse(row));
   const page = isOpen ? found : found.slice(0, limit);
@@ -164,6 +165,8 @@ export async function readFaults(
       next_cursor: found.length > page.length && last ? `${last.ended_at ?? 0}-${last.id}` : null,
       last_look: lookedAt === 0 ? null : timeIn(zone, lookedAt),
       is_looking: lookedAt !== 0 && Math.abs(now - lookedAt) < healthTimes.round,
+      is_anybody_told: told.recipient !== undefined,
+      settings_to_mend: [...(told.toMend ?? [])],
     },
   };
 }

@@ -5,7 +5,7 @@ import { setTimeout } from 'node:timers/promises';
 import { systemClock } from '@panel/core';
 import { openDatabase } from '@panel/db';
 import { testDatabase } from '@panel/db/testing';
-import { afterEach, describe, expect, test } from 'vitest';
+import { afterEach, beforeEach, describe, expect, test } from 'vitest';
 import { gateTo } from '../testing/gate.ts';
 import { refuse, token, chat, type Behaviour } from '../testing/telegram.ts';
 import { through, World } from '../testing/world.ts';
@@ -13,8 +13,8 @@ import { through, World } from '../testing/world.ts';
 const { database, options } = await testDatabase();
 let world: World;
 
-async function begin(nodes = 4, settings?: { readonly configured: boolean }): Promise<void> {
-  world = await World.begin(database, settings);
+async function begin(nodes = 4, settings?: Readonly<Record<string, string>>): Promise<void> {
+  world = await World.begin(database, settings && { settings });
   await world.addWatchers({ id: 1, name: '上海', inChina: true }, { id: 2, name: '东京', inChina: false });
   await world.addNodes(
     ...Array.from({ length: nodes }, (_, index) => ({
@@ -132,23 +132,98 @@ describe('Telegram does not take a message', () => {
 });
 
 describe('who is told', () => {
-  test('nobody, when the chat of the operators is not set: faults are kept, and the log says so once', async () => {
-    await begin(4, { configured: false });
+  /** What the log says once when it begins, and what it says whenever something could not be told. */
+  const [atTheStart, missed] = ['nobody is told of faults', 'nobody hears of faults'];
+  const said = (words: string): number => world.logged.split(words).length - 1;
+  const somebody = { telegram_token: token, telegram_operator_chat: chat };
+
+  describe.each<[string, Readonly<Record<string, string>>]>([
+    ['is missing', { telegram_token: token }],
+    ['is empty', { telegram_token: token, telegram_operator_chat: '' }],
+    ['holds only spaces', { telegram_token: token, telegram_operator_chat: '  ' }],
+  ])('nobody, when the chat of the operators %s', (_, settings) => {
+    beforeEach(() => begin(4, settings));
+
+    test('the log says it once at the start, and again for every fault that nobody hears of', async () => {
+      expect(said(atTheStart)).toBe(1);
+      expect(said(missed)).toBe(0);
+      dies(2);
+      await world.pass(600);
+      expect(said(missed)).toBe(1);
+      const line = world.logged.split('\n').find((one) => one.includes(missed)) ?? '';
+      expect(JSON.parse(line)).toMatchObject({ level: 50, reason: 'telegram_operator_chat is empty' });
+      dies(2, 3);
+      await world.pass(600);
+      expect(said(missed)).toBe(2);
+      expect(said(atTheStart)).toBe(1);
+    });
+
+    test('no fault counts as told, and whoever is set later hears of every one that is still open', async () => {
+      dies(2, 3, 4);
+      await world.pass(120);
+      dies(2, 3);
+      await world.pass(240);
+      expect(await world.open()).toEqual(['node/node:2', 'node/node:3']);
+      expect((await world.faults()).map(({ message_id }) => message_id)).toEqual([null, null, null]);
+      expect(await messages()).toEqual([]);
+      expect(world.telegram.asked).toBe(0);
+      await world.configure(somebody);
+      await world.pass(30);
+      expect(world.heard()).toEqual(['2 个节点故障']);
+      expect(world.telegram.arrived[0]?.text).toContain('节点 3');
+      expect(world.telegram.arrived[0]?.text).not.toContain('节点 4');
+    });
+  });
+
+  test('never the group of the customers, whose number stands in telegram_chatid', async () => {
+    // the stand-in would take a message for this chat
+    await begin(4, { telegram_token: token, telegram_operator_chat: '', telegram_chatid: chat });
     dies(2);
     await world.pass(600);
-    expect(await world.open()).toEqual(['node/node:2']);
+    await world.configure({ telegram_token: token, telegram_chatid: chat });
+    await world.pass(600);
     expect(world.telegram.asked).toBe(0);
-    expect(world.logged.split('nobody is told of faults')).toHaveLength(2);
-    expect(world.logged).toContain('telegram_operator_chat');
-    // as soon as there is somebody, they hear what is broken
-    await world.configure({ telegram_token: token, telegram_operator_chat: chat });
+    expect(said(missed)).toBeGreaterThan(0);
+  });
+
+  test('nobody any more, while a message waits: it does not count as sent, the log says so, and it goes out later', async () => {
+    await begin();
+    dies(2);
+    world.telegram.behave(({ response }) => void response.destroy());
+    await world.pass(90);
+    expect(await messages()).toMatchObject([{ sent_at: null }]);
+    world.telegram.behave();
+    await world.configure({ telegram_token: token });
+    const { asked } = world.telegram;
+    await world.pass(600);
+    expect(world.telegram.asked).toBe(asked);
+    expect(await messages()).toMatchObject([{ sent_at: null }]);
+    expect(said(atTheStart)).toBe(1);
+    expect(said(missed)).toBe(1);
+    await world.configure(somebody);
     await world.pass(30);
     expect(world.heard()).toEqual(['节点故障：节点 2']);
   });
 
+  test('nobody any more, when a fault ends that was told: the end is kept for whoever is set later', async () => {
+    await begin();
+    dies(2);
+    await world.pass(120);
+    expect(world.heard()).toEqual(['节点故障：节点 2']);
+    await world.configure({ telegram_token: token });
+    dies();
+    await world.pass(240);
+    expect(await world.faults()).toMatchObject([{ end_reason: 'over', end_told: 0 }]);
+    expect(said(missed)).toBe(1);
+    await world.configure(somebody);
+    await world.pass(30);
+    expect(world.heard()).toEqual(['恢复：节点 2']);
+    expect(world.telegram.arrived.at(-1)?.replyTo).toBe(1);
+    expect(await world.faults()).toMatchObject([{ end_told: 1 }]);
+  });
+
   test('nobody, when a setting is of no use: the log names the setting and not what it holds', async () => {
-    await begin(4, { configured: false });
-    await world.configure({ telegram_token: 'bot-of-nobody/../x', telegram_operator_chat: chat });
+    await begin(4, { telegram_token: 'bot-of-nobody/../x', telegram_operator_chat: chat });
     dies(2);
     await world.pass(120);
     expect(world.telegram.asked).toBe(0);
