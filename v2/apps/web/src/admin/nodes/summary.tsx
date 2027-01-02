@@ -2,22 +2,20 @@ import { emptyList, sameList, type ListState } from '../../components/data-table
 import { StateBadge, type State } from '../../components/state-badge.tsx';
 import { Button } from '../../ui/button.tsx';
 import { useWording } from '../wording/index.ts';
-import { countOf, type Node } from './condition.ts';
+import { countOf, kinds, type Kind, type Node } from './condition.ts';
 
-const kinds = ['online', 'problem', 'offline', 'hidden'] as const;
-type Kind = (typeof kinds)[number];
-
-const looks: Record<Kind, State> = { online: 'normal', problem: 'trouble', offline: 'down', hidden: 'hidden' };
-const filters: Record<Kind, ListState['filters']> = {
-  online: { state: ['online'] },
-  problem: { state: ['problem'] },
-  offline: { state: ['offline'] },
-  hidden: { visible: ['false'] },
+const looks: Record<Kind, State> = {
+  offline: 'down',
+  problem: 'trouble',
+  fine: 'normal',
+  hidden: 'hidden',
+  awaited: 'waiting',
 };
 
 /**
- * How many nodes are online, have a problem, are offline and are hidden. Pressing one shows exactly those, whatever was
- * searched for before, and pressing it again shows all. Behind a zero there is nothing, so it is not a button.
+ * How many nodes there are of each kind. Each node is counted once, so the numbers are a sum. Pressing one shows exactly
+ * those, whatever was searched for before, and pressing it again shows all. Behind a zero there is nothing, so it is not
+ * a button; and nodes are waited for so seldom that their number is only there while there are some.
  */
 export function Summary({
   nodes,
@@ -28,15 +26,16 @@ export function Summary({
   readonly list: ListState;
   readonly onListChange: (list: ListState) => void;
 }) {
-  const words = useWording().nodes.counts;
+  const words = useWording().nodes;
   const counts = countOf(nodes);
   const { sort } = list;
   return (
-    <ul aria-label={words.name} className="-ml-2 flex flex-wrap items-center text-sm tabular-nums lg:-ml-3">
+    <ul aria-label={words.counts.name} className="-ml-2 flex flex-wrap items-center text-sm tabular-nums lg:-ml-3">
       {kinds.map((kind) => {
-        const text = words[kind](counts[kind]);
-        const only = { ...emptyList, sort, filters: filters[kind] };
+        const text = words.counts.of(words.kinds[kind], counts[kind]);
+        const only = { ...emptyList, sort, filters: { state: [kind] } };
         const isOn = sameList(list, only);
+        if (kind === 'awaited' && counts[kind] === 0 && !isOn) return null;
         return (
           <li key={kind} className="flex h-10 items-center">
             {counts[kind] === 0 && !isOn ? (

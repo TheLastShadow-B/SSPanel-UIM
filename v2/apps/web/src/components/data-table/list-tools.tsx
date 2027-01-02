@@ -1,5 +1,5 @@
 import { cn } from 'cn';
-import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useId, useState, type ReactNode, type RefObject } from 'react';
 import ChevronDown from 'reicon-react/icons/ChevronDown';
 import ChevronUp from 'reicon-react/icons/ChevronUp';
 import Search from 'reicon-react/icons/Search';
@@ -30,16 +30,18 @@ export function ListTools<Row extends object>({
   filters,
   list,
   onListChange,
+  search,
   children,
 }: {
   readonly columns: readonly Column<Row>[];
   readonly filters: readonly Filter<Row>[];
   readonly list: ListState;
   readonly onListChange: (list: ListState) => void;
+  /** The field of the search, for what leads the keyboard there. */
+  readonly search: RefObject<HTMLInputElement | null>;
   readonly children?: ReactNode;
 }) {
   const wording = useComponentWording();
-  const search = useRef<HTMLInputElement>(null);
   const menusId = useId();
   const [isOpen, setIsOpen] = useState(false);
 
@@ -57,7 +59,7 @@ export function ListTools<Row extends object>({
     return () => {
       document.removeEventListener('keydown', listen);
     };
-  }, []);
+  }, [search]);
 
   const sortable = columns.filter((column) => column.sortable);
   const order = list.sort ? `${list.sort.descending ? '-' : ''}${list.sort.column}` : usual;

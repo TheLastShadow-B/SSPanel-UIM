@@ -6,6 +6,8 @@ export interface Node extends NodeRow {
   readonly label: string;
   /** It is silent because the panel was away, and has a moment to check in again. See `nodes-now.ts`. */
   readonly isAwaited: boolean;
+  /** Whether it was offline when that was last certain. Null: this page has never known. */
+  readonly wasOffline: boolean | null;
   /** It is no longer there, and its row stays for as long as somebody is at the list. */
   readonly isGone: boolean;
 }
@@ -36,8 +38,6 @@ const problems: readonly Condition[] = [
   'not_measured',
 ] satisfies readonly Problem[];
 
-export const hasProblem = (node: Node): boolean => problems.includes(conditionOf(node));
-
 /** How much a node needs somebody: 0 is the worst. All that need nobody are the same, but the hidden ones come last. */
 export const rankOf = (node: Node): number => {
   const condition = conditionOf(node);
@@ -46,23 +46,25 @@ export const rankOf = (node: Node): number => {
   return place < 0 ? problems.length : place;
 };
 
-/** What the filter for the state finds a node by. One that is hidden or waited for has no state that counts. */
-export function statesOf(node: Node): readonly string[] {
-  if (node.isGone || !node.visible || node.isAwaited) return [];
-  return hasProblem(node) ? [node.status.state, 'problem'] : [node.status.state];
+/** The kinds of nodes, in the order of the numbers above the list. Each node is of one, so together they are all nodes. */
+export const kinds = ['offline', 'problem', 'fine', 'hidden', 'awaited'] as const;
+export type Kind = (typeof kinds)[number];
+
+/** A row whose node is gone is of none. */
+export function kindOf(node: Node): Kind | null {
+  const condition = conditionOf(node);
+  if (condition === 'gone') return null;
+  if (condition === 'online') return 'fine';
+  return condition === 'offline' || condition === 'hidden' || condition === 'awaited' ? condition : 'problem';
 }
 
 /** The carriers that the problem of a node is about. */
 export const carriersWith = (node: Node, state: 'down' | 'slow'): readonly CarrierName[] =>
   carrierNames.filter((name) => node.carriers[name].state === state);
 
-/** How many nodes there are of each kind that the line above the list names. */
-export function countOf(nodes: readonly Node[]): Readonly<Record<'online' | 'problem' | 'offline' | 'hidden', number>> {
-  const having = (state: string): number => nodes.filter((node) => statesOf(node).includes(state)).length;
-  return {
-    online: having('online'),
-    problem: having('problem'),
-    offline: having('offline'),
-    hidden: nodes.filter((node) => !node.visible).length,
-  };
+/** How many nodes there are of each kind. */
+export function countOf(nodes: readonly Node[]): Readonly<Record<Kind, number>> {
+  const counts = { offline: 0, problem: 0, fine: 0, hidden: 0, awaited: 0 };
+  for (const kind of nodes.map(kindOf)) if (kind) counts[kind]++;
+  return counts;
 }

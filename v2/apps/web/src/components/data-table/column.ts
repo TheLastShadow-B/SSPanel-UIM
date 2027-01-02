@@ -8,8 +8,6 @@ export interface Column<Row extends object> {
   readonly value: (row: Row) => string | number | null;
   /** How the value looks, when it is more than its text. */
   readonly cell?: (row: Row) => ReactNode;
-  /** What is searched, when it is not the text of the value. Give the words people see. */
-  readonly searchText?: (row: Row) => string;
   readonly sortable?: boolean;
   /** Numbers stand at the right and line up. */
   readonly numeric?: boolean;

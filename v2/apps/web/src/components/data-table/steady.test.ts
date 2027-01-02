@@ -12,9 +12,15 @@ interface Item {
 afterEach(cleanup);
 
 /** A list that is sorted by the value, the highest first. */
-function open(first: readonly Item[]) {
-  const given = (items: readonly Item[], more: { isHeld?: boolean; search?: string; visit?: number } = {}) => {
-    const { isHeld = false, search = '', visit = 0 } = more;
+function open(first: readonly Item[], isFromBefore = false) {
+  /** Each look at the list is an answer of its own, unless it says that it is not. */
+  let answers = 0;
+  const given = (
+    items: readonly Item[],
+    more: { isHeld?: boolean; search?: string; visit?: number; isSameAnswer?: boolean } = {},
+  ) => {
+    const { isHeld = false, search = '', visit = 0, isSameAnswer = false } = more;
+    if (!isSameAnswer) answers++;
     const fresh: Entry<Item>[] = items
       .filter(({ name }) => name.includes(search))
       .toSorted((a, b) => b.value - a.value)
@@ -22,14 +28,18 @@ function open(first: readonly Item[]) {
     return {
       fresh,
       data: items,
+      at: answers,
       idOf: ({ name }: Item): string => name,
       choice: { ...emptyList, search },
       isHeld,
       visit,
+      isFromBefore,
       gone: (item: Item): Item => ({ ...item, value: -1 }),
     };
   };
-  const hook = renderHook(useSteadyRows<Item>, { initialProps: given(first) });
+  const hook = renderHook(useSteadyRows<Item>, {
+    initialProps: given(first),
+  });
   return {
     show: (...now: Parameters<typeof given>) => {
       hook.rerender(given(...now));
@@ -61,10 +71,21 @@ describe('the order of a list', () => {
   it('does not move in the moment in which the list is left, but with the next values', () => {
     const list = open([a, b, c]);
     list.show(risen, { isHeld: true });
-    list.show(risen);
+    list.show(risen, { isSameAnswer: true });
     expect(list.shown()).toBe('a3 b2 c9');
-    list.show([...risen]);
+    // the very same values, and a new answer all the same
+    list.show(risen);
     expect(list.shown()).toBe('c9 a3 b2');
+  });
+
+  it('does not take a new array for a new answer', () => {
+    const list = open([a, b, c]);
+    list.show(risen, { isHeld: true });
+    list.show([...risen], { isSameAnswer: true });
+    expect(list.shown()).toBe('a3 b2 c9');
+    // what somebody has changed on the page is seen at once, where it stands
+    list.show([a, { name: 'b', value: 99 }], { isSameAnswer: true });
+    expect(list.shown()).toBe('a3 b99 c-1');
   });
 
   it('is right at once when the person chooses something', () => {
@@ -89,6 +110,22 @@ describe('the order of a list', () => {
     list.show(risen, { isHeld: true, visit: 1 });
     expect(list.shown()).toBe('c9 a3 b2');
     list.show([a, b, c], { isHeld: true, visit: 1 });
+    expect(list.shown()).toBe('c1 a3 b2');
+  });
+
+  it('is right for them also when they choose something before the first answer', () => {
+    const list = open([a, b, c]);
+    list.show([a, b, c], { isHeld: true, visit: 1, search: 'a', isSameAnswer: true });
+    list.show([a, b, c], { isHeld: true, visit: 1, isSameAnswer: true });
+    list.show(risen, { isHeld: true, visit: 1 });
+    expect(list.shown()).toBe('c9 a3 b2');
+  });
+
+  it('is right with the first answer when the list was known from an earlier visit, and only with that one', () => {
+    const list = open([a, b, c], true);
+    list.show(risen, { isHeld: true });
+    expect(list.shown()).toBe('c9 a3 b2');
+    list.show([a, b, c], { isHeld: true });
     expect(list.shown()).toBe('c1 a3 b2');
   });
 });

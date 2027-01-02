@@ -25,7 +25,7 @@ export const nodeSteps: readonly Step[] = [
   { name: 'nodes', path: 'nodes', picture: true, main: true, act: listIsThere },
   {
     name: 'nodes-filtered',
-    path: 'nodes?q=01&sort=-users&state=online,problem&country=HK,JP,TW&level=0,1,2&protocol=vless,trojan',
+    path: 'nodes?q=01&sort=-users&state=problem,fine&country=HK,JP,TW&level=0,1,2&protocol=vless,trojan',
     picture: true,
     act: async (page) => {
       await page.getByText(/另有 \d+ 项被筛选隐藏。/).waitFor();
@@ -33,7 +33,7 @@ export const nodeSteps: readonly Step[] = [
   },
   {
     name: 'nodes-filters-shown',
-    path: 'nodes?sort=-users&state=online,problem&country=HK,JP,TW&level=0',
+    path: 'nodes?sort=-users&state=problem,fine&country=HK,JP,TW&level=0',
     only: 390,
     picture: true,
     act: async (page) => {
@@ -47,7 +47,7 @@ export const nodeSteps: readonly Step[] = [
     picture: true,
     act: async (page) => {
       await page.getByRole('button', { name: /^有问题/ }).click();
-      await page.getByText('共 7 项').waitFor({ state: 'attached' });
+      await page.getByText('共 6 项').waitFor({ state: 'attached' });
       await until(
         () => Promise.resolve(page.url().endsWith('/nodes?state=problem')),
         'the address does not say what is shown',

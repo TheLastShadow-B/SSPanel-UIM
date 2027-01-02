@@ -1,9 +1,10 @@
 import { amountOf } from '../../components/bytes.ts';
 import type { Column, Filter } from '../../components/data-table/column.ts';
 import type { ListState } from '../../components/data-table/address.ts';
+import { inOrder } from '../../components/in-order.ts';
 import type { Wording } from '../wording/index.ts';
 import type { Carrier, CarrierName } from './answers.ts';
-import { rankOf, statesOf, type Node } from './condition.ts';
+import { kindOf, kinds, rankOf, type Node } from './condition.ts';
 import { NodeState } from './node-state.tsx';
 
 type Words = Wording['nodes'];
@@ -110,23 +111,24 @@ export const columnsOf = (words: Words): readonly Column<Node>[] => [
 
 /** The countries in Chinese, as the browser knows them. One that it does not know stays a code. */
 const countries = new Intl.DisplayNames(['zh-CN'], { type: 'region', style: 'short', fallback: 'code' });
-const inOrder = new Intl.Collator('zh-CN', { numeric: true });
 
 const isCountry = (value: string): boolean => /^([A-Z]{2}|none)$/.test(value);
 const isNumber = (value: string): boolean => /^(0|[1-9]\d{0,4})$/.test(value);
+const isKind = (value: string): boolean => kinds.some((kind) => kind === value);
 
 /**
  * The filters. For a country, a level or a group there are as many choices as the nodes have, and what an address asks
- * for besides: a filter that finds nothing must still be there to be taken away.
+ * for besides: a filter that finds nothing must still be there to be taken away. Nodes are seldom waited for, and that
+ * is a choice only then.
  */
 export function filtersOf(words: Words, nodes: readonly Node[], { filters: chosen }: ListState): Filter<Node>[] {
-  const { filters, conditions } = words;
+  const { filters } = words;
   const choices = (id: string, value: (node: Node) => string, label: (value: string) => string) => ({
     id,
     value,
     options: [...new Set([...nodes.map(value), ...(chosen[id] ?? [])])]
       .map((one) => ({ value: one, label: label(one) }))
-      .sort((a, b) => inOrder.compare(a.label, b.label)),
+      .sort((a, b) => inOrder(a.label, b.label)),
   });
   const fixed = (labels: Readonly<Record<string, string>>) =>
     Object.entries(labels).map(([value, label]) => ({ value, label }));
@@ -134,14 +136,11 @@ export function filtersOf(words: Words, nodes: readonly Node[], { filters: chose
     {
       id: 'state',
       label: filters.state,
-      value: statesOf,
-      options: fixed({
-        problem: filters.problem,
-        offline: conditions.offline,
-        late: conditions.late,
-        never: conditions.never,
-        online: conditions.online,
-      }),
+      value: (node) => kindOf(node) ?? [],
+      options: kinds
+        .filter((kind) => kind !== 'awaited' || [...(chosen['state'] ?? []), ...nodes.map(kindOf)].includes(kind))
+        .map((kind) => ({ value: kind, label: words.kinds[kind] })),
+      accepts: isKind,
     },
     { id: 'protocol', label: filters.protocol, value: (node) => node.protocol, options: fixed(filters.protocols) },
     {

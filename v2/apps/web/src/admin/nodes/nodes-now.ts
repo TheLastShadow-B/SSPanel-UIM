@@ -1,3 +1,4 @@
+import { inOrder } from '../../components/in-order.ts';
 import type { NodeRow, NodeStatus } from './answers.ts';
 import { rankOf, type Node } from './condition.ts';
 
@@ -10,6 +11,15 @@ export interface NodesNow {
   /** When everything about them was read, and not only what changes all the time. */
   readonly listAt: number;
   readonly waiting: Waiting | null;
+  /** What has happened since the answer before, as far as it is worth saying to somebody who only hears the page. */
+  readonly news: NodeNews;
+}
+
+export interface NodeNews {
+  /** They went offline. */
+  readonly offline: readonly Node[];
+  /** They were offline and check in again. */
+  readonly back: readonly Node[];
 }
 
 /** Nodes that are silent may still check in again, because something else than they was at fault. */
@@ -32,9 +42,6 @@ const togetherWithin = 60_000;
 
 /** The names of nodes and their limits change now and then: nobody has to load the page again for them. */
 const listIsOldAfter = 5 * 60_000;
-
-/** Names in Chinese order, and "HK 2" before "HK 10". */
-const byName = new Intl.Collator('zh-CN', { numeric: true, sensitivity: 'base' });
 
 const isSilent = ({ status }: NodeStatus): boolean => status.state === 'late' || status.state === 'offline';
 
@@ -71,6 +78,17 @@ function waitingFrom(rows: readonly NodeRow[], { before, wasAway, at }: Around):
   return { until: at + patience, after: before.waiting?.after ?? before.at - onlineFor };
 }
 
+/**
+ * Whether a node is offline, as far as that is certain: nobody knows it of a node that is waited for. One that is hidden
+ * cannot check in, and when it is shown again that begins anew.
+ */
+function offlineFrom({ visible, status }: NodeRow, isAwaited: boolean, before: boolean | null): boolean | null {
+  if (!visible) return null;
+  if (isAwaited) return before;
+  // one that is late after it was offline has checked in and stopped again
+  return status.state === 'late' ? (before ?? false) : status.state === 'offline';
+}
+
 interface Around {
   /** What the page showed until now, if anything. */
   readonly before: NodesNow | undefined;
@@ -91,16 +109,24 @@ export function nodesFrom(rows: readonly NodeRow[], given: Around & { readonly l
     const text = name.trim();
     return text === '' || (names.get(text)?.length ?? 0) > 1 ? `${text} #${id}`.trim() : text;
   };
-  const nodes = rows.map((row): Node => ({
-    ...row,
-    label: labelOf(row),
-    isAwaited: isAwaited(row),
-    isGone: false,
-  }));
+  const were = new Map(given.before?.nodes.map(({ id, wasOffline }) => [id, wasOffline]));
+  const nodes = rows
+    .map((row): Node => ({
+      ...row,
+      label: labelOf(row),
+      isAwaited: isAwaited(row),
+      wasOffline: offlineFrom(row, isAwaited(row), were.get(row.id) ?? null),
+      isGone: false,
+    }))
+    .sort((a, b) => rankOf(a) - rankOf(b) || inOrder(a.label, b.label) || a.id - b.id);
   return {
-    nodes: nodes.sort((a, b) => rankOf(a) - rankOf(b) || byName.compare(a.label, b.label) || a.id - b.id),
+    nodes,
     at: given.at,
     listAt: given.listAt,
     waiting,
+    news: {
+      offline: nodes.filter(({ id, wasOffline }) => wasOffline === true && were.get(id) === false),
+      back: nodes.filter(({ id, wasOffline }) => wasOffline === false && were.get(id) === true),
+    },
   };
 }

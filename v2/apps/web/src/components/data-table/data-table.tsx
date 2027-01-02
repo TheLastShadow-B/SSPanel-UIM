@@ -16,11 +16,13 @@ import {
   useEffect,
   useEffectEvent,
   useId,
+  useLayoutEffect,
   useRef,
   useState,
   type KeyboardEvent,
   type MouseEvent,
   type ReactNode,
+  type RefObject,
 } from 'react';
 import ArrowDown from 'reicon-react/icons/ArrowDown';
 import ArrowUp from 'reicon-react/icons/ArrowUp';
@@ -29,6 +31,8 @@ import { Checkbox } from '../../ui/checkbox.tsx';
 import { Button } from '../../ui/button.tsx';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from '../../ui/dropdown-menu.tsx';
 import { Icon } from '../icon.tsx';
+import { inOrder } from '../in-order.ts';
+import type { Neighbours } from '../side-panel.tsx';
 import { EmptyState, FailedState, LoadingRows } from '../states.tsx';
 import { useComponentWording } from '../wording.ts';
 import { emptyList, isFiltered, type ListState } from './address.ts';
@@ -39,9 +43,6 @@ import { useSteadyRows, type Entry } from './steady.ts';
 import { usePlace } from './use-place.ts';
 import { useRowsInView } from './use-rows-in-view.ts';
 import { useSomebodyThere } from './use-somebody-there.ts';
-
-/** Names in Chinese order, and "HK 2" before "HK 10". */
-const order = new Intl.Collator('zh-CN', { numeric: true, sensitivity: 'base' });
 
 const features = tableFeatures({
   columnFilteringFeature,
@@ -54,11 +55,11 @@ const features = tableFeatures({
 
 function compare(a: unknown, b: unknown): number {
   if (typeof a === 'number' && typeof b === 'number') return a - b;
-  return order.compare(String(a), String(b));
+  return inOrder(String(a), String(b));
 }
 
 const wordsOf = <Row extends object>(columns: readonly Column<Row>[], row: Row): readonly string[] =>
-  columns.map((column) => column.searchText?.(row) ?? String(column.value(row) ?? ''));
+  columns.map((column) => String(column.value(row) ?? ''));
 
 /** The rows, or why there are none. */
 export type Load<Row extends object> =
@@ -67,7 +68,12 @@ export type Load<Row extends object> =
       /** Why it takes so long, when there is something to say about it. */ readonly note?: string | undefined;
     }
   | { readonly state: 'failed'; readonly error: unknown; readonly retry: () => void }
-  | { readonly state: 'ready'; readonly rows: readonly Row[] };
+  | {
+      readonly state: 'ready';
+      readonly rows: readonly Row[];
+      /** When these values came, such as the time of the answer. Only another time lets the rows take another order. */
+      readonly at: number;
+    };
 
 export interface DataTableProps<Row extends object> {
   /** What the list holds, for people who hear it: "Nodes". */
@@ -84,8 +90,8 @@ export interface DataTableProps<Row extends object> {
   /** Opens an item. Without it the names are plain text. */
   readonly onOpen?: (row: Row) => void;
   readonly openId?: string | null;
-  /** Tells the order in which the rows are shown, each time when it changes: for going from one open item to the next. */
-  readonly onOrderChange?: (ids: readonly string[]) => void;
+  /** Tells which items stand before and after the open one, each time when that changes. They are for the SidePanel. */
+  readonly onNeighboursChange?: (neighbours: Neighbours) => void;
   /** What is shown for a row that is gone while somebody is at the list. Without it, such a row goes at once. */
   readonly gone?: (row: Row) => Row;
   /** The buttons for the rows that are selected. Without it nothing can be selected. */
@@ -106,8 +112,11 @@ const phoneRowHeight = 56;
 export function DataTable<Row extends object>(props: DataTableProps<Row>) {
   const { name, load, filters = [], list, onListChange, columns, empty, failedTitle } = props;
   const wording = useComponentWording();
+  const search = useRef<HTMLInputElement>(null);
   // the boxes are on the page because somebody asked for them, not because a pointer is near
   const [choosing, setChoosing] = useState(false);
+  // rows that are there at once are what was known from an earlier visit to the page
+  const [isFromBefore] = useState(load.state === 'ready');
   if (load.state === 'failed') return <FailedState title={failedTitle} error={load.error} onRetry={load.retry} />;
   if (load.state === 'ready' && load.rows.length === 0) return <EmptyState {...empty} />;
   return (
@@ -116,7 +125,7 @@ export function DataTable<Row extends object>(props: DataTableProps<Row>) {
       aria-busy={load.state === 'loading'}
       className="@container flex min-w-0 flex-1 flex-col gap-6"
     >
-      <ListTools columns={columns} filters={filters} list={list} onListChange={onListChange}>
+      <ListTools columns={columns} filters={filters} list={list} onListChange={onListChange} search={search}>
         {props.selectionActions && !choosing && (
           <Button
             variant="ghost"
@@ -132,7 +141,15 @@ export function DataTable<Row extends object>(props: DataTableProps<Row>) {
       {load.state === 'loading' ? (
         <LoadingRows rows={8} note={load.note} />
       ) : (
-        <Rows {...props} rows={load.rows} choosing={choosing} onChoosingChange={setChoosing} />
+        <Rows
+          {...props}
+          rows={load.rows}
+          at={load.at}
+          isFromBefore={isFromBefore}
+          search={search}
+          choosing={choosing}
+          onChoosingChange={setChoosing}
+        />
       )}
     </section>
   );
@@ -141,6 +158,9 @@ export function DataTable<Row extends object>(props: DataTableProps<Row>) {
 function Rows<Row extends object>({
   name,
   rows: data,
+  at,
+  isFromBefore,
+  search,
   columns,
   filters = [],
   searchIn,
@@ -150,7 +170,7 @@ function Rows<Row extends object>({
   onListChange,
   onOpen,
   openId = null,
-  onOrderChange,
+  onNeighboursChange,
   gone,
   selectionActions,
   rowMenu,
@@ -158,6 +178,9 @@ function Rows<Row extends object>({
   onChoosingChange,
 }: DataTableProps<Row> & {
   readonly rows: readonly Row[];
+  readonly at: number;
+  readonly isFromBefore: boolean;
+  readonly search: RefObject<HTMLInputElement | null>;
   readonly choosing: boolean;
   readonly onChoosingChange: (choosing: boolean) => void;
 }) {
@@ -226,11 +249,12 @@ function Rows<Row extends object>({
   const rows = useSteadyRows({
     fresh: table.getRowModel().rows.map((row): Entry<Row> => ({ id: row.id, item: row.original })),
     data,
+    at,
     idOf: rowId,
     choice: wanted,
-    // whoever has an item open goes on to the next one from it
-    isHeld: somebody.isThere || openId !== null,
+    isHeld: somebody.isThere,
     visit: somebody.visit,
+    isFromBefore,
     gone,
   });
   const chosen = rows.filter((row) => selection[row.id] === true);
@@ -246,10 +270,14 @@ function Rows<Row extends object>({
     keyOf: (index) => rows[index]?.id ?? String(index),
   });
 
-  const shownOrder = rows.map((row) => row.id).join('\n');
-  useEffect(() => {
-    onOrderChange?.(shownOrder === '' ? [] : shownOrder.split('\n'));
-  }, [shownOrder, onOrderChange]);
+  // an open item that is not in the list stands before all others
+  const openPlace = openId === null ? null : rows.findIndex((row) => row.id === openId);
+  const previous = openPlace === null ? null : (rows[openPlace - 1]?.id ?? null);
+  const next = openPlace === null ? null : (rows[openPlace + 1]?.id ?? null);
+  // before anybody can press a key again
+  useLayoutEffect(() => {
+    onNeighboursChange?.({ previous, next });
+  }, [previous, next, onNeighboursChange]);
 
   // ends the move before, when the next one begins
   const endMove = useRef<() => void>(() => undefined);
@@ -257,9 +285,9 @@ function Rows<Row extends object>({
   const controlOf = (id: string, control: string) =>
     frame.current?.querySelector(`[data-row="${CSS.escape(id)}"] [data-control="${control}"]`);
 
-  // The list follows the open item, and the keyboard comes back to it when it is closed. The list is not moved for that
-  // as long as the row can be seen: it is at the place where somebody left it.
-  const wasOpen = useRef<string | null>(null);
+  // The list follows the open item, also to the one that the page was opened with, and the keyboard comes back to it when
+  // it is closed. The list is not moved for that as long as the row can be seen: it is where somebody left it.
+  const wasOpen = useRef<string | null>(undefined);
   const followOpen = useEffectEvent((id: string | null) => {
     const before = wasOpen.current;
     wasOpen.current = id;
@@ -269,7 +297,7 @@ function Rows<Row extends object>({
       if (before !== null && place >= 0 && !isInView(controlOf(id, 'open'))) view.scrollTo(place);
       return;
     }
-    if (before === null || !isLeaving(document.activeElement)) return;
+    if (typeof before !== 'string' || !isLeaving(document.activeElement)) return;
     const back = rows.find((row) => row.id === before) ?? rows[0];
     if (!back) return;
     const place = rows.indexOf(back);
@@ -367,7 +395,6 @@ function Rows<Row extends object>({
       <div
         ref={frame}
         className={cn(selectionActions ? 'lg:-ml-10' : !phone && '-ml-4', rowMenu ? 'lg:-mr-10' : !phone && '-mr-4')}
-        {...somebody.handlers}
       >
         {rows.length === 0 ? (
           <EmptyState title={wording.table.noMatch} />
@@ -398,6 +425,8 @@ function Rows<Row extends object>({
               className="px-0"
               onClick={() => {
                 onListChange({ ...emptyList, sort: list.sort });
+                // the button is about to go, and the keyboard with it
+                search.current?.focus();
               }}
             >
               {wording.table.clearFilters}
@@ -739,7 +768,9 @@ function PhoneRows<Row extends object>({
         const reach = id === reachable ? 0 : -1;
         const parts = (
           <>
-            <span className="min-w-0 flex-1 truncate font-medium">{title && show(title, item)}</span>
+            <span className={cn('min-w-0 flex-1 truncate font-medium', id === openId && 'text-primary')}>
+              {title && show(title, item)}
+            </span>
             {state && <span className="w-24 shrink-0">{show(state, item)}</span>}
             {detail && (
               <span className="w-14 shrink-0 text-right text-muted-foreground tabular-nums">

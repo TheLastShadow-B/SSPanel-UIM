@@ -1,5 +1,7 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { amountOf } from '../../components/bytes.ts';
+import type { Load } from '../../components/data-table/data-table.tsx';
+import { NewsReader } from '../../components/news.tsx';
 import { SidePanel, type Neighbours } from '../../components/side-panel.tsx';
 import { EmptyState, FailedState, LoadingRows } from '../../components/states.tsx';
 import { useWording } from '../wording/index.ts';
@@ -9,27 +11,30 @@ import { conditionOf, type Node } from './condition.ts';
 import { CheckIn } from './freshness.tsx';
 import { NodeState } from './node-state.tsx';
 
-/** What the page knows about all nodes. */
-export type Known =
-  | { readonly state: 'loading'; readonly note?: string | undefined }
-  | { readonly state: 'failed'; readonly error: unknown; readonly retry: () => void }
-  | { readonly state: 'ready'; readonly rows: readonly Node[] };
-
 /** The place beside the list, where one node is open. */
 export function Beside({
   openId,
-  known,
+  load,
   onClose,
   neighbours,
+  onStep,
+  notice,
+  news,
 }: {
   /** As the address has it, so it can be anything. */
   readonly openId: string | null;
-  readonly known: Known;
+  /** What the page knows about all nodes. */
+  readonly load: Load<Node>;
   readonly onClose: () => void;
   readonly neighbours: Neighbours;
+  readonly onStep: (id: string) => void;
+  /** How old the state of the nodes is. */
+  readonly notice: ReactNode;
+  /** What is read out while the node is open. */
+  readonly news: string;
 }) {
   const words = useWording().nodes;
-  const node = known.state === 'ready' ? known.rows.find(({ id }) => String(id) === openId) : undefined;
+  const node = load.state === 'ready' ? load.rows.find(({ id }) => String(id) === openId) : undefined;
   // a node that goes while it is open keeps its name, so that it can be said which one is gone
   const [last, setLast] = useState<Node>();
   if (node && node !== last) setLast(node);
@@ -38,20 +43,22 @@ export function Beside({
     <SidePanel
       open={openId !== null}
       onClose={onClose}
-      returnsFocus={false}
       neighbours={neighbours}
+      onStep={onStep}
+      notice={notice}
       title={(node ?? gone)?.label ?? words.node}
       status={node && <NodeState node={node} />}
     >
       {node ? (
         <Problem node={node} />
-      ) : known.state === 'loading' ? (
-        <LoadingRows rows={3} note={known.note} />
-      ) : known.state === 'failed' ? (
-        <FailedState title={words.failed} error={known.error} onRetry={known.retry} />
+      ) : load.state === 'loading' ? (
+        <LoadingRows rows={3} note={load.note} />
+      ) : load.state === 'failed' ? (
+        <FailedState title={words.failed} error={load.error} onRetry={load.retry} />
       ) : (
         <EmptyState title={gone ? words.open.gone : words.open.missing} />
       )}
+      <NewsReader text={news} />
     </SidePanel>
   );
 }

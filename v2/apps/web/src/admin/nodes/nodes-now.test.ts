@@ -1,7 +1,7 @@
 import { nodeProblems, nodeProtocols, nodeStates } from '@panel/contract';
 import { describe, expect, it } from 'vitest';
 import { readRows, readStatus, type NodeRow } from './answers.ts';
-import { conditionOf, countOf, statesOf } from './condition.ts';
+import { conditionOf, countOf, kindOf } from './condition.ts';
 import { isListOutdated, nodesFrom, patience, withStatus, type NodesNow } from './nodes-now.ts';
 
 const line = { state: 'ok', latency_ms: 40 } as const;
@@ -100,8 +100,7 @@ describe('the order', () => {
 describe('a node that has never checked in', () => {
   it('has a problem when customers can see it', () => {
     const { nodes } = first([row(1, { state: 'never' }), row(2, { state: 'never', visible: false }), row(3)]);
-    expect(nodes.map(statesOf)).toEqual([['never', 'problem'], ['online'], []]);
-    expect(countOf(nodes)).toEqual({ online: 1, problem: 1, offline: 0, hidden: 1 });
+    expect(nodes.map(kindOf)).toEqual(['problem', 'fine', 'hidden']);
   });
 });
 
@@ -109,8 +108,33 @@ describe('a hidden node', () => {
   it('is hidden and nothing else', () => {
     const { nodes } = first([row(1, { visible: false, state: 'offline' }), row(2)]);
     expect(nodes.map(conditionOf).toSorted()).toEqual(['hidden', 'online']);
-    expect(nodes.flatMap(statesOf)).toEqual(['online']);
-    expect(countOf(nodes)).toEqual({ online: 1, problem: 0, offline: 0, hidden: 1 });
+    expect(nodes.map(kindOf)).toEqual(['fine', 'hidden']);
+  });
+});
+
+describe('the kinds of nodes', () => {
+  const nodes = [
+    ...nodeStates.map((state, at) => row(at + 1, { state })),
+    ...nodeStates.map((state, at) => row(at + 11, { state, visible: false })),
+    ...nodeProblems.map((problem, at) => row(at + 21, { problem })),
+  ];
+
+  it('counts each node once, whatever there is to say about it', () => {
+    const counts = countOf(first(nodes).nodes);
+    expect(Object.values(counts).reduce((sum, count) => sum + count)).toBe(nodes.length);
+    expect(counts).toEqual({
+      // by its state, and by its problem
+      offline: 2,
+      problem: nodeStates.length - 2 + nodeProblems.length - 1,
+      fine: 1,
+      hidden: nodeStates.length,
+      awaited: 0,
+    });
+  });
+
+  it('has none for a row whose node is gone', () => {
+    const gone = first([row(1), row(2)]).nodes.map((node) => ({ ...node, isGone: true }));
+    expect(gone.map(kindOf)).toEqual([null, null]);
   });
 });
 
@@ -179,7 +203,7 @@ describe('waiting for the nodes', () => {
     const begun = start + 15 * second;
     const now = next(online, all([2, 3, 4]), begun);
     expect(conditions(now)).toEqual({ 1: 'online', 2: 'awaited', 3: 'awaited', 4: 'awaited', 5: 'offline' });
-    expect(countOf(now.nodes)).toEqual({ online: 1, problem: 1, offline: 1, hidden: 0 });
+    expect(countOf(now.nodes)).toEqual({ offline: 1, problem: 0, fine: 1, hidden: 0, awaited: 3 });
     // one of them comes back, and one more falls silent
     const later = next(now, all([1, 3, 4], 'late'), begun + 15 * second);
     expect(conditions(later)).toEqual({ 1: 'awaited', 2: 'online', 3: 'awaited', 4: 'awaited', 5: 'offline' });

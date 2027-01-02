@@ -84,8 +84,6 @@ export function useNodes() {
     staleTime: 0,
     // the browser can be wrong about having no connection, and only a question finds out
     networkMode: 'always',
-    // Each answer is a new one, also when it says the same as before: a list that is out of order waits for the next one.
-    structuralSharing: false,
     // with something to show, the next question is the next try
     retry: (attempts, error) =>
       client.getQueryData(key) === undefined && (isBusy(error) || worthAnotherTry(attempts, error)),

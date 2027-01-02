@@ -1,5 +1,5 @@
 import type { CarrierName, Protocol } from '../nodes/answers.ts';
-import type { Condition } from '../nodes/condition.ts';
+import type { Condition, Kind } from '../nodes/condition.ts';
 
 const carriers: Record<CarrierName, string> = { telecom: '电信', unicom: '联通', mobile: '移动' };
 
@@ -13,6 +13,14 @@ const conditions: Record<Exclude<Condition, 'carrier_down' | 'carrier_slow'>, st
   out_of_traffic: '流量用尽',
   not_measured: '暂无测量',
   gone: '已删除',
+};
+
+const kinds: Record<Kind, string> = {
+  offline: conditions.offline,
+  problem: '有问题',
+  fine: '正常',
+  hidden: conditions.hidden,
+  awaited: conditions.awaited,
 };
 
 const protocols: Record<Protocol, string> = {
@@ -35,6 +43,7 @@ export const nodesZh = {
   busy: '服务器正忙，正在重试。',
   columns: { name: '名称', state: '状态', ...carriers, users: '人数', traffic: '流量', limit: '限额' },
   conditions,
+  kinds,
   carriers,
   carrierDown: '中断',
   carrierSlow: '缓慢',
@@ -48,14 +57,19 @@ export const nodesZh = {
   /** The line above the list. */
   counts: {
     name: '节点概况',
-    online: (count: number) => `在线 ${count}`,
-    problem: (count: number) => `有问题 ${count}`,
-    offline: (count: number) => `离线 ${count}`,
-    hidden: (count: number) => `已隐藏 ${count}`,
+    of: (kind: string, count: number) => `${kind} ${count}`,
+  },
+  /** What has happened to nodes, said to those who only hear the page. */
+  news: {
+    offline: (who: string) => `${who}已离线。`,
+    back: (who: string) => `${who}恢复在线。`,
+    named: (names: readonly string[]) => `${names.join('、')} `,
+    several: (count: number) => `${count} 个节点`,
+    /** One of them matters more than the others: it is open. */
+    severalWith: (name: string, count: number) => `${name} 等 ${count} 个节点`,
   },
   filters: {
     state: '状态',
-    problem: '有问题',
     protocol: '协议',
     protocols,
     country: '地区',

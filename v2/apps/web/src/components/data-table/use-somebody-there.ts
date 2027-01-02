@@ -1,45 +1,56 @@
-import { useEffect, useState, type FocusEvent } from 'react';
+import { useEffect, useState } from 'react';
+
+/** How long after their last sign of life somebody counts as being there. */
+const staysFor = 60_000;
 
 /**
- * Whether somebody is at a part of the page: a pointer rests on it, a finger is on it, or the keyboard is in it. The
- * keyboard counts only when it is used: after a click it is still where the click was, long after the person has gone.
- * While nobody sees the page, nobody is there. `visit` counts how often somebody has come back to the page.
+ * Whether somebody is at the page: until one minute after the pointer moved, a finger touched or scrolled, or a key was
+ * pressed. What only stays where it was is no sign of life: a pointer at rest, the keyboard in the list, an open item.
+ * Whoever gets to see a list has just asked for it, so they are there. While nobody sees the page, nobody is there, and
+ * `visit` counts how often somebody has come back to it.
  */
-export function useSomebodyThere() {
-  const [isPointed, setIsPointed] = useState(false);
-  const [isAtKeyboard, setIsAtKeyboard] = useState(false);
+export function useSomebodyThere(): { readonly isThere: boolean; readonly visit: number } {
+  const [isThere, setIsThere] = useState(() => document.visibilityState !== 'hidden');
   const [visit, setVisit] = useState(0);
   useEffect(() => {
-    const look = (): void => {
-      if (document.visibilityState === 'hidden') {
-        setIsPointed(false);
-        setIsAtKeyboard(false);
-      } else setVisit((count) => count + 1);
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    let pointer: readonly [x: number, y: number] | undefined;
+    const leave = (): void => {
+      clearTimeout(timer);
+      setIsThere(false);
     };
-    document.addEventListener('visibilitychange', look);
+    const stayOn = (): void => {
+      clearTimeout(timer);
+      timer = setTimeout(leave, staysFor);
+    };
+    const stir = (): void => {
+      stayOn();
+      setIsThere(true);
+    };
+    const move = ({ screenX, screenY }: PointerEvent): void => {
+      // a browser also tells of a pointer at rest, when the page moves below it
+      const hasMoved = pointer?.[0] !== screenX || pointer[1] !== screenY;
+      pointer = [screenX, screenY];
+      if (hasMoved) stir();
+    };
+    const look = (): void => {
+      if (document.visibilityState === 'hidden') leave();
+      else setVisit((count) => count + 1);
+    };
+
+    const listening = new AbortController();
+    const options = { capture: true, passive: true, signal: listening.signal };
+    document.addEventListener('pointermove', move, options);
+    // A scroll by itself is no sign: the page scrolls too. The browser takes a finger that scrolls away from the pointer.
+    for (const sign of ['pointerdown', 'touchmove', 'wheel', 'keydown'] as const) {
+      document.addEventListener(sign, stir, options);
+    }
+    document.addEventListener('visibilitychange', look, { signal: listening.signal });
+    if (document.visibilityState !== 'hidden') stayOn();
     return () => {
-      document.removeEventListener('visibilitychange', look);
+      clearTimeout(timer);
+      listening.abort();
     };
   }, []);
-  const arrive = (): void => {
-    setIsPointed(true);
-  };
-  return {
-    isThere: isPointed || isAtKeyboard,
-    visit,
-    handlers: {
-      onPointerEnter: arrive,
-      // it can have been there all the time while the page was hidden
-      onPointerMove: arrive,
-      onPointerLeave: () => {
-        setIsPointed(false);
-      },
-      onFocus: ({ target }: FocusEvent<HTMLElement>) => {
-        setIsAtKeyboard(target.matches(':focus-visible'));
-      },
-      onBlur: ({ currentTarget, relatedTarget }: FocusEvent<HTMLElement>) => {
-        if (!currentTarget.contains(relatedTarget)) setIsAtKeyboard(false);
-      },
-    },
-  };
+  return { isThere, visit };
 }
