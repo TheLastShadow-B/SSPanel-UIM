@@ -1,6 +1,6 @@
 import { Dialog } from '@base-ui/react/dialog';
 import { cn } from 'cn';
-import { useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
+import { useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import ArrowLeft from 'reicon-react/icons/ArrowLeft';
 import ChevronDown from 'reicon-react/icons/ChevronDown';
 import ChevronUp from 'reicon-react/icons/ChevronUp';
@@ -51,6 +51,16 @@ export function SidePanel({
   // while the item closes its page may not know its name any more, and another word would be read out
   const [name, setName] = useState(title);
   if (open && name !== title) setName(title);
+
+  // The window got wider or narrower. A button that is only there beside the list, or only over it, took the keyboard
+  // along when it went, and an item that covers the list now has covered whatever had the keyboard there.
+  useLayoutEffect(() => {
+    const now = document.activeElement;
+    const isLost = now === null || now === document.body;
+    const isCovered = !isBeside && !now?.closest('[role="dialog"], [role="alertdialog"], [role="menu"]');
+    if (isLost || isCovered) popup.current?.focus({ preventScroll: true });
+  }, [isBeside]);
+
   const onKeyDown = (event: KeyboardEvent<HTMLElement>): void => {
     if (event.ctrlKey || event.metaKey || event.altKey || !(event.target instanceof HTMLElement)) return;
     if (event.target.closest('input, textarea, select, [contenteditable], [role="menu"]')) return;

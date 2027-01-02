@@ -1,6 +1,7 @@
 import { inOrder } from '../../components/in-order.ts';
 import type { NodeRow, NodeStatus } from './answers.ts';
-import { rankOf, type Node } from './condition.ts';
+import { isSilent, rankOf, type Node } from './condition.ts';
+import { outageOf, sameMoment, type Outage } from './outage.ts';
 
 /** All nodes as they are now, as far as this page knows. */
 export interface NodesNow {
@@ -11,6 +12,10 @@ export interface NodesNow {
   /** When everything about them was read, and not only what changes all the time. */
   readonly listAt: number;
   readonly waiting: Waiting | null;
+  /** Many of them stopped together. Null too while nodes are waited for: they may all be back in a moment. */
+  readonly outage: Outage | null;
+  /** When the nodes stopped whose outage was told last. It is the same one for as long as that hardly changes. */
+  readonly toldOutage: number | null;
   /** What has happened since the answer before, as far as it is worth saying to somebody who only hears the page. */
   readonly news: NodeNews;
 }
@@ -20,6 +25,8 @@ export interface NodeNews {
   readonly offline: readonly Node[];
   /** They were offline and check in again. */
   readonly back: readonly Node[];
+  /** Many of them stopped together, and this answer is the first that says so. */
+  readonly outage: Outage | null;
 }
 
 /** Nodes that are silent may still check in again, because something else than they was at fault. */
@@ -43,8 +50,6 @@ const togetherWithin = 60_000;
 /** The names of nodes and their limits change now and then: nobody has to load the page again for them. */
 const listIsOldAfter = 5 * 60_000;
 
-const isSilent = ({ status }: NodeStatus): boolean => status.state === 'late' || status.state === 'offline';
-
 /** Whether the list has to be read again, because these answers are not about the same nodes, or it is old. */
 export function isListOutdated(before: NodesNow, status: readonly NodeStatus[], now: number): boolean {
   if (now - before.listAt >= listIsOldAfter || status.length !== before.nodes.length) return true;
@@ -65,7 +70,7 @@ export function withStatus(before: NodesNow, status: readonly NodeStatus[]): rea
 function fellTogether(rows: readonly NodeRow[], before: NodesNow): boolean {
   const wereOnline = new Set(before.nodes.filter(({ status }) => status.state === 'online').map(({ id }) => id));
   const seen = rows.filter((row) => row.visible && wereOnline.has(row.id));
-  const silent = seen.filter(isSilent).length;
+  const silent = seen.filter(({ status }) => isSilent(status)).length;
   return silent > 1 && silent * 2 > seen.length;
 }
 
@@ -102,7 +107,10 @@ interface Around {
 export function nodesFrom(rows: readonly NodeRow[], given: Around & { readonly listAt: number }): NodesNow {
   const waiting = waitingFrom(rows, given);
   const isAwaited = (row: NodeRow): boolean =>
-    waiting !== null && row.visible && isSilent(row) && Date.parse(row.status.last_check_in ?? '') > waiting.after;
+    waiting !== null &&
+    row.visible &&
+    isSilent(row.status) &&
+    Date.parse(row.status.last_check_in ?? '') > waiting.after;
 
   const names = Map.groupBy(rows, ({ name }) => name.trim());
   const labelOf = ({ id, name }: NodeRow): string => {
@@ -119,14 +127,21 @@ export function nodesFrom(rows: readonly NodeRow[], given: Around & { readonly l
       isGone: false,
     }))
     .sort((a, b) => rankOf(a) - rankOf(b) || inOrder(a.label, b.label) || a.id - b.id);
+  const outage = nodes.some((node) => node.isAwaited) ? null : outageOf(nodes);
+  const told = given.before?.toldOutage ?? null;
+  const stoppedAt = outage && Date.parse(outage.lastCheckIn);
+  const isNews = stoppedAt !== null && (told === null || Math.abs(stoppedAt - told) > sameMoment);
   return {
     nodes,
     at: given.at,
     listAt: given.listAt,
     waiting,
+    outage,
+    toldOutage: stoppedAt ?? told,
     news: {
       offline: nodes.filter(({ id, wasOffline }) => wasOffline === true && were.get(id) === false),
       back: nodes.filter(({ id, wasOffline }) => wasOffline === false && were.get(id) === true),
+      outage: isNews ? outage : null,
     },
   };
 }

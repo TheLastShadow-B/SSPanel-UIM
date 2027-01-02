@@ -12,7 +12,7 @@ export default flow({
       { id: 2, name: '二号' },
     ]);
     const { operator, page } = await atTheNodes(stage);
-    await expect(row(page, 1)).toContainText('在线');
+    await expect(row(page, 1)).toContainText('正常');
     const number = (text: string) => page.getByRole('button', { name: text, exact: true });
     const read = count(operator, listRequest);
 
@@ -27,7 +27,7 @@ export default flow({
         await checkIn(world, 1);
       },
     });
-    await expect(row(page, 1)).toContainText('在线');
+    await expect(row(page, 1)).toContainText('正常');
     await expect(number('正常 2')).toBeVisible();
     expect(count(operator, listRequest)).toBe(read);
   },

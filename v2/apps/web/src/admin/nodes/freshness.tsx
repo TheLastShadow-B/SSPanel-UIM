@@ -6,6 +6,7 @@ import { useComponentWording } from '../../components/wording.ts';
 import { ApiProblem } from '../../api/problem.ts';
 import { Button } from '../../ui/button.tsx';
 import { cn } from 'cn';
+import type { ReactNode } from 'react';
 import { useWording } from '../wording/index.ts';
 import type { Node } from './condition.ts';
 import { isBusy, isSignedOut } from './use-nodes.ts';
@@ -26,8 +27,10 @@ export function Freshness({
   nodes,
   at,
   isAsking,
+  isSigningIn,
   error,
   onSignIn,
+  note,
   className,
 }: {
   readonly nodes: readonly Node[];
@@ -35,24 +38,29 @@ export function Freshness({
   readonly at: number;
   /** The next question is on its way. */
   readonly isAsking: boolean;
+  /** It is not: it waits for somebody to sign in again, in a window that has all that is needed for that. */
+  readonly isSigningIn: boolean;
   /** Why the last question has no answer. */
   readonly error: unknown;
   readonly onSignIn: () => void;
+  /** What else has to be seen from everywhere, where it has no place of its own. It stands first. */
+  readonly note?: ReactNode;
   readonly className?: string;
 }) {
   const words = useWording().nodes.freshness;
   const wording = useComponentWording();
   const age = useNow(1000) - at;
-  const isLate = useLate(isAsking, usuallyWithin);
+  // the time in the window does not count: once it is closed without signing in, nothing is on its way either
+  const isLate = useLate(isAsking && !isSigningIn, usuallyWithin);
   // a server that asks for a moment is no fault
   const isFault = error !== null && !isBusy(error);
-  const isOld = isFault || (age > freshFor && (error !== null || isLate));
+  const isOld = isFault || (age > freshFor && (error !== null || isLate || isSigningIn));
   const isWaiting = !isOld && nodes.some((node) => node.isAwaited);
   const why =
-    error === null
-      ? words.asking
-      : isSignedOut(error)
-        ? words.signedOut
+    isSigningIn || isSignedOut(error)
+      ? words.signedOut
+      : error === null
+        ? words.asking
         : isBusy(error)
           ? words.busy
           : error instanceof ApiProblem && error.status === 0
@@ -64,10 +72,11 @@ export function Freshness({
       aria-label={words.name}
       className={cn(
         'sticky bottom-[calc(var(--bottom-menu,0px)+1rem)] z-30 mx-auto w-fit max-w-full rounded-xl text-sm',
-        (isOld || isWaiting) && 'bg-popover px-4 shadow-float',
+        (isOld || isWaiting || note) && 'bg-popover px-4 shadow-float',
         className,
       )}
     >
+      {note && <div className={cn('pt-3', !isOld && !isWaiting && 'pb-3')}>{note}</div>}
       <p role="status" className={cn('flex flex-wrap items-center', (isOld || isWaiting) && 'min-h-12')}>
         {isWaiting && words.waiting}
         {isOld && (
@@ -79,7 +88,7 @@ export function Freshness({
               </span>
               {words.end}
             </span>
-            {isSignedOut(error) && (
+            {isSignedOut(error) && !isSigningIn && (
               <Button variant="link" className="h-12 px-2" onClick={onSignIn}>
                 {wording.signIn.again}
               </Button>

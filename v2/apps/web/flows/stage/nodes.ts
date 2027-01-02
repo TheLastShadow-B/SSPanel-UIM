@@ -246,7 +246,7 @@ export async function nodesToSee(world: World, { isPhone }: Stage['size']): Prom
       [lines.some((line) => line.startsWith('缓慢')), 5, about('缓慢')],
       [isMeasuring && row['states'] === null, 6, '暂无测量'],
     ];
-    const [, rank, state] = judgements.find(([holds]) => holds) ?? [true, 7, '在线'];
+    const [, rank, state] = judgements.find(([holds]) => holds) ?? [true, 7, '正常'];
     const id = row['id'] ?? '';
     const seen: Seen = {
       id,

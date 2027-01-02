@@ -29,10 +29,18 @@ const wait = (milliseconds: number): void => {
   });
 };
 
+interface Given {
+  readonly isAsking?: boolean;
+  readonly isSigningIn?: boolean;
+  readonly error?: unknown;
+  readonly at?: number;
+}
+
 /** What the page says about an answer that is so old. */
-function saying(age: number, given: { isAsking?: boolean; error?: unknown } = {}) {
-  const element = (more: { isAsking?: boolean; error?: unknown; at?: number }) => {
-    const all = { nodes: [], at: now - age, isAsking: false, error: null, onSignIn: () => undefined, ...more };
+function saying(age: number, given: Given = {}) {
+  const element = (more: Given) => {
+    const usual = { nodes: [], at: now - age, isAsking: false, isSigningIn: false, error: null };
+    const all = { ...usual, onSignIn: () => undefined, ...more };
     const sentence = createElement(Freshness, all);
     const words = createElement(ComponentWordingProvider, { value: componentsZh }, sentence);
     return createElement(WordingContext, { value: zh }, words);
@@ -40,7 +48,7 @@ function saying(age: number, given: { isAsking?: boolean; error?: unknown } = {}
   const page = render(element(given));
   return {
     text: () => screen.getByRole('status').textContent,
-    change: (more: { isAsking?: boolean; error?: unknown; at?: number }) => {
+    change: (more: Given) => {
       page.rerender(element(more));
     },
   };
@@ -102,6 +110,36 @@ describe('a question without an answer', () => {
 
   it('does not show a full time: how old it is says enough', () => {
     saying(60 * minute, { error: failure(500) });
+    expect(screen.queryByRole('button')).toBeNull();
+  });
+});
+
+describe('a session that has ended', () => {
+  const ended = new ApiProblem({ title: '', status: 401, code: 'not_signed_in', errors: [], request_id: null }, null);
+
+  it('is said while the window asks for the password, and not that something is on its way', () => {
+    const page = saying(60 * minute, { isAsking: true, isSigningIn: true });
+    wait(second);
+    expect(page.text()).toBe('登录已失效，这是1 小时前的状态。');
+    // also when the server was away before
+    page.change({ isAsking: true, isSigningIn: true, error: failure(0) });
+    expect(page.text()).toBe('登录已失效，这是1 小时前的状态。');
+  });
+
+  it('is over when that window goes: an answer that takes long is on its way then, and none when it was only closed', () => {
+    const page = saying(60 * minute, { isAsking: true, isSigningIn: true });
+    wait(minute);
+    page.change({ isAsking: true });
+    wait(499);
+    expect(page.text()).toBe('');
+    wait(1);
+    expect(page.text()).toBe('正在更新，这是1 小时前的状态。');
+  });
+
+  it('offers to sign in again once that window is closed', () => {
+    const page = saying(60 * minute, { error: ended });
+    expect(screen.getByRole('button', { name: '重新登录' })).toBeDefined();
+    page.change({ error: ended, isAsking: true, isSigningIn: true });
     expect(screen.queryByRole('button')).toBeNull();
   });
 });

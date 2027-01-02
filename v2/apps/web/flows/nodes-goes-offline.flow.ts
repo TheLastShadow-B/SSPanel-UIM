@@ -68,7 +68,7 @@ export default flow({
     await arrive();
     await checkIn(world, 2, 3, 4);
     await later(stage, operator, 15);
-    await expect(row(page, 3)).toContainText('在线');
+    await expect(row(page, 3)).toContainText('正常');
     expect(await namesNow(page)).toEqual(['更坏的节点', '节点 3', '节点 2', '节点 4']);
     await page.getByRole('searchbox').fill('节点');
     await expect.poll(() => namesNow(page)).toEqual(['更坏的节点', '节点 2', '节点 3', '节点 4']);
