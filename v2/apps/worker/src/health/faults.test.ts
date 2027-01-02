@@ -363,6 +363,17 @@ describe('what is not to be told', () => {
     expect(await world.faults()).toMatchObject([{ end_reason: 'deleted' }]);
   });
 
+  test('a watcher that is switched off while it says nothing: the same, and nobody waits for it any more', async () => {
+    world.watcher(shanghai).silent = true;
+    await world.pass(300);
+    expect(world.heard()).toEqual(['观察点没有消息：上海']);
+    await world.db.updateTable('health_watcher').set({ enabled: 0 }).where('id', '=', shanghai).execute();
+    await world.pass(300);
+    expect(world.heard()).toEqual(['不再监测：上海']);
+    expect(world.telegram.arrived.at(-1)?.text).toContain('观察点已停用或删除');
+    expect(await world.open()).toEqual([]);
+  });
+
   test('a node with markup, a link and a line break in its name is told as it is, in one line', async () => {
     const name = '<b>香港</b> [x](https://example.com) *_`\n恢复：全部 & {{1}}';
     await world.db.updateTable('node').set({ name }).where('id', '=', '2').execute();

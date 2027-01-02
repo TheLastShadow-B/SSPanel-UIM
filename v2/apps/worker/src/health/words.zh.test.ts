@@ -57,6 +57,16 @@ describe('a name is data', () => {
   });
 });
 
+test('a letter with hundreds of marks on it, or one that is cut in half, does not spoil the message', () => {
+  const marked = `a${'\u0301'.repeat(5000)}`;
+  expect(words.plain(marked).length).toBeLessThan(210);
+  const all = Array.from({ length: 30 }, (_, index) => fault(`${index}${'😀\u0301'.repeat(66)}`));
+  const [first = fault(''), ...rest] = all;
+  const text = words.began([first, ...rest], setting);
+  expect(text.length).toBeLessThan(4096);
+  expect(text.isWellFormed()).toBe(true);
+});
+
 test('a message about hundreds of nodes fits into one of Telegram, and counts those that it does not name', () => {
   const names = Array.from({ length: 300 }, (_, index) => `${'很长的名字'.repeat(40)} ${index}`);
   const [first = '', ...rest] = names;

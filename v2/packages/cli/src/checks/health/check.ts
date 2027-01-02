@@ -56,7 +56,9 @@ const check: Check = {
   needs: [],
   heavy: true,
   async run() {
-    const required = readFileSync(resolve(import.meta.dirname, 'cases.txt'), 'utf8').trim().split('\n');
+    const required = readFileSync(resolve(import.meta.dirname, 'cases.txt'), 'utf8')
+      .trim()
+      .split('\n');
     const { cases, metas, output } = await runCases();
     const judged = judgeCases(required, cases);
     const measured = judgeLimits(metas);

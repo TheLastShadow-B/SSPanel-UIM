@@ -7,6 +7,7 @@ Telegram does not take a message away for ten minutes: the log says loudly that 
 Telegram does not take a message it gives no answer: the message is tried again, and the next round is not held up
 a check-in from before the clock was set back hides neither silence nor the check-ins of the others
 a fault of a node that its entry explains is taken in by the one of the entry
+a letter with hundreds of marks on it, or one that is cut in half, does not spoil the message
 a message about hundreds of nodes fits into one of Telegram, and counts those that it does not name
 a message is stored before it is sent
 a message says how many customers used the node in the last hour, each of them once
@@ -113,6 +114,7 @@ what is not to be told a muted node is over before the mute ends: nothing is tol
 what is not to be told a node that is deleted while its fault is open: the same, and its name is still known
 what is not to be told a node that is hidden while its fault is open: the fault ends, and is not called over
 what is not to be told a node with markup, a link and a line break in its name is told as it is, in one line
+what is not to be told a watcher that is switched off while it says nothing: the same, and nobody waits for it any more
 what is not to be told the database takes no mute without an end, and none that is longer than 30 days
 what the watchers fetch and where the nodes check in a node that is dead and does not check in is told about once
 what the watchers fetch and where the nodes check in a node works and does not check in: it does not reach the panel

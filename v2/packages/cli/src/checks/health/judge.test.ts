@@ -18,6 +18,10 @@ test('the longest of what was measured counts, and the limit itself is allowed',
 
 test('what was not measured is no pass', () => {
   for (const metas of [[], [{}], [undefined], [{ seconds: '20' }], [{ seconds: Infinity }]]) {
-    expect(judgeLimits(metas, limits)).toMatchObject({ passed: 0, total: 1, differences: ['the way was not measured'] });
+    expect(judgeLimits(metas, limits)).toMatchObject({
+      passed: 0,
+      total: 1,
+      differences: ['the way was not measured'],
+    });
   }
 });

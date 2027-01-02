@@ -81,8 +81,8 @@ export const fault = z
       .nullable()
       .meta({
         description:
-          '`over`: it works again. `hidden`, `deleted`: what it was about was hidden or deleted, and nobody knows ' +
-          'whether it would work. `not_tested`: no node uses this address any more. `taken_in`: another fault explains ' +
+          '`over`: it works again. `hidden`, `deleted`: what it was about was hidden or deleted, or is a watcher that ' +
+          'was switched off, and nobody knows whether it would work. `not_tested`: no node uses this address any more. `taken_in`: another fault explains ' +
           'it. Null while it is open',
       }),
     taken_in_by: id.nullable().meta({ description: 'The fault that explains it. Null for every other reason' }),

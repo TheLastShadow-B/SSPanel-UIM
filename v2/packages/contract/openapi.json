@@ -60,7 +60,7 @@
           "end_reason": {
             "type": ["string", "null"],
             "enum": ["over", "hidden", "deleted", "not_tested", "taken_in", null],
-            "description": "`over`: it works again. `hidden`, `deleted`: what it was about was hidden or deleted, and nobody knows whether it would work. `not_tested`: no node uses this address any more. `taken_in`: another fault explains it. Null while it is open"
+            "description": "`over`: it works again. `hidden`, `deleted`: what it was about was hidden or deleted, or is a watcher that was switched off, and nobody knows whether it would work. `not_tested`: no node uses this address any more. `taken_in`: another fault explains it. Null while it is open"
           },
           "taken_in_by": {
             "type": ["integer", "null"],

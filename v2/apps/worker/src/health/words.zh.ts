@@ -43,7 +43,9 @@ export function plain(name: string): string {
     .replace(/[\p{Cf}\p{Cs}\p{Co}]/gu, '')
     .trim();
   const letters = Array.from(new Intl.Segmenter('zh').segment(text), ({ segment }) => segment);
-  return letters.length > 60 ? `${letters.slice(0, 59).join('')}…` : text || '（没有名字）';
+  const short = letters.length > 60 ? `${letters.slice(0, 59).join('')}…` : text;
+  // one letter can carry any number of marks
+  return short.length > 200 ? `${short.slice(0, 200).toWellFormed()}…` : short || '（没有名字）';
 }
 
 const inOrder = new Intl.Collator('zh', { numeric: true });
@@ -193,7 +195,8 @@ const names = (faults: readonly Told[]): string[] => (faults.length > 1 ? [list(
 
 const message = (...lines: readonly (string | readonly string[])[]): string => {
   const text = lines.flat().join('\n');
-  return text.length > longest ? `${text.slice(0, longest)}…` : text;
+  // a letter that is cut in half would make Telegram refuse the whole message
+  return text.length > longest ? `${text.slice(0, longest).toWellFormed()}…` : text;
 };
 
 /** The first message about faults of the same kind. */
@@ -226,7 +229,7 @@ const called = (faults: readonly Told[]): string => {
 
 const reasons = {
   hidden: '节点已隐藏',
-  deleted: '已删除',
+  deleted: '节点已删除',
   not_tested: '已没有节点使用这个入口',
 } as const;
 
@@ -244,7 +247,8 @@ export function ended(faults: readonly [Ended, ...Ended[]], left: readonly Told[
       : [],
     dropped
       .map((fault) => {
-        const reason = fault.reason === 'over' ? '' : reasons[fault.reason];
+        const reason =
+          fault.reason === 'over' ? '' : fault.kind === 'watcher' ? '观察点已停用或删除' : reasons[fault.reason];
         return over.length > 0 || dropped.length > 1
           ? `不再监测 ${plain(fault.name)}：${reason}`
           : `原因：${reason}，故障没有确认恢复`;

@@ -21,6 +21,7 @@ const senderRow = z.object({
   tried_at: z.int().nullable(),
   wait_s: z.int(),
 });
+type SenderState = z.output<typeof senderRow>;
 const waitingRow = z.object({ id, failures: z.int(), tried_at: z.int().nullable(), created_at: z.int() });
 const messageRow = z.object({
   body: z.string(),
@@ -82,53 +83,61 @@ export class Sender {
   /** Sends one message. Returns whether there may be another one to send now. */
   async #sendNext(): Promise<boolean> {
     const db = this.#database.unit({ newest: true });
-    return transaction(db, async (trx) => {
+    const next = await transaction(db, async (trx) => {
       const sender = await this.#lock(trx);
-      if (!sender) return false;
+      if (!sender) return 'busy';
       if (this.#unnoted) await this.#note(trx, this.#unnoted);
-      const now = this.#now();
-      if (!isDue(sender.tried_at, sender.wait_s, now)) return false;
-      const waiting = await trx
-        .selectFrom('health_message')
-        .select(['id', 'failures', 'tried_at', 'created_at'])
-        .where('sent_at', 'is', null)
-        .orderBy('id')
-        .execute();
-      const next = waiting
-        .map((row) => waitingRow.parse(row))
-        .find(({ failures, tried_at }) => isDue(tried_at, failures === 0 ? 0 : waitOfMessage(failures), now));
-      if (!next) return false;
-      const { recipient } = await readRecipient(trx);
-      if (!recipient) return false;
-
-      const outcome = await this.#deliver(trx, next.id, recipient);
-      if (outcome.result === 'sent') {
-        this.#unnoted = { message: next.id, telegramId: outcome.telegramId, at: this.#now() };
-        await this.#note(trx, this.#unnoted);
-        if (sender.failures > 0) this.#log.info('Telegram takes messages again');
-        await this.#keep(trx, { failures: 0, failing_since: null, tried_at: null, wait_s: 0 });
-        return true;
-      }
-      const at = this.#now();
-      const isRefused = outcome.result === 'refused';
-      const failures = (isRefused ? next.failures : sender.failures) + 1;
-      const wait = isRefused ? waitOfMessage(failures) : (outcome.waitSeconds ?? waitOfWay(failures));
-      const { reason } = outcome;
-      this.#log.warn({ message: next.id, reason, failures, seconds: wait }, 'Telegram did not take a message');
-      if (isRefused) {
-        await trx.updateTable('health_message').set({ failures, tried_at: at }).where('id', '=', next.id).execute();
-        this.#sayLoudly(next.created_at, at, reason);
-        return true;
-      }
-      const since = sender.failing_since !== null && sender.failing_since <= at ? sender.failing_since : at;
-      await this.#keep(trx, { failures, failing_since: since, tried_at: at, wait_s: wait });
-      this.#sayLoudly(since, at, reason);
-      return false;
+      return (await this.#sendOldest(trx, sender)) ? 'more' : 'nothing';
     });
+    // only now is it certain that the database has it
+    if (next !== 'busy') this.#unnoted = undefined;
+    return next === 'more';
+  }
+
+  /** Sends the oldest message that is due. Returns whether another one may follow it. */
+  async #sendOldest(trx: Unit, sender: SenderState): Promise<boolean> {
+    const now = this.#now();
+    if (!isDue(sender.tried_at, sender.wait_s, now)) return false;
+    const waiting = await trx
+      .selectFrom('health_message')
+      .select(['id', 'failures', 'tried_at', 'created_at'])
+      .where('sent_at', 'is', null)
+      .orderBy('id')
+      .execute();
+    const next = waiting
+      .map((row) => waitingRow.parse(row))
+      .find(({ failures, tried_at }) => isDue(tried_at, failures === 0 ? 0 : waitOfMessage(failures), now));
+    if (!next) return false;
+    const { recipient } = await readRecipient(trx);
+    if (!recipient) return false;
+
+    const outcome = await this.#deliver(trx, next.id, recipient);
+    if (outcome.result === 'sent') {
+      this.#unnoted = { message: next.id, telegramId: outcome.telegramId, at: this.#now() };
+      await this.#note(trx, this.#unnoted);
+      if (sender.failures > 0) this.#log.info('Telegram takes messages again');
+      await this.#keep(trx, { failures: 0, failing_since: null, tried_at: null, wait_s: 0 });
+      return true;
+    }
+    const at = this.#now();
+    const isRefused = outcome.result === 'refused';
+    const failures = (isRefused ? next.failures : sender.failures) + 1;
+    const wait = isRefused ? waitOfMessage(failures) : (outcome.waitSeconds ?? waitOfWay(failures));
+    const { reason } = outcome;
+    this.#log.warn({ message: next.id, reason, failures, seconds: wait }, 'Telegram did not take a message');
+    if (isRefused) {
+      await trx.updateTable('health_message').set({ failures, tried_at: at }).where('id', '=', next.id).execute();
+      this.#sayLoudly(next.created_at, at, reason);
+      return true;
+    }
+    const since = sender.failing_since !== null && sender.failing_since <= at ? sender.failing_since : at;
+    await this.#keep(trx, { failures, failing_since: since, tried_at: at, wait_s: wait });
+    this.#sayLoudly(since, at, reason);
+    return false;
   }
 
   /** The state of this way, which nobody else has until the transaction ends. Undefined: somebody is sending just now. */
-  async #lock(trx: Unit): Promise<z.output<typeof senderRow> | undefined> {
+  async #lock(trx: Unit): Promise<SenderState | undefined> {
     const read = () =>
       trx
         .selectFrom('health_sender')
