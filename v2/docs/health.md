@@ -188,4 +188,4 @@ For whoever builds the address that they report to:
 
 ## Testing
 
-`v2/bin/panel check health` runs the tests of the three places as named cases; `cases.txt` names those that must be there, so add a line for a new one. `World` in `apps/worker/src/testing/` is what most of them use: it lets time pass second by second, with nodes that check in, watchers that test and try again, and workers that do their rounds, all through a real database. `TelegramStandIn` takes the messages; no test talks to the real Telegram.
+`v2/bin/panel check health` runs the tests of the three places as named cases; `cases.txt` names those that must be there, so add a line for a new one. `World` in `apps/worker/src/testing/` is what most of them use: it lets time pass second by second, with nodes that check in, watchers that test and try again, and workers that do their rounds, all through a real database. `TelegramStandIn` takes the messages; no test talks to the real Telegram. `load.test.ts` measures how long a round with 500 nodes takes and runs only here, not in `panel check unit`.
