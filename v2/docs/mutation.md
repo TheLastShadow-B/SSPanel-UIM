@@ -17,8 +17,8 @@ It is not part of `panel check`, because it takes minutes, on four cores:
 | `load` | `apps/api/src/load` | four |
 | `node-read` | `apps/api/src/features/node-api`: who may ask, and what the nodes hear | 13 to 19 |
 | `node-write` | the same folder: what the nodes report | 13 to 20 |
-| `passwords` | `apps/api/src/passwords` | four |
-| `sessions` | `apps/api/src/sessions` and `apps/api/src/access` | 10 to 15 |
+| `passwords` | `apps/api/src/passwords` | four to eight |
+| `sessions` | `apps/api/src/sessions` and `apps/api/src/access` | 10 to 16 |
 | `sign-in` | `apps/api/src/features/session` | 10 to 15 |
 | `sub-formats` | `apps/api/src/features/subscription`: what stands in the file of an app | about eight |
 | `sub-request` | the same folder: who gets a subscription and what surrounds it | about eight |
