@@ -176,7 +176,7 @@ test('the connectivity has the last day of each carrier and target', async () =>
     last_measured: '2026-01-31T19:59:30+08:00',
     from: '2026-01-30T20:15:00+08:00',
     to: '2026-01-31T20:00:00+08:00',
-    troubles: [{ carrier: 'telecom', state: 'slow', from: '2026-01-31T19:59:00+08:00', to: null }],
+    troubles: [{ carrier: 'telecom', state: 'slow', from: '2026-01-31T19:59:00+08:00', to: null, is_end_known: false }],
   });
   const { telecom, unicom, mobile } = data.carriers;
   expect(telecom.cells[94]).toEqual({ state: 'slow', successes: 1, attempts: 1, coverage_percent: 7 });

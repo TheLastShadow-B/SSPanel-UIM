@@ -38,8 +38,10 @@ export interface Trouble {
   readonly state: 'down' | 'slow';
   /** Seconds since 1970. */
   readonly from: number;
-  /** Undefined while it goes on. */
+  /** Undefined while it goes on. Where nobody knows the end, this is the last round that still said it. */
   readonly to: number | undefined;
+  /** Whether it was measured right after it. Otherwise it can have gone on for any time. */
+  readonly isEndKnown: boolean;
 }
 
 export const cellSeconds = 15 * 60;
@@ -136,18 +138,22 @@ export function historyOf(rounds: readonly TimedReading[], now: number, colourNo
 /**
  * When it was down or slow, oldest first. Rounds that follow each other and say the same are one piece; where nothing
  * was measured in between, or something else was, there are two. `isFresh` says whether the last round still counts: a
- * piece that ends with it is then not over.
+ * piece that ends with it is then not over. Only a round that measured this right after a piece tells when that ended.
  */
 export function troublesOf(rounds: readonly TimedReading[], now: number, isFresh: boolean): Trouble[] {
-  const found: { state: Trouble['state']; from: number; to: number | undefined }[] = [];
+  const found: Trouble[] = [];
   const latest = rounds.at(-1);
-  for (const { round, from, until, reading } of stretches(rounds, now)) {
+  const all = stretches(rounds, now);
+  for (const [index, { round, from, until, reading }] of all.entries()) {
     const state = lineState(reading.status);
     if (state !== 'down' && state !== 'slow') continue;
-    const to = isFresh && round === latest ? undefined : until;
+    const goesOn = isFresh && round === latest;
+    const isEndKnown = !goesOn && all[index + 1]?.from === until;
+    const to = goesOn ? undefined : isEndKnown ? until : from;
     const last = found.at(-1);
-    if (last?.state === state && last.to === from) last.to = to;
-    else found.push({ state, from, to });
+    const isOnePiece = last?.state === state && last.to === from;
+    if (isOnePiece) found.pop();
+    found.push({ state, from: isOnePiece ? last.from : from, to, isEndKnown });
   }
   return found;
 }

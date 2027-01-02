@@ -239,6 +239,8 @@ interface Said {
 interface Measured {
   readonly said: Said;
   readonly seconds: number;
+  /** The minute in which that round was. */
+  readonly round: number;
 }
 
 interface Trouble {
@@ -246,6 +248,7 @@ interface Trouble {
   readonly state: 'down' | 'slow';
   readonly from: number;
   readonly to: number | null;
+  readonly is_end_known: boolean;
 }
 
 /** The content of a database, a moment and a zone: everything that the answers depend on. */
@@ -398,7 +401,11 @@ export class Expected {
       const next = Math.floor((rounds[index + 1]?.at ?? newest + minute) / minute);
       for (let at = from; at < next && (at - from) * minute < one.seconds; at++) {
         if (at - start < minutes.length) {
-          minutes[at - start] = { said: one, seconds: Math.min(minute, one.seconds - (at - from) * minute) };
+          minutes[at - start] = {
+            said: one,
+            seconds: Math.min(minute, one.seconds - (at - from) * minute),
+            round: from,
+          };
         }
       }
     });
@@ -462,17 +469,23 @@ export class Expected {
         ['down', 'red'],
         ['slow', 'yellow'],
       ] as const) {
-        const own: { from: number; to: number }[] = [];
+        const own: { from: number; to: number; lastRound: number }[] = [];
         history.minutes.forEach((one, at) => {
           if (one?.said.colour !== colour) return;
           const from = (history.start + at) * minute;
           const last = own.at(-1);
-          if (last?.to === from) last.to = from + one.seconds;
-          else own.push({ from, to: from + one.seconds });
+          const now = { to: from + one.seconds, lastRound: one.round * minute };
+          if (last?.to === from) Object.assign(last, now);
+          else own.push({ from, ...now });
         });
-        for (const { from, to } of own) {
+        // it is known when one ended if something was measured from that very moment on
+        const begun = new Set(
+          history.minutes.flatMap((one, at) => (one?.round === history.start + at ? [one.round * minute] : [])),
+        );
+        for (const { from, to, lastRound } of own) {
           const goesOn = fresh !== undefined && to > fresh.at;
-          troubles.push({ carrier, state, from, to: goesOn ? null : to });
+          const is_end_known = !goesOn && begun.has(to);
+          troubles.push({ carrier, state, from, to: goesOn ? null : is_end_known ? to : lastRound, is_end_known });
         }
       }
       const ofTarget = (target: Row) => {

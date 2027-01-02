@@ -367,7 +367,16 @@ export const nodeConnectivity = single(
             carrier: z.enum(['telecom', 'unicom', 'mobile']).meta({ description: 'Which of the three it was' }),
             state: z.enum(['slow', 'down']).meta({ description: 'How it was all this time, as it was confirmed' }),
             from: time.meta({ description: 'Not before the cells begin, even when it began earlier' }),
-            to: time.nullable().meta({ description: 'Null while it goes on' }),
+            to: time.nullable().meta({
+              description:
+                'Null while it goes on. Otherwise when it ended, if `is_end_known` is true; if that is false, the ' +
+                'minute of the last round that still said it, and how long it went on after that is not known',
+            }),
+            is_end_known: z.boolean().meta({
+              description:
+                'Whether the carrier was measured right after it, so that somebody knows when it ended. False when ' +
+                'nothing was measured then, because the node fell silent or has a gap there, and also while it goes on',
+            }),
           }),
         )
         .meta({

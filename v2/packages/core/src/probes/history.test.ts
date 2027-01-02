@@ -116,14 +116,44 @@ test('rounds that say the same are one trouble until something else comes', () =
     ...minutes(quarter + 540, 2, 'yellow'),
   ];
   const pieces = [
-    { state: 'down', from: quarter, to: quarter + 180 },
-    { state: 'slow', from: quarter + 180, to: quarter + 300 },
-    { state: 'slow', from: quarter + 360, to: quarter + 420 },
+    { state: 'down', from: quarter, to: quarter + 180, isEndKnown: true },
+    { state: 'slow', from: quarter + 180, to: quarter + 300, isEndKnown: true },
+    { state: 'slow', from: quarter + 360, to: quarter + 360, isEndKnown: false },
   ];
   const now = quarter + 620;
-  expect(troublesOf(rounds, now, true)).toEqual([...pieces, { state: 'slow', from: quarter + 540, to: undefined }]);
+  const last = { state: 'slow', from: quarter + 540, isEndKnown: false };
+  expect(troublesOf(rounds, now, true)).toEqual([...pieces, { ...last, to: undefined }]);
   // nobody knows how it is now
-  expect(troublesOf(rounds, now, false).at(-1)).toEqual({ state: 'slow', from: quarter + 540, to: quarter + 660 });
+  expect(troublesOf(rounds, now, false)).toEqual([...pieces, { ...last, to: quarter + 600 }]);
+});
+
+test('nobody is told an end that nobody measured', () => {
+  const ends = (...after: readonly TimedReading[]) =>
+    troublesOf([...minutes(quarter, 3, 'red'), ...after], quarter + 3600, false).map(({ to, isEndKnown }) => [
+      to,
+      isEndKnown,
+    ]);
+  const [lastRound, over] = [quarter + 120, quarter + 180];
+  expect(ends(round(over, 'green'))).toEqual([[over, true]]);
+  // the stamp of a round is some seconds after its minute has begun
+  expect(ends(round(over + 59, 'green'))).toEqual([[over, true]]);
+  // it was measured, and is only not confirmed yet
+  expect(ends(round(over, 'gray'))).toEqual([[over, true]]);
+  expect(ends()).toEqual([[lastRound, false]]);
+  expect(ends(round(over + 60, 'green'))).toEqual([[lastRound, false]]);
+  // a round came, and measured nothing for this carrier
+  expect(ends({ measuredAt: over, reading: undefined })).toEqual([[lastRound, false]]);
+  expect(ends(round(over, 'gray', { success: 0, attempts: 0 }))).toEqual([[lastRound, false]]);
+});
+
+test('a round that stands for several minutes is followed by the next one when those are over', () => {
+  const long = (at: number, status: ProbeColour) => round(at, status, { seconds: 300 });
+  const two = [long(quarter, 'red'), long(quarter + 300, 'red')];
+  const ended = (at: number) => troublesOf([...two, long(at, 'green')], quarter + 3600, false);
+  expect(ended(quarter + 600)).toEqual([{ state: 'down', from: quarter, to: quarter + 600, isEndKnown: true }]);
+  // early, after a change of the settings
+  expect(ended(quarter + 420)).toEqual([{ state: 'down', from: quarter, to: quarter + 420, isEndKnown: true }]);
+  expect(ended(quarter + 660)).toEqual([{ state: 'down', from: quarter, to: quarter + 300, isEndKnown: false }]);
 });
 
 test('a round that is stamped a little ahead of the clock counts as the others do', () => {
@@ -131,7 +161,9 @@ test('a round that is stamped a little ahead of the clock counts as the others d
   const { cells, availabilityPercent } = historyOf(two, quarter + 50, 'red');
   expect(cells[95]).toEqual({ state: 'down', success: 10, attempts: 20, coveragePercent: 100 });
   expect(availabilityPercent).toBe(50);
-  expect(troublesOf(two, quarter + 50, true)).toEqual([{ state: 'down', from: quarter + 60, to: undefined }]);
+  expect(troublesOf(two, quarter + 50, true)).toEqual([
+    { state: 'down', from: quarter + 60, to: undefined, isEndKnown: false },
+  ]);
 });
 
 test('the newest round counts for its whole minute, even if that has not begun here', () => {
@@ -155,10 +187,12 @@ test('one that belongs to the next quarter of an hour has no cell yet, and a tro
   const { cells, availabilityPercent } = historyOf(two, now, 'red');
   expect(cells[95]).toEqual({ state: 'down', success: 0, attempts: 10, coveragePercent: 7 });
   expect(availabilityPercent).toBe(0);
-  expect(troublesOf(two, now, true)).toEqual([{ state: 'down', from: quarter - 60, to: undefined }]);
+  expect(troublesOf(two, now, true)).toEqual([{ state: 'down', from: quarter - 60, to: undefined, isEndKnown: false }]);
 });
 
-test('a round without a word about this carrier ends the one before, and is no trouble', () => {
+test('with a round without a word about this carrier a trouble neither goes on nor ends at a time that is known', () => {
   const rounds = [round(quarter, 'red', { seconds: 300 }), { measuredAt: quarter + 60, reading: undefined }];
-  expect(troublesOf(rounds, quarter + 90, true)).toEqual([{ state: 'down', from: quarter, to: quarter + 60 }]);
+  expect(troublesOf(rounds, quarter + 90, true)).toEqual([
+    { state: 'down', from: quarter, to: quarter, isEndKnown: false },
+  ]);
 });

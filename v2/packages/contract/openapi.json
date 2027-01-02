@@ -991,9 +991,17 @@
                   "format": "date-time",
                   "description": "Not before the cells begin, even when it began earlier"
                 },
-                "to": { "type": ["string", "null"], "format": "date-time", "description": "Null while it goes on" }
+                "to": {
+                  "type": ["string", "null"],
+                  "format": "date-time",
+                  "description": "Null while it goes on. Otherwise when it ended, if `is_end_known` is true; if that is false, the minute of the last round that still said it, and how long it went on after that is not known"
+                },
+                "is_end_known": {
+                  "type": "boolean",
+                  "description": "Whether the carrier was measured right after it, so that somebody knows when it ended. False when nothing was measured then, because the node fell silent or has a gap there, and also while it goes on"
+                }
               },
-              "required": ["carrier", "state", "from", "to"]
+              "required": ["carrier", "state", "from", "to", "is_end_known"]
             },
             "description": "When a carrier was slow or down, the newest first. Rounds without a break between them are one entry"
           }
