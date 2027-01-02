@@ -86,10 +86,15 @@ const harmless: Group = {
 
 const hidden = { hidden: true } as const;
 
-function hostOf(value: PhpValue): string | undefined {
-  const url = typeof value === 'string' ? URL.parse(value) : null;
-  return url && /^https?:$/.test(url.protocol) ? url.host : undefined;
-}
+/**
+ * An address on the web that is plainly one: the host, with or without a port, and then the end or what can only come
+ * after a host. Everything else is no address, or one that programs read in different ways: a text behind `https:`, a
+ * user before an @, a backslash, a space. There the supposed host can be a part of a secret, or not the host at all.
+ */
+const plainAddress = /^https?:\/\/((?:[\w.-]+|\[[\da-fA-F:.]+\])(?::\d{1,5})?)(?:[/?#]|$)/;
+
+const hostOf = (value: PhpValue): string | undefined =>
+  typeof value === 'string' ? plainAddress.exec(value)?.[1] : undefined;
 
 /** What may be seen of a value. `harmless` says what is known of it by its name; undefined when that is nothing. */
 function shown(value: PhpValue, harmless: Harmless | undefined): unknown {

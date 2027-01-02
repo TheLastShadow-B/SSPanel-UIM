@@ -1,6 +1,6 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { expect, test } from 'vitest';
+import { describe, expect, test } from 'vitest';
 import { shownConfig } from './config.ts';
 
 /**
@@ -142,14 +142,71 @@ test('every setting that the subscriptions of the old panel read is either shown
   }
 });
 
-test('of an address on the web only the host is shown', () => {
-  const urlOf = (url: unknown): unknown => configOf(at('Hy2Opts/masquerade/url', url));
-  expect(urlOf('https://user:secret@www.example.com:8443/secret?secret#secret')).toEqual(
-    at('Hy2Opts/masquerade/url', { hidden: true, host: 'www.example.com:8443' }),
-  );
-  for (const url of ['secret', 'file:///secret', 'secret://www.example.com', '', 5, true]) {
-    expect(JSON.stringify(urlOf(url))).toBe('{"Hy2Opts":{"masquerade":{"url":{"hidden":true}}}}');
-  }
+describe('of an address on the web', () => {
+  const urlOf = (url: unknown): string => JSON.stringify(configOf(at('Hy2Opts/masquerade/url', url)));
+  const answer = (url: object): string => JSON.stringify(at('Hy2Opts/masquerade/url', url));
+
+  test.each([
+    ['https://www.example.com', 'www.example.com'],
+    ['http://www.example.com:8443/secret?secret#secret', 'www.example.com:8443'],
+    ['https://WWW.Example.com:443?secret', 'WWW.Example.com:443'],
+    ['https://a_b-c#secret', 'a_b-c'],
+    ['https://192.0.2.10/secret', '192.0.2.10'],
+    ['https://[2001:db8::A]:8443/secret', '[2001:db8::A]:8443'],
+    // what comes after the host does not change it
+    ['https://www.example.com/a b\\c@secret', 'www.example.com'],
+  ])('only the host is shown, as it is stored: %j', (url, host) => {
+    expect(urlOf(url)).toBe(answer({ hidden: true, host }));
+  });
+
+  test.each([
+    // no two slashes, or more
+    'https:secret',
+    'https:/secret',
+    'https:///secret',
+    'https:\\\\secret',
+    'https//secret',
+    // somebody can stand before the host, and programs do not agree where that ends
+    'https://user:secret@www.example.com/',
+    'https://secret@www.example.com',
+    'https://www.example.com\\@secret.example.net/',
+    'https://www.example.com\\secret',
+    // spaces and what nobody sees
+    ' https://secret',
+    'https://secret ',
+    'https:// secret',
+    'https://www.example.com secret',
+    'https://www.example.com\t.secret/',
+    'https://www.example.com\n',
+    'https://www.example.com\0/',
+    'https://www.example.com\u200b/',
+    'https://www.example.com\u00a0/',
+    // no host, or no port
+    'https://',
+    'https://?secret',
+    'https://:8443/',
+    'https://www.example.com:/',
+    'https://www.example.com:secret/',
+    'https://www.example.com:123456/',
+    'https://[secret]/',
+    'https://2001:db8::1/',
+    // letters that only some programs take for those of a host
+    'https://www%2eexample.com/',
+    'https://www。example.com/',
+    'https://www.example.com,secret/',
+    // another kind of address, or none
+    'secret',
+    'www.example.com',
+    'file:///secret',
+    'secret://www.example.com',
+    'secret https://www.example.com/',
+    '//www.example.com/',
+    '',
+    5,
+    true,
+  ])('nothing is told when it is not plainly one: %j', (url) => {
+    expect(urlOf(url)).toBe(answer({ hidden: true }));
+  });
 });
 
 test('nothing at all about a name that nobody knows is told', () => {
