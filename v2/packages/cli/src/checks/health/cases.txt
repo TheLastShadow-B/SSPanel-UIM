@@ -1,0 +1,154 @@
+500 nodes and 4 watchers: a round takes less than a second, also when everything breaks at once
+Telegram does not take a message 400 for one message: it does not hold up the others
+Telegram does not take a message 403, because the bot was thrown out: it goes on trying, and says why
+Telegram does not take a message 429: nothing at all is sent for as long as it says
+Telegram does not take a message an answer that makes no sense, or repeats the key of the bot, stays out of the log
+Telegram does not take a message away for ten minutes: the log says loudly that nobody hears anything, and the message comes afterwards
+Telegram does not take a message it gives no answer: the message is tried again, and the next round is not held up
+a check-in from before the clock was set back hides neither silence nor the check-ins of the others
+a fault of a node that its entry explains is taken in by the one of the entry
+a message about hundreds of nodes fits into one of Telegram, and counts those that it does not name
+a message is stored before it is sent
+a message says how many customers used the node in the last hour, each of them once
+a mute ends by itself
+a mute is for one thing, and for a fault whose nodes are all muted
+a mute says until when: the last mute of the thing itself, or the first end among those of all its nodes
+a name is data it is cut when it is longer than a line, and between letters
+a name is data it stays on one line, and nothing in it turns the writing around or hides
+a node dies for all watchers: one message that names the node
+a node dies for the watcher in China: the way from China
+a node dies for the watcher outside of China: the way from there
+a node dies that is told and then forgotten by nobody: a reminder after 30 minutes, and the next 6 hours later
+a node dies three failures in a row are a fault, and two are not
+a question that makes no sense is refused: ?cursor=1-1
+a question that makes no sense is refused: ?limit=10
+a question that makes no sense is refused: ?state=all
+a question that makes no sense is refused: ?state=ended&cursor=1-1%20OR%201
+a question that makes no sense is refused: ?state=ended&cursor=x
+a question that makes no sense is refused: ?state=ended&limit=0
+a question that makes no sense is refused: ?state=ended&limit=101
+a question that makes no sense is refused: ?state=ended&limit=1e1
+a question that makes no sense is refused: ?state=ended&state=open
+a question that makes no sense is refused: ?status=open
+a reminder is due after 30 minutes, and then every 6 hours
+a sign-in without a page is a failure
+after a gap it begins to listen anew, because nobody could be heard meanwhile
+an entry a node dies behind it: the node, and no entry
+an entry all of them die: one message for all nodes
+an entry it can no longer be reached from China: the way from China, once
+an entry one of four dies under ten nodes: one message, and ten nodes are affected
+another worker whose clock is a little ahead does not break the listening
+as long as rounds follow each other, it has listened since the first of them
+check-ins a check-in that is stamped ahead of the clock counts from the moment since which the worker listens
+check-ins a fault that is open explains the silence too, when nobody tests the node any more
+check-ins a node that is dead and does not check in is one fault
+check-ins a node that was silent long before the others is a fault of its own
+check-ins a node works and has not checked in for three minutes: it does not reach the panel
+check-ins nobody checks in any more: the panel, in one fault, and the nodes are waited for until then
+check-ins watchers that fall silent together with all nodes are explained by the panel
+check-ins without a watcher it is not known whether the node works, and it is a fault all the same
+details that cannot be read cost only the details
+failures in a row are counted from the first one, and a connection that works ends them
+failures in a row three are a fault and two are not
+in production the key of the bot never leaves the machine in the clear
+it begins at once, and then every 15 seconds
+it can be asked for at once, and while it is going on it is done once more
+it needs the database and nothing else, and takes the rest from the same keys as the API
+it says whether anybody is looking, because nothing found by nobody is no good news
+nothing secret is in it: no key of the bot or of a watcher, and not the words of a message
+of watchers it says whether anybody still tests the nodes
+one that takes longer is followed by the next, and never overlaps it
+results and sent messages go after 30 days, and faults stay
+results that do not belong to the same time a fault began when the last way was lost, and not when the first one was
+results that do not belong to the same time a node that is being tried again through a dead entry is affected too, when nobody waits for it any more
+results that do not belong to the same time a node that works again from one place is not yet broken from the other
+results that do not belong to the same time a result older than three minutes says nothing
+results that do not belong to the same time a watcher that has not tested since the failure began is waited for, for one round at most
+results that do not belong to the same time an entry is not called dead while it is not known whether its nodes work through another one
+results that do not belong to the same time one that tested after the failure began has its say at once
+results that do not belong to the same time the nodes that were not tested yet through an entry are waited for before it is called dead or alive
+results that do not belong to the same time when a watcher gets out again, the nodes that it has not tested since then are waited for
+results that do not belong to the same time when an entry works again, a node that was not tested through it since then is waited for
+silence a watcher from which everything fails is the fault, and no node is
+silence a watcher that was never heard is still being set up
+silence a watcher that was not heard for three minutes is a fault, and what it said last counts no more
+silence of all watchers: one message, and the nodes are neither broken nor fine
+silence of one watcher: a fault of the watcher, and no node is broken
+silence silence counts from the moment since which the worker has listened
+silence when all are silent nothing is known of the nodes: they are neither broken nor fine
+stopping waits for the one that is going on, and there is none after it
+the database is away between sending a message and noting it: it is noted later, and not sent again
+the database is away for five minutes: nobody is told that nodes are broken, and it goes on as soon as it is back
+the end of a fault a bad round between them begins it anew, and so does one of which nothing is known
+the end of a fault a node that works every other round is one fault that goes on
+the end of a fault comes after two good rounds and not after one, answers the first message, and says how long it took
+the end of a fault of one that comes and goes: three are told, then one message, and no more until an hour is quiet
+the end of a fault one that comes and goes ends after an hour without a fault
+the end of a fault two good rounds end it, at the time of the first one, and one does not
+the end of a fault when the clock was set back, the good time begins anew instead of lasting for ever
+the first message: what and how bad, since when, where, how many customers, and what to look at
+the fourth fault within an hour is one that comes and goes
+the password of the database is a secret
+the program does not start with a configuration that is wrong, and names what is wrong
+the program ends by itself when it is asked to, with everything done that it had begun
+the program killed between sending a message and noting it: it may come twice, and the fault is the same one
+the program killed between storing a message and sending it: the next one sends it, once
+times are those of the panel, and the day is named again when it is another one
+two workers at once, again and again: one fault, and one message for each thing that happens
+two workers one sends, and the other has nothing to send meanwhile
+what has become of a fault that is open a check-in is news by its time, and an old one is none
+what has become of a fault that is open a fault of a node is taken in by the one of its entry, and by another place of the same node
+what has become of a fault that is open a fault of a node that was hidden or deleted is dropped, and says which
+what has become of a fault that is open a fault that comes and goes is there as long as anything is wrong with the same thing
+what has become of a fault that is open a node is over from China only when a watcher in China says so
+what has become of a fault that is open a node that works again is over although one of its entries is dead
+what has become of a fault that is open a way through an entry is over only when that way was tested
+what has become of a fault that is open an entry is over when a node gets through it, and dropped when nobody tests it any more
+what has become of a fault that is open it is there, or gone, with the round that says so
+what has no faults a hidden node, and one that never checked in
+what has no faults they say nothing about an entry either
+what is broken now comes all at once, the newest first, with everything that is known about it
+what is not to be told a muted node has a fault that is kept and not told, until the mute ends
+what is not to be told a muted node is over before the mute ends: nothing is told at all
+what is not to be told a node that is deleted while its fault is open: the same, and its name is still known
+what is not to be told a node that is hidden while its fault is open: the fault ends, and is not called over
+what is not to be told a node with markup, a link and a line break in its name is told as it is, in one line
+what is not to be told the database takes no mute without an end, and none that is longer than 30 days
+what the watchers fetch and where the nodes check in a node that is dead and does not check in is told about once
+what the watchers fetch and where the nodes check in a node works and does not check in: it does not reach the panel
+what the watchers fetch and where the nodes check in a page is down: that is kept, and nobody is told, because every node works
+what the watchers fetch and where the nodes check in nobody reaches the panel: one message, and no node is blamed when it is back
+what was broken comes by page, from the one that ended last, and none twice
+what was tested before a silence of three minutes is not in a row with what comes after it
+when the clock jumps ahead an hour: nobody was silent for that long
+when the clock jumps back an hour while a fault is open: it goes on, and ends when the node works again
+when the clock jumps back an hour: nobody is blamed, and a node that dies afterwards is told about in time
+when the clock was set back, what is stamped later begins anew
+whenever a node dies, the message comes within 90 seconds of the first connection that fails
+where a fault is a measurement alone is no fault, because no customer goes that way
+where a fault is a node that fails only from a place outside of China: the way from there
+where a fault is a node that fails through every entry and from every place: the node
+where a fault is a node that has only the dead entry is explained by it, and a node that is dead itself is not
+where a fault is a node works from outside of China and not from inside: the way from China
+where a fault is a page that fails through every node while the other one works: the page, and no node
+where a fault is all nodes fail through one entry and work through another: the entry, with all of them affected
+where a fault is an entry that works from outside of China and for no node from inside: the way from China to it
+where a fault is everything fails from every place: every node
+where a fault is everything fails from one place only: the watcher there, and no node
+where a fault is everything fails from the only watcher that there is: the watcher, which nobody can confirm
+where a fault is nothing is wrong when everything works
+where a fault is one node fails through an entry that others get through: the way from the entry to this node
+where a fault is several nodes at one address that all fail: the address
+where a fault is two nodes that are dead behind two entries: the nodes, because nothing says that both entries are
+where a fault is what another watcher sees counts while one of them fails at everything
+where a fault is with one node, a failure is never the watcher
+where a fault is without a word from outside of China, the measurements say whether it is the way or the node
+where no node has ever checked in, nobody is missed
+whether more is to come a connection that failed once or twice and is being tried again
+whether more is to come a node that fails from one place and was not tested from the other since then
+whether more is to come a watcher or a node that should have spoken by now
+whether more is to come nothing when everything works, or has failed for certain
+while no node checks in, nodes are not heard; they are again from the next check-in on
+who is told nobody, when a setting is of no use: the log names the setting and not what it holds
+who is told nobody, when the chat of the operators is not set: faults are kept, and the log says so once
+who may ask, and what happens without a database
