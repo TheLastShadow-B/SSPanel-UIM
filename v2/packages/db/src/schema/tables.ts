@@ -137,6 +137,146 @@ export interface GiftCardTable {
   use_user: HasDefault<Int64>;
 }
 
+export interface HealthFaultTable {
+  /** bigint(20) unsigned */
+  id: HasDefault<Int64>;
+  /** enum('node','entry','china','watcher','page','panel'): Where it is; docs/health.md says what each one means */
+  place: 'node' | 'entry' | 'china' | 'watcher' | 'page' | 'panel';
+  /** varchar(270): What it is about, such as node:7, entry:192.0.2.1, watcher:2, page:1 or panel */
+  subject: string;
+  /** varchar(255): The name of the node or watcher when it began, because it may be gone; empty for the others */
+  subject_name: HasDefault<string>;
+  /** varchar(290): Place and subject while it is open, and NULL afterwards: so there is never more than one open fault of the same name */
+  open_name: Nullable<string>;
+  /** tinyint(1) unsigned: It comes and goes, and is over only after a quiet hour */
+  unstable: HasDefault<number>;
+  /** text: More about where it is, as JSON */
+  detail: string;
+  /** int(10) unsigned: The first thing that failed */
+  began_at: number;
+  /** int(10) unsigned: When it was certain */
+  opened_at: number;
+  /** bigint(20) unsigned: The first good round after the last bad one, and NULL while there is none */
+  good_news: Nullable<Int64>;
+  /** int(10) unsigned: Since when it has been good */
+  good_at: Nullable<number>;
+  /** int(10) unsigned: NULL while it is open */
+  ended_at: Nullable<number>;
+  /** enum('over','hidden','deleted','not_tested','taken_in'): over: it works again. hidden and deleted: what it was about is not there any more. not_tested: nobody uses this entry any more. taken_in: another fault explains it */
+  end_reason: Nullable<'over' | 'hidden' | 'deleted' | 'not_tested' | 'taken_in'>;
+  /** bigint(20) unsigned: The fault that explains it */
+  taken_in_by: Nullable<Int64>;
+  /** bigint(20) unsigned: The message by which the operator heard of it first; NULL when nobody was told. The message is removed after some weeks */
+  message_id: Nullable<Int64>;
+  /** int(10) unsigned: The last reminder */
+  reminded_at: Nullable<number>;
+}
+
+export interface HealthFaultNodeTable {
+  /** bigint(20) unsigned */
+  fault_id: Int64;
+  /** bigint(20) unsigned: The node; it may be gone */
+  node_id: Int64;
+  /** varchar(255): Its name at that time */
+  node_name: string;
+}
+
+export interface HealthMessageTable {
+  /** bigint(20) unsigned */
+  id: HasDefault<Int64>;
+  /** enum('begin','end','reminder') */
+  kind: 'begin' | 'end' | 'reminder';
+  /** text: Plain text, never markup: the names in it are data */
+  body: string;
+  /** bigint(20) unsigned: The message that this one answers */
+  reply_to: Nullable<Int64>;
+  /** int(10) unsigned */
+  created_at: number;
+  /** int(10) unsigned: How often it was refused for a reason of its own */
+  failures: HasDefault<number>;
+  /** int(10) unsigned: When it was refused last. How long it waits follows from the failures */
+  tried_at: Nullable<number>;
+  /** int(10) unsigned: NULL while it waits */
+  sent_at: Nullable<number>;
+  /** bigint(20): The number that Telegram gave it */
+  telegram_id: Nullable<Int64>;
+}
+
+export interface HealthMuteTable {
+  /** bigint(20) unsigned */
+  id: HasDefault<Int64>;
+  /** varchar(270): As in health_fault */
+  subject: string;
+  /** int(10) unsigned */
+  begins_at: number;
+  /** int(10) unsigned: At most 30 days after it begins */
+  ends_at: number;
+}
+
+export interface HealthResultTable {
+  /** int(10) unsigned */
+  watcher_id: number;
+  /** bigint(20) unsigned: The node; it may be gone */
+  node_id: Int64;
+  /** varchar(255): The address through which the node was tried, or its name when the name led to no address */
+  entry: string;
+  /** int(10) unsigned: When the round of the watchers began that it belongs to */
+  round: number;
+  /** int(10) unsigned: The last attempt */
+  tested_at: number;
+  /** enum('nothing','name','connection','sign_in','page'): How far the last attempt got: the name was found, the connection was open, the node let the customer in, a page came */
+  reached: 'nothing' | 'name' | 'connection' | 'sign_in' | 'page';
+  /** tinyint(1) unsigned: Whether the first of the two pages came; NULL when it was not tried */
+  page_1: Nullable<number>;
+  /** tinyint(1) unsigned: The same for the second one */
+  page_2: Nullable<number>;
+  /** int(10) unsigned: How long the last attempt took, when it worked */
+  took_ms: Nullable<number>;
+  /** int(10) unsigned: How many attempts in a row have failed; 0 when the last one worked */
+  failures: number;
+  /** int(10) unsigned: The first of the attempts in a row that failed, or that worked */
+  since: number;
+}
+
+export interface HealthRoundTable {
+  /** tinyint(3) unsigned */
+  id: number;
+  /** int(10) unsigned: The last round of the worker; 0 when there was none */
+  round_at: HasDefault<number>;
+  /** int(10) unsigned: Since when its rounds follow each other without a gap */
+  since: HasDefault<number>;
+  /** int(10) unsigned: Since when nodes check in again after all were silent; 0 while they are */
+  nodes_since: HasDefault<number>;
+}
+
+export interface HealthSenderTable {
+  /** varchar(16): telegram; others may follow */
+  way: string;
+  /** int(10) unsigned: How often in a row it has failed */
+  failures: HasDefault<number>;
+  /** int(10) unsigned: The first of these failures */
+  failing_since: Nullable<number>;
+  /** int(10) unsigned: The last of them */
+  tried_at: Nullable<number>;
+  /** int(10) unsigned: Nothing is sent this way for so many seconds after that */
+  wait_s: HasDefault<number>;
+}
+
+export interface HealthWatcherTable {
+  /** int(10) unsigned */
+  id: HasDefault<number>;
+  /** varchar(64): What the operator calls the place where it runs */
+  name: string;
+  /** tinyint(1) unsigned: Whether it tests the way from China */
+  in_china: number;
+  /** tinyint(1) unsigned: One that is switched off is not expected to say anything, and what it says does not count */
+  enabled: HasDefault<number>;
+  /** char(64): SHA-256 of its key; the key itself is stored nowhere */
+  key_hash: string;
+  /** int(10) unsigned: When it last said anything; 0 when it never did */
+  heard_at: HasDefault<number>;
+}
+
 export interface HourlyUsageTable {
   /** bigint(20) unsigned: 记录ID */
   id: HasDefault<Int64>;
@@ -762,6 +902,14 @@ export interface Tables {
   docs: DocsTable;
   email_queue: EmailQueueTable;
   gift_card: GiftCardTable;
+  health_fault: HealthFaultTable;
+  health_fault_node: HealthFaultNodeTable;
+  health_message: HealthMessageTable;
+  health_mute: HealthMuteTable;
+  health_result: HealthResultTable;
+  health_round: HealthRoundTable;
+  health_sender: HealthSenderTable;
+  health_watcher: HealthWatcherTable;
   hourly_usage: HourlyUsageTable;
   invoice: InvoiceTable;
   link: LinkTable;
