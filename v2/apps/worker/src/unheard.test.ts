@@ -60,3 +60,14 @@ test('Telegram may be away for five minutes before it is said, and then it is sa
   unheard.away('503', { since: now, now: now + 300 + hour });
   expect(said()).toMatchObject([{ minutes: 65 }]);
 });
+
+test('when it was heard in between, the next time is said as soon as it has lasted five minutes', () => {
+  const { unheard, said } = listen();
+  unheard.away('503', { since: now, now: now + 300 });
+  expect(said()).toHaveLength(1);
+  unheard.heard();
+  unheard.away('503', { since: now + 600, now: now + 899 });
+  expect(said()).toEqual([]);
+  unheard.away('503', { since: now + 600, now: now + 900 });
+  expect(said()).toMatchObject([{ minutes: 5 }]);
+});

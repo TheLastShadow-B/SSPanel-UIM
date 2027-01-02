@@ -6,6 +6,8 @@ import { sendMessage, type Outcome } from './telegram.ts';
 
 const way = 'telegram';
 
+/** Telegram can ask for a whole day. It is asked again after this time all the same, because one try does no harm. */
+const longestWait = 600;
 /** How long nothing is sent after so many failures in a row. */
 const waitOfWay = (failures: number): number => Math.min(15 * 2 ** (failures - 1), 120);
 /** How long a message waits that Telegram refused so many times, while others go out. */
@@ -20,6 +22,7 @@ const senderRow = z.object({
 });
 type SenderState = z.output<typeof senderRow>;
 const waitingRow = z.object({ id, failures: z.int(), tried_at: z.int().nullable(), created_at: z.int() });
+type Waiting = z.output<typeof waitingRow>;
 const messageRow = z.object({
   body: z.string(),
   reply_to_telegram: z.string().transform(Number).pipe(z.int()).nullable(),
@@ -49,6 +52,8 @@ export class Sender {
   readonly #limitMs: number;
   /** What went out while the database could not note it. */
   #unnoted: Sent | undefined;
+  /** Why the last message did not go out. */
+  #reason = 'it took none before this worker began';
   #isStopped = false;
 
   constructor(options: {
@@ -97,25 +102,43 @@ export class Sender {
   /** Sends the oldest message that is due. Returns whether another one may follow it. */
   async #sendOldest(trx: Unit, sender: SenderState): Promise<boolean> {
     const now = this.#now();
-    if (!isDue(sender.tried_at, sender.wait_s, now)) return false;
     const waiting = await trx
       .selectFrom('health_message')
       .select(['id', 'failures', 'tried_at', 'created_at'])
       .where('sent_at', 'is', null)
       .orderBy('id')
       .execute();
-    if (waiting.length === 0) return false;
     const messages = waiting.map((row) => waitingRow.parse(row));
-    const { recipient, reason: nobody } = await readRecipient(trx);
-    if (!recipient) {
-      this.#unheard.missed(nobody, { messages: messages.map(({ id }) => id) }, now);
-      return false;
+    if (messages.length > 0) {
+      const { recipient, reason: nobody } = await readRecipient(trx);
+      if (!recipient) {
+        this.#unheard.missed(nobody, { messages: messages.map(({ id }) => id) }, now);
+        return false;
+      }
+      const next = isDue(sender.tried_at, sender.wait_s, now)
+        ? messages.find(({ failures, tried_at }) => isDue(tried_at, failures === 0 ? 0 : waitOfMessage(failures), now))
+        : undefined;
+      if (next) return this.#try(trx, { sender, messages, next, recipient });
     }
-    const next = messages.find(({ failures, tried_at }) =>
-      isDue(tried_at, failures === 0 ? 0 : waitOfMessage(failures), now),
-    );
-    if (!next) return false;
+    this.#sayWhetherHeard(sender, messages, now);
+    return false;
+  }
 
+  /** Sends this message and notes what came of it. Returns whether another one may follow it. */
+  async #try(
+    trx: Unit,
+    {
+      sender,
+      messages,
+      next,
+      recipient,
+    }: {
+      readonly sender: SenderState;
+      readonly messages: readonly Waiting[];
+      readonly next: Waiting;
+      readonly recipient: Recipient;
+    },
+  ): Promise<boolean> {
     const outcome = await this.#deliver(trx, next.id, recipient);
     if (outcome.result === 'sent') {
       this.#unnoted = { message: next.id, telegramId: outcome.telegramId, at: this.#now() };
@@ -127,18 +150,32 @@ export class Sender {
     const at = this.#now();
     const isRefused = outcome.result === 'refused';
     const failures = (isRefused ? next.failures : sender.failures) + 1;
-    const wait = isRefused ? waitOfMessage(failures) : (outcome.waitSeconds ?? waitOfWay(failures));
+    const wait = isRefused
+      ? waitOfMessage(failures)
+      : Math.min(outcome.waitSeconds ?? waitOfWay(failures), longestWait);
     const { reason } = outcome;
+    this.#reason = reason;
     this.#log.warn({ message: next.id, reason, failures, seconds: wait }, 'Telegram did not take a message');
     if (isRefused) {
       await trx.updateTable('health_message').set({ failures, tried_at: at }).where('id', '=', next.id).execute();
-      this.#unheard.away(reason, { since: next.created_at, now: at });
       return true;
     }
     const since = sender.failing_since !== null && sender.failing_since <= at ? sender.failing_since : at;
-    await this.#keep(trx, { failures, failing_since: since, tried_at: at, wait_s: wait });
-    this.#unheard.away(reason, { since, now: at });
+    const state: SenderState = { failures, failing_since: since, tried_at: at, wait_s: wait };
+    await this.#keep(trx, state);
+    this.#sayWhetherHeard(state, messages, at);
     return false;
+  }
+
+  /**
+   * Says it loudly when the operator has heard nothing for too long. Every round of sending ends with this, whether or
+   * not it tried anything: a wait can be long, and nobody would know meanwhile.
+   */
+  #sayWhetherHeard(sender: SenderState, messages: readonly Waiting[], now: number): void {
+    const failed = messages.flatMap(({ failures, created_at }) => (failures > 0 ? [created_at] : []));
+    const since = [...(sender.failing_since === null ? [] : [sender.failing_since]), ...failed];
+    if (messages.length === 0 || since.length === 0) this.#unheard.heard();
+    else this.#unheard.away(this.#reason, { since: Math.min(...since), now });
   }
 
   /** The state of this way, which nobody else has until the transaction ends. Undefined: somebody is sending just now. */
@@ -187,10 +224,7 @@ export class Sender {
       .execute();
   }
 
-  async #keep(
-    trx: Unit,
-    state: { failures: number; failing_since: number | null; tried_at: number | null; wait_s: number },
-  ): Promise<void> {
+  async #keep(trx: Unit, state: SenderState): Promise<void> {
     await trx.updateTable('health_sender').set(state).where('way', '=', way).execute();
   }
 }

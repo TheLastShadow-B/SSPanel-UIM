@@ -1,9 +1,9 @@
 import { healthTimes } from '@panel/core';
 import type { Log } from '@panel/program';
+import { Hourly } from './hourly.ts';
 
 /** Telegram may be away for a moment. After so long the operator hears nothing of faults, and somebody has to say so. */
 const loudAfter = 300;
-const loudAgainAfter = 3600;
 
 /** Faults that began, that are still open and that are over, and messages that wait. */
 const things = ['began', 'open', 'over', 'messages'] as const;
@@ -24,7 +24,7 @@ export class Unheard {
   #reason: string | undefined;
   /** When each thing was said to be missed. */
   readonly #said = new Map<string, number>();
-  #loudAt: number | undefined;
+  readonly #away = new Hourly();
 
   constructor(log: Log) {
     this.#log = log;
@@ -58,10 +58,13 @@ export class Unheard {
 
   /** Telegram takes no message. `since`: from when on the operator could not hear something. */
   away(reason: string, { since, now }: { readonly since: number; readonly now: number }): void {
-    if (now - since < loudAfter) return;
-    if (this.#loudAt !== undefined && this.#loudAt <= now && now - this.#loudAt < loudAgainAfter) return;
-    this.#loudAt = now;
+    if (now - since < loudAfter || !this.#away.isDue(now)) return;
     const minutes = Math.floor((now - since) / 60);
     this.#log.error({ reason, minutes }, 'nobody hears of faults: Telegram takes no message');
+  }
+
+  /** Nothing waits that Telegram did not take. */
+  heard(): void {
+    this.#away.reset();
   }
 }

@@ -14,7 +14,7 @@ const bad = z.object({
   ok: z.literal(false),
   description: z.string().catch(''),
   parameters: z
-    .object({ retry_after: z.int().min(1).max(86_400).optional().catch(undefined) })
+    .object({ retry_after: z.int().min(1).optional().catch(undefined) })
     .optional()
     .catch(undefined),
 });
