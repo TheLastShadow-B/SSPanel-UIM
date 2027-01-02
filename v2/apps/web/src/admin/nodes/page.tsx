@@ -4,6 +4,7 @@ import { emptyList } from '../../components/data-table/address.ts';
 import { rulesOf, useListAddress, useOpenItem } from '../../components/data-table/use-list-address.ts';
 import { NewsReader, useNews } from '../../components/news.tsx';
 import type { Neighbours } from '../../components/side-panel.tsx';
+import { useIsSigningIn } from '../../session/context.ts';
 import { PageHeader } from '../../shell/page-header.tsx';
 import { useWording } from '../wording/index.ts';
 import { Beside } from './beside.tsx';
@@ -41,8 +42,16 @@ export function Page() {
   const [neighbours, setNeighbours] = useState<Neighbours>({ previous: null, next: null });
   const news = useNews(known?.at, known ? newsText(known.news, openId, words.news) : '', openId !== null);
 
+  const isSigningIn = useIsSigningIn();
   const freshness = known && (
-    <Freshness nodes={nodes} at={known.at} isAsking={query.isFetching} error={query.error} onSignIn={ask} />
+    <Freshness
+      nodes={nodes}
+      at={known.at}
+      isAsking={query.isFetching}
+      isSigningIn={isSigningIn}
+      error={query.error}
+      onSignIn={ask}
+    />
   );
   return (
     <div className="flex">

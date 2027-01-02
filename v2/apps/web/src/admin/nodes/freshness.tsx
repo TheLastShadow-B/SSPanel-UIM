@@ -26,6 +26,7 @@ export function Freshness({
   nodes,
   at,
   isAsking,
+  isSigningIn,
   error,
   onSignIn,
   className,
@@ -35,6 +36,8 @@ export function Freshness({
   readonly at: number;
   /** The next question is on its way. */
   readonly isAsking: boolean;
+  /** It is not: it waits for somebody to sign in again, in a window that has all that is needed for that. */
+  readonly isSigningIn: boolean;
   /** Why the last question has no answer. */
   readonly error: unknown;
   readonly onSignIn: () => void;
@@ -49,10 +52,10 @@ export function Freshness({
   const isOld = isFault || (age > freshFor && (error !== null || isLate));
   const isWaiting = !isOld && nodes.some((node) => node.isAwaited);
   const why =
-    error === null
-      ? words.asking
-      : isSignedOut(error)
-        ? words.signedOut
+    isSigningIn || isSignedOut(error)
+      ? words.signedOut
+      : error === null
+        ? words.asking
         : isBusy(error)
           ? words.busy
           : error instanceof ApiProblem && error.status === 0
@@ -79,7 +82,7 @@ export function Freshness({
               </span>
               {words.end}
             </span>
-            {isSignedOut(error) && (
+            {isSignedOut(error) && !isSigningIn && (
               <Button variant="link" className="h-12 px-2" onClick={onSignIn}>
                 {wording.signIn.again}
               </Button>

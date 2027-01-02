@@ -1,11 +1,11 @@
 /** What a page can do without for a moment. Its code comes after the page, so that the page itself is there sooner. */
 import { CatchBoundary } from '@tanstack/react-router';
-import { lazy, Suspense, useEffect, useState, useSyncExternalStore } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import User from 'reicon-react/icons/User';
 import { Icon } from '../components/icon.tsx';
 import { useMessages } from '../components/toaster.tsx';
 import { useComponentWording } from '../components/wording.ts';
-import { useSession } from '../session/context.ts';
+import { useIsSigningIn, useSession } from '../session/context.ts';
 import { Button } from '../ui/button.tsx';
 import type { ShellWording } from '../wording/create.ts';
 import type { OtherApp } from './gate.tsx';
@@ -54,10 +54,10 @@ const SignInWindow = lazy(loadWindow);
  * another page meanwhile hears that what they changed was not saved.
  */
 export function AskAgain() {
-  const { request, onLeftBehind } = useSession();
+  const { onLeftBehind } = useSession();
   const { warn } = useMessages();
   const { leftBehind } = useComponentWording().signIn;
-  const isOpen = useSyncExternalStore(request.subscribe, request.isOpen);
+  const isOpen = useIsSigningIn();
   const [wasOpen, setWasOpen] = useState(false);
   if (isOpen && !wasOpen) setWasOpen(true);
   useEffect(() => {
@@ -85,7 +85,7 @@ export function AskAgain() {
 /** The window cannot be shown. The request fails then, and says itself that the session has ended. */
 function GiveUp() {
   const { request } = useSession();
-  const isOpen = useSyncExternalStore(request.subscribe, request.isOpen);
+  const isOpen = useIsSigningIn();
   useEffect(() => {
     if (isOpen) request.answer(false);
   }, [isOpen, request]);

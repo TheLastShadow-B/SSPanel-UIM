@@ -6,7 +6,7 @@ import { count, expectSignInWindow, hearAll, signInAgain, signInWindow } from '.
 export default flow({
   goal: 'The session ends while a node is open. The operator signs in again over it, and the list goes on.',
   run: async (stage) => {
-    const { world, picture, named } = stage;
+    const { world, size, picture, named } = stage;
     await onlyNodes(world, [
       { id: 1, name: '一号' },
       { id: 2, name: '二号' },
@@ -26,6 +26,9 @@ export default flow({
     await hearAll(page);
     expect(count(operator, statusRequest)).toBe(asked);
     await expect(openNode(page)).toBeAttached();
+    // below it the page says what is so, and not that an answer is on its way. It is nothing for a screen reader now
+    const words = (size.isPhone ? openNode(page) : page).locator('[aria-label="状态更新"]');
+    await expect(words).toHaveText(/^登录已失效，这是\s*1 小时前\s*的状态。$/);
 
     // closed: the page says what it shows, on a phone over the node, and does not bring the window back by itself
     await signInWindow(page).getByRole('button', { name: '关闭', exact: true }).click();
