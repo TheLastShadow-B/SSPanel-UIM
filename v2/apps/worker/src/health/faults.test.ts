@@ -403,6 +403,19 @@ describe('a node that fails from one of three watchers in every other round', ()
     },
   );
 
+  test.each([1, 3])('for three minutes, number %i: the fault began when it failed first', async (failing) => {
+    await beginWith(1, 3, 4);
+    world.path = ({ watcher, node }) => (watcher === failing && node === 2 && isBad() ? 'name' : 'page');
+    world.forgetFailures();
+    await world.pass(180);
+    world.path = works;
+    await world.pass(180);
+    const [fault, ...others] = await world.faults();
+    expect(others).toEqual([]);
+    expect(fault).toMatchObject({ subject: 'node:2', end_reason: 'over', began_at: world.firstFailure });
+    expect((fault?.ended_at ?? 0) - (fault?.began_at ?? 0)).toBeGreaterThan(120);
+  });
+
   test.each([1, 2])('number %i of two in China: what the other one says does not end it', async (failing) => {
     await beginWith(1, 2, 3);
     world.path = ({ watcher, node }) => (watcher === failing && node === 2 && isBad() ? 'name' : 'page');

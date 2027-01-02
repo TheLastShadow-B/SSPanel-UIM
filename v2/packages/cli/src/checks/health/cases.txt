@@ -13,6 +13,9 @@ Telegram does not take a message away for 40 minutes, and it gives no answer at 
 Telegram does not take a message away for 40 minutes, and it hangs up (2400 s): when it is back, everything comes within two minutes, once
 Telegram does not take a message away for 40 minutes, and it hangs up (2430 s): when it is back, everything comes within two minutes, once
 Telegram does not take a message away for ten minutes: the log says loudly that nobody hears anything, and the message comes afterwards
+Telegram does not take a message away while the message is tried, and back right after it: it comes within two minutes all the same
+Telegram does not take a message every answer about a message is lost, and every other one about the bot: at most 13 come in the first hour
+Telegram does not take a message every answer about a message is lost: it comes every ten minutes during its first hour, and then every hour
 Telegram does not take a message every answer is lost, and the node works again meanwhile: from then on only that comes again
 Telegram does not take a message it gives no answer: the message is tried again, and the next round is not held up
 Telegram does not take a message it takes the message and its answer comes too late for the gateway, and no other one: the same one comes less and less often
@@ -25,6 +28,11 @@ Telegram does not take a message it takes the message and its answer makes no se
 Telegram does not take a message it takes the message and its answer makes no sense: the same one comes less and less often
 Telegram does not take a message it was refused, and the node works again meanwhile: nobody hears afterwards that it is broken
 Telegram does not take a message its answer was lost, and the node works again meanwhile: nobody hears afterwards that it is broken
+Telegram does not take a message only messages fail, a gateway answers with a page, for 2400 s: when they do not any more, the message is there within ten minutes
+Telegram does not take a message only messages fail, a gateway answers with a page, for 2760 s: when they do not any more, the message is there within ten minutes
+Telegram does not take a message only messages fail, a gateway answers with a page, for 3600 s: when they do not any more, the message is there within ten minutes
+Telegram does not take a message only messages fail, there is no answer at all, for 2400 s: when they do not any more, the message is there within ten minutes
+Telegram does not take a message the answer about one message is lost each time, and others go out every three minutes: it comes at most 13 times in an hour
 Telegram does not take a message the answer about one message is lost each time, and others go out: each brings it once more at most
 Telegram may be away for five minutes before it is said, and then it is said every hour
 a chat: " -1001234567890 "
@@ -38,8 +46,13 @@ a fault of a node that its entry explains is taken in by the one of the entry
 a letter with hundreds of marks on it, or one that is cut in half, does not spoil the message
 a message about hundreds of nodes fits into one of Telegram, and counts those that it does not name
 a message goes out as plain text in letters of every kind, whole
+a message in doubt, when Telegram answers again goes on waiting when it is due by then all the same
+a message in doubt, when Telegram answers again hurries three times within an hour, and not once more
+a message in doubt, when Telegram answers again is due at once when it was tried two minutes ago, and otherwise when that is so
 a message is stored before it is sent
 a message says how many customers used the node in the last hour, each of them once
+a message that failed waits longer and longer, up to an hour, when it was refused
+a message that failed waits ten minutes at most when it is in doubt, and an hour when it has been so for an hour
 a message that still waits after 30 days is not thrown away
 a message waits long enough for every watcher to have come round
 a mute ends by itself
@@ -88,6 +101,8 @@ a node fails from one of two watchers outside of China, and the other one gets t
 a node fails from one of two watchers outside of China, and the other one gets through it works for half a minute, and then the one that saw it is switched off: the recovery is not confirmed
 a node fails from one of two watchers outside of China, and the other one gets through the one that saw it falls silent: it stays open without a reminder, and after an hour nobody watches it
 a node that dies just after a good try is told about in time, when every try takes as long as it may
+a node that fails from one of three watchers in every other round for three minutes, number 1: the fault began when it failed first
+a node that fails from one of three watchers in every other round for three minutes, number 3: the fault began when it failed first
 a node that fails from one of three watchers in every other round number 1 of two in China: what the other one says does not end it
 a node that fails from one of three watchers in every other round number 1 of 上海, 东京 and 法兰克福: one fault that goes on, in the right place
 a node that fails from one of three watchers in every other round number 2 of two in China: what the other one says does not end it

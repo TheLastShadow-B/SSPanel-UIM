@@ -188,6 +188,8 @@ export interface HealthHeldTable {
   node_id: Int64;
   /** int(10) unsigned: For how long that was so, altogether. After a round of the watchers nobody waits any more */
   seconds: number;
+  /** int(10) unsigned: When it failed first in this trouble. That is when its fault began, if it becomes one */
+  began_at: number;
   /** int(10) unsigned: When it was so last. The row goes when the trouble is over, or is a fault that is open */
   held_at: number;
 }

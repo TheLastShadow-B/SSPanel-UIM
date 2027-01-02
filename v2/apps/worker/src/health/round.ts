@@ -66,12 +66,12 @@ async function noteHeld(
   db: Unit,
   held: readonly number[],
   {
-    before,
+    facts: { held: before, tests },
     passed,
     now,
     open: faults,
   }: {
-    readonly before: Facts['held'];
+    readonly facts: Facts;
     readonly passed: number;
     readonly now: number;
     readonly open: readonly OpenFault[];
@@ -93,11 +93,11 @@ async function noteHeld(
     .execute();
   const nodes = held.filter((node) => !isKnown(node));
   if (nodes.length === 0) return;
-  const rows = nodes.map((node) => ({
-    node_id: BigInt(node),
-    seconds: (before.get(node) ?? 0) + passed,
-    held_at: now,
-  }));
+  const rows = nodes.map((node) => {
+    const failing = tests.filter((test) => test.node === node && test.failures > 0).map(({ since }) => since);
+    const { seconds, beganAt } = before.get(node) ?? { seconds: 0, beganAt: Math.min(now, ...failing) };
+    return { node_id: BigInt(node), seconds: seconds + passed, began_at: beganAt, held_at: now };
+  });
   await db.replaceInto('health_held').values(rows).execute();
 }
 
@@ -107,6 +107,12 @@ function nameOf({ subject }: Finding, { nodes, watchers }: Facts): string {
   if (kind === 'entry') return rest;
   const named = kind === 'node' ? nodes : kind === 'watcher' ? watchers : [];
   return named.find(({ id }) => id === Number(rest))?.name ?? '';
+}
+
+/** When a fault began: with the first failure of the same trouble, also when it worked again in between. */
+function beginningOf({ place, subject, since }: Finding, { held }: Facts): number {
+  const trouble = place === 'panel' ? undefined : [...held].find(([node]) => subject === `node:${node}`)?.[1];
+  return Math.min(since, trouble?.beganAt ?? since);
 }
 
 /** Stores faults that are new, and returns them as they are then. */
@@ -124,6 +130,7 @@ async function open(db: Unit, findings: readonly Finding[], facts: Facts, now: n
   const made = findings.map((finding) => ({
     finding,
     name: nameOf(finding, facts),
+    beganAt: beginningOf(finding, facts),
     unstable: isUnstable(
       (begun.get(finding.subject) ?? []).map(({ opened_at }) => opened_at),
       now,
@@ -132,14 +139,14 @@ async function open(db: Unit, findings: readonly Finding[], facts: Facts, now: n
   await db
     .insertInto('health_fault')
     .values(
-      made.map(({ finding, name, unstable }) => ({
+      made.map(({ finding, name, beganAt, unstable }) => ({
         place: finding.place,
         subject: finding.subject,
         subject_name: name,
         open_name: faultName(finding),
         unstable: Number(unstable),
         detail: JSON.stringify(finding.detail),
-        began_at: finding.since,
+        began_at: beganAt,
         opened_at: now,
       })),
     )
@@ -150,12 +157,12 @@ async function open(db: Unit, findings: readonly Finding[], facts: Facts, now: n
     .where('open_name', 'in', findings.map(faultName))
     .execute();
   const ids = new Map(rows.map(({ id, open_name }) => [open_name, rowId.parse(id)]));
-  return made.map(({ finding, name, unstable }) => {
+  return made.map(({ finding, name, beganAt, unstable }) => {
     const id = ids.get(faultName(finding));
     if (id === undefined) throw new Error('a fault that was just stored is not there');
     return {
       ...{ id, place: finding.place, subject: finding.subject, name, unstable, detail: finding.detail },
-      ...{ beganAt: finding.since, openedAt: now, goodNews: null, goodAt: null, messageId: null, remindedAt: null },
+      ...{ beganAt, openedAt: now, goodNews: null, goodAt: null, messageId: null, remindedAt: null },
       affected: new Map(),
     };
   });
@@ -281,7 +288,7 @@ export async function doRound(
       const begun = await open(trx, newOnes(diagnosis, facts.open), facts, now);
       const all = [...facts.open, ...begun];
       const passed = Math.min(Math.max(now - before.roundAt, 0), healthTimes.look);
-      await noteHeld(trx, diagnosis.held, { before: facts.held, passed, now, open: all });
+      await noteHeld(trx, diagnosis.held, { facts, passed, now, open: all });
       const judged = await affect(
         trx,
         all.map((fault) => ({ fault, judgement: diagnosis.judge(fault) })),

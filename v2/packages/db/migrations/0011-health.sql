@@ -38,6 +38,7 @@ CREATE TABLE IF NOT EXISTS health_result (
 CREATE TABLE IF NOT EXISTS health_held (
   node_id bigint(20) unsigned NOT NULL COMMENT 'The node; it may be gone',
   seconds int(10) unsigned NOT NULL COMMENT 'For how long that was so, altogether. After a round of the watchers nobody waits any more',
+  began_at int(10) unsigned NOT NULL COMMENT 'When it failed first in this trouble. That is when its fault began, if it becomes one',
   held_at int(10) unsigned NOT NULL COMMENT 'When it was so last. The row goes when the trouble is over, or is a fault that is open',
   PRIMARY KEY (node_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

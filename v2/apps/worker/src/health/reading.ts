@@ -32,7 +32,7 @@ const watcherRow = z.object({
   off_until: whole.nullable(),
   awake_since: whole,
 });
-const heldRow = z.object({ node_id: nodeId, seconds: whole, held_at: whole });
+const heldRow = z.object({ node_id: nodeId, seconds: whole, began_at: whole, held_at: whole });
 const nodeRow = z.object({ id: nodeId, name: z.string(), type: whole, node_heartbeat: whole });
 const resultRow = z.object({
   watcher_id: whole,
@@ -103,7 +103,7 @@ export interface Facts {
     readonly since: number;
   }[];
   /** Nodes about which something was undecided just now, and for how long altogether. */
-  readonly held: ReadonlyMap<number, number>;
+  readonly held: ReadonlyMap<number, { readonly seconds: number; readonly beganAt: number }>;
   readonly nodes: readonly {
     readonly id: number;
     readonly name: string;
@@ -126,7 +126,7 @@ export async function readFacts(db: Unit, { now, log }: { readonly now: number; 
     .selectFrom('health_watcher')
     .select(['id', 'name', 'in_china', 'heard_at', 'off_from', 'off_until', 'awake_since'])
     .execute();
-  const held = await db.selectFrom('health_held').select(['node_id', 'seconds', 'held_at']).execute();
+  const held = await db.selectFrom('health_held').select(['node_id', 'seconds', 'began_at', 'held_at']).execute();
   const nodes = await db.selectFrom('node').select(['id', 'name', 'type', 'node_heartbeat']).execute();
   const faults = db
     .selectFrom('health_fault')
@@ -214,7 +214,7 @@ export async function readFacts(db: Unit, { now, log }: { readonly now: number; 
       held
         .map((row) => heldRow.parse(row))
         .filter(({ held_at }) => Math.abs(now - held_at) <= healthTimes.sameTrouble)
-        .map(({ node_id, seconds }) => [node_id, seconds]),
+        .map(({ node_id, seconds, began_at }) => [node_id, { seconds, beganAt: began_at }]),
     ),
     nodes: nodes.map((row) => {
       const { id, name, type, node_heartbeat } = nodeRow.parse(row);
@@ -257,7 +257,7 @@ export const seenBy = (
   watchers: facts.watchers,
   // one that was never heard is still being set up
   off: facts.off.filter(({ heardAt }) => heardAt > 0),
-  held: facts.held,
+  held: new Map([...facts.held].map(([node, { seconds }]) => [node, seconds])),
   nodes: facts.nodes.map((node) => ({ ...node, carriers: carriers(node.id) })),
   tests: facts.tests,
   open: facts.open,
