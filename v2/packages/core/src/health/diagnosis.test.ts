@@ -716,14 +716,24 @@ describe('what has become of a fault that is open', () => {
       expect(diagnose(seen({ tests })).judge(entry)).toEqual({ state: 'dropped', reason: 'not_tested' });
     });
 
+    test('is not forgotten either when it fails from somewhere else meanwhile', () => {
+      const tests = [
+        ...direct([1, 2, 3], (watcher, node) => watcher === abroad && node === 2),
+        ...direct([1, 2, 3], () => false).map((one) => ({ ...one, watcher: third })),
+      ].map((one) => (one.watcher === inside ? { ...one, at: now - 900, since: now - 900 } : one));
+      const watchers = [watcherOf(inside, { heardAt: now - 900 }), watcherOf(abroad), watcherOf(third)];
+      const diagnosis = diagnose(seen({ tests, watchers, open: [china] }));
+      expect(diagnosis.judge(china)).toEqual({ state: 'taken_in', by: 'watcher/node:2' });
+      // so the one that takes it in is not over before the first one is back
+      expect(diagnosis.findings.get('watcher/node:2')?.detail.watchers).toEqual([inside, abroad]);
+    });
+
     test('is not forgotten while it is silent and another one fails too', () => {
       const tests = direct([1, 2, 3], (watcher, node) => watcher === inside && node === 2);
       const watchers = [watcherOf(inside), watcherOf(abroad), watcherOf(third, { inChina: true, heardAt: now - 900 })];
       const old = direct([2], () => true).map((one) => ({ ...one, watcher: third, at: now - 900 }));
-      const judged = diagnose(seen({ tests: [...tests, ...old], watchers })).judge({
-        ...china,
-        detail: { watchers: [inside, third] },
-      });
+      const open = { ...china, detail: { watchers: [inside, third] } };
+      const judged = diagnose(seen({ tests: [...tests, ...old], watchers, open: [open] })).judge(open);
       expect(judged).toMatchObject({ state: 'present', finding: { detail: { watchers: [inside, third] } } });
     });
   });

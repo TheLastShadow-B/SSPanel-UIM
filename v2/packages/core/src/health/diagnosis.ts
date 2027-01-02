@@ -67,7 +67,7 @@ export interface Seen {
   /** Of the last minutes, and the last ones of whatever an open fault is about that only some watchers saw. */
   readonly tests: readonly Tested[];
   /** The faults that are open. They explain things too. */
-  readonly open: readonly Named[];
+  readonly open: readonly Open[];
 }
 
 interface Named {
@@ -213,6 +213,7 @@ class Round {
     this.#lookAtEntries();
     for (const [node, tests] of groupBy(this.#tests, (test) => test.node)) this.#lookAtNode(node, tests);
     for (const node of seen.nodes) this.#lookAtCheckIn(node);
+    for (const open of seen.open) this.#rememberThoseAway(open);
     this.isSettling = this.#isMoreToCome();
   }
 
@@ -524,7 +525,7 @@ class Round {
 
   judge(open: Open): Judgement {
     const exact = this.findings.get(faultName(open));
-    if (exact) return { state: 'present', finding: this.#withThoseAway(open, exact) };
+    if (exact) return { state: 'present', finding: exact };
     if (open.unstable === true) {
       const same = [...this.findings.values()].find(({ subject }) => subject === open.subject);
       if (same) return { state: 'present', finding: same };
@@ -566,14 +567,20 @@ class Round {
     return { tests: said, away: away.map((one) => one.id) };
   }
 
-  /** It is there, and nobody forgets those that saw it too and say nothing for now. */
-  #withThoseAway(open: Open, finding: Finding): Finding {
+  /**
+   * It is there as others see it now. Nobody forgets those that saw it too and say nothing for now, also when it is in
+   * another place than before.
+   */
+  #rememberThoseAway(open: Open): void {
     const away = this.#thoseWhoSawIt(open)?.away ?? [];
-    if (away.length === 0) return finding;
-    return {
-      ...finding,
-      detail: { ...finding.detail, watchers: numbers([...(finding.detail.watchers ?? []), ...away]) },
-    };
+    if (away.length === 0) return;
+    for (const place of faultPlaces.filter(isOfSome)) {
+      const name = faultName({ place, subject: open.subject });
+      const finding = this.findings.get(name);
+      if (!finding) continue;
+      const watchers = numbers([...(finding.detail.watchers ?? []), ...away]);
+      this.findings.set(name, { ...finding, detail: { ...finding.detail, watchers } });
+    }
   }
 
   /** What those say who saw it. Undefined: everybody can say something about it. */

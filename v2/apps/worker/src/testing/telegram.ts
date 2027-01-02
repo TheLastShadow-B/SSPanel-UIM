@@ -40,6 +40,20 @@ const good: Behaviour = ({ take, response }) => {
   response.writeHead(200, { 'content-type': 'application/json' });
   response.end(JSON.stringify({ ok: true, result: { message_id: take(), date: 0, chat: { id: -1, type: 'group' } } }));
 };
+/** What a gateway says that stands before Telegram and does not reach it. */
+export const pageOfGateway =
+  (status: number): Behaviour =>
+  ({ response }) => {
+    response.writeHead(status, { 'content-type': 'text/html' });
+    response.end(`<html>${status}</html>`);
+  };
+
+/** It takes the message, and then the connection breaks. */
+export const losesAnswer: Behaviour = ({ take, response }) => {
+  take();
+  response.destroy();
+};
+
 /** What it says when it is asked who the bot is, which changes nothing. */
 export const saysWhoItIs: Behaviour = ({ response }) => {
   response.writeHead(200, { 'content-type': 'application/json' });

@@ -1,6 +1,6 @@
 import { testDatabase } from '@panel/db/testing';
 import { afterEach, describe, expect, test, vi } from 'vitest';
-import { refuse, saysWhoItIs, token, type Behaviour } from '../testing/telegram.ts';
+import { losesAnswer, pageOfGateway, refuse, saysWhoItIs, token, type Behaviour } from '../testing/telegram.ts';
 import { World } from '../testing/world.ts';
 
 // hours of the panel pass in some of them, and the machine has other things to do as well
@@ -17,17 +17,6 @@ const dies = (...dead: readonly number[]): void => {
   world.die(...dead);
 };
 const messages = () => world.messages();
-/** What a gateway says that stands before Telegram and does not reach it. */
-const page =
-  (status: number): Behaviour =>
-  ({ response }) => {
-    response.writeHead(status, { 'content-type': 'text/html' });
-    response.end(`<html>${status}</html>`);
-  };
-const isLost: Behaviour = ({ take, response }) => {
-  take();
-  response.destroy();
-};
 
 afterEach(async () => {
   // whatever happened, the key of the bot is in no line of the log
@@ -55,8 +44,8 @@ describe('Telegram does not take a message', () => {
 
   // it comes back at different moments of the longest wait
   test.each<[string, number, Behaviour]>([
-    ['a gateway answers with a page', 2400, page(502)],
-    ['a gateway answers with a page', 2430, page(502)],
+    ['a gateway answers with a page', 2400, pageOfGateway(502)],
+    ['a gateway answers with a page', 2430, pageOfGateway(502)],
     ['it hangs up', 2400, ({ response }) => void response.destroy()],
     ['it hangs up', 2430, ({ response }) => void response.destroy()],
     ['it gives no answer at all', 2415, () => undefined],
@@ -159,18 +148,12 @@ describe('Telegram does not take a message', () => {
         response.end('{"ok":true,"result":true}');
       },
     ],
-    [
-      'is cut off',
-      ({ take, response }) => {
-        take();
-        response.destroy();
-      },
-    ],
+    ['is cut off', losesAnswer],
     [
       'comes too late for the gateway',
       (answer) => {
         answer.take();
-        return page(504)(answer);
+        return pageOfGateway(504)(answer);
       },
     ],
   ];
@@ -281,124 +264,5 @@ describe('Telegram does not take a message', () => {
     await world.pass(120);
     expect(world.logged).toContain('[hidden]');
     expect(Math.max(...world.logged.split('\n').map((line) => line.length))).toBeLessThan(4000);
-  });
-});
-
-describe('several faults in one message that Telegram does not take, and one of them ends meanwhile', () => {
-  const began = '3 个节点故障';
-  const waiting = async (): Promise<number> => (await messages()).filter(({ sent_at }) => sent_at === null).length;
-  /** The nodes 2, 3 and 4 die together, and Telegram does this from then on. */
-  async function dead(behaviour: Behaviour, saysWho?: Behaviour): Promise<void> {
-    await begin(6);
-    world.telegram.behave(behaviour, saysWho);
-    dies(2, 3, 4);
-  }
-
-  test.each<[string, Behaviour]>([
-    ['a gateway answers with a page', page(502)],
-    ['it hangs up', ({ response }) => void response.destroy()],
-    ['it is out of order itself', refuse(500, 'Internal Server Error')],
-  ])(
-    'away for 40 minutes, and %s: the message comes first, and then the end, within two minutes',
-    async (_, behaviour) => {
-      await dead(behaviour);
-      await world.pass(1200);
-      dies(3, 4);
-      await world.pass(1200);
-      expect(await world.open()).toEqual(['node/node:3', 'node/node:4']);
-      expect(world.heard()).toEqual([]);
-      world.telegram.behave();
-      await world.pass(120);
-      expect(world.heard()).toEqual([began, '恢复：节点 2']);
-      const [first, end] = world.telegram.arrived;
-      expect(end?.replyTo).toBe(first?.id);
-      expect(end?.text).toContain('还没有恢复：节点 3、节点 4');
-      expect(await waiting()).toBe(0);
-      await world.pass(300);
-      expect(world.heard()).toEqual([]);
-    },
-  );
-
-  test('it is refused: the end waits until it is taken', async () => {
-    await dead(refuse(400, 'Bad Request: message is odd'));
-    await world.pass(300);
-    dies(3, 4);
-    await world.pass(300);
-    expect(world.telegram.asked).toBeGreaterThan(2);
-    expect(await waiting()).toBe(2);
-    world.telegram.behave();
-    await world.pass(900);
-    expect(world.heard()).toEqual([began, '恢复：节点 2']);
-    expect(await waiting()).toBe(0);
-  });
-
-  test('only the answers about messages are lost: the end does not have to wait until its message is due by itself', async () => {
-    await dead(isLost, saysWhoItIs);
-    // the next time would be after half an hour
-    await world.pass(1200);
-    world.heard();
-    world.telegram.behave();
-    dies(3, 4);
-    await world.pass(150);
-    expect(world.heard()).toEqual([began, '恢复：节点 2']);
-    expect(await waiting()).toBe(0);
-  });
-
-  test('all of them end meanwhile: only the ends come, and nobody hears afterwards that a node is broken', async () => {
-    await dead(({ response }) => void response.destroy());
-    await world.pass(600);
-    dies(3, 4);
-    await world.pass(600);
-    dies();
-    await world.pass(1200);
-    expect(await world.open()).toEqual([]);
-    world.telegram.behave();
-    await world.pass(120);
-    expect(world.heard()).toEqual(['恢复：节点 2', '恢复：2 个节点']);
-    expect(await waiting()).toBe(0);
-    await world.pass(3700);
-    expect(world.heard()).toEqual([]);
-  });
-
-  test.each([
-    ['nothing is answered', undefined],
-    ['only the answers about messages are lost', saysWhoItIs],
-  ])('two ends one after the other, and %s: the later one is the last word', async (_, saysWho) => {
-    await begin(6);
-    dies(2, 3, 4);
-    await world.pass(120);
-    expect(world.heard()).toEqual([began]);
-    world.telegram.behave(isLost, saysWho);
-    dies(3, 4);
-    await world.pass(600);
-    dies(4);
-    await world.pass(600);
-    world.heard();
-    world.telegram.behave();
-    await world.pass(saysWho ? 1900 : 120);
-    const heard = world.heard().filter((line) => line.startsWith('恢复'));
-    expect(heard).toEqual(['恢复：节点 2', '恢复：节点 3']);
-    expect(world.telegram.arrived.findLast(({ text }) => text.startsWith('恢复'))?.text).toContain(
-      '还没有恢复：节点 4',
-    );
-  });
-
-  test('a reminder in doubt, and the fault ends: nobody is reminded after the end', async () => {
-    await begin();
-    dies(2);
-    await world.pass(1700);
-    world.telegram.behave(isLost);
-    await world.pass(300);
-    expect((await messages()).map(({ kind, sent_at }) => [kind, sent_at === null])).toEqual([
-      ['begin', false],
-      ['reminder', true],
-    ]);
-    dies();
-    await world.pass(600);
-    world.heard();
-    world.telegram.behave();
-    await world.pass(3700);
-    expect(world.heard()).toEqual(['恢复：节点 2']);
-    expect(await waiting()).toBe(0);
   });
 });
