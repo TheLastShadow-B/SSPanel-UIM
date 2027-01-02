@@ -102,7 +102,7 @@ export interface Facts {
     readonly heardAt: number;
     readonly since: number;
   }[];
-  /** Nodes about which something was undecided in the last minutes, and for how long altogether. */
+  /** Nodes about which something was undecided just now, and for how long altogether. */
   readonly held: ReadonlyMap<number, number>;
   readonly nodes: readonly {
     readonly id: number;
@@ -213,7 +213,7 @@ export async function readFacts(db: Unit, { now, log }: { readonly now: number; 
     held: new Map(
       held
         .map((row) => heldRow.parse(row))
-        .filter(({ held_at }) => Math.abs(now - held_at) < healthTimes.forgotten)
+        .filter(({ held_at }) => Math.abs(now - held_at) <= healthTimes.sameTrouble)
         .map(({ node_id, seconds }) => [node_id, seconds]),
     ),
     nodes: nodes.map((row) => {

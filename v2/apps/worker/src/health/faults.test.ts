@@ -582,6 +582,91 @@ test('a fault never ends before it began, and the database takes none that does'
   await end(began);
 });
 
+describe('a node dies just after one watcher has tested it, and not long after an earlier trouble', () => {
+  /** Node 2 dies for everybody in the moment after this watcher got through to it. */
+  const diesAfter = (watcher: number, before: Path = works): void => {
+    let isDead = false;
+    world.path = (way) => {
+      const reached = isDead && way.node === 2 ? 'name' : before(way);
+      if (way.node === 2 && way.watcher === watcher) isDead = true;
+      return reached;
+    };
+  };
+  const heardOfNodes = (): string[] => world.heard().filter((line) => line.includes('节点 2'));
+
+  const orders: readonly [string, number, number][] = [
+    ['上海, then 东京', 1, 3],
+    ['东京, then 上海', 3, 1],
+  ];
+  const fromOne = (watcher: number): Path => {
+    return (way) => (way.node === 2 && way.watcher === watcher ? 'name' : 'page');
+  };
+
+  test.each(orders)('it failed from one of them twice, and that was told: %s', async (_, first, second) => {
+    await beginWith(first, second);
+    for (let times = 0; times < 2; times++) {
+      world.path = fromOne(second);
+      await world.pass(90);
+      world.path = works;
+      await world.pass(150);
+      expect(heardOfNodes()).toHaveLength(2);
+      expect(await world.open()).toEqual([]);
+    }
+    diesAfter(first);
+    await world.pass(150);
+    expect(heardOfNodes()).toEqual(['节点故障：节点 2']);
+  });
+
+  test.each(orders)('it failed from one of them for moments, and nobody was told: %s', async (_, first, second) => {
+    await beginWith(first, second);
+    for (let times = 0; times < 3; times++) {
+      // three failures, and it is good again before the other one comes round
+      const from = world.now;
+      world.path = (way) => (world.now - from < 29 ? fromOne(second)(way) : 'page');
+      await world.pass(60);
+    }
+    await world.pass(60);
+    expect(await world.open()).toEqual([]);
+    world.heard();
+    diesAfter(first);
+    await world.pass(150);
+    expect(heardOfNodes()).toEqual(['节点故障：节点 2']);
+  });
+
+  test.each([20, 45])(
+    'it has worked for %i s, and its fault is not over yet: that goes on without a word',
+    async (good) => {
+      await beginWith(1, 3);
+      world.path = broken(2);
+      await world.pass(120);
+      expect(heardOfNodes()).toEqual(['节点故障：节点 2']);
+      world.path = works;
+      await world.pass(good);
+      diesAfter(1);
+      await world.pass(600);
+      expect(heardOfNodes()).toEqual([]);
+      expect(await world.faults()).toMatchObject([{ place: 'node', ended_at: null }]);
+    },
+  );
+
+  test('it failed from a watcher that is silent now: it is told in the right place, and not again', async () => {
+    await beginWith(1, 3, 4);
+    world.path = ({ watcher, node }) => (node === 2 && watcher === 1 ? 'name' : 'page');
+    await world.pass(120);
+    expect(heardOfNodes()).toEqual(['国内连不上节点：节点 2']);
+    world.watcher(1).silent = true;
+    await world.pass(400);
+    diesAfter(3);
+    await world.pass(150);
+    expect(heardOfNodes()).toEqual(['节点故障：节点 2']);
+    expect(await world.faults()).toMatchObject([
+      { place: 'china', end_reason: 'taken_in' },
+      { subject: 'watcher:1' },
+      { place: 'node', ended_at: null },
+    ]);
+  });
+});
+
 describe('the rounds of the worker are too far apart', () => {
   beforeEach(() => begin(4));
   const deaf = 'nobody who falls silent would be noticed';

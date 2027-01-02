@@ -55,7 +55,7 @@ export interface Seen {
   }[];
   /** Those that have worked and are switched off, and since when. */
   readonly off: readonly { readonly inChina: boolean; readonly since: number }[];
-  /** For how long it could not be decided where a node fails, altogether, in the last minutes. */
+  /** For how long it could not be decided where a node fails, altogether, while the same trouble lasts. */
   readonly held: ReadonlyMap<number, number>;
   /** `lastCheckIn`: 0 when there was none. `carriers`: how the node reaches each of them, by its measurements. */
   readonly nodes: readonly {

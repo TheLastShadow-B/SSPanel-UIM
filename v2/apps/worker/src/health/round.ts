@@ -58,18 +58,40 @@ async function noteAwake(db: Unit, facts: Facts, now: number): Promise<Facts> {
   return { ...facts, watchers };
 }
 
-/** Notes for how long it could not be decided where each of these nodes fails, so that nobody waits for it for ever. */
+/**
+ * Notes for how long it could not be decided where each of these nodes fails, so that nobody waits for it for ever. That
+ * counts only while the same trouble lasts. When a fault of a node is open it was decided, and nobody waited in vain.
+ */
 async function noteHeld(
   db: Unit,
-  nodes: readonly number[],
-  { before, passed, now }: { readonly before: Facts['held']; readonly passed: number; readonly now: number },
+  held: readonly number[],
+  {
+    before,
+    passed,
+    now,
+    open: faults,
+  }: {
+    readonly before: Facts['held'];
+    readonly passed: number;
+    readonly now: number;
+    readonly open: readonly OpenFault[];
+  },
 ): Promise<void> {
+  const broken = new Set(faults.flatMap(({ place, subject }) => (place === 'panel' ? [] : [subject])));
+  const isKnown = (node: number): boolean => broken.has(`node:${node}`);
+  const { sameTrouble } = healthTimes;
+  const over = [...before.keys()].filter(isKnown).map(String);
   await db
     .deleteFrom('health_held')
     .where((row) =>
-      row.or([row('held_at', '<', now - healthTimes.forgotten), row('held_at', '>', now + healthTimes.forgotten)]),
+      row.or([
+        row('held_at', '<', now - sameTrouble),
+        row('held_at', '>', now + sameTrouble),
+        ...(over.length > 0 ? [row('node_id', 'in', over)] : []),
+      ]),
     )
     .execute();
+  const nodes = held.filter((node) => !isKnown(node));
   if (nodes.length === 0) return;
   const rows = nodes.map((node) => ({
     node_id: BigInt(node),
@@ -260,11 +282,10 @@ export async function doRound(
       );
       const listening = listen(before, { now, checkIns });
       const diagnosis = diagnose(seenBy(facts, { now, listening, carriers }));
-      const passed = Math.min(Math.max(now - before.roundAt, 0), healthTimes.look);
-      await noteHeld(trx, diagnosis.held, { before: facts.held, passed, now });
-
       const begun = await open(trx, newOnes(diagnosis, facts.open), facts, now);
       const all = [...facts.open, ...begun];
+      const passed = Math.min(Math.max(now - before.roundAt, 0), healthTimes.look);
+      await noteHeld(trx, diagnosis.held, { before: facts.held, passed, now, open: all });
       const judged = await affect(
         trx,
         all.map((fault) => ({ fault, judgement: diagnosis.judge(fault) })),

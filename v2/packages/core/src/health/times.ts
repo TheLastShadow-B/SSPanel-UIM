@@ -2,6 +2,8 @@
 const round = 30;
 /** A connection that has brought no page after so long has failed. */
 const attempt = 8;
+/** The worker looks at everything once in this time. */
+const look = 15;
 
 /** Every length of time that the rules about faults go by, in seconds. */
 export const times = {
@@ -12,8 +14,7 @@ export const times = {
   thirdTry: 15,
   /** After so long everything was tried again, and what came out is there. */
   turn: round + attempt,
-  /** The worker looks at everything once in this time. */
-  look: 15,
+  look,
   /**
    * So long after the first failure a fault waits for what may belong to it, and no longer: for the watchers that have
    * not come round yet, and for whatever else has begun to fail. So it is a round, and a little for the last results.
@@ -35,11 +36,13 @@ export const times = {
   quiet: 90,
   /** Nodes whose last check-ins are no further apart than this have fallen silent together. */
   together: 120,
-  /**
-   * Nobody gets through an entry any more that was not tested for so long, while others are. And when nothing about a
-   * node was left undecided for so long, the waiting for it begins anew.
-   */
+  /** Nobody gets through an entry any more that was not tested for so long, while others are. */
   forgotten: 600,
+  /**
+   * When nothing about a node was left undecided for so long, what comes next is another trouble, and the waiting for it
+   * begins anew. One that fails in every other round is undecided again after two rounds, and is seen a little later.
+   */
+  sameTrouble: 2 * round + look,
   /** An hour: in which a fault may begin three times, and which has to be quiet before it counts as over then. */
   hour: 3600,
   firstReminder: 30 * 60,
