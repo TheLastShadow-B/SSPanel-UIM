@@ -109,9 +109,10 @@ A question is asked again by itself after the time that the server names in `Ret
 - **The last 24 hours are heavy** for the panel, so they are asked for only when somebody stays at a node for a moment, and once more when the list has another state for a carrier.
 - **Old:** there is one sentence at a time (`one/how-old.ts`). Where the node covers the list it is about the oldest of everything that is shown. Beside the list it is about the node alone, and only while the list has nothing to say. What failed while the panel was away is asked for again with the next good answer of the list.
 - **What is wrong** stands first. That it is so comes from the list, since when from the last 24 hours, or from the last check-in of a node that is silent. What began before the 24 hours has no beginning, and the page says so. After it stand the last five troubles that are over.
+- **Settings:** `one/settings/shown.ts` decides what is seen of a setting; the component only draws it. To give a new one a name, add a line to `names` in `wording/node-settings.zh.ts`, at its place. The order there is the order on the page. A unit test compares the names with what the check `nodes-api` knows to be read by the panel and the nodes, so a name that is new there is missed here. Whether its value may be seen is decided by the API alone: a name here does not make it visible, and the page is told neither a secret nor how long it is.
 - Something else that is asked for again and again uses `useAskedAgain` in `src/api/ask-again.ts`, as the list does.
 
-In a flow, `openAndStay` opens a node and waits for both answers, `factsToSee` and `troublesNow` work out from the database what the overview has to say, and `measured` gives a node its last 24 hours (`flows/stage/open-node.ts`).
+In a flow, `openAndStay` opens a node and waits for both answers, `factsToSee` and `troublesNow` work out from the database what the overview has to say, and `measured` gives a node its last 24 hours (`flows/stage/open-node.ts`). `expectSettings` compares the settings of an open node line by line with those that `settingsToSee` works out from the database, by a table of names of its own (`flows/stage/node-settings.ts`): change that one and the wording together.
 
 ## The security policy
 
