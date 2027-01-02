@@ -1,6 +1,7 @@
 import { inOrder } from '../../components/in-order.ts';
 import type { NodeRow, NodeStatus } from './answers.ts';
 import { isSilent, rankOf, type Node } from './condition.ts';
+import { isUnseen } from './one/settings/shown.ts';
 import { outageOf, sameMoment, type Outage } from './outage.ts';
 
 /** All nodes as they are now, as far as this page knows. */
@@ -25,6 +26,8 @@ export interface NodeNews {
   readonly offline: readonly Node[];
   /** They were offline and check in again. */
   readonly back: readonly Node[];
+  /** Customers could see them until now. */
+  readonly hidden: readonly Node[];
   /** Many of them stopped together, and this answer is the first that says so. */
   readonly outage: Outage | null;
 }
@@ -104,7 +107,14 @@ interface Around {
 }
 
 /** What the page shows from now on. */
-export function nodesFrom(rows: readonly NodeRow[], given: Around & { readonly listAt: number }): NodesNow {
+export function nodesFrom(
+  rows: readonly NodeRow[],
+  given: Around & {
+    readonly listAt: number;
+    /** What stands in place of a name of which nothing can be seen, before the number. Without it there is the number. */
+    readonly unnamed?: string;
+  },
+): NodesNow {
   const waiting = waitingFrom(rows, given);
   const isAwaited = (row: NodeRow): boolean =>
     waiting !== null &&
@@ -115,8 +125,10 @@ export function nodesFrom(rows: readonly NodeRow[], given: Around & { readonly l
   const names = Map.groupBy(rows, ({ name }) => name.trim());
   const labelOf = ({ id, name }: NodeRow): string => {
     const text = name.trim();
-    return text === '' || (names.get(text)?.length ?? 0) > 1 ? `${text} #${id}`.trim() : text;
+    if (isUnseen(text)) return `${given.unnamed ?? ''} #${id}`.trim();
+    return (names.get(text)?.length ?? 0) > 1 ? `${text} #${id}` : text;
   };
+  const wereSeen = new Set(given.before?.nodes.filter(({ visible }) => visible).map(({ id }) => id));
   const were = new Map(given.before?.nodes.map(({ id, wasOffline }) => [id, wasOffline]));
   const nodes = rows
     .map((row): Node => ({
@@ -141,6 +153,7 @@ export function nodesFrom(rows: readonly NodeRow[], given: Around & { readonly l
     news: {
       offline: nodes.filter(({ id, wasOffline }) => wasOffline === true && were.get(id) === false),
       back: nodes.filter(({ id, wasOffline }) => wasOffline === false && were.get(id) === true),
+      hidden: nodes.filter(({ id, visible }) => !visible && wereSeen.has(id)),
       outage: isNews ? outage : null,
     },
   };

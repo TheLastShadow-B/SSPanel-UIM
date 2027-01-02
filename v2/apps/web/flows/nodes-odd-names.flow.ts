@@ -3,7 +3,7 @@ import { flow } from './stage/flow.ts';
 import { atTheNodes, expectAllNodes, onlyNodes, openNode, opener } from './stage/nodes.ts';
 
 export default flow({
-  goal: 'Nodes have names with markup, with 80 letters, the same name, or none: each can be read, and told from the others.',
+  goal: 'Nodes have names with markup, with 80 letters, the same name, or none that can be seen: each can be read, and told from the others.',
   run: async (stage) => {
     const { world, size, picture, named } = stage;
     const markup = '<img src="/x" onerror="alert(1)"><b>粗体</b> &amp;';
@@ -14,13 +14,17 @@ export default flow({
       { id: 3, name: '同名' },
       { id: 4, name: '同名' },
       { id: 5, name: '   ' },
+      // a space without a width, a joiner and a mark for the direction
+      { id: 6, name: '\u200b\u2060\u200e' },
     ]);
     named('GB', 'ms', 'K', 'J', 'VLESS', 'example', 'com', markup);
     const { operator, page } = await atTheNodes(stage);
     await expectAllNodes(page, stage);
     await expect(opener(page, 3)).toHaveText(size.isPhone ? /^同名 #3/ : '同名 #3');
     await expect(opener(page, 4)).toHaveText(size.isPhone ? /^同名 #4/ : '同名 #4');
-    await expect(opener(page, 5)).toHaveText(size.isPhone ? /^#5/ : '#5');
+    for (const id of [5, 6]) {
+      await expect(opener(page, id)).toHaveText(size.isPhone ? new RegExp(`^未命名 #${id}`) : `未命名 #${id}`);
+    }
     expect(await page.locator('main img, main b').count()).toBe(0);
     // nothing makes the page wider than the window
     await operator.hasFiles();
@@ -41,6 +45,9 @@ export default flow({
       });
     await expect.poll(margin).toBe(size.isPhone ? 24 : 32);
     await picture(page, 'nodes-long-name');
+    await page.goBack();
+    await opener(page, 6).click();
+    await expect(name).toHaveText('未命名 #6');
     await page.goBack();
     await opener(page, 1).click();
     await expect(name).toHaveText(markup);

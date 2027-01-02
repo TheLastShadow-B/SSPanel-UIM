@@ -166,7 +166,7 @@ export async function factsToSee(world: World): Promise<ReadonlyMap<string, read
             : lines.every((line) => line === '未测')
               ? ['线路: 未测']
               : ['电信', '联通', '移动'].map((name, at) => `${name}: ${(lines[at] ?? '').replace(/^缓慢/, '缓慢 ')}`)),
-          `流量清零: ${reset === 0 || reset > 31 ? '不自动清零' : `每月 ${reset} 日`}`,
+          `流量清零: ${reset === 0 ? '不自动清零' : reset > 31 ? `设置有误：没有 ${reset} 日，不会清零` : `每月 ${reset} 日`}`,
           `倍率: ${rateOf(row, hour)}`,
           `限速: ${value('speed') === '0' ? '不限' : `${value('speed')} Mbps`}`,
           `等级: ${value('level')}`,

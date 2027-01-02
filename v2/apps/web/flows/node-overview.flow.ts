@@ -12,7 +12,7 @@ const some = [
   ['address', 2],
   ['bandwidth', 2],
 ] as const;
-/** VMess with a country and a limit of speed, hidden, the largest numbers, an unknown kind, no address. */
+/** VMess with a country, a limit of speed and a wrong day for its traffic, hidden, the largest numbers, an unknown kind, no address. */
 const others = [5, 51, 63, 69, 66] as const;
 
 export default flow({
@@ -20,6 +20,13 @@ export default flow({
   run: async (stage) => {
     const { world } = stage;
     await usualNodes(world);
+    // a day that no month has
+    await world.database
+      .unit()
+      .updateTable('node')
+      .set({ bandwidthlimit_resetday: 40 })
+      .where('id', '=', String(others[0]))
+      .execute();
     const { operator, page } = await atTheNodes(stage);
     const answers: Promise<string>[] = [];
     page.on('response', (response) => {

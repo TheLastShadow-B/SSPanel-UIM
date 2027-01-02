@@ -41,6 +41,8 @@ const protocols: Record<Protocol, string> = {
 /** What the operator's list of nodes says. Each state has four signs at most, so that a phone has room for it. */
 export const nodesZh = {
   node: '节点',
+  /** Its name has nothing that can be seen. Its number stands behind it. */
+  unnamed: '未命名',
   none: '还没有节点。',
   failed: '节点没有加载成功',
   busy: '服务器正忙，正在重试。',
@@ -72,6 +74,8 @@ export const nodesZh = {
   news: {
     offline: (who: string) => `${who}已离线。`,
     back: (who: string) => `${who}恢复在线。`,
+    hidden: (who: string) => `${who}已隐藏。`,
+    gone: (who: string) => `${who}已被删除。`,
     named: (names: readonly string[]) => `${names.join('、')} `,
     several: (count: number) => `${count} 个节点`,
     /** One of them matters more than the others: it is open. */

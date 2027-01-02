@@ -3,7 +3,7 @@ import { isBusy, isLost, isSignedOut } from '../../api/ask-again.ts';
 import { failedWith } from '../../api/problem.ts';
 import type { Load } from '../../components/data-table/data-table.tsx';
 import { useOpenPart } from '../../components/data-table/use-list-address.ts';
-import { NewsReader } from '../../components/news.tsx';
+import { NewsReader, useNews } from '../../components/news.tsx';
 import { SidePanel, type Neighbours } from '../../components/side-panel.tsx';
 import { EmptyState, FailedState, LoadingRows } from '../../components/states.tsx';
 import { useRoomBeside } from '../../components/use-media.ts';
@@ -66,6 +66,8 @@ export function Beside({
   const [last, setLast] = useState<Node>();
   if (listed && listed !== last) setLast(listed);
   const gone = !node && last && String(last.id) === openId ? last : undefined;
+  // a node is gone once, so its number tells this news from others as well as a time does
+  const goneNews = useNews(gone?.id, gone ? words.news.gone(words.news.named([gone.label])) : '', true);
 
   const content = useContent(`${openId ?? ''} ${part}`);
   return (
@@ -120,6 +122,7 @@ export function Beside({
         )}
       </div>
       <NewsReader text={news} />
+      <NewsReader text={goneNews.text} />
     </SidePanel>
   );
 }

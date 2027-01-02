@@ -95,6 +95,17 @@ describe('the order', () => {
       4: 'Node 4',
     });
   });
+
+  it('gives a name to those of whose own nothing can be seen', () => {
+    const names = ['', ' \t', '\u200b\u2060\ufeff', '\u200bHK'];
+    const rows = names.map((name, index) => row(index + 1, { name }));
+    const given = { before: undefined, wasAway: false, at: start, listAt: start, unnamed: 'no name' };
+    const { nodes } = nodesFrom(rows, given);
+    expect(nodes.toSorted((a, b) => a.id - b.id).map(({ label }) => label)).toEqual([
+      ...['no name #1', 'no name #2', 'no name #3'],
+      '\u200bHK',
+    ]);
+  });
 });
 
 describe('a node that has never checked in', () => {

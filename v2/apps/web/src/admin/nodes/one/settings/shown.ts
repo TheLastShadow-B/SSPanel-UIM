@@ -29,7 +29,7 @@ export interface Setting {
 }
 
 /** Spaces, and letters that are drawn as nothing. Whoever looks at them takes them for an empty text. */
-const isUnseen = (text: string): boolean => /^[\s\p{C}\p{Z}]*$/u.test(text);
+export const isUnseen = (text: string): boolean => /^[\s\p{C}\p{Z}]*$/u.test(text);
 
 function singleOf(value: unknown, words: Words): Single {
   if (value === null) return { is: 'word', word: words.notSet };

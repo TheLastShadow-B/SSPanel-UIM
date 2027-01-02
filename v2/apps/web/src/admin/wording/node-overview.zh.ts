@@ -19,6 +19,7 @@ export const overviewZh = {
   reset: '流量清零',
   noReset: '不自动清零',
   resetOn: (day: number) => `每月 ${day} 日`,
+  resetNever: (day: number) => `设置有误：没有 ${day} 日，不会清零`,
   rate: {
     name: '倍率',
     times: (rate: number) => `${rate} 倍`,

@@ -178,6 +178,21 @@ it('never shows a slow answer for the node before', async () => {
   expect(new Set(page.drawn)).toEqual(new Set(['1: -', '2: -', '2: HK 2', '1: HK 1']));
 });
 
+it('forgets what it knew of a node that is left', async () => {
+  const page = await open();
+  await pass(second);
+  page.show(nodeOf(2));
+  // they stay, and then the second question is asked
+  for (let time = 0; time < 10 && page.knows().length < 2; time++) await pass(second);
+  expect(page.knows()).toEqual(['whole', 'day']);
+  // from now on nothing is answered
+  page.answers(() => null);
+  page.show(nodeOf(1));
+  expect(page.knows()).toEqual([]);
+  await pass(10 * second);
+  expect(page.knows()).toEqual([]);
+});
+
 it('does not ask for the last 24 hours of nodes that somebody only passes by', async () => {
   const page = await open();
   for (const id of [2, 3, 4]) {

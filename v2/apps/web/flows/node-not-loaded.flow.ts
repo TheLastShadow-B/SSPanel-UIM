@@ -12,7 +12,7 @@ import {
   troublesSeen,
   wholeRequest,
 } from './stage/open-node.ts';
-import { count, hold } from './stage/steps.ts';
+import { count, hold, listen } from './stage/steps.ts';
 
 export default flow({
   goal: 'The panel is busy, fails or is away when a node is opened, or the node is gone: each looks different, the list stays, and it goes on by itself where it can.',
@@ -102,11 +102,15 @@ export default flow({
     await hold(page, dayRequest(4));
     const status = await hold(page, statusRequest);
     await deleteNode(world, 4);
+    const said = await listen(page);
+    const heard: string[] = [];
     await page.keyboard.press('j');
     await expect(open).toContainText('这个节点已被删除。');
     await expect(open.getByRole('heading')).toHaveText('香港 04');
     await expect(open.getByRole('tab')).toHaveCount(0);
     await expect(opener(page, 1)).toBeAttached();
+    await expect.poll(async () => heard.push(...(await said()))).toBeGreaterThan(1);
+    expect(heard).toEqual(['香港 04', '香港 04 已被删除。']);
     status.release();
     await page.keyboard.press('k');
     await hasNode(operator, 3);

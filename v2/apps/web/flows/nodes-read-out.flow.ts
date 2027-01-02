@@ -1,6 +1,6 @@
 import { expect } from './stage/expect.ts';
 import { flow } from './stage/flow.ts';
-import { atTheNodes, checkIn, fellSilent, later, onlyNodes, openNode, opener, row } from './stage/nodes.ts';
+import { atTheNodes, checkIn, fellSilent, later, onlyNodes, openNode, opener, row, setVisible } from './stage/nodes.ts';
 import { hasNode, openAndStay } from './stage/open-node.ts';
 import { listen } from './stage/steps.ts';
 
@@ -47,6 +47,12 @@ export default flow({
     await expect(name).toHaveText('节点 5');
     await hasNode(operator, 5);
     expect(await said()).toEqual(['节点 5']);
+    // that somebody hides it is said too, and of another one it is not
+    await setVisible(world, false, 1, 5);
+    expect(await next()).toEqual(['节点 5 已隐藏。']);
+    expect(await next()).toEqual([]);
+    await setVisible(world, true, 1, 5);
+    expect(await next()).toEqual([]);
     expect(await next(5)).toEqual(['节点 5 已离线。']);
     // closing it says nothing, neither its name nor the news once more
     await openNode(page)

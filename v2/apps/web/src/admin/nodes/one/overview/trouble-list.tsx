@@ -42,15 +42,14 @@ export function troubleText(
 }
 
 /** What stands first when there is more to say than since when something is so, or nothing is wrong. */
-function sentenceOf(node: Node, day: Connectivity | undefined, words: Words): string | undefined {
-  const { traffic } = node;
+function sentenceOf(node: Node, limit: number | null, day: Connectivity | undefined, words: Words): string | undefined {
   switch (conditionOf(node)) {
     case 'hidden':
       return words.open.hidden;
     case 'never':
       return words.open.never;
     case 'out_of_traffic':
-      return words.open.usedUp(amountOf(traffic.used_bytes), amountOf(traffic.limit_bytes ?? 0));
+      return words.open.usedUp(amountOf(node.traffic.used_bytes), amountOf(limit ?? 0));
     case 'online':
       return words.open.fine;
     case 'not_measured':
@@ -66,12 +65,20 @@ function sentenceOf(node: Node, day: Connectivity | undefined, words: Words): st
 }
 
 /** What is wrong with the node, since when, and what was wrong in the last 24 hours. */
-export function TroubleList({ node, connectivity, show }: Pick<PartProps, 'node' | 'connectivity' | 'show'>) {
+export function TroubleList({
+  node,
+  limit,
+  connectivity,
+  show,
+}: Pick<PartProps, 'node' | 'connectivity' | 'show'> & {
+  /** Of its traffic, in bytes, as the rest of the page has it. */
+  readonly limit: number | null;
+}) {
   const words = useWording().nodes;
   const wording = useComponentWording();
   const now = useNow(1000);
   const day = connectivity.data?.value;
-  const sentence = sentenceOf(node, day, words);
+  const sentence = sentenceOf(node, limit, day, words);
   const all = troublesOf(node, day);
   const over = all.filter(({ to }) => to !== null);
   const shown = all.slice(0, all.length - over.length + mostShown);
