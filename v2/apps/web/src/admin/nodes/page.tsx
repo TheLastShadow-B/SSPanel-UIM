@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { isBusy } from '../../api/ask-again.ts';
 import { agoText } from '../../components/ago.tsx';
 import { DataTable, type Load } from '../../components/data-table/data-table.tsx';
 import { emptyList } from '../../components/data-table/address.ts';
@@ -16,7 +17,7 @@ import { Freshness } from './freshness.tsx';
 import { newsText } from './node-news.ts';
 import { OutageNote } from './outage-note.tsx';
 import { Summary } from './summary.tsx';
-import { isBusy, useNodes } from './use-nodes.ts';
+import { useNodes } from './use-nodes.ts';
 
 const idOf = (node: Node): string => String(node.id);
 const nameOf = (node: Node): string => node.label;
@@ -47,16 +48,9 @@ export function Page() {
   const text = known ? newsText(known.news, openId, words, (time) => agoText(known.at - time, componentWording)) : '';
   const news = useNews(known?.at, text, openId !== null);
 
+  const asked = known && { at: known.at, isAsking: query.isFetching, error: query.error };
   const isSigningIn = useIsSigningIn();
   const outage = known?.outage && <OutageNote outage={known.outage} />;
-  const about = known && {
-    nodes,
-    at: known.at,
-    isAsking: query.isFetching,
-    isSigningIn,
-    error: query.error,
-    onSignIn: ask,
-  };
   return (
     <div className="flex">
       <div className="min-w-0 flex-1">
@@ -87,7 +81,7 @@ export function Page() {
           empty={{ title: words.none }}
           failedTitle={words.failed}
         />
-        {about && <Freshness {...about} />}
+        {asked && <Freshness nodes={nodes} {...asked} isSigningIn={isSigningIn} onSignIn={ask} />}
         <NewsReader text={news.isInItem ? '' : news.text} />
       </div>
       <Beside
@@ -98,7 +92,10 @@ export function Page() {
         }}
         neighbours={neighbours}
         onStep={open}
-        notice={about && <Freshness {...about} note={outage} />}
+        asked={asked}
+        isSigningIn={isSigningIn}
+        onSignIn={ask}
+        outage={outage}
         news={news.isInItem ? news.text : ''}
       />
     </div>

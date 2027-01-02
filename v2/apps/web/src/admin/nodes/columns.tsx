@@ -111,7 +111,7 @@ export const columnsOf = (words: Words): readonly Column<Node>[] => [
 ];
 
 /** The countries in Chinese, as the browser knows them. One that it does not know stays a code. */
-const countries = new Intl.DisplayNames(['zh-CN'], { type: 'region', style: 'short', fallback: 'code' });
+export const countries = new Intl.DisplayNames(['zh-CN'], { type: 'region', style: 'short', fallback: 'code' });
 
 const isCountry = (value: string): boolean => /^([A-Z]{2}|none)$/.test(value);
 const isNumber = (value: string): boolean => /^(0|[1-9]\d{0,4})$/.test(value);

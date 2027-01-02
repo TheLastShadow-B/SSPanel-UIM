@@ -1,8 +1,12 @@
-import type { Carrier, NodeRow } from '../../src/admin/nodes/answers.ts';
+import { carrierNames, type Carrier, type NodeRow } from '../../src/admin/nodes/answers.ts';
+import type { Connectivity, Rate, WholeNode } from '../../src/admin/nodes/one/answers.ts';
 import { answer, answers, problem, wait } from '../shared/fake.ts';
 
 /** What `?nodes=` in the address asks for. Without it there are two dozen nodes, with everything that can be wrong. */
 const asked = new URLSearchParams(window.location.search).get('nodes');
+
+/** And `?one=` about the node that is open, for what is asked about it alone. */
+const askedOfOne = new URLSearchParams(window.location.search).get('one');
 
 const gigabyte = 1024 ** 3;
 const line = (latency: number): Carrier => ({ state: 'ok', latency_ms: latency });
@@ -94,6 +98,80 @@ const nodes = (): NodeRow[] =>
 const list = (rows: readonly object[]): Response => answer(200, { data: rows, meta: { total: rows.length } });
 const busy = (): Response => problem(503, 'unavailable', [], { 'retry-after': '5' });
 
+const hours = { in_use: true, curve: 'linear', max: 2.5, max_hour: 22, min: 0.5, min_hour: 4 } as const;
+/** What the traffic counts on some of them, by their number. On the others it counts once. */
+const rates: Readonly<Record<number, Rate>> = {
+  5: { mode: 'fixed', value: 1.33, now: 1.33, dynamic: null },
+  7: { mode: 'dynamic', value: 3, now: 1.39, dynamic: hours },
+  10: { mode: 'dynamic', value: 3, now: 1, dynamic: { ...hours, in_use: false, max_hour: 4, min_hour: 22 } },
+};
+
+const wholeOf = (node: NodeRow): WholeNode => ({
+  ...node,
+  country_source: node.country === null ? null : node.id % 2 === 0 ? 'set' : 'recognised',
+  protocol_number: 12,
+  speed_limit_mbps: node.id % 2 === 0 ? 200 : null,
+  rate: rates[node.id] ?? { mode: 'fixed', value: 1, now: 1, dynamic: null },
+  config: {},
+  config_problem: 'empty',
+  resolved: { ipv4: '192.0.2.10', ipv6: null },
+});
+
+type Trouble = Connectivity['troubles'][number];
+const minutes = (count: number): string => secondsAgo(count * 60);
+const trouble = (carrier: Trouble['carrier'], state: Trouble['state'], from: number, to: number | null): Trouble => ({
+  carrier,
+  state,
+  from: minutes(from),
+  to: to === null ? null : minutes(to),
+});
+/** What the last 24 hours of some of them were like. */
+const troubles: Readonly<Record<number, readonly Trouble[]>> = {
+  3: [trouble('unicom', 'down', 90, null), trouble('mobile', 'slow', 11 * 60, 11 * 60 - 15)],
+  8: [trouble('unicom', 'down', 140, 50)],
+  // one that comes and goes, and one that was there before the day began
+  11: [
+    trouble('mobile', 'slow', 7, null),
+    ...Array.from({ length: 12 }, (_, index) => trouble('telecom', 'down', 60 * index + 75, 60 * index + 60)),
+    trouble('telecom', 'slow', 24 * 60 - 15, null),
+  ],
+};
+
+const connectivityOf = (node: NodeRow): Connectivity => {
+  const isMeasured = carrierNames.some((name) => node.carriers[name].state !== 'not_tested');
+  const day = (name: keyof NodeRow['carriers']) => ({
+    ...node.carriers[name],
+    availability_percent: isMeasured ? 99.4 : null,
+    coverage_percent: isMeasured ? 100 : 0,
+    cells: Array.from({ length: 96 }, () => ({
+      state: 'ok' as const,
+      successes: 150,
+      attempts: 150,
+      coverage_percent: 100,
+    })),
+    targets: [],
+  });
+  return {
+    enabled: isMeasured,
+    threshold_ms: 250,
+    interval_seconds: 60,
+    last_measured: isMeasured ? minutes(node.problem === 'not_measured' ? 12 : 0) : null,
+    from: minutes(24 * 60 - 15),
+    to: minutes(0),
+    cell_minutes: 15,
+    carriers: { telecom: day('telecom'), unicom: day('unicom'), mobile: day('mobile') },
+    troubles: [...(troubles[node.id] ?? [])],
+  };
+};
+
+/** One of the two questions about an open node. */
+const ofOne = (answerWith: () => Response) => async (): Promise<Response> => {
+  await wait(100);
+  if (askedOfOne === 'loading') await wait(60_000);
+  if (askedOfOne === 'failed') return problem(500, 'internal_error');
+  return askedOfOne === 'busy' ? busy() : answerWith();
+};
+
 /** Makes the made-up server answer for the nodes too. */
 export function addNodes(): void {
   answers.set('/admin/nodes', async () => {
@@ -117,4 +195,16 @@ export function addNodes(): void {
         : now,
     );
   });
+
+  for (const node of nodes()) {
+    const path = `/admin/nodes/${node.id}`;
+    answers.set(
+      path,
+      ofOne(() => answer(200, { data: wholeOf(node) })),
+    );
+    answers.set(
+      `${path}/connectivity`,
+      ofOne(() => answer(200, { data: connectivityOf(node) })),
+    );
+  }
 }

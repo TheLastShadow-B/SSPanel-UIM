@@ -55,7 +55,7 @@ export default flow({
         ...(index % 5 === 2 && { secondsAgo: 3600 }),
       })),
     );
-    named('GB', 'ms', 'IEPL');
+    named('GB', 'ms', 'IEPL', 'K', 'J', 'VLESS', 'example', 'com');
     const { page } = await atTheNodes(stage);
     const list = page.locator('section[aria-label="节点"]');
     const heading = openNode(page).getByRole('heading');

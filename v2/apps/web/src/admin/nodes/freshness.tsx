@@ -3,13 +3,13 @@ import { fullTime } from '../../components/time.ts';
 import { useLate } from '../../components/use-late.ts';
 import { useNow } from '../../components/use-now.ts';
 import { useComponentWording } from '../../components/wording.ts';
+import { isBusy, isSignedOut } from '../../api/ask-again.ts';
 import { ApiProblem } from '../../api/problem.ts';
 import { Button } from '../../ui/button.tsx';
 import { cn } from 'cn';
 import type { ReactNode } from 'react';
 import { useWording } from '../wording/index.ts';
 import type { Node } from './condition.ts';
-import { isBusy, isSignedOut } from './use-nodes.ts';
 
 /** What the page shows is as good as new for so long, unless something is at fault. */
 const freshFor = 60_000;
@@ -24,6 +24,7 @@ export const CheckIn = ({ time }: { readonly time: string }) => <Ago since={Date
  * comes and goes, and it can be seen wherever the list is scrolled to.
  */
 export function Freshness({
+  name,
   nodes,
   at,
   isAsking,
@@ -33,6 +34,8 @@ export function Freshness({
   note,
   className,
 }: {
+  /** What this place is called, where there is another one. */
+  readonly name?: string;
   readonly nodes: readonly Node[];
   /** When the last answer came, by the clock of the panel. */
   readonly at: number;
@@ -69,7 +72,7 @@ export function Freshness({
   return (
     <div
       role="group"
-      aria-label={words.name}
+      aria-label={name ?? words.name}
       className={cn(
         'sticky bottom-[calc(var(--bottom-menu,0px)+1rem)] z-30 mx-auto w-fit max-w-full rounded-xl text-sm',
         (isOld || isWaiting || note) && 'bg-popover px-4 shadow-float',

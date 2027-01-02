@@ -1,5 +1,6 @@
 import type { CarrierName, Protocol } from '../nodes/answers.ts';
 import type { Condition, Kind } from '../nodes/condition.ts';
+import { overviewZh } from './node-overview.zh.ts';
 
 const carriers: Record<CarrierName, string> = { telecom: '电信', unicom: '联通', mobile: '移动' };
 
@@ -91,6 +92,7 @@ export const nodesZh = {
   /** How old what the page shows is, when it is not new any more. How long ago stands between the two parts. */
   freshness: {
     name: '状态更新',
+    ofOne: '详情更新',
     asking: '正在更新，这是',
     away: '连不上服务器，这是',
     failed: '状态没有更新成功，这是',
@@ -103,11 +105,14 @@ export const nodesZh = {
   open: {
     missing: '没有这个节点。',
     gone: '这个节点已被删除。',
-    lastCheckIn: '最后上报',
     never: '还没有上报过。',
     hidden: '客户看不到这个节点，它也不会上报。',
     notMeasured: '线路测量已开启，但没有收到结果。',
     usedUp: (used: string, limit: string) => `已用 ${used}，限额 ${limit}。`,
     fine: '没有问题。',
   },
+  /** The parts of it. */
+  parts: { overview: '概览', settings: '设置', connectivity: '连通性' },
+  partInTheMaking: '这个部分正在制作中。',
+  overview: overviewZh,
 };

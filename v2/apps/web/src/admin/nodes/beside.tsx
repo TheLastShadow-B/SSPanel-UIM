@@ -1,106 +1,212 @@
-import { useState, type ReactNode } from 'react';
-import { amountOf } from '../../components/bytes.ts';
+import { useEffect, useEffectEvent, useRef, useState, type ReactNode, type RefCallback } from 'react';
+import { isBusy } from '../../api/ask-again.ts';
+import { failedWith } from '../../api/problem.ts';
 import type { Load } from '../../components/data-table/data-table.tsx';
+import { useOpenPart } from '../../components/data-table/use-list-address.ts';
 import { NewsReader } from '../../components/news.tsx';
 import { SidePanel, type Neighbours } from '../../components/side-panel.tsx';
 import { EmptyState, FailedState, LoadingRows } from '../../components/states.tsx';
+import { useRoomBeside } from '../../components/use-media.ts';
+import { useNow } from '../../components/use-now.ts';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '../../ui/tabs.tsx';
 import { useWording } from '../wording/index.ts';
-import { carrierNames } from './answers.ts';
-import { carrierText } from './columns.tsx';
-import { conditionOf, type Node } from './condition.ts';
-import { CheckIn } from './freshness.tsx';
+import type { Node } from './condition.ts';
+import { Freshness } from './freshness.tsx';
 import { NodeState } from './node-state.tsx';
+import { asItShouldBe, oldestOf, type Asked } from './one/how-old.ts';
+import type { PartName } from './one/part.ts';
+import { parts } from './one/parts.ts';
+import { everyMinute, useConnectivity, useWhole, type Question } from './one/questions.ts';
 
-/** The place beside the list, where one node is open. */
+const [firstPart, ...otherParts] = parts;
+const partNames: readonly [PartName, ...PartName[]] = [firstPart.name, ...otherParts.map(({ name }) => name)];
+
+/** The place beside the list, where one node is open: its name and its state, and one of its parts. */
 export function Beside({
   openId,
   load,
+  asked,
+  isSigningIn,
+  onSignIn,
+  outage,
   onClose,
   neighbours,
   onStep,
-  notice,
   news,
 }: {
   /** As the address has it, so it can be anything. */
   readonly openId: string | null;
   /** What the page knows about all nodes. */
   readonly load: Load<Node>;
+  /** How old that is, once it is there. */
+  readonly asked: Asked | undefined;
+  /** The window is open that asks for the password, so nothing that was asked is on its way. */
+  readonly isSigningIn: boolean;
+  readonly onSignIn: () => void;
+  /** Says that many nodes stopped together. It is seen here only where the node covers the list. */
+  readonly outage: ReactNode;
   readonly onClose: () => void;
   readonly neighbours: Neighbours;
   readonly onStep: (id: string) => void;
-  /** How old the state of the nodes is. */
-  readonly notice: ReactNode;
   /** What is read out while the node is open. */
   readonly news: string;
 }) {
   const words = useWording().nodes;
-  const node = load.state === 'ready' ? load.rows.find(({ id }) => String(id) === openId) : undefined;
+  const listed = load.state === 'ready' ? load.rows.find(({ id }) => String(id) === openId) : undefined;
+  const whole = useWhole(listed?.id);
+  // the list may hear only later that it is gone
+  const node = failedWith(whole.error, 'not_found') ? undefined : listed;
+  const { part, show } = useOpenPart(partNames);
+  const connectivity = useConnectivity(node, parts.find(({ name }) => name === part)?.isAboutTheDay ?? false);
+  useTriesAgain(asked, [whole, connectivity]);
+
   // a node that goes while it is open keeps its name, so that it can be said which one is gone
   const [last, setLast] = useState<Node>();
-  if (node && node !== last) setLast(node);
+  if (listed && listed !== last) setLast(listed);
   const gone = !node && last && String(last.id) === openId ? last : undefined;
+
+  const content = useContent(`${openId ?? ''} ${part}`);
   return (
     <SidePanel
       open={openId !== null}
       onClose={onClose}
       neighbours={neighbours}
       onStep={onStep}
-      notice={notice}
+      notice={
+        asked && (
+          <HowOld
+            nodes={load.state === 'ready' ? load.rows : []}
+            list={asked}
+            own={[whole, connectivity]}
+            isSigningIn={isSigningIn}
+            onSignIn={onSignIn}
+            outage={outage}
+          />
+        )
+      }
       title={(node ?? gone)?.label ?? words.node}
       status={node && <NodeState node={node} />}
     >
-      {node ? (
-        <Problem node={node} />
-      ) : load.state === 'loading' ? (
-        <LoadingRows rows={3} note={load.note} />
-      ) : load.state === 'failed' ? (
-        <FailedState title={words.failed} error={load.error} onRetry={load.retry} />
-      ) : (
-        <EmptyState title={gone ? words.open.gone : words.open.missing} />
-      )}
+      <div {...content}>
+        {node ? (
+          <Tabs
+            value={part}
+            onValueChange={(value: PartName) => {
+              show(value);
+            }}
+          >
+            <TabsList>
+              {parts.map(({ name }) => (
+                <TabsTrigger key={name} value={name}>
+                  {words.parts[name]}
+                </TabsTrigger>
+              ))}
+            </TabsList>
+            {parts.map(({ name, Part }) => (
+              <TabsContent key={name} value={name}>
+                <Part node={node} whole={whole} connectivity={connectivity} show={show} />
+              </TabsContent>
+            ))}
+          </Tabs>
+        ) : load.state === 'loading' ? (
+          <LoadingRows rows={3} note={load.note} />
+        ) : load.state === 'failed' ? (
+          <FailedState title={words.failed} error={load.error} onRetry={load.retry} />
+        ) : (
+          <EmptyState title={gone ? words.open.gone : words.open.missing} />
+        )}
+      </div>
       <NewsReader text={news} />
     </SidePanel>
   );
 }
 
-/** What is wrong with the node, with what belongs to it. */
-function Problem({ node }: { readonly node: Node }) {
-  const words = useWording().nodes;
-  const { status, traffic, carriers } = node;
-  switch (conditionOf(node)) {
-    case 'hidden':
-      return words.open.hidden;
-    case 'never':
-      return words.open.never;
-    case 'offline':
-    case 'late':
-    case 'awaited':
-      return (
-        status.last_check_in !== null && (
-          <p className="flex min-h-10 items-center gap-2">
-            {words.open.lastCheckIn}
-            <CheckIn time={status.last_check_in} />
-          </p>
-        )
-      );
-    case 'out_of_traffic':
-      return words.open.usedUp(amountOf(traffic.used_bytes), amountOf(traffic.limit_bytes ?? 0));
-    case 'carrier_down':
-    case 'carrier_slow':
-      return (
-        <dl className="grid max-w-48 grid-cols-2 gap-y-2">
-          {carrierNames.map((name) => (
-            <div key={name} className="col-span-2 grid grid-cols-subgrid">
-              <dt className="text-muted-foreground">{words.carriers[name]}</dt>
-              <dd className="text-right tabular-nums">{carrierText(carriers[name], words)}</dd>
-            </div>
-          ))}
-        </dl>
-      );
-    case 'not_measured':
-      return words.open.notMeasured;
-    case 'online':
-    case 'gone':
-      return words.open.fine;
-  }
+/** What failed while the panel was away is asked for again as soon as the list has an answer. */
+function useTriesAgain(list: Asked | undefined, own: readonly Question<unknown>[]): void {
+  const isAway = list !== undefined && list.error !== null;
+  const again = useEffectEvent(() => {
+    for (const question of own) if (question.isError && !isBusy(question.error)) void question.refetch();
+  });
+  useEffect(() => {
+    if (!isAway) again();
+  }, [isAway]);
+}
+
+/**
+ * How old what is shown is. Where the node covers the list, that is the state of the nodes too, and what is said of many
+ * of them stands here as well. Beside the list only what the node has alone is meant, and nothing is said as long as the
+ * list says it already.
+ */
+function HowOld({
+  nodes,
+  list,
+  own,
+  isSigningIn,
+  onSignIn,
+  outage,
+}: {
+  readonly nodes: readonly Node[];
+  readonly list: Asked;
+  readonly own: readonly Question<unknown>[];
+  readonly isSigningIn: boolean;
+  readonly onSignIn: () => void;
+  readonly outage: ReactNode;
+}) {
+  const words = useWording().nodes.freshness;
+  const isBeside = useRoomBeside();
+  const now = useNow(1000);
+  const ofNode = own.flatMap(({ data, isFetching, error }) =>
+    data ? [{ at: data.at, isAsking: isFetching, error, every: everyMinute }] : [],
+  );
+  const onlyHere = list.error === null && !isSigningIn ? oldestOf(ofNode, now) : undefined;
+  const ofAll = oldestOf([{ ...list, every: 0 }, ...ofNode], now) ?? list;
+  const { at, isAsking, error } = isBeside ? (onlyHere ?? asItShouldBe) : ofAll;
+  return (
+    <Freshness
+      // the list has a place of this name already
+      name={isBeside ? words.ofOne : words.name}
+      nodes={isBeside ? [] : nodes}
+      at={at}
+      isAsking={isAsking}
+      isSigningIn={isSigningIn}
+      error={error}
+      onSignIn={onSignIn}
+      note={isBeside ? undefined : outage}
+    />
+  );
+}
+
+/**
+ * What is open begins at its top. And what has the keyboard can go with the next answer or the next node: then the node
+ * itself has it, so that the keys still work and a screen reader is not lost.
+ */
+function useContent(shown: string) {
+  const content = useRef<HTMLDivElement | null>(null);
+  const hasKeyboard = useRef(false);
+  useEffect(() => {
+    content.current?.closest('[data-slot="side-panel-content"]')?.scrollTo(0, 0);
+  }, [shown]);
+  const ref: RefCallback<HTMLDivElement> = (element) => {
+    content.current = element;
+    if (!element) return;
+    const watcher = new MutationObserver(() => {
+      if (!hasKeyboard.current || document.activeElement !== document.body) return;
+      hasKeyboard.current = false;
+      element.closest<HTMLElement>('[data-slot="side-panel"]')?.focus();
+    });
+    watcher.observe(element, { childList: true, subtree: true });
+    return () => {
+      watcher.disconnect();
+      content.current = null;
+    };
+  };
+  return {
+    ref,
+    onFocus: () => {
+      hasKeyboard.current = true;
+    },
+    onBlur: () => {
+      hasKeyboard.current = false;
+    },
+  };
 }
