@@ -10,13 +10,14 @@ const make = (name: string, result: Report | NotRun | Error, needs: string[] = [
   needs,
   run: () => (result instanceof Error ? Promise.reject(result) : Promise.resolve(result)),
 });
-const run = (checks: Check[]): Promise<Outcome[]> =>
+const run = (checks: Check[], places?: number): Promise<Outcome[]> =>
   runChecks(
     withNeeds(
       checks,
       checks.map(({ name }) => name),
     ),
     () => [],
+    places,
   );
 const states = (outcomes: Outcome[]): string[] => outcomes.map(({ check, state }) => `${check.name} ${state}`);
 
@@ -90,7 +91,11 @@ test('only three heavy checks run at once, those that others need first, and the
     },
   });
   const heavy = ['a', 'b', 'c', 'd', 'last'].map((name) => watch(name, name === 'last' ? ['base'] : [], true));
-  const outcomes = await run([...heavy, watch('base', [], true), watch('light', [], false)]);
+  const all = [...heavy, watch('base', [], true), watch('light', [], false)];
+  await run(all, 1);
+  expect(most).toBe(1);
+  started.length = 0;
+  const outcomes = await run(all);
   expect(most).toBe(3);
   expect(started[0]).toBe('base');
   expect(started.indexOf('light')).toBeLessThan(started.indexOf('c'));

@@ -17,6 +17,11 @@ jobs:
   check:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
+    strategy:
+      # the pages in one half and everything else in the other: together they are too much for a machine of four cores
+      fail-fast: false
+      matrix:
+        half: [--web, --no-web]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -56,7 +61,7 @@ jobs:
           --env PANEL_REDIS_PORT=6379 --env PANEL_REDIS_PREFIX=ci:
           --env PANEL_DB_HOST=mariadb --env PANEL_DB_PORT=3306 --env PANEL_DB_USER=root
           --env PANEL_DB_PASSWORD=made-up --env PANEL_DB_PREFIX=ci_
-          --volume "$PWD:/work" --workdir /work panel-node v2/bin/panel check
+          --volume "$PWD:/work" --workdir /work panel-node v2/bin/panel check ${{ matrix.half }}
       - name: Details of the checks
         if: failure()
         run: tail -n 100 v2/.out/*.txt

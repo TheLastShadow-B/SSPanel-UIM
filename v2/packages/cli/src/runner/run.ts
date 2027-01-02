@@ -62,16 +62,17 @@ function limitTo(places: number): <T>(work: () => Promise<T>) => Promise<T> {
   };
 }
 
-/** All checks together take three to six minutes. GitHub stops them after fifteen, and then nothing is known. */
+/** All checks together take three to six minutes. GitHub stops them after twenty, and then nothing is known. */
 const lateMs = 10 * 60 * 1000;
 
 /** Runs checks that are in order (see withNeeds). One waits for those it needs, and a heavy one for a place. */
 export async function runChecks(
   ordered: readonly Check[],
   argsOf: (check: Check) => readonly string[],
+  places = heavyAtOnce,
 ): Promise<Outcome[]> {
   const running = new Map<string, Promise<Outcome>>();
-  const heavy = limitTo(heavyAtOnce);
+  const heavy = limitTo(places);
   const runOne = async (check: Check): Promise<Outcome> => {
     const needed = await Promise.all(check.needs.flatMap((name) => running.get(name) ?? []));
     const missing = needed.filter(({ state }) => state !== 'passed').map((outcome) => outcome.check.name);
