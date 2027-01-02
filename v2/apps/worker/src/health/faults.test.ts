@@ -1,7 +1,7 @@
 import { healthTimes } from '@panel/core';
 import { sql, type RawBuilder } from '@panel/db';
 import { testDatabase } from '@panel/db/testing';
-import { afterEach, beforeEach, describe, expect, test } from 'vitest';
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { token } from '../testing/telegram.ts';
 import { World, type Path } from '../testing/world.ts';
 
@@ -13,6 +13,9 @@ declare module 'vitest' {
     secondsFromDeath?: number;
   }
 }
+
+// hours of the panel pass in some of them, and the machine has other things to do as well
+vi.setConfig({ testTimeout: 60_000 });
 
 const { database } = await testDatabase();
 let world: World;
@@ -137,13 +140,17 @@ test('whenever a node dies, the message comes within 90 seconds of the first con
 });
 
 describe('a node dies just after a good try, and every try takes as long as it may: told within 90 seconds of its death', () => {
-  /** Lets one node after the other die, each at another moment in the round of the worker. Returns the longest time. */
-  async function measure(path: Path = works): Promise<number> {
+  /**
+   * Lets one node after the other die, each at another moment in the round of the worker. Returns the longest time.
+   * `path`: of everything else. `from`: the watcher for which they die, or else all.
+   */
+  async function measure(path: Path = works, from?: number): Promise<number> {
     // both watchers test a node in the same second, so nobody notices before the round comes again
     world.apart = 0;
     world.failureTakes = healthTimes.attempt;
     const dead = new Set<number>();
-    world.path = (way) => (dead.has(way.node) ? 'name' : path(way));
+    world.path = (way) =>
+      dead.has(way.node) && (from === undefined || from === way.watcher) ? 'name' : path(way);
     await world.pass(60);
     const took: number[] = [];
     for (let node = 1; node <= 15; node++) {
@@ -173,7 +180,12 @@ describe('a node dies just after a good try, and every try takes as long as it m
     expect(task.meta.secondsFromDeath).toBeLessThanOrEqual(90);
   });
 
-  test('while something else fails again and again, and is never certain', async ({ task }) => {
+  test.each([
+    ['for all watchers', undefined],
+    ['for the one in China', shanghai],
+    ['for the one outside of China', tokyo],
+  ])('%s, while something else fails again and again, and is never certain', async (_, from) => {
+    const { task } = expect.getState();
     await begin(30);
     // Two tries fail, and the third one works. One node is the first of a round and the other one the last, so there is
     // always something to wait for.
@@ -184,8 +196,8 @@ describe('a node dies just after a good try, and every try takes as long as it m
       const count = (tries.get(way) ?? 0) + 1;
       tries.set(way, count);
       return count % 3 === 0 ? 'page' : 'name';
-    });
-    task.meta.secondsFromDeath = longest;
+    }, from);
+    if (task) task.meta.secondsFromDeath = longest;
     expect(longest).toBeLessThanOrEqual(90);
   });
 });
@@ -263,6 +275,8 @@ describe('silence', () => {
     world.path = ({ watcher }) => (watcher === shanghai ? 'nothing' : 'page');
     await world.pass(600);
     expect(world.heard()).toEqual(['观察点连不上任何节点：上海']);
+    // there is no other one in China that could tell
+    expect(world.telegram.arrived[0]?.text).toContain('也可能是所有节点在国内都被封');
     expect(await world.open()).toEqual(['watcher/watcher:1']);
     // and no node is blamed while it comes round to them again
     world.path = works;
@@ -563,6 +577,26 @@ describe('what is not to be told', () => {
     expect(await world.faults()).toMatchObject([{ end_reason: 'over', message_id: null }]);
   });
 
+  test('a mute that begins after the message keeps the reminder away, and not the end', async () => {
+    world.path = broken(2, 3);
+    await world.pass(120);
+    expect(world.heard()).toEqual(['2 个节点故障']);
+    await world.mute('node:2', 3000);
+    await world.mute('node:3', 3000);
+    await world.pass(2400);
+    expect(world.heard()).toEqual([]);
+    world.path = broken(3);
+    await world.pass(120);
+    expect(world.heard()).toEqual(['恢复：节点 2']);
+    expect(world.telegram.arrived.at(-1)?.replyTo).toBe(1);
+    // and it may not come back before the mute is over
+    world.path = broken(2, 3);
+    await world.pass(240);
+    expect(world.heard()).toEqual([]);
+    await world.pass(300);
+    expect(world.heard().sort()).toEqual(['仍未恢复：节点 3', '节点故障：节点 2']);
+  });
+
   test('the database takes no mute without an end, and none that is longer than 30 days', async () => {
     const mute = (ends: RawBuilder<number>) =>
       world.db.insertInto('health_mute').values({ subject: 'node:2', begins_at: world.now, ends_at: ends }).execute();
@@ -648,6 +682,20 @@ test('a message says how many customers used the node in the last hour, each of 
   expect(world.telegram.arrived[0]?.text).toContain('最近一小时 2 位客户用过');
 });
 
+test('a message that still waits after 30 days is not thrown away', async () => {
+  await begin(4);
+  await world.telegram.close();
+  world.path = broken(2);
+  await world.pass(120);
+  world.clock.advance(31 * 86_400_000);
+  // a worker tidies up when it begins
+  world.addWorker();
+  await world.pass(15);
+  await world.telegram.listen();
+  await world.pass(150);
+  expect(world.heard()).toContain('节点故障：节点 2');
+});
+
 test('results and sent messages go after 30 days, and faults stay', async () => {
   await begin(4);
   world.path = broken(2, 3);
@@ -699,6 +747,18 @@ describe('when the clock jumps', () => {
     await world.pass(180);
     expect(world.heard()).toEqual(['恢复：节点 2']);
     expect(world.telegram.arrived[1]?.text).not.toMatch(/-\d/);
+  });
+
+  test('of the API is ahead of the one of the worker: the log says so loudly, and no node is blamed', async () => {
+    const words = 'the clocks of the API and the worker differ';
+    world.checkInsAhead = 14;
+    await world.pass(120);
+    expect(world.logged).not.toContain(words);
+    world.checkInsAhead = 25;
+    await world.pass(1200);
+    expect(world.logged.split(words)).toHaveLength(2);
+    expect(world.logged.split('\n').find((line) => line.includes(words))).toContain('"level":50');
+    expect(world.heard()).toEqual([]);
   });
 
   test('ahead an hour: nobody was silent for that long', async () => {

@@ -189,6 +189,16 @@ describe('it says when nobody is told, so that the page can show it', () => {
       { telegram_token: bot, telegram_operator_chat: '', telegram_chatid: group },
       ['telegram_operator_chat'],
     ],
+    [
+      'the chat is the group of the customers',
+      { telegram_token: bot, telegram_operator_chat: group, telegram_chatid: group },
+      ['telegram_operator_chat'],
+    ],
+    [
+      'the group of the customers is a name, which could be the same chat',
+      { telegram_token: bot, telegram_operator_chat: group, telegram_chatid: '@our_customers' },
+      ['telegram_chatid'],
+    ],
     ['the bot is missing', { telegram_operator_chat: group }, ['telegram_token']],
     ['nothing is set', {}, ['telegram_token', 'telegram_operator_chat']],
   ])('%s', async (_, settings, toMend) => {

@@ -84,3 +84,18 @@ test('of watchers it says whether anybody still tests the nodes', () => {
   expect(words.began([silent], { ...setting, isBlind: true })).toContain('节点状态不明');
   expect(words.began([silent], setting)).not.toContain('客户');
 });
+
+test('of the only watcher in China from which everything fails it says that it may also be the nodes', () => {
+  const cutOff = (more: object) =>
+    fault('上海', { place: 'watcher', kind: 'watcher', detail: { trouble: 'cut_off', ...more }, affected: [] });
+  expect(words.began([cutOff({ aloneInChina: true })], setting)).toBe(
+    [
+      '观察点连不上任何节点：上海',
+      '从 3月1日 23:50 开始',
+      '其他观察点照常测试节点',
+      '也可能是所有节点在国内都被封：没有第二个国内观察点可以对照',
+      '先看：用国内的网络连一个节点试试，再看观察点机器自己的网络',
+    ].join('\n'),
+  );
+  expect(words.began([cutOff({})], setting)).not.toContain('被封');
+});

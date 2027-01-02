@@ -77,6 +77,8 @@ export class World {
   pages: readonly [boolean, boolean] = [true, true];
   /** How long a connection takes that fails: a closed port answers at once, and a dead machine never does. */
   failureTakes = 0;
+  /** How many seconds the clock that stamps the check-ins is ahead of the one of the worker. */
+  checkInsAhead = 0;
   /** How many seconds the second watcher is behind the first one. */
   apart = 3;
   /** When a watcher last got through to each node. */
@@ -250,7 +252,7 @@ export class World {
     const at = this.now;
     for (const node of this.nodes) {
       if (node.hidden === true || node.mute === true || this.isPanelAway) continue;
-      if ((at + node.id * 7) % 60 === 0) this.#checkIns.set(node.id, at);
+      if ((at + node.id * 7) % 60 === 0) this.#checkIns.set(node.id, at + this.checkInsAhead);
     }
     const ending = this.#attempts.filter((one) => one.endsAt <= at);
     this.#attempts = this.#attempts.filter((one) => one.endsAt > at);

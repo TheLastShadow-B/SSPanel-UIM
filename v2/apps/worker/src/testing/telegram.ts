@@ -58,14 +58,19 @@ export class TelegramStandIn {
     this.#now = now;
   }
 
+  #port = 0;
+  /** Is there, for the first time or again. */
   async listen(): Promise<void> {
-    this.#server.listen(0, '127.0.0.1');
+    this.#server.listen(this.#port, '127.0.0.1');
     await once(this.#server, 'listening');
     const address = this.#server.address();
-    this.url = `http://127.0.0.1:${typeof address === 'object' && address !== null ? address.port : 0}`;
+    this.#port = typeof address === 'object' && address !== null ? address.port : 0;
+    this.url = `http://127.0.0.1:${this.#port}`;
   }
 
+  /** Is away: nobody can open a connection to it. */
   async close(): Promise<void> {
+    if (!this.#server.listening) return;
     const closed = once(this.#server, 'close');
     this.#server.close();
     this.#server.closeAllConnections();
