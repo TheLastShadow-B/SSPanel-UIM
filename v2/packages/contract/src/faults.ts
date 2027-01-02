@@ -162,10 +162,12 @@ export const faultList = answer.extend({
         'Whether somebody is set who hears of faults. When it is false, every fault is kept and nobody is told, and ' +
         'the page has to say so. That Telegram takes no message for a while is not meant: then `told` is `waiting`',
     }),
-    settings_to_mend: z.array(z.enum(['telegram_token', 'telegram_operator_chat'])).meta({
+    settings_to_mend: z.array(z.enum(['telegram_token', 'telegram_operator_chat', 'telegram_chatid'])).meta({
       description:
-        'The settings because of which nobody is told: they are empty, or not what they have to be. What is in them ' +
-        'is not said. Empty when somebody is told',
+        'The settings because of which nobody is told: they are empty, or not what they have to be. ' +
+        '`telegram_operator_chat` has to be the number of a chat, and not the one in `telegram_chatid`, which is the ' +
+        'group of the customers. When `telegram_chatid` is a name, nobody can tell whether it is the same chat, so it ' +
+        'has to be a number too. What is in them is not said. Empty when somebody is told',
     }),
   }),
 });

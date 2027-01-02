@@ -126,6 +126,6 @@ CREATE TABLE IF NOT EXISTS health_sender (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- Who hears of faults. The bot is the one of the old panel, whose token stands in telegram_token. Its telegram_chatid is
--- the group of the customers, so the operators need a chat of their own.
+-- the group of the customers, so the operators need a chat of their own, given by its number.
 INSERT INTO `config` (`item`, `value`, `class`, `is_public`, `type`, `default`, `mark`) VALUES
-  ('telegram_operator_chat', '', 'im', 0, 'string', '', '接收节点故障通知的 Telegram 聊天编号,留空则不通知');
+  ('telegram_operator_chat', '', 'im', 0, 'string', '', '接收节点故障通知的 Telegram 聊天编号(数字),不能是客户群,留空则不通知');

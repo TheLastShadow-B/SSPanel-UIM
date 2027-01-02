@@ -149,8 +149,7 @@ describe('a node dies just after a good try, and every try takes as long as it m
     world.apart = 0;
     world.failureTakes = healthTimes.attempt;
     const dead = new Set<number>();
-    world.path = (way) =>
-      dead.has(way.node) && (from === undefined || from === way.watcher) ? 'name' : path(way);
+    world.path = (way) => (dead.has(way.node) && (from === undefined || from === way.watcher) ? 'name' : path(way));
     await world.pass(60);
     const took: number[] = [];
     for (let node = 1; node <= 15; node++) {

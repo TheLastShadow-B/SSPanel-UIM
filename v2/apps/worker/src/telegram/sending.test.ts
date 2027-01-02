@@ -192,7 +192,11 @@ describe('who is told', () => {
     ['is missing', group, 'is empty'],
     ['is empty', { ...group, telegram_operator_chat: '' }, 'is empty'],
     ['holds only spaces', { ...group, telegram_operator_chat: '  ' }, 'is empty'],
-    ['is the group of the customers', { ...group, telegram_operator_chat: ` ${chat}` }, 'is the group of the customers'],
+    [
+      'is the group of the customers',
+      { ...group, telegram_operator_chat: ` ${chat}` },
+      'is the group of the customers',
+    ],
     ['is a name', { ...group, telegram_operator_chat: '@our_customers' }, 'must be the number of a chat'],
     ['is no number', { ...group, telegram_operator_chat: `${chat}x` }, 'must be the number of a chat'],
   ])('nobody, when the chat of the operators %s', (_, settings, reason) => {

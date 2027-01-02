@@ -1269,8 +1269,11 @@
                         },
                         "settings_to_mend": {
                           "type": "array",
-                          "items": { "type": "string", "enum": ["telegram_token", "telegram_operator_chat"] },
-                          "description": "The settings because of which nobody is told: they are empty, or not what they have to be. What is in them is not said. Empty when somebody is told"
+                          "items": {
+                            "type": "string",
+                            "enum": ["telegram_token", "telegram_operator_chat", "telegram_chatid"]
+                          },
+                          "description": "The settings because of which nobody is told: they are empty, or not what they have to be. `telegram_operator_chat` has to be the number of a chat, and not the one in `telegram_chatid`, which is the group of the customers. When `telegram_chatid` is a name, nobody can tell whether it is the same chat, so it has to be a number too. What is in them is not said. Empty when somebody is told"
                         }
                       },
                       "required": [

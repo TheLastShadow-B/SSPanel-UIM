@@ -21,7 +21,7 @@ test.each(['-1001234567890', '123456789', ' -1001234567890 '])('a chat: %j', asy
   });
 });
 
-test.each(['0', '-', '12a', '@operators_of_it', 'https://example.com', '1 2', '-1001234567890/../x'])(
+test.each(['0', '-', '12a', '@ab', '@operators_of_it', 'https://example.com', '1 2', '-1001234567890/../x'])(
   'no chat, and what it is stays out of the reason: %j',
   async (chat) => {
     const { recipient, toMend, reason } = await found({ telegram_token: token, telegram_operator_chat: chat });
@@ -48,13 +48,16 @@ describe('the group of the customers is never told', () => {
     expect(toMend).toEqual(['telegram_operator_chat']);
   });
 
-  test.each([group, ` ${group} `, '-01001234567890'])('the chat of the operators must be another one: %j', async (same) => {
-    const settings = { telegram_token: token, telegram_operator_chat: group, telegram_chatid: same };
-    const { recipient, toMend, reason } = await found(settings);
-    expect(recipient).toBeUndefined();
-    expect(toMend).toEqual(['telegram_operator_chat']);
-    expect(reason).toBe('telegram_operator_chat is the group of the customers in telegram_chatid');
-  });
+  test.each([group, ` ${group} `, '-01001234567890'])(
+    'the chat of the operators must be another one: %j',
+    async (same) => {
+      const settings = { telegram_token: token, telegram_operator_chat: group, telegram_chatid: same };
+      const { recipient, toMend, reason } = await found(settings);
+      expect(recipient).toBeUndefined();
+      expect(toMend).toEqual(['telegram_operator_chat']);
+      expect(reason).toBe('telegram_operator_chat is the group of the customers in telegram_chatid');
+    },
+  );
 
   test('a name there could be the same chat, and nobody can tell', async () => {
     const settings = { telegram_token: token, telegram_operator_chat: group, telegram_chatid: '@our_customers' };
@@ -62,6 +65,12 @@ describe('the group of the customers is never told', () => {
     expect(recipient).toBeUndefined();
     expect(toMend).toEqual(['telegram_chatid']);
     expect(reason).not.toContain('our_customers');
+  });
+
+  test('both are named when the operators have no chat either', async () => {
+    const { toMend, reason } = await found({ telegram_token: token, telegram_chatid: 'https://example.com/group' });
+    expect(toMend).toEqual(['telegram_operator_chat', 'telegram_chatid']);
+    expect(reason).not.toContain('example.com');
   });
 
   test.each(['', '0', '-1009999999999'])('no group, or another one, is fine: %j', async (other) => {
