@@ -1,4 +1,5 @@
 export { filteredList, list, single } from './answers.ts';
+export { connectionSteps, fault, faultList, faultPlaces, faultQuestions } from './faults.ts';
 export { health } from './health.ts';
 export { modules, type Level, type Module, type Scope } from './modules.ts';
 export {

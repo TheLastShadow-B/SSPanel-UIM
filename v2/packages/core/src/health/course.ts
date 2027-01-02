@@ -51,12 +51,23 @@ export interface Mute {
   readonly until: number;
 }
 
-/** Whether nothing is told about a fault now: it, or every node that it affects, is muted. */
-export function isMuted(
-  { subject, affected }: { readonly subject: string; readonly affected: readonly number[] },
-  mutes: readonly Mute[],
-  now: number,
-): boolean {
-  const muted = new Set(mutes.filter(({ from, until }) => from <= now && now < until).map((mute) => mute.subject));
-  return muted.has(subject) || (affected.length > 0 && affected.every((node) => muted.has(`node:${node}`)));
+interface Mutable {
+  readonly subject: string;
+  readonly affected: readonly number[];
 }
+
+/** Until when nothing is told about a fault: it, or every node that it affects, is muted. Undefined: it is not muted. */
+export function mutedUntil({ subject, affected }: Mutable, mutes: readonly Mute[], now: number): number | undefined {
+  const ends = new Map<string, number>();
+  for (const mute of mutes) {
+    if (mute.from <= now && now < mute.until) {
+      ends.set(mute.subject, Math.max(mute.until, ends.get(mute.subject) ?? 0));
+    }
+  }
+  const ofNodes = affected.map((node) => ends.get(`node:${node}`) ?? 0);
+  const end = Math.max(ends.get(subject) ?? 0, ofNodes.length > 0 ? Math.min(...ofNodes) : 0);
+  return end > now ? end : undefined;
+}
+
+export const isMuted = (fault: Mutable, mutes: readonly Mute[], now: number): boolean =>
+  mutedUntil(fault, mutes, now) !== undefined;

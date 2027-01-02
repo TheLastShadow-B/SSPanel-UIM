@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { follow, isMuted, isReminderDue, isUnstable, type Course } from './course.ts';
+import { follow, isMuted, isReminderDue, isUnstable, mutedUntil, type Course } from './course.ts';
 
 const now = 1_800_000_000;
 const open: Course = { unstable: false, goodNews: null, goodAt: null };
@@ -74,5 +74,14 @@ describe('a mute', () => {
     expect(isMuted(entry, [mute, { ...mute, subject: 'node:2' }], now)).toBe(true);
     expect(isMuted(entry, [{ ...mute, subject: 'entry:192.0.2.1' }], now)).toBe(true);
     expect(isMuted({ subject: 'watcher:1', affected: [] }, [mute], now)).toBe(false);
+  });
+
+  test('says until when: the last mute of the thing itself, or the first end among those of all its nodes', () => {
+    const until = (subject: string, seconds: number) => ({ ...mute, subject, until: now + seconds });
+    const entry = { subject: 'entry:192.0.2.1', affected: [1, 2] };
+    expect(mutedUntil(fault, [until('node:1', 60), until('node:1', 90)], now)).toBe(now + 90);
+    expect(mutedUntil(entry, [until('node:1', 60), until('node:2', 90)], now)).toBe(now + 60);
+    expect(mutedUntil(entry, [until('node:1', 60), until('node:2', 90), until(entry.subject, 30)], now)).toBe(now + 60);
+    expect(mutedUntil(entry, [until('node:1', 60)], now)).toBeUndefined();
   });
 });

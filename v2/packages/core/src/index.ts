@@ -2,7 +2,7 @@ export { fixedClock, type Clock, type FixedClock } from './clock/clock.ts';
 export { systemClock } from './clock/system-clock.ts';
 export { deviceFinder, type DeviceOf } from './devices/device.ts';
 export { countAttempt, steps, type Attempt, type Counted, type Step } from './health/attempt.ts';
-export { follow, isMuted, isReminderDue, isUnstable, type Course, type Mute } from './health/course.ts';
+export { follow, isMuted, isReminderDue, isUnstable, mutedUntil, type Course, type Mute } from './health/course.ts';
 export {
   diagnose,
   faultName,
