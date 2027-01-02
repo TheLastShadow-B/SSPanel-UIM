@@ -90,9 +90,12 @@ const idsOf = (faults: readonly { readonly id: string }[]): string[] => faults.m
 const isSilent = (fault: OpenFault, { facts, now }: News): boolean =>
   isMuted({ subject: fault.subject, affected: [...fault.affected.keys()] }, facts.mutes, now);
 
-/** What was told about and is over, or is not there any more. That another fault explains it says the one of that. */
-const endsToTell = (news: News): readonly EndedFault[] =>
-  news.ended.filter(({ fault, reason }) => fault.messageId !== null && reason !== 'taken_in' && !isSilent(fault, news));
+/**
+ * What was told about and is over, or is not there any more, also while it is muted: a mute keeps new messages away, and
+ * not the answer to one that was sent. That another fault explains it says the one of that.
+ */
+const endsToTell = ({ ended }: News): readonly EndedFault[] =>
+  ended.filter(({ fault, reason }) => fault.messageId !== null && reason !== 'taken_in');
 
 /** The open faults of which nobody was told and somebody should be now. Each group is one message. */
 function beginsToTell(news: News): readonly Some<OpenFault>[] {
