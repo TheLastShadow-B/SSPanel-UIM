@@ -11,7 +11,11 @@ export default flow({
     const answers: Promise<string>[] = [];
     const { operator, page } = await atTheNodes(stage);
     page.on('response', (response) => {
-      if (response.url().includes('/api/')) answers.push(response.text());
+      if (!response.url().includes('/api/')) return;
+      const text = response.text();
+      // an answer that is still on its way when the page closes must not end the whole run; the others count below
+      text.catch(() => undefined);
+      answers.push(text);
     });
     await expectAllNodes(page, stage);
     const wanted = await nodesToSee(world, size);

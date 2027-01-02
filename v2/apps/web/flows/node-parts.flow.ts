@@ -37,7 +37,7 @@ export default flow({
     await page.keyboard.press('Enter');
     await expect(part(page, '设置')).toHaveAttribute('aria-selected', 'true');
     await expect(page).toHaveURL(/\/admin\/nodes\?open=1&part=settings$/);
-    await expect(open.getByRole('tabpanel', { name: '设置' })).toHaveText('这个部分正在制作中。');
+    await expect(open.getByRole('tabpanel', { name: '设置' })).toContainText('没有协议设置。');
     await expect(open.locator('[role="tabpanel"]')).toHaveCount(1);
 
     // the next one shows the same part, and the keyboard is still where it was
@@ -99,7 +99,15 @@ export default flow({
       contentOf(page).evaluate(({ scrollHeight, clientHeight, scrollTop }) => scrollHeight - clientHeight - scrollTop);
     await page.keyboard.press('End');
     await expect.poll(left).toBeLessThanOrEqual(1);
-    expect(await scrolled()).toBeGreaterThan(0);
+    // the page glides, and its last pixel takes a moment
+    let before = -1;
+    const isStill = async (): Promise<boolean> => {
+      const [last, at] = [before, await scrolled()];
+      before = at;
+      return at === last;
+    };
+    await expect.poll(isStill, { intervals: [100] }).toBe(true);
+    expect(before).toBeGreaterThan(0);
     await page.keyboard.press('k');
     await expect(name).toHaveText('香港 01');
     await expect.poll(async () => (await troublesSeen(page)).length).toBe(5);

@@ -132,14 +132,72 @@ export const nodeSteps: readonly Step[] = [
       await page.getByRole('dialog').getByText('时段设置有误，没有使用').waitFor();
     },
   },
-  ...(['settings', 'connectivity'] as const).map((part): Step => ({
-    name: `nodes-open-${part}`,
-    path: `nodes?open=3&part=${part}`,
+  ...Object.entries({
+    settings: [3, '短 ID'],
+    // a group in a group
+    'settings-nested': [2, '伪装网站'],
+    'settings-long': [12, '可用域名'],
+    'settings-none': [1, '没有协议设置。'],
+    'settings-broken': [5, '协议设置读不出来，格式有误。'],
+  }).map(([name, [node, last]]): Step => ({
+    name: `nodes-open-${name}`,
+    path: `nodes?open=${node}&part=settings`,
     picture: true,
     act: async (page) => {
-      await page.getByRole('tabpanel').getByText('这个部分正在制作中。').waitFor();
+      await page.getByRole('tabpanel', { name: '设置' }).getByText(String(last), { exact: true }).waitFor();
     },
   })),
+  {
+    name: 'nodes-open-connectivity',
+    path: 'nodes?open=3&part=connectivity',
+    picture: true,
+    main: true,
+    act: async (page) => {
+      await page.getByRole('img', { name: /^联通最近 24 小时.*起，中断。$/ }).waitFor();
+      await page.getByRole('row', { name: /上海电信/ }).waitFor();
+    },
+  },
+  {
+    // every trouble of a carrier that comes and goes
+    name: 'nodes-open-connectivity-unsteady',
+    path: 'nodes?open=11&part=connectivity',
+    picture: true,
+    act: async (page) => {
+      await until(
+        async () => (await page.getByRole('tabpanel').getByRole('listitem').getByText('电信中断').count()) === 12,
+        'not every trouble is there',
+      );
+    },
+  },
+  {
+    // times without a measurement, and targets that somebody else named
+    name: 'nodes-open-connectivity-gaps',
+    path: 'nodes?open=4&part=connectivity',
+    picture: true,
+    act: async (page) => {
+      await until(
+        async () => (await page.getByRole('list', { name: '数据不足的时段' }).getByRole('listitem').count()) === 2,
+        'the gaps have no names',
+      );
+      await page.getByText('<img src=x onerror=alert(1)>', { exact: true }).waitFor();
+    },
+  },
+  {
+    name: 'nodes-open-connectivity-silent',
+    path: 'nodes?open=8&part=connectivity',
+    picture: true,
+    act: async (page) => {
+      await page.getByRole('tabpanel').getByText('起，离线，已').waitFor();
+    },
+  },
+  {
+    name: 'nodes-open-connectivity-off',
+    path: 'nodes?open=16&part=connectivity',
+    picture: true,
+    act: async (page) => {
+      await page.getByText('这个节点没有开启线路测量。').waitFor();
+    },
+  },
   {
     name: 'nodes-open-loading',
     path: 'nodes?open=3&one=loading',

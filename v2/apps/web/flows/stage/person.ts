@@ -2,6 +2,7 @@ import type { Browser, BrowserContext, Page, Request } from 'playwright';
 import { patienceMs } from '../../tools/steps.ts';
 import { expect } from './expect.ts';
 import type { Size } from './flow.ts';
+import { hearAll, isOfTheStage } from './steps.ts';
 import type { World } from './world.ts';
 
 /** Moves the clock of the browser along with that of the panel. Timers keep running as they do for everybody. */
@@ -92,7 +93,9 @@ export class Person {
   async hasFiles(...names: readonly string[]): Promise<void> {
     const missing = async (): Promise<string[]> => {
       // a page asks for a font only when it draws the first letter of it, which can be after the letter is found there
-      await Promise.all(this.browser.pages().map((page) => page.evaluate('document.fonts.ready.then(() => null)')));
+      const pages = this.browser.pages();
+      await Promise.all(pages.map((page) => page.evaluate('document.fonts.ready.then(() => null)')));
+      await Promise.all(pages.map(hearAll));
       return [
         ...names.filter((name) => !this.#requests.some((request) => nameOf(request).includes(`/assets/${name}-`))),
         ...[...this.#underWay].map(nameOf).filter((request) => !request.includes('/api/')),
@@ -111,7 +114,10 @@ export class Person {
       if (left().length > 0) return left();
       // the browser tells of an answer a moment before its page has read it, and may ask for more because of it
       const moment = 'new Promise((done) => setTimeout(() => setTimeout(() => done(null))))';
-      await Promise.all(this.browser.pages().map((page) => page.evaluate(moment)));
+      const pages = this.browser.pages();
+      await Promise.all(pages.map((page) => page.evaluate(moment)));
+      // where a flow keeps requests, the browser stops each one before it tells of it, and that can take longer
+      await Promise.all(pages.map(hearAll));
       return left();
     };
     const message = 'questions that have no answer yet';
@@ -152,11 +158,13 @@ export class Person {
 
   #watch(page: Page): void {
     page.on('console', (message) => {
+      if (isOfTheStage(message.location().url)) return;
       this.#lines.push({ text: message.text(), url: message.location().url });
     });
     page.on('pageerror', (error) => this.#problems.push(`exception: ${error.message}`));
     page.on('crash', () => this.#problems.push('the page crashed'));
     page.on('request', (request) => {
+      if (isOfTheStage(request.url())) return;
       this.#requests.push(request);
       this.#underWay.add(request);
       if (new URL(request.url()).origin !== this.#world.address) {
@@ -169,6 +177,7 @@ export class Person {
     });
     page.on('requestfinished', (request) => this.#underWay.delete(request));
     page.on('requestfailed', (request) => {
+      if (isOfTheStage(request.url())) return;
       this.#underWay.delete(request);
       // somebody left the page, or no longer wants the answer
       if (request.failure()?.errorText === 'net::ERR_ABORTED') return;
