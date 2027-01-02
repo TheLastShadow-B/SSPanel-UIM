@@ -6,16 +6,26 @@ import type { NodeNews } from './nodes-now.ts';
 const mostNamed = 3;
 
 /**
- * Says which nodes went offline and which are back. One that is open is always named: somebody is looking at it. It is
- * empty when nothing of that happened.
+ * Says which nodes went offline and which are back. One that is open is always named: somebody is looking at it. Then it
+ * says that many of them stopped together. It is empty when nothing of that happened.
  */
-export function newsText({ offline, back }: NodeNews, openId: string | null, words: Wording['nodes']['news']): string {
+export function newsText(
+  { offline, back, outage }: NodeNews,
+  openId: string | null,
+  { news: words, outage: together }: Pick<Wording['nodes'], 'news' | 'outage'>,
+  /** How long ago a moment was. */
+  ago: (time: number) => string,
+): string {
   const who = (nodes: readonly Node[]): string => {
     if (nodes.length <= mostNamed) return words.named(nodes.map(({ label }) => label));
     const open = nodes.find(({ id }) => String(id) === openId);
     return open ? words.severalWith(open.label, nodes.length) : words.several(nodes.length);
   };
-  return [offline.length > 0 && words.offline(who(offline)), back.length > 0 && words.back(who(back))]
-    .filter((text) => text !== false)
+  return [
+    offline.length > 0 && words.offline(who(offline)),
+    back.length > 0 && words.back(who(back)),
+    outage && `${together.who(outage.count)} ${ago(Date.parse(outage.lastCheckIn))}${together.what}${together.why}`,
+  ]
+    .filter((text) => typeof text === 'string')
     .join('');
 }

@@ -6,6 +6,7 @@ import { useComponentWording } from '../../components/wording.ts';
 import { ApiProblem } from '../../api/problem.ts';
 import { Button } from '../../ui/button.tsx';
 import { cn } from 'cn';
+import type { ReactNode } from 'react';
 import { useWording } from '../wording/index.ts';
 import type { Node } from './condition.ts';
 import { isBusy, isSignedOut } from './use-nodes.ts';
@@ -29,6 +30,7 @@ export function Freshness({
   isSigningIn,
   error,
   onSignIn,
+  note,
   className,
 }: {
   readonly nodes: readonly Node[];
@@ -41,6 +43,8 @@ export function Freshness({
   /** Why the last question has no answer. */
   readonly error: unknown;
   readonly onSignIn: () => void;
+  /** What else has to be seen from everywhere, where it has no place of its own. It stands first. */
+  readonly note?: ReactNode;
   readonly className?: string;
 }) {
   const words = useWording().nodes.freshness;
@@ -67,10 +71,11 @@ export function Freshness({
       aria-label={words.name}
       className={cn(
         'sticky bottom-[calc(var(--bottom-menu,0px)+1rem)] z-30 mx-auto w-fit max-w-full rounded-xl text-sm',
-        (isOld || isWaiting) && 'bg-popover px-4 shadow-float',
+        (isOld || isWaiting || note) && 'bg-popover px-4 shadow-float',
         className,
       )}
     >
+      {note && <div className={cn('pt-3', !isOld && !isWaiting && 'pb-3')}>{note}</div>}
       <p role="status" className={cn('flex flex-wrap items-center', (isOld || isWaiting) && 'min-h-12')}>
         {isWaiting && words.waiting}
         {isOld && (

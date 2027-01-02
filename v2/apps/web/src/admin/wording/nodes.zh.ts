@@ -59,6 +59,12 @@ export const nodesZh = {
     name: '节点概况',
     of: (kind: string, count: number) => `${kind} ${count}`,
   },
+  /** Many nodes stopped at once. How long ago stands between the first two parts. */
+  outage: {
+    who: (count: number) => `${count} 个节点在`,
+    what: '几乎同时停止上报，',
+    why: '问题可能在面板或它的网络，不在节点。',
+  },
   /** What has happened to nodes, said to those who only hear the page. */
   news: {
     offline: (who: string) => `${who}已离线。`,

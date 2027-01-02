@@ -1,9 +1,11 @@
 import { useState } from 'react';
+import { agoText } from '../../components/ago.tsx';
 import { DataTable, type Load } from '../../components/data-table/data-table.tsx';
 import { emptyList } from '../../components/data-table/address.ts';
 import { rulesOf, useListAddress, useOpenItem } from '../../components/data-table/use-list-address.ts';
 import { NewsReader, useNews } from '../../components/news.tsx';
 import type { Neighbours } from '../../components/side-panel.tsx';
+import { useComponentWording } from '../../components/wording.ts';
 import { useIsSigningIn } from '../../session/context.ts';
 import { PageHeader } from '../../shell/page-header.tsx';
 import { useWording } from '../wording/index.ts';
@@ -12,6 +14,7 @@ import { columnsOf, filtersOf } from './columns.tsx';
 import type { Node } from './condition.ts';
 import { Freshness } from './freshness.tsx';
 import { newsText } from './node-news.ts';
+import { OutageNote } from './outage-note.tsx';
 import { Summary } from './summary.tsx';
 import { isBusy, useNodes } from './use-nodes.ts';
 
@@ -24,6 +27,7 @@ const gone = (node: Node): Node => ({ ...node, isGone: true });
 export function Page() {
   const wording = useWording();
   const words = wording.nodes;
+  const componentWording = useComponentWording();
   const query = useNodes();
   const ask = (): void => {
     void query.refetch();
@@ -40,26 +44,28 @@ export function Page() {
   const [list, setList] = useListAddress(rulesOf(columns, filtersOf(words, [], emptyList)));
   const { openId, open } = useOpenItem();
   const [neighbours, setNeighbours] = useState<Neighbours>({ previous: null, next: null });
-  const news = useNews(known?.at, known ? newsText(known.news, openId, words.news) : '', openId !== null);
+  const text = known ? newsText(known.news, openId, words, (time) => agoText(known.at - time, componentWording)) : '';
+  const news = useNews(known?.at, text, openId !== null);
 
   const isSigningIn = useIsSigningIn();
-  const freshness = known && (
-    <Freshness
-      nodes={nodes}
-      at={known.at}
-      isAsking={query.isFetching}
-      isSigningIn={isSigningIn}
-      error={query.error}
-      onSignIn={ask}
-    />
-  );
+  const outage = known?.outage && <OutageNote outage={known.outage} />;
+  const about = known && {
+    nodes,
+    at: known.at,
+    isAsking: query.isFetching,
+    isSigningIn,
+    error: query.error,
+    onSignIn: ask,
+  };
   return (
     <div className="flex">
       <div className="min-w-0 flex-1">
         <PageHeader title={wording.menu.nodes} />
         {nodes.length > 0 && (
-          <div className="-mt-4 mb-4">
+          <div className="-mt-6">
             <Summary nodes={nodes} list={list} onListChange={setList} />
+            {/* its room is always there: it comes and goes with an answer, and no row may move for that */}
+            <div className="flex min-h-12 items-start">{outage}</div>
           </div>
         )}
         <DataTable
@@ -81,7 +87,7 @@ export function Page() {
           empty={{ title: words.none }}
           failedTitle={words.failed}
         />
-        {freshness}
+        {about && <Freshness {...about} />}
         <NewsReader text={news.isInItem ? '' : news.text} />
       </div>
       <Beside
@@ -92,7 +98,7 @@ export function Page() {
         }}
         neighbours={neighbours}
         onStep={open}
-        notice={freshness}
+        notice={about && <Freshness {...about} note={outage} />}
         news={news.isInItem ? news.text : ''}
       />
     </div>
