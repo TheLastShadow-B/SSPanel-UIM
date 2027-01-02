@@ -1,5 +1,6 @@
 import type { CarrierName, Protocol } from '../nodes/answers.ts';
 import type { Condition, Kind } from '../nodes/condition.ts';
+import { connectivityZh } from './node-connectivity.zh.ts';
 import { overviewZh } from './node-overview.zh.ts';
 
 const carriers: Record<CarrierName, string> = { telecom: '电信', unicom: '联通', mobile: '移动' };
@@ -115,4 +116,5 @@ export const nodesZh = {
   parts: { overview: '概览', settings: '设置', connectivity: '连通性' },
   partInTheMaking: '这个部分正在制作中。',
   overview: overviewZh,
+  connectivity: connectivityZh,
 };

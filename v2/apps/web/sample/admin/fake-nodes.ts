@@ -16,8 +16,8 @@ const unknown: Carrier = { state: 'unknown', latency_ms: null };
 const notTested: Carrier = { state: 'not_tested', latency_ms: null };
 
 /** As the API writes a moment: in the zone of the panel. */
-const secondsAgo = (seconds: number): string =>
-  new Date(Date.now() - seconds * 1000 + 8 * 3600_000).toISOString().replace(/\.\d+Z$/, '+08:00');
+const momentOf = (time: number): string => new Date(time + 8 * 3600_000).toISOString().replace(/\.\d+Z$/, '+08:00');
+const secondsAgo = (seconds: number): string => momentOf(Date.now() - seconds * 1000);
 
 const places = [
   ['香港', 'HK'],
@@ -137,26 +137,76 @@ const troubles: Readonly<Record<number, readonly Trouble[]>> = {
   ],
 };
 
+/** The times in which one of them measured nothing, in minutes before now. */
+const gaps: Readonly<Record<number, readonly (readonly [from: number, to: number])[]>> = {
+  4: [
+    [20 * 60, 18 * 60 + 15],
+    [300, 270],
+  ],
+  8: [[47, 0]],
+  15: [[12, 0]],
+  17: [[24 * 60, 0]],
+};
+type Day = Connectivity['carriers']['telecom'];
+type Target = Day['targets'][number];
+/** What is measured for each carrier. */
+const targets: Readonly<Record<keyof NodeRow['carriers'], readonly string[]>> = {
+  telecom: ['北京电信', '上海电信 "2"'],
+  unicom: ['广州联通'],
+  mobile: ['广州移动'],
+};
+/** Whoever writes the targets can write this. */
+const oddTargets: typeof targets = {
+  telecom: [
+    '<img src=x onerror=alert(1)>',
+    '江苏省南京市电信骨干网第二测量点（每十五分钟更换一次地址）'.repeat(3).slice(0, 80),
+  ],
+  unicom: ['n'.repeat(80)],
+  mobile: [''],
+};
+const quarter = 15 * 60_000;
+
 const connectivityOf = (node: NodeRow): Connectivity => {
   const isMeasured = carrierNames.some((name) => node.carriers[name].state !== 'not_tested');
-  const day = (name: keyof NodeRow['carriers']) => ({
-    ...node.carriers[name],
-    availability_percent: isMeasured ? 99.4 : null,
-    coverage_percent: isMeasured ? 100 : 0,
-    cells: Array.from({ length: 96 }, () => ({
-      state: 'ok' as const,
-      successes: 150,
-      attempts: 150,
-      coverage_percent: 100,
-    })),
-    targets: [],
-  });
+  // with the quarter of an hour that is not over there are 96
+  const begin = (Math.floor(Date.now() / quarter) - 95) * quarter;
+  const hasGap = (from: number, until: number): boolean =>
+    (gaps[node.id] ?? []).some(([first, last]) => {
+      const [start, end] = [Date.now() - first * 60_000, Date.now() - last * 60_000];
+      return Math.min(until, end) - Math.max(from, start) > quarter / 5;
+    });
+  const day = (name: keyof NodeRow['carriers']): Day => {
+    const cells = Array.from({ length: 96 }, (_, index): Day['cells'][number] => {
+      const [from, until] = [begin + index * quarter, begin + (index + 1) * quarter];
+      const wrong = (troubles[node.id] ?? [])
+        .filter(({ carrier }) => carrier === name)
+        .filter((one) => Date.parse(one.from) < until && (one.to === null || Date.parse(one.to) > from))
+        .map(({ state }) => state);
+      const good = isMeasured && !hasGap(from, until) ? 'ok' : 'unknown';
+      const state = wrong.includes('down') ? 'down' : (wrong[0] ?? good);
+      return { state, successes: 150, attempts: 150, coverage_percent: state === 'unknown' ? 0 : 100 };
+    });
+    const known = cells.filter(({ state }) => state !== 'unknown');
+    const up = known.filter(({ state }) => state !== 'down');
+    const history = {
+      availability_percent: known.length === 0 ? null : Math.round((up.length / known.length) * 10_000) / 100,
+      coverage_percent: Math.round((known.length / cells.length) * 1000) / 10,
+      cells,
+    };
+    const { state, latency_ms } = node.carriers[name];
+    const measured = (node.id === 4 ? oddTargets : targets)[name].map((label, index): Target => ({
+      ...{ id: index + 1 + carrierNames.indexOf(name) * 10, label, address: `192.0.2.${101 + index}`, port: 443 },
+      ...{ state: state === 'not_tested' ? 'unknown' : state, latency_ms, successes: 10, attempts: 10 },
+      ...history,
+    }));
+    return { ...node.carriers[name], ...history, targets: measured };
+  };
   return {
     enabled: isMeasured,
     threshold_ms: 250,
     interval_seconds: 60,
     last_measured: isMeasured ? minutes(node.problem === 'not_measured' ? 12 : 0) : null,
-    from: minutes(24 * 60 - 15),
+    from: momentOf(begin),
     to: minutes(0),
     cell_minutes: 15,
     carriers: { telecom: day('telecom'), unicom: day('unicom'), mobile: day('mobile') },

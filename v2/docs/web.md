@@ -109,9 +109,12 @@ A question is asked again by itself after the time that the server names in `Ret
 - **The last 24 hours are heavy** for the panel, so they are asked for only when somebody stays at a node for a moment, and once more when the list has another state for a carrier.
 - **Old:** there is one sentence at a time (`one/how-old.ts`). Where the node covers the list it is about the oldest of everything that is shown. Beside the list it is about the node alone, and only while the list has nothing to say. What failed while the panel was away is asked for again with the next good answer of the list.
 - **What is wrong** stands first. That it is so comes from the list, since when from the last 24 hours, or from the last check-in of a node that is silent. What began before the 24 hours has no beginning, and the page says so. After it stand the last five troubles that are over.
+- **The connectivity** (`one/connectivity/`, its rules in `day.ts`) draws 96 cells for each carrier. How high a cell is says how the line was, and its shade says it again: down is the highest and darkest, and what nobody knows is hardly there. None is red, because a line that is down is not a node that is offline. Below stand all troubles, in the words and the order of the overview, then the gaps, then the targets with the share of the rounds in which they answered.
+- **A gap** is a time in which too little was measured, by the cells and so to a quarter of an hour. One that all carriers have is one sentence. The gap that began when the node fell silent has none, because the trouble that goes on says it already, and to the minute. A carrier that nobody measures and nobody has measured has no cells and no gap.
+- **For those who do not see the cells** the cells of a carrier are one picture with one text, which names each time that is alike. Nothing in the part can be pressed, so the whole of it is one stop of the keyboard.
 - Something else that is asked for again and again uses `useAskedAgain` in `src/api/ask-again.ts`, as the list does.
 
-In a flow, `openAndStay` opens a node and waits for both answers, `factsToSee` and `troublesNow` work out from the database what the overview has to say, and `measured` gives a node its last 24 hours (`flows/stage/open-node.ts`).
+In a flow, `openAndStay` opens a node and waits for both answers, `factsToSee` and `troublesNow` work out from the database what the overview has to say, and `measured` gives a node its last 24 hours (`flows/stage/open-node.ts`). `measuresGroup` does so with targets of your own, and `expectDay` compares every line, cell, gap and target of the connectivity with the rounds in the database; it takes the state of a cell from how high it is drawn (`flows/stage/node-day.ts`).
 
 ## The security policy
 
