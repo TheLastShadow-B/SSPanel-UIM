@@ -44,9 +44,16 @@ export default flow({
     await expect(words).toHaveText('正在等待节点上报。');
     for (const id of [1, 2, 3, 4]) await expect(row(page, id)).toContainText('等待上报');
     await expect(row(page, 5)).toContainText('离线');
-    await expect(page.getByRole('button', { name: '离线 1', exact: true })).toBeVisible();
-    await expect(page.getByRole('button', { name: '有问题 1', exact: true })).toBeVisible();
+    const counts = page.getByRole('list', { name: '节点概况' });
+    const numbers = counts.getByRole('listitem');
+    await expect(numbers).toHaveText(['离线 1', '有问题 0', '正常 0', '已隐藏 0', '等待上报 4']);
     await picture(page, 'nodes-waiting');
+    // they can be looked at alone, and the number goes when nobody is waited for any more
+    await counts.getByRole('button', { name: '等待上报 4', exact: true }).click();
+    await expect(page.locator('[data-row]')).toHaveCount(4);
+    await expect(page).toHaveURL(/\/admin\/nodes\?state=awaited$/);
+    await counts.getByRole('button', { name: '等待上报 4', exact: true }).click();
+    await expect(page.locator('[data-row]')).toHaveCount(5);
 
     // all but one check in again, and after two minutes that one is offline
     await checkIn(world, 1, 2, 3);
@@ -56,5 +63,6 @@ export default flow({
     await later(stage, operator, 90);
     await expect(row(page, 4)).toContainText('离线');
     await expect(words).toHaveText('');
+    await expect(numbers).toHaveText(['离线 2', '有问题 0', '正常 3', '已隐藏 0']);
   },
 });

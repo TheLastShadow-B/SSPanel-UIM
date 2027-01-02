@@ -152,6 +152,16 @@ export async function checkIn(world: World, ...ids: readonly number[]): Promise<
     .execute();
 }
 
+/** These nodes were last heard of so many seconds ago, as if they had stopped then. */
+export async function fellSilent(world: World, seconds: number, ...ids: readonly number[]): Promise<void> {
+  const unit = world.database.unit();
+  await unit
+    .updateTable('node')
+    .set({ node_heartbeat: nowIn(world) - seconds })
+    .where('id', 'in', ids.map(String))
+    .execute();
+}
+
 /** An operator hides these nodes from customers, or shows them again. */
 export async function setVisible(world: World, isVisible: boolean, ...ids: readonly number[]): Promise<void> {
   const unit = world.database.unit();
@@ -358,6 +368,21 @@ export async function later(
   await meanwhile?.();
   await person.browser.clock.fastForward(seconds * 1000);
   if (!isKept) await person.hasAnswers();
+}
+
+/**
+ * A finger comes down here, slides a little as a thumb does when somebody reads on, and is lifted. Nothing is pressed.
+ */
+export async function touch(page: Page, { x, y }: { readonly x: number; readonly y: number }): Promise<void> {
+  const devtools = await page.context().newCDPSession(page);
+  for (const [type, touchPoints] of [
+    ['touchStart', [{ x, y }]],
+    ['touchMove', [{ x, y: y + 25 }]],
+    ['touchEnd', []],
+  ] as const) {
+    await devtools.send('Input.dispatchTouchEvent', { type, touchPoints: [...touchPoints] });
+  }
+  await devtools.detach();
 }
 
 /** Somebody looks at something else, or comes back to this page. */

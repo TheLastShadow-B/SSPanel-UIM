@@ -19,7 +19,7 @@ export default flow({
     await later(stage, operator, 15, { meanwhile: () => setVisible(world, false, 1) });
     await expect(row(page, 1)).toContainText('已隐藏');
     await expect(number('已隐藏 1')).toBeVisible();
-    await expect(number('在线 1')).toBeVisible();
+    await expect(number('正常 1')).toBeVisible();
 
     await later(stage, operator, 15, {
       meanwhile: async () => {
@@ -28,7 +28,7 @@ export default flow({
       },
     });
     await expect(row(page, 1)).toContainText('在线');
-    await expect(number('在线 2')).toBeVisible();
+    await expect(number('正常 2')).toBeVisible();
     expect(count(operator, listRequest)).toBe(read);
   },
 });

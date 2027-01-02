@@ -39,9 +39,8 @@ export default flow({
     await expect(open.getByRole('heading')).toHaveText('节点 3');
     await page.goBack();
     await expect(open).toHaveCount(0);
-    await page.mouse.move(5, 5);
-    await page.getByRole('searchbox').focus();
-    await later(stage, operator, 15);
+    // a minute after the last key its row goes too
+    await later(stage, operator, 60);
     await expect.poll(() => namesNow(page)).toEqual(['节点 1', '节点 3']);
 
     await hearAll(page);

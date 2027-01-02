@@ -27,16 +27,12 @@ export default flow({
     expect(count(operator, statusRequest)).toBe(asked);
     await expect(openNode(page)).toBeAttached();
 
-    // closed: the page says what it shows, and does not bring the window back by itself
+    // closed: the page says what it shows, on a phone over the node, and does not bring the window back by itself
     await signInWindow(page).getByRole('button', { name: '关闭', exact: true }).click();
-    await expect(page.getByRole('status').getByText('登录已失效')).toBeVisible({ visible: !stage.size.isPhone });
+    await expect(page.getByRole('status').getByText('登录已失效')).toBeVisible();
     await later(stage, operator, 60);
     await hearAll(page);
     expect(count(operator, statusRequest)).toBe(asked);
-    if (stage.size.isPhone) {
-      await page.goBack();
-      await expect(openNode(page)).toHaveCount(0);
-    }
     await picture(page, 'nodes-signed-out');
 
     await checkIn(world, 1);

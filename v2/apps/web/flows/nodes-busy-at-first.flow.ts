@@ -36,8 +36,12 @@ export default flow({
     await later(stage, operator, 5);
     await expect(row(page, 2)).toContainText('离线');
     expect((await namesNow(page))[0]).toBe('二号');
-    await expect(page.getByRole('button', { name: '离线 1', exact: true })).toBeVisible();
-    await expect(page.getByRole('button', { name: '有问题 1', exact: true })).toBeVisible();
+    await expect(page.getByRole('list', { name: '节点概况' }).getByRole('listitem')).toHaveText([
+      '离线 1',
+      '有问题 0',
+      '正常 2',
+      '已隐藏 0',
+    ]);
     await expect(page.getByRole('group', { name: '状态更新' })).toHaveText('');
   },
 });

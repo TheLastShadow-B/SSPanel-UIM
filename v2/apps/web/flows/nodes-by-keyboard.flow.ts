@@ -55,7 +55,7 @@ export default flow({
     }
     await goTo(page, page.getByRole('button', { name: '状态 筛选', exact: true }));
     await keys.press('Enter');
-    await expect(page.getByRole('menuitemcheckbox', { name: '有问题', exact: true })).toBeFocused();
+    await expect(page.getByRole('menuitemcheckbox', { name: '离线', exact: true })).toBeFocused();
     await keys.press('Enter');
     await expect(page.getByText('没有符合条件的内容。')).toBeVisible();
     await keys.press('Escape');
@@ -64,9 +64,10 @@ export default flow({
     await goTo(page, page.getByRole('button', { name: '清除筛选', exact: true }));
     await keys.press('Enter');
     await shows('坏节点', '节点 1');
+    // the button is gone, and the keyboard is where the next filter begins
+    await expect(page.getByRole('searchbox')).toBeFocused();
 
     // the order: the header of a column, or on a phone the menu that stands for it
-    await search();
     if (stage.size.isPhone) {
       await goTo(page, page.getByRole('button', { name: '排序', exact: true }));
       await keys.press('Enter');

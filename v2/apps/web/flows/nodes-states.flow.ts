@@ -63,28 +63,42 @@ export default flow({
     await expect(row(page, 1).locator('[data-look="down"]')).toHaveCount(1);
 
     const counts = page.getByRole('list', { name: '节点概况' });
-    await expect(counts.getByRole('listitem')).toHaveText(['在线 7', '有问题 8', '离线 1', '已隐藏 2']);
+    await expect(counts.getByRole('listitem')).toHaveText(['离线 1', '有问题 7', '正常 2', '已隐藏 2']);
     // the filters come up when a pointer is near, but one that is in use is seen wherever it is
     const filter = (name: string) => page.getByRole('button', { name: new RegExp(`^${name}.*筛选$`) });
     if (!size.isPhone) await expect(filter('状态')).toHaveCSS('opacity', '0');
     for (const [count, parameter, names] of [
-      ['有问题 8', 'state=problem', inOrder],
       ['离线 1', 'state=offline', ['节点十一']],
-      ['已隐藏 2', 'visible=false', ['节点 1', '节点 2']],
-      ['在线 7', 'state=online', [...inOrder.slice(3), '节点 0', '节点 4']],
+      ['有问题 7', 'state=problem', inOrder.slice(1)],
+      ['已隐藏 2', 'state=hidden', ['节点 1', '节点 2']],
+      ['正常 2', 'state=fine', ['节点 0', '节点 4']],
     ] as const) {
+      // whatever was searched for before
+      await page.getByRole('searchbox').fill('十');
+      await expect(page).toHaveURL(/q=%E5%8D%81/);
       const button = counts.getByRole('button', { name: count, exact: true });
       await button.click();
       await expect.poll(() => namesNow(page), count).toEqual(names);
       await expect(page).toHaveURL(new RegExp(`/admin/nodes\\?${parameter}$`));
       await expect(button).toHaveAttribute('aria-pressed', 'true');
       if (size.isPhone) await expect(toolsButton(page)).toHaveText('筛选和排序1 项');
-      else await expect(filter(parameter.startsWith('state') ? '状态' : '可见')).toHaveCSS('opacity', '1');
+      else await expect(filter('状态')).toHaveCSS('opacity', '1');
       await expect(page.getByText(`另有 ${nodes.length - names.length} 项被筛选隐藏。`)).toBeVisible();
     }
-    await counts.getByRole('button', { name: '在线 7', exact: true }).click();
+    await counts.getByRole('button', { name: '正常 2', exact: true }).click();
     await expect.poll(async () => (await namesNow(page)).length).toBe(nodes.length);
     await expect(page).toHaveURL(/\/admin\/nodes$/);
+
+    // a carrier that is down is the slowest, and one that nobody knows anything of comes last either way
+    if (!size.isPhone) {
+      const first = async () => (await namesNow(page)).slice(0, 4);
+      const header = page.getByRole('button', { name: '电信', exact: true });
+      await header.click();
+      await expect.poll(first).toEqual(['节点 8', '节点 4', '节点 6', '节点 7']);
+      await header.click();
+      await expect.poll(first).toEqual(['节点 7', '节点 6', '节点 4', '节点 8']);
+      await header.click();
+    }
 
     // a phone has no room for the carriers in the list: there they are read in the open node
     await opener(page, 4).click();

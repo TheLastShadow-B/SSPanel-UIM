@@ -38,15 +38,16 @@ export default flow({
     await onlyNodes(world, nodes);
     const { page } = await atTheNodes(stage);
     const shows = (...names: readonly string[]) => expect.poll(() => namesNow(page)).toEqual(names);
+    const search = page.getByRole('searchbox', { name: '搜索', exact: true });
     const clear = async (): Promise<void> => {
       await page.getByRole('button', { name: '清除筛选', exact: true }).click();
       await shows(...all);
       await expect(page).toHaveURL(/\/admin\/nodes$/);
+      await expect(search).toBeFocused();
     };
     await shows(...all);
 
     // while typing: a part of a name, a part of an address, and two parts of both
-    const search = page.getByRole('searchbox', { name: '搜索', exact: true });
     await search.pressSequentially('香港');
     await shows('香港二号', '香港一号', '香港三号');
     await search.fill('fifth');
@@ -65,6 +66,7 @@ export default flow({
 
     for (const [filter, choice, parameter, names] of [
       ['状态', '离线', 'state=offline', ['没有名字的地方']],
+      ['状态', '已隐藏', 'state=hidden', ['香港三号']],
       ['协议', 'Trojan', 'protocol=trojan', ['香港一号', '香港三号']],
       ['地区', '日本', 'country=JP', ['东京一号']],
       ['地区', '未标明', 'country=none', ['没有名字的地方']],
@@ -104,7 +106,7 @@ export default flow({
     // an address that somebody has kept for too long, or has changed
     await page.goto('/admin/nodes?state=broken,offline&visible=maybe&sort=price&level=x&group=-1&country=hk&what=this');
     await shows('没有名字的地方');
-    await page.goto('/admin/nodes?state=broken');
+    await page.goto('/admin/nodes?state=online');
     await shows(...all);
     // no node is there today: it says so, and the filter can be taken away
     await page.goto('/admin/nodes?country=KR');
