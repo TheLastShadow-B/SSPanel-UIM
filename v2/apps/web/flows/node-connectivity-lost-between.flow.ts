@@ -38,11 +38,16 @@ export default flow({
     const said = await listen(page);
     const asked = (): readonly number[] =>
       [statusRequest, dayRequest(1), wholeRequest(1)].map((request) => count(operator, request));
+    // in one line, because a report shows only the first lines of a difference
+    const inWords = ([list, day, whole]: readonly number[]): string =>
+      `questions: list ${list}, last 24 hours ${day}, node ${whole}`;
     const before = asked();
-    for (let times = 0; times < 3; times++) await later(stage, operator, 15);
-    const more = asked().map((now, index) => now - (before[index] ?? 0));
-    expect(more[0]).toBeGreaterThanOrEqual(3);
-    expect(more).toEqual(more.map(() => more[0]));
+    for (const atLeast of [1, 2, 3]) {
+      await later(stage, operator, 15);
+      const more = asked().map((now, index) => now - (before[index] ?? 0));
+      expect(more[0]).toBeGreaterThanOrEqual(atLeast);
+      expect(inWords(more)).toBe(inWords(more.map(() => more[0] ?? 0)));
+    }
     expect(await said()).toEqual([]);
     await expect(content.getByRole('button', { name: '重试' })).toBeVisible();
 

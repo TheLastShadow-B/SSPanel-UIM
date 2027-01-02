@@ -23,6 +23,28 @@ const shiftTime = (ahead: number): string => `(() => {
   };
 })()`;
 
+/** Lets the page remember which answers it is reading at the moment. */
+const remembersWhatItReads = `(() => {
+  const reading = (globalThis[Symbol.for('reading')] = new Set());
+  const { text } = Response.prototype;
+  Response.prototype.text = function () {
+    const whole = text.call(this);
+    const isOver = () => reading.delete(whole);
+    reading.add(whole);
+    whole.then(isOver, isOver);
+    return whole;
+  };
+})()`;
+
+/**
+ * Waits until the page has read the answers that are there, and has drawn what is in them. That takes it one timer, and
+ * may make it ask for more.
+ */
+const hasRead = `(async () => {
+  await Promise.allSettled(globalThis[Symbol.for('reading')] ?? []);
+  await new Promise((done) => setTimeout(() => setTimeout(done)));
+})()`;
+
 /** How a line begins that the browser writes itself, for every answer that is a refusal. No page can keep it from that. */
 const ownLine = 'Failed to load resource: ';
 
@@ -41,6 +63,8 @@ export class Person {
   readonly #secrets: ReadonlySet<string>;
   readonly #requests: Request[] = [];
   readonly #underWay = new Set<Request>();
+  /** How many questions to the panel, and ends of them, the browser has told of. */
+  #told = 0;
   readonly #problems: string[] = [];
   readonly #refused: { readonly what: string; readonly url: string }[] = [];
   readonly #lines: { readonly text: string; readonly url: string }[] = [];
@@ -65,6 +89,7 @@ export class Person {
     const person = new Person(world, context, secrets);
     await context.setExtraHTTPHeaders({ 'x-forwarded-for': person.address });
     await context.addInitScript(shiftTime(world.ahead()));
+    await context.addInitScript(remembersWhatItReads);
     await context.addInitScript(`document.addEventListener('securitypolicyviolation', (event) => {
       console.error('the security policy forbids it:', event.violatedDirective, event.blockedURI);
     })`);
@@ -109,16 +134,17 @@ export class Person {
    * asks again and again counts the time to its next question from there.
    */
   async hasAnswers(): Promise<void> {
-    const left = (): string[] => [...this.#underWay].map(nameOf).filter((request) => request.includes('/api/'));
+    const left = (): string[] => [...this.#underWay].filter(isOfThePanel).map(nameOf);
     const asked = async (): Promise<string[]> => {
       if (left().length > 0) return left();
-      // the browser tells of an answer a moment before its page has read it, and may ask for more because of it
-      const moment = 'new Promise((done) => setTimeout(() => setTimeout(() => done(null))))';
+      const before = this.#told;
       const pages = this.browser.pages();
-      await Promise.all(pages.map((page) => page.evaluate(moment)));
+      // the browser tells of an answer before its page has read it
+      await Promise.all(pages.map((page) => page.evaluate(hasRead)));
       // where a flow keeps requests, the browser stops each one before it tells of it, and that can take longer
       await Promise.all(pages.map(hearAll));
-      return left();
+      // an answer that came in the meantime is not read yet, even if its question came in the meantime too
+      return this.#told === before ? left() : [...left(), 'one that came just now'];
     };
     const message = 'questions that have no answer yet';
     await expect.poll(asked, { message, intervals: [20, 50, 100] }).toEqual([]);
@@ -156,6 +182,10 @@ export class Person {
     return problems;
   }
 
+  #tell(request: Request): void {
+    if (isOfThePanel(request)) this.#told++;
+  }
+
   #watch(page: Page): void {
     page.on('console', (message) => {
       if (isOfTheStage(message.location().url)) return;
@@ -167,6 +197,7 @@ export class Person {
       if (isOfTheStage(request.url())) return;
       this.#requests.push(request);
       this.#underWay.add(request);
+      this.#tell(request);
       if (new URL(request.url()).origin !== this.#world.address) {
         this.#problems.push(`asks another server: ${request.url()}`);
       }
@@ -175,10 +206,14 @@ export class Person {
       if (response.status() < 400) return;
       this.#refused.push({ what: `${response.status()} ${nameOf(response.request())}`, url: response.url() });
     });
-    page.on('requestfinished', (request) => this.#underWay.delete(request));
+    page.on('requestfinished', (request) => {
+      this.#underWay.delete(request);
+      this.#tell(request);
+    });
     page.on('requestfailed', (request) => {
       if (isOfTheStage(request.url())) return;
       this.#underWay.delete(request);
+      this.#tell(request);
       // somebody left the page, or no longer wants the answer
       if (request.failure()?.errorText === 'net::ERR_ABORTED') return;
       this.#refused.push({ what: `no answer ${nameOf(request)}`, url: request.url() });
@@ -239,4 +274,6 @@ const formsOf = (text: string): string[] => [
   new URLSearchParams([['', text]]).toString().slice(1),
 ];
 
+/** Whether it is a question to the panel, and not a file of the page. */
+const isOfThePanel = (request: Request): boolean => new URL(request.url()).pathname.includes('/api/');
 const nameOf = (request: Request): string => `${request.method()} ${new URL(request.url()).pathname}`;
