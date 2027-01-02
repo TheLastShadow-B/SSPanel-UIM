@@ -61,8 +61,8 @@ function Use({
         {status.last_check_in === null ? (
           overview.never
         ) : (
-          // as tall as a finger needs it, in a row like the others
-          <span className="-my-2.5 inline-flex pointer-coarse:-my-3">
+          // it is taller than its row, as a finger needs it, and the row is like the others
+          <span className="inline-flex h-5 items-center">
             <CheckIn time={status.last_check_in} />
           </span>
         )}

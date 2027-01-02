@@ -79,7 +79,10 @@ export function TroubleList({ node, connectivity, show }: Pick<PartProps, 'node'
     <div className="flex flex-col gap-3">
       {sentence !== undefined && <p>{sentence}</p>}
       {shown.length > 0 && (
-        <ul aria-label={words.overview.troubles.name} className="flex flex-col gap-3 break-keep wrap-anywhere">
+        <ul
+          aria-label={words.overview.troubles.name}
+          className="flex flex-col gap-3 text-balance break-keep wrap-anywhere"
+        >
           {shown.map((trouble, index) => (
             <li key={index} className={trouble.to === null ? 'font-medium' : 'text-muted-foreground'}>
               {troubleText(trouble, now, words, wording)}

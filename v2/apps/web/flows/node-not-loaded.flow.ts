@@ -1,7 +1,7 @@
 import type { Page } from 'playwright';
 import { expect } from './stage/expect.ts';
 import { flow } from './stage/flow.ts';
-import { atTheNodes, deleteNode, later, onlyNodes, openNode, opener, statusRequest } from './stage/nodes.ts';
+import { atTheNodes, checkIn, deleteNode, later, onlyNodes, openNode, opener, statusRequest } from './stage/nodes.ts';
 import { dayRequest, factsSeen, factsToSee, hasNode, measured, troublesSeen, wholeRequest } from './stage/open-node.ts';
 import { count, hold } from './stage/steps.ts';
 
@@ -25,17 +25,23 @@ const refuse = (page: Page, path: string, status: 500 | 503, times: number): Pro
 export default flow({
   goal: 'The panel is busy, fails or is away when a node is opened, or the node is gone: each looks different, the list stays, and it goes on by itself where it can.',
   run: async (stage) => {
-    const { world, picture, named } = stage;
+    const { world, size, picture, named } = stage;
     await onlyNodes(
       world,
       [1, 2, 3, 4].map((id) => ({ id, name: `香港 0${id}` })),
     );
-    for (const id of [1, 2, 3]) await measured(world, id, [{ carrier: 'unicom', state: 'red', from: 200, to: 100 }]);
+    const areWell = async (): Promise<void> => {
+      await checkIn(world, 1, 2, 3, 4);
+      for (const id of [1, 2, 3]) await measured(world, id, [{ carrier: 'unicom', state: 'red', from: 200, to: 100 }]);
+    };
+    await areWell();
     named('GB', 'ms', 'K', 'J', 'VLESS', 'example', 'com');
     const { operator, page } = await atTheNodes(stage);
     const open = openNode(page);
-    const wanted = await factsToSee(world);
+    /** Nothing happens to the nodes meanwhile. */
+    const pass = (seconds: number): Promise<void> => later(stage, operator, seconds, { meanwhile: areWell });
     const isWhole = async (id: number): Promise<void> => {
+      const wanted = await factsToSee(world);
       await expect.poll(() => factsSeen(page)).toEqual(wanted.get(String(id)));
       await expect.poll(() => troublesSeen(page)).toEqual([expect.stringMatching(/联通中断，\d+ 分钟$/)]);
     };
@@ -49,10 +55,23 @@ export default flow({
     await expect(open).toContainText(/最后上报.*没有问题|没有问题.*最后上报/s);
     await expect(open.getByRole('button', { name: '重试' })).toHaveCount(0);
     await picture(page, 'node-busy');
-    await later(stage, operator, 15);
+    await pass(15);
     expect([count(operator, wholeRequest(1)), count(operator, dayRequest(1))]).toEqual([1, 1]);
-    await later(stage, operator, 6);
+    await pass(6);
     await isWhole(1);
+
+    // what is known stays when the next question fails, and how old it is stands over it, until an answer comes again
+    operator.expect(`500 ${wholeRequest(1)}`);
+    await refuse(page, '1', 500, 1);
+    const age = page.getByRole('group', { name: size.isPhone ? '状态更新' : '详情更新' });
+    await expect(age).toHaveText('');
+    await pass(61);
+    await expect(age).toHaveText(/^状态没有更新成功，这是\s*\d+ (秒|分钟)前\s*的状态。$/);
+    await expect(age).toBeInViewport({ ratio: 1 });
+    await isWhole(1);
+    await picture(page, 'node-old');
+    await pass(61);
+    await expect(age).toHaveText('');
 
     // it fails, also when the page tries again, and then not any more
     operator.expect(`500 ${wholeRequest(2)}`, `500 ${dayRequest(2)}`);
@@ -76,9 +95,9 @@ export default flow({
     await expect(open.getByRole('heading')).toHaveText('香港 03');
     await expect(open).toContainText('节点详情没有加载成功');
     await expect(open).toContainText('线路记录没有加载成功');
-    await later(stage, operator, 15);
+    await pass(15);
     await world.server.mend();
-    await later(stage, operator, 15);
+    await pass(15);
     await isWhole(3);
 
     // the list does not know yet that it was deleted

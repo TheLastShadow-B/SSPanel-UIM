@@ -6,7 +6,7 @@ import { contentOf, measured, openAndStay, part, troublesSeen } from './stage/op
 export default flow({
   goal: 'Somebody without a pointer opens a node, goes through its parts, on to the next one and back, and keeps the address of a part.',
   run: async (stage) => {
-    const { world, size, picture, named } = stage;
+    const { world, picture, named } = stage;
     await onlyNodes(
       world,
       [1, 2, 3].map((id) => ({ id, name: `香港 0${id}` })),
@@ -95,14 +95,19 @@ export default flow({
     await page.keyboard.press('Home');
     await expect(contentOf(page).getByRole('listitem').first()).toBeInViewport({ ratio: 1 });
 
-    // the next one begins at its top, and "back" closes it with everything that was looked at
+    // the next one begins at its top, and has the keyboard also when what had it is not there any more
+    await page.keyboard.press('Shift+Tab');
+    await expect(open.getByRole('button', { name: '查看全部 6 次' })).toBeFocused();
     await page.keyboard.press('End');
     await page.keyboard.press('j');
     await expect(name).toHaveText('香港 03');
     await expect.poll(() => contentOf(page).evaluate((content) => content.scrollTop)).toBe(0);
+    await expect(open).toBeFocused();
+    await page.keyboard.press('k');
+    await expect(name).toHaveText('香港 02');
+    // "back" closes it, with everything that was looked at
     await page.goBack();
     await expect(open).toHaveCount(0);
     await expect(page).toHaveURL(/\/admin\/nodes$/);
-    expect(size.width).toBeGreaterThan(0);
   },
 });
