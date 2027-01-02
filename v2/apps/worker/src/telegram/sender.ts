@@ -51,7 +51,7 @@ export class Sender {
   readonly #url: string;
   readonly #limitMs: number;
   /** What went out while the database could not note it. */
-  #unnoted: Sent | undefined;
+  #unnoted: readonly Sent[] = [];
   /** Why the last message did not go out. */
   #reason = 'it took none before this worker began';
   #isStopped = false;
@@ -91,11 +91,11 @@ export class Sender {
     const next = await transaction(db, async (trx) => {
       const sender = await this.#lock(trx);
       if (!sender) return 'busy';
-      if (this.#unnoted) await this.#note(trx, this.#unnoted);
+      for (const sent of this.#unnoted) await this.#note(trx, sent);
       return (await this.#sendOldest(trx, sender)) ? 'more' : 'nothing';
     });
     // only now is it certain that the database has it
-    if (next !== 'busy') this.#unnoted = undefined;
+    if (next !== 'busy') this.#unnoted = [];
     return next === 'more';
   }
 
@@ -141,8 +141,9 @@ export class Sender {
   ): Promise<boolean> {
     const outcome = await this.#deliver(trx, next.id, recipient);
     if (outcome.result === 'sent') {
-      this.#unnoted = { message: next.id, telegramId: outcome.telegramId, at: this.#now() };
-      await this.#note(trx, this.#unnoted);
+      const sent: Sent = { message: next.id, telegramId: outcome.telegramId, at: this.#now() };
+      this.#unnoted = [...this.#unnoted, sent];
+      await this.#note(trx, sent);
       if (sender.failures > 0) this.#log.info('Telegram takes messages again');
       await this.#keep(trx, { failures: 0, failing_since: null, tried_at: null, wait_s: 0 });
       return true;
