@@ -3,15 +3,22 @@ import { follow, isMuted, isReminderDue, isUnstable, mutedUntil, type Course } f
 
 const now = 1_800_000_000;
 const open: Course = { unstable: false, goodNews: null, goodAt: null };
-const good = (news: number, at = news) => ({ state: 'gone', news, at }) as const;
+const good = (news: number, at = news, until = news) => ({ state: 'gone', news, at, until }) as const;
 
 describe('the end of a fault', () => {
   test('two good rounds end it, at the time of the first one, and one does not', () => {
     const once = follow(open, good(now, now + 3), now + 10);
     expect(once).toEqual({ goodNews: now, goodAt: now + 3, endedAt: null });
     // the same round, seen once more
-    expect(follow({ ...open, ...once }, good(now, now + 3), now + 25).endedAt).toBeNull();
-    expect(follow({ ...open, ...once }, good(now + 60), now + 70).endedAt).toBe(now + 3);
+    expect(follow({ ...open, ...once }, good(now, now + 3, now + 63), now + 65).endedAt).toBeNull();
+    expect(follow({ ...open, ...once }, good(now + 60, now + 3, now + 63), now + 70).endedAt).toBe(now + 3);
+  });
+
+  test('a minute has to lie between the first good result and the last one, however late it is', () => {
+    const once = { ...open, goodNews: now, goodAt: now + 3 };
+    expect(follow(once, good(now + 30, now + 3, now + 33), now + 90).endedAt).toBeNull();
+    expect(follow(once, good(now + 60, now + 3, now + 62), now + 90).endedAt).toBeNull();
+    expect(follow(once, good(now + 60, now + 3, now + 63), now + 64).endedAt).toBe(now + 3);
   });
 
   test('a bad round between them begins it anew, and so does one of which nothing is known', () => {

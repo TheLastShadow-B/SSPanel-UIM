@@ -46,6 +46,7 @@ Start it with `node apps/worker/src/main.ts` in `v2/`. It needs the keys of the 
   - One of them says nothing about it, because it is silent or tests nothing: nobody knows (`unseen`). The fault stays open, without reminders; the watcher has a fault of its own. When it is back and it still fails, the same fault goes on, without a new message, and that does not count as coming and going.
   - It has said nothing about it for an hour, or is switched off or deleted: then those that are left decide. When none is left, the fault ends with the reason `not_watched`, and the words do not say that it works again. While the worker itself could hear nobody, the hour does not run.
 - **A fault never ends before it began.** The table takes none that does.
+- **What works for a minute and fails for a minute is one fault that goes on.** Two good rounds fit into half a minute, so an end needs a minute of good news as well (`steady` in `times.ts`). Only results count for that, and not the time since the first one: it can have failed again since the last one. With rounds of 30 seconds it is usually the third good round that ends a fault. The operator hears of the end at most about two minutes after it works again, and the time to the first message is not touched.
 - **With one watcher in China** nobody can tell whether its own network is broken or all nodes are blocked there. It is a fault of the watcher, and the message says that it may be the nodes. A second one in China decides it.
 
 ## Times
@@ -57,7 +58,7 @@ They all stand in `times.ts`.
 | a round of the watchers | 30 s; what fails is tried again 5 and 15 s after it failed first |
 | one try | 8 s at most, and then it has failed |
 | a fault | three failures in a row |
-| over | two good rounds, each with news of its own |
+| over | two good rounds, each with news of its own, and 60 s between the first good result and the last one |
 | no check-in, no word from a watcher, or a watcher that tests nothing | 3 minutes, counted from when the worker began to listen |
 | a watcher that saw a fault and says nothing about it any more | it is waited for during an hour, and then it does not count any more |
 | comes and goes | the fourth time within an hour: one message, and none until an hour was quiet |

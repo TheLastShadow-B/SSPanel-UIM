@@ -435,6 +435,44 @@ describe.each<[string, readonly number[], number, string]>([
     expect(await world.open()).toEqual([name]);
   });
 
+  test.each([10, 40, 55])(
+    'it works for %i s, and then the one that saw it falls silent: that is not enough to be over',
+    async (seconds) => {
+      world.path = works;
+      await world.pass(seconds);
+      world.watcher(seer).silent = true;
+      await world.pass(1200);
+      expect(heardOfNodes()).toEqual([]);
+      // what was good before the silence does not count any more, and it takes a whole minute again
+      world.watcher(seer).silent = false;
+      await world.pass(55);
+      expect(heardOfNodes()).toEqual([]);
+      await world.pass(60);
+      expect(heardOfNodes()).toEqual(['恢复：节点 2']);
+    },
+  );
+
+  test('it works for half a minute, and then the one that saw it is switched off: the recovery is not confirmed', async () => {
+    world.path = works;
+    await world.pass(40);
+    await world.switchOff(seer, 86_400);
+    await world.pass(30);
+    expect(heardOfNodes()).toEqual(['不再监测：节点 2']);
+    expect(await fault()).toMatchObject([{ end_reason: 'not_watched' }]);
+  });
+
+  test('it works every other minute, and the one that saw it is silent in between: one fault that goes on', async () => {
+    world.path = (way) => (Math.floor(world.now / 60) % 2 === 0 ? fails(way) : 'page');
+    for (let times = 0; times < 3; times++) {
+      await world.pass(210);
+      world.watcher(seer).silent = true;
+      await world.pass(240);
+      world.watcher(seer).silent = false;
+    }
+    expect(heardOfNodes()).toEqual([]);
+    expect(await fault()).toMatchObject([{ ended_at: null, unstable: 0 }]);
+  });
+
   test('the one that saw it falls silent: it stays open without a reminder, and after an hour nobody watches it', async () => {
     world.watcher(seer).silent = true;
     await world.pass(3500);
@@ -635,6 +673,9 @@ describe('the end of a fault', () => {
     // one good round of the watchers, and the round of the worker after it
     await world.pass(healthTimes.round);
     expect(await world.open()).toEqual(['node/node:2']);
+    // two of them, and it has not worked for a minute yet
+    await world.pass(healthTimes.round);
+    expect(await world.open()).toEqual(['node/node:2']);
     expect(world.heard()).toEqual(['节点故障：节点 2']);
     await world.pass(healthTimes.round);
     expect(await world.open()).toEqual([]);
@@ -649,6 +690,20 @@ describe('the end of a fault', () => {
     await world.pass(1200);
     expect(world.heard()).toEqual(['节点故障：节点 2']);
   });
+
+  // wherever the minutes begin, and however long it takes until a failure is known
+  test.each([0, 7, 22, 37, 52].flatMap((later) => [0, healthTimes.attempt].map((takes) => [later, takes] as const)))(
+    'a node that works every other minute is one fault that goes on: %i s later, and a failure takes %i s',
+    async (later, takes) => {
+      world.failureTakes = takes;
+      world.path = ({ node }) => (node === 2 && Math.floor((world.now - later) / 60) % 2 === 0 ? 'name' : 'page');
+      await world.pass(1200);
+      expect(world.heard()).toEqual(['节点故障：节点 2']);
+      world.path = works;
+      await world.pass(150);
+      expect(world.heard()).toEqual(['恢复：节点 2']);
+    },
+  );
 
   test('of one that comes and goes: three are told, then one message, and no more until an hour is quiet', async () => {
     const once = async (): Promise<void> => {

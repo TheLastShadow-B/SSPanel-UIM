@@ -12,22 +12,24 @@ export interface Course {
 }
 
 /**
- * Goes on with an open fault. Two good rounds end it, each with news of its own, at the time of the first. One that
- * comes and goes has to be good for an hour. What is not known is not good: it begins the count anew.
+ * Goes on with an open fault. Two good rounds end it, each with news of its own, when a minute lies between the first
+ * good result and the last one. Only results count for that, and not the time that has passed: it may have failed again
+ * since the last one, and nobody knows it yet. The end is the time of the first. One that comes and goes has to be good
+ * for an hour. What is not known is not good: it begins the count anew.
  */
 export function follow(
   { unstable, goodNews, goodAt }: Course,
-  judgement: Pick<Judgement, 'state'> & { readonly news?: number; readonly at?: number },
+  judgement: Pick<Judgement, 'state'> & { readonly news?: number; readonly at?: number; readonly until?: number },
   now: number,
 ): { readonly goodNews: number | null; readonly goodAt: number | null; readonly endedAt: number | null } {
-  const { state, news, at } = judgement;
+  const { state, news, at, until } = judgement;
   if (state === 'waiting') return { goodNews, goodAt, endedAt: null };
-  if (state !== 'gone' || news === undefined || at === undefined)
+  if (state !== 'gone' || news === undefined || at === undefined || until === undefined)
     return { goodNews: null, goodAt: null, endedAt: null };
   if (goodNews === null || goodAt === null || isAhead(goodAt, now)) {
     return { goodNews: news, goodAt: Math.min(at, now), endedAt: null };
   }
-  const isOver = unstable ? now - goodAt >= times.hour : news !== goodNews;
+  const isOver = unstable ? now - goodAt >= times.hour : news !== goodNews && until - goodAt >= times.steady;
   return { goodNews, goodAt, endedAt: isOver ? goodAt : null };
 }
 

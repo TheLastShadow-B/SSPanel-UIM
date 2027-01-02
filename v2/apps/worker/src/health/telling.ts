@@ -31,7 +31,7 @@ const patience = ({ place, detail }: OpenFault): number =>
   place === 'panel' || detail.trouble === 'silent' || detail.trouble === 'idle'
     ? healthTimes.silence + healthTimes.checkIn
     : healthTimes.wait;
-/** What works again is found in the same way. Counted from when it began to work, because two rounds are needed. */
+/** What works again is found in the same way. Counted from when it began to work, and a minute of that is needed. */
 const patienceAtTheEnd = 180;
 
 const sentRow = z.object({ id: rowId, sent_at: z.int().nullable() });

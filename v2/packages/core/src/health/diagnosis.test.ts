@@ -286,7 +286,12 @@ describe('results that do not belong to the same time', () => {
     ];
     const diagnosis = diagnose(seen({ tests }));
     expect(found(diagnosis)).toEqual([]);
-    expect(diagnosis.judge({ place: 'node', subject: 'node:2' })).toEqual({ state: 'gone', news: t, at: t + 15 });
+    expect(diagnosis.judge({ place: 'node', subject: 'node:2' })).toEqual({
+      state: 'gone',
+      news: t,
+      at: t + 15,
+      until: t + 15,
+    });
   });
 
   test('when an entry works again, a node that was not tested through it since then is waited for', () => {
@@ -416,7 +421,7 @@ describe('a watcher that speaks and tests nothing', () => {
     const fresh = { ...watcherOf(inside), awakeSince: now - 20 };
     const speaks = diagnose(seen({ tests: others ?? [], watchers: [fresh, watcherOf(abroad)] }));
     expect(judged(speaks).state).toBe('waiting');
-    expect(judged(diagnose(seen({ tests: tests(5) })))).toEqual({ state: 'gone', news: t, at: t - 86_400 });
+    expect(judged(diagnose(seen({ tests: tests(5) })))).toMatchObject({ state: 'gone', news: t, at: t - 86_400 });
     // nobody could be heard for a while, and it has not spoken since long before that
     const silent = watcherOf(inside, { heardAt: now - 4000, awakeSince: 0 });
     const listening = { since: now - 30, nodesSince: now - 30 };
@@ -738,7 +743,7 @@ describe('what has become of a fault that is open', () => {
         place: 'panel',
         subject: 'node:1',
       });
-    expect(judge(10)).toEqual({ state: 'gone', news: now - 10, at: now - 10 });
+    expect(judge(10)).toEqual({ state: 'gone', news: now - 10, at: now - 10, until: now - 10 });
     expect(judge(500).state).toBe('unknown');
   });
 

@@ -107,14 +107,14 @@ export interface Finding extends Named {
 }
 
 /**
- * What has become of a fault that is open. `gone`: it was seen to be good, and `news` tells one such round from the
- * next. `waiting`: nothing to say yet, the watchers are at work. `failing`: it still fails, and where is not decided yet.
+ * What has become of a fault that is open. `gone`: it was seen to be good, since `at` and last at `until`, and `news`
+ * tells one such round from the next. `waiting`: nothing to say yet, the watchers are at work. `failing`: it still fails, and where is not decided yet.
  * `unknown`: nobody knows. `unseen`: one of those that saw it says nothing about it for now. `taken_in`: another one
  * explains it. `dropped`: there is nothing left that could be broken, or nobody left who could see it.
  */
 export type Judgement =
   | { readonly state: 'present'; readonly finding: Finding }
-  | { readonly state: 'gone'; readonly news: number; readonly at: number }
+  | { readonly state: 'gone'; readonly news: number; readonly at: number; readonly until: number }
   | { readonly state: 'waiting' | 'failing' | 'unknown' | 'unseen' }
   | { readonly state: 'taken_in'; readonly by: FaultName }
   | { readonly state: 'dropped'; readonly reason: 'hidden' | 'deleted' | 'not_tested' | 'not_watched' };
@@ -148,11 +148,12 @@ const detailOf = (tests: readonly Tested[]): FaultDetail => ({
   watchers: numbers(tests.map(({ watcher }) => watcher)),
   reached: furthest(tests),
 });
-/** A connection that works, as news: the round that said so last, and since when it has been so. */
+/** A connection that works, as news: the round that said so last, since when it has been so, and when it was seen last. */
 const goodNews = (works: readonly Tested[], sinceWhen = ({ since }: Tested): number => since): Judgement => ({
   state: 'gone',
   news: Math.max(...works.map(({ round }) => round)),
   at: Math.max(...works.map(sinceWhen)),
+  until: Math.max(...works.map(({ at }) => at)),
 });
 
 /** What the watchers say about one node, or about one entry. */
@@ -656,7 +657,7 @@ class Round {
     const by: FaultName = `watcher/${other}`;
     if (this.findings.has(by)) return { state: 'taken_in', by };
     if (watchers.length === 0 && off.length === 0) return { state: 'dropped', reason: 'deleted' };
-    return { state: 'gone', news: now, at: now };
+    return { state: 'gone', news: now, at: now, until: now };
   }
 
   #judgePage(index: number): Judgement {
@@ -670,7 +671,7 @@ class Round {
     const { now } = this.#seen;
     const newest = Math.max(0, ...nodes.map(({ lastCheckIn }) => lastHeard(lastCheckIn, 0, now)));
     if (newest === 0 || now - newest >= times.silence) return { state: 'unknown' };
-    return { state: 'gone', news: newest, at: newest };
+    return { state: 'gone', news: newest, at: newest, until: newest };
   }
 }
 

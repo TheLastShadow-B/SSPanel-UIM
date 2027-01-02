@@ -19,6 +19,8 @@ export const times = {
    * not come round yet, and for whatever else has begun to fail. So it is a round, and a little for the last results.
    */
   wait: round + 5,
+  /** What works again has to do so for this long, between the first good result and the last one, before it is over. */
+  steady: 60,
   /** From the death of a node to the message it takes at most so long. */
   promise: 90,
   /** After so long without a round the worker begins to count silence anew, because it could not hear anybody. */
