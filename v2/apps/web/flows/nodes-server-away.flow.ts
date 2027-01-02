@@ -13,7 +13,7 @@ export default flow({
     ]);
     named('GB', 'ms');
     const { operator, page } = await atTheNodes(stage);
-    await expect(row(page, 1)).toContainText('在线');
+    await expect(row(page, 1)).toContainText('正常');
     const words = page.getByRole('group', { name: '状态更新' });
 
     // a minute
@@ -22,7 +22,7 @@ export default flow({
     await world.server.cut();
     await later(stage, operator, 15);
     await expect(words).toContainText(/^连不上服务器，这是\s*\d\d 秒前\s*的状态。$/);
-    await expect(row(page, 1)).toContainText('在线');
+    await expect(row(page, 1)).toContainText('正常');
     await expect(page.getByRole('alert')).toHaveCount(0);
     await picture(page, 'nodes-server-away');
     await later(stage, operator, 45);
@@ -30,7 +30,7 @@ export default flow({
     await world.server.mend();
     await later(stage, operator, 15);
     await expect(words).toHaveText('');
-    await expect(row(page, 1)).toContainText('在线');
+    await expect(row(page, 1)).toContainText('正常');
 
     // longer than a node may be silent: all of them look dead, and have only had nobody to talk to
     await operator.hasFiles();
@@ -58,7 +58,7 @@ export default flow({
     // all but one check in again, and after two minutes that one is offline
     await checkIn(world, 1, 2, 3);
     await later(stage, operator, 15);
-    for (const id of [1, 2, 3]) await expect(row(page, id)).toContainText('在线');
+    for (const id of [1, 2, 3]) await expect(row(page, id)).toContainText('正常');
     await expect(row(page, 4)).toContainText('等待上报');
     await later(stage, operator, 90);
     await expect(row(page, 4)).toContainText('离线');

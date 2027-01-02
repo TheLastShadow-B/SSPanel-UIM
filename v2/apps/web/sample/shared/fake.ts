@@ -38,7 +38,7 @@ export const stateOf: Record<Node['state'], { readonly state: State; readonly wo
   {
     offline: { state: 'down', word: '离线', order: 0 },
     late: { state: 'slow', word: '上报中断', order: 1 },
-    online: { state: 'normal', word: '在线', order: 2 },
+    online: { state: 'normal', word: '正常', order: 2 },
   };
 
 export const countryNames: Record<Node['country'], string> = {

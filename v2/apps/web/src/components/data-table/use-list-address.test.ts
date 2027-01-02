@@ -11,7 +11,7 @@ import { act, cleanup, render } from '@testing-library/react';
 import { createElement } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { emptyList, type ListRules, type ListState } from './address.ts';
-import { useListAddress, useOpenItem } from './use-list-address.ts';
+import { useListAddress, useOpenItem, useOpenPart } from './use-list-address.ts';
 
 beforeEach(() => {
   vi.useFakeTimers();
@@ -27,12 +27,13 @@ const down: ListState = { ...emptyList, filters: { state: ['down'] } };
 
 /** Somebody was at another page before the list, and goes on from there. */
 async function open(address = '/list') {
-  let page: { list: ListState; setList: (list: ListState) => void } & ReturnType<typeof useOpenItem>;
+  let page: { list: ListState; setList: (list: ListState) => void } & ReturnType<typeof useOpenItem> &
+    ReturnType<typeof useOpenPart>;
   /** What the list had chosen, each time when it was drawn. */
   const drawn: string[] = [];
   function List() {
     const [list, setList] = useListAddress(rules);
-    page = { list, setList, ...useOpenItem() };
+    page = { list, setList, ...useOpenItem(), ...useOpenPart(['overview', 'settings']) };
     drawn.push(`${list.search}|${list.filters['state']?.join() ?? ''}`);
     return null;
   }
@@ -59,6 +60,7 @@ async function open(address = '/list') {
     drawn,
     list: () => page.list,
     openId: () => page.openId,
+    part: () => page.part,
     /** Everything in one moment, and then the time that it takes. */
     does: async (act_: (now: typeof page) => void, milliseconds?: number) => {
       act(() => {
@@ -217,5 +219,50 @@ describe('the history of a list', () => {
       to(null);
     });
     expect(page.at()).toBe('/list?state=down of 2');
+  });
+});
+
+describe('the part of the open item', () => {
+  it('has an address of its own, stays from one item to the next, and "back" closes the item', async () => {
+    const page = await open('/list?q=hk');
+    await page.does(({ open: to }) => {
+      to('a');
+    });
+    expect([page.at(), page.part()]).toEqual(['/list?q=hk&open=a of 3', 'overview']);
+    await page.does(({ show }) => {
+      show('settings');
+    });
+    expect([page.at(), page.part()]).toEqual(['/list?q=hk&open=a&part=settings of 3', 'settings']);
+    await page.does(({ open: to }) => {
+      to('b');
+    });
+    expect([page.at(), page.part()]).toEqual(['/list?q=hk&open=b&part=settings of 3', 'settings']);
+    await page.back();
+    expect([page.at(), page.openId()]).toEqual(['/list?q=hk of 3', null]);
+  });
+
+  it('is the first again for an item that is opened from the list, and has no name then', async () => {
+    const page = await open('/list?open=a&part=settings');
+    expect(page.part()).toBe('settings');
+    await page.does(({ show }) => {
+      show('overview');
+    });
+    expect(page.at()).toBe('/list?open=a of 2');
+    await page.does(({ show }) => {
+      show('settings');
+    });
+    await page.does(({ open: to }) => {
+      to(null);
+    });
+    expect(page.at()).toBe('/list of 2');
+    await page.does(({ open: to }) => {
+      to('b');
+    });
+    expect([page.at(), page.part()]).toEqual(['/list?open=b of 3', 'overview']);
+  });
+
+  it('is the first when the address names one that is not there', async () => {
+    const page = await open('/list?open=a&part=prices');
+    expect(page.part()).toBe('overview');
   });
 });

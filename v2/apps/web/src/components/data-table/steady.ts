@@ -46,25 +46,33 @@ export function inPlace<Row extends object>(
 const sameRows = <Row extends object>(a: readonly Entry<Row>[], b: readonly Entry<Row>[]): boolean =>
   a === b || (a.length === b.length && a.every(({ id, item }, place) => b[place]?.id === id && b[place].item === item));
 
+interface Kept<Row extends object> {
+  readonly fresh: readonly Entry<Row>[];
+  readonly at: number;
+  readonly choice: ListState;
+  /** The visit that has had its first new values: the next ones of the same visit move nothing. */
+  readonly visit: number | null;
+  readonly rows: readonly Entry<Row>[];
+}
+
 /**
  * Keeps the order of a list while somebody is at it. New values appear where the row stands. The list is put into its
- * right order again when the person chooses something else, and with the first new values that come while nobody is
- * there. That nobody is there any more is no reason by itself: a list that is left would move in that very moment.
+ * right order again when the person chooses something else, with the first new values that come right after they came
+ * back to the page, and with the first ones that come while nobody is there. That nobody is there any more is no reason
+ * by itself: a list that is left would move in that very moment.
  */
 export function useSteadyRows<Row extends object>(
   given: Given<Row> & {
-    readonly visit: number;
-    /** The first rows are those of an earlier visit, so the next new values are the first of this one. */
-    readonly isFromBefore?: boolean;
+    /** Which visit to the page has just begun. Null: it is not new any more, and its person may be at work here. */
+    readonly visit: number | null;
   },
 ): readonly Entry<Row>[] {
-  const { fresh, data, at, idOf, choice, isHeld, visit, isFromBefore = false, gone } = given;
-  const [kept, setKept] = useState({ fresh, at, choice, visit: isFromBefore ? -1 : visit, rows: fresh });
+  const { fresh, data, at, idOf, choice, isHeld, visit, gone } = given;
+  const [kept, setKept] = useState<Kept<Row>>({ fresh, at, choice, visit: null, rows: fresh });
   const isChosen = !sameList(kept.choice, choice);
   if (kept.at === at && sameRows(kept.fresh, fresh) && !isChosen) return kept.rows;
-  // whoever comes back to the page after a while sees the list as it is now, and not as they left it
   const isNew = kept.at !== at;
-  const mayMove = isChosen || (isNew && (!isHeld || kept.visit !== visit));
+  const mayMove = isChosen || (isNew && (!isHeld || (visit !== null && kept.visit !== visit)));
   const rows = mayMove ? fresh : inPlace(kept.rows, { fresh, data, idOf, gone });
   setKept({ fresh, at, choice, visit: isNew ? visit : kept.visit, rows });
   return rows;

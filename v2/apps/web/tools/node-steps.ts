@@ -1,4 +1,4 @@
-import type { Page } from 'playwright';
+import type { Locator, Page } from 'playwright';
 import { until, type Step } from './steps.ts';
 
 function expect(holds: boolean, what: string): void {
@@ -19,6 +19,10 @@ export async function showFilters(page: Page): Promise<void> {
   await page.getByRole('searchbox').waitFor();
   if (await button.isVisible()) await button.click();
 }
+
+/** The sentence that is seen. The one that is read out is another element. */
+const stoppedTogether = (place: Page | Locator): Locator =>
+  place.locator('p:not([role="status"])', { hasText: '几乎同时停止上报' });
 
 /** The operator's list of nodes, with the made-up ones of sample/admin/fake-nodes.ts. */
 export const nodeSteps: readonly Step[] = [
@@ -91,6 +95,96 @@ export const nodeSteps: readonly Step[] = [
     picture: true,
     act: async (page) => {
       await page.getByRole('dialog', { name: '洛杉矶 精品专线 02' }).hover();
+    },
+  },
+  {
+    name: 'nodes-open-offline',
+    path: 'nodes?open=8',
+    picture: true,
+    main: true,
+    act: async (page) => {
+      await page.getByRole('dialog').getByText('联通中断，90 分钟').waitFor();
+    },
+  },
+  {
+    // more troubles than are shown, and one that began before the day
+    name: 'nodes-open-unsteady',
+    path: 'nodes?open=11',
+    picture: true,
+    act: async (page) => {
+      await page.getByRole('dialog').getByRole('button', { name: '查看全部 12 次', exact: true }).waitFor();
+    },
+  },
+  {
+    // its rate changes in the course of a day
+    name: 'nodes-open-rate',
+    path: 'nodes?open=7',
+    picture: true,
+    act: async (page) => {
+      await page.getByRole('dialog').getByText('22 点最高 2.5 倍，匀速变化').waitFor();
+    },
+  },
+  {
+    name: 'nodes-open-rate-unused',
+    path: 'nodes?open=10',
+    picture: true,
+    act: async (page) => {
+      await page.getByRole('dialog').getByText('时段设置有误，没有使用').waitFor();
+    },
+  },
+  ...(['settings', 'connectivity'] as const).map((part): Step => ({
+    name: `nodes-open-${part}`,
+    path: `nodes?open=3&part=${part}`,
+    picture: true,
+    act: async (page) => {
+      await page.getByRole('tabpanel').getByText('这个部分正在制作中。').waitFor();
+    },
+  })),
+  {
+    name: 'nodes-open-loading',
+    path: 'nodes?open=3&one=loading',
+    picture: true,
+    act: async (page) => {
+      await until(
+        async () => (await page.getByRole('dialog').getByText('加载中').count()) === 2,
+        'nothing says that the node is loading',
+      );
+    },
+  },
+  {
+    name: 'nodes-open-busy',
+    path: 'nodes?open=3&one=busy',
+    picture: true,
+    act: async (page) => {
+      await until(
+        async () => (await page.getByRole('dialog').getByText('服务器正忙，正在重试。').count()) === 2,
+        'nothing says that the server is busy',
+      );
+    },
+  },
+  {
+    name: 'nodes-open-failed',
+    path: 'nodes?open=3&one=failed',
+    picture: true,
+    act: async (page) => {
+      // it tries twice more by itself, after one second and after two
+      await page.getByText('节点详情没有加载成功').waitFor();
+      await page.getByText('线路记录没有加载成功').waitFor();
+    },
+  },
+  {
+    // on a phone the sentence lies over the node, wherever that is scrolled to
+    name: 'nodes-open-old',
+    path: 'nodes?open=7&nodes=away',
+    picture: 'window',
+    act: async (page) => {
+      await page.getByRole('dialog').getByText('22 点最高 2.5 倍，匀速变化').waitFor();
+      await comeBack(page);
+      // the list below says it too, where the node covers it
+      await page
+        .getByText(/^连不上服务器，这是\s*\d+ 秒前\s*的状态。$/)
+        .last()
+        .waitFor();
     },
   },
   {
@@ -175,6 +269,26 @@ export const nodeSteps: readonly Step[] = [
         async () => (await page.locator('[data-row]').getByText('等待上报').count()) > 5,
         'the nodes are not waited for',
       );
+    },
+  },
+  {
+    // the same, for somebody who opens the list only then
+    name: 'nodes-stopped-together',
+    path: 'nodes?nodes=stopped',
+    picture: true,
+    act: async (page) => {
+      await listIsThere(page);
+      await stoppedTogether(page).waitFor();
+    },
+  },
+  {
+    // over an open node, where it covers the list
+    name: 'nodes-stopped-open',
+    path: 'nodes?nodes=stopped&open=2',
+    only: 390,
+    picture: 'window',
+    act: async (page) => {
+      await stoppedTogether(page.getByRole('dialog')).waitFor();
     },
   },
   {

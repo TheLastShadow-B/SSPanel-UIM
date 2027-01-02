@@ -32,6 +32,11 @@ export function isObject<T extends object>(fields: { readonly [Name in keyof T]-
   };
 }
 
+/** Some of these, or none. */
+export function isListOf<T>(is: Is<T>): Is<T[]> {
+  return (value): value is T[] => Array.isArray(value) && value.every(is);
+}
+
 /** An answer of the form {"data": …}, as `single` in packages/contract describes it. */
 export function readData<T>(is: Is<T>): Read<T> {
   return (body) => {
@@ -42,7 +47,7 @@ export function readData<T>(is: Is<T>): Read<T> {
 
 /** A list of the form {"data": [ … ], "meta": …}, as `list` in packages/contract describes it. */
 export function readList<T>(is: Is<T>): Read<readonly T[]> {
-  return readData((value): value is readonly T[] => Array.isArray(value) && value.every(is));
+  return readData(isListOf(is));
 }
 
 /** For an answer without a body. */

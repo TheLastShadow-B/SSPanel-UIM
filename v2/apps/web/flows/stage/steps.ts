@@ -169,8 +169,8 @@ const askFor = (page: Page, address: string): Promise<unknown> =>
   page.evaluate(`fetch(${JSON.stringify(address)}).then((answer) => answer.text()).then(() => null)`);
 const newAddress = (): string => `/icon.svg?${crypto.randomUUID()}`;
 
-/** Waits until the requests of this page come by here. The page asks until one does. */
-async function keepsRequests(page: Page): Promise<void> {
+/** Waits until the requests of this page come by here, after `route`. The page asks until one does. */
+export async function keepsRequests(page: Page): Promise<void> {
   const address = newAddress();
   let isKept = false;
   await page.route(

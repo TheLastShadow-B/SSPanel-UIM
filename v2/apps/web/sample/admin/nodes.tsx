@@ -20,8 +20,8 @@ const time = (id: 'telecom' | 'unicom' | 'mobile', header: string): Column<Node>
   cell: (node) => (node[id] === null ? '–' : `${node[id]} ms`),
   numeric: true,
   sortable: true,
-  width: '5.5rem',
-  fromWidth: 640,
+  width: 5.5,
+  givesWay: 2,
 });
 
 const columns: readonly Column<Node>[] = [
@@ -32,13 +32,14 @@ const columns: readonly Column<Node>[] = [
     value: (node) => stateOf[node.state].order,
     cell: (node) => <StateBadge state={stateOf[node.state].state} word={stateOf[node.state].word} />,
     sortable: true,
+    width: 8,
     phone: 'state',
   },
   {
     id: 'country',
     header: '地区',
     value: (node) => countryNames[node.country],
-    fromWidth: 800,
+    givesWay: 1,
   },
   time('telecom', '电信'),
   time('unicom', '联通'),
@@ -49,7 +50,7 @@ const columns: readonly Column<Node>[] = [
     value: (node) => node.users,
     numeric: true,
     sortable: true,
-    width: '5rem',
+    width: 5,
     phone: 'detail',
     phoneText: (node) => `${node.users} 人`,
   },
@@ -62,7 +63,7 @@ const filters: readonly Filter<Node>[] = [
     options: [
       { value: 'offline', label: '离线' },
       { value: 'late', label: '上报中断' },
-      { value: 'online', label: '在线' },
+      { value: 'online', label: '正常' },
     ],
   },
   {

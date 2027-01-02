@@ -1,6 +1,7 @@
 import { expect } from './stage/expect.ts';
 import { flow } from './stage/flow.ts';
 import { atTheNodes, checkIn, fellSilent, later, onlyNodes, openNode, opener, row } from './stage/nodes.ts';
+import { hasNode, openAndStay } from './stage/open-node.ts';
 import { listen } from './stage/steps.ts';
 
 export default flow({
@@ -37,13 +38,14 @@ export default flow({
     expect(await next()).toEqual(['节点 3 恢复在线。']);
 
     // with a node open: its name, that of the next one, and what happens to it
-    await opener(page, 4).click();
+    await openAndStay(operator, page, 4);
     const name = openNode(page).getByRole('heading');
     await expect(name).toHaveText('节点 4');
     await expect(openNode(page)).toBeFocused();
     await said();
     await page.keyboard.press('j');
     await expect(name).toHaveText('节点 5');
+    await hasNode(operator, 5);
     expect(await said()).toEqual(['节点 5']);
     expect(await next(5)).toEqual(['节点 5 已离线。']);
     // closing it says nothing, neither its name nor the news once more

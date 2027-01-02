@@ -1,6 +1,6 @@
 import { Dialog } from '@base-ui/react/dialog';
 import { cn } from 'cn';
-import { useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
+import { useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import ArrowLeft from 'reicon-react/icons/ArrowLeft';
 import ChevronDown from 'reicon-react/icons/ChevronDown';
 import ChevronUp from 'reicon-react/icons/ChevronUp';
@@ -42,7 +42,10 @@ export function SidePanel({
   readonly neighbours?: Neighbours;
   /** Opens one of the neighbours. */
   readonly onStep?: (id: string) => void;
-  /** What the page says about everything on it, such as how old it is. Shown here where the item covers the page. */
+  /**
+   * What has to be known of all that is shown, such as how old it is. It floats over the end of it, however far that is
+   * scrolled. Where the item covers the page (`useRoomBeside`), what the page says about everything belongs here too.
+   */
   readonly notice?: ReactNode;
 }) {
   const wording = useComponentWording();
@@ -51,6 +54,16 @@ export function SidePanel({
   // while the item closes its page may not know its name any more, and another word would be read out
   const [name, setName] = useState(title);
   if (open && name !== title) setName(title);
+
+  // The window got wider or narrower. A button that is only there beside the list, or only over it, took the keyboard
+  // along when it went, and an item that covers the list now has covered whatever had the keyboard there.
+  useLayoutEffect(() => {
+    const now = document.activeElement;
+    const isLost = now === null || now === document.body;
+    const isCovered = !isBeside && !now?.closest('[role="dialog"], [role="alertdialog"], [role="menu"]');
+    if (isLost || isCovered) popup.current?.focus({ preventScroll: true });
+  }, [isBeside]);
+
   const onKeyDown = (event: KeyboardEvent<HTMLElement>): void => {
     if (event.ctrlKey || event.metaKey || event.altKey || !(event.target instanceof HTMLElement)) return;
     if (event.target.closest('input, textarea, select, [contenteditable], [role="menu"]')) return;
@@ -130,9 +143,23 @@ export function SidePanel({
                 )}
               </div>
             </div>
-            <div className={cn('flex min-h-0 flex-1 flex-col overflow-y-auto pt-3 pb-8', isBeside ? 'px-8' : 'px-6')}>
-              <div className="flex-1">{children}</div>
-              {!isBeside && notice}
+            <div
+              data-slot="side-panel-content"
+              className={cn('flex flex-1 flex-col overflow-y-auto pt-3', isBeside ? 'px-8' : 'px-6', !notice && 'pb-8')}
+            >
+              <div>{children}</div>
+              {notice && (
+                // it has its own room after the last line, however high it is, so that line can be scrolled out from
+                // under it. The room stays as it is while the notice comes and goes, and no line moves for that
+                <div
+                  className={cn(
+                    'pointer-events-none sticky bottom-0 mt-auto flex min-h-28 shrink-0 flex-col justify-end pt-4 pb-4 *:pointer-events-auto',
+                    isBeside ? '-mx-4' : '-mx-2',
+                  )}
+                >
+                  {notice}
+                </div>
+              )}
             </div>
             {footer !== undefined && (
               <div

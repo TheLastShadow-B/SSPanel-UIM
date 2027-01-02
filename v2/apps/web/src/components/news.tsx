@@ -11,12 +11,13 @@ export interface News {
 }
 
 /**
- * What a page says by itself when an answer brings a change. `at` is the time of the answer, and what the first one says
- * is no news. Each text is said once and in one place: opening or closing an item says nothing again.
+ * What a page says by itself when an answer comes. `at` is the time of the answer. With the first one nothing has changed
+ * yet, so its text is only for what has to be known at once; and what was known from an earlier visit is not said. Each
+ * text is said once and in one place: opening or closing an item says nothing again.
  */
 export function useNews(at: number | undefined, text: string, isInItem: boolean): News {
   const [said, setSaid] = useState({ at, text: '', isInItem });
-  if (said.at !== at) setSaid({ at, text: said.at === undefined ? '' : text, isInItem });
+  if (said.at !== at) setSaid({ at, text, isInItem });
   useEffect(() => {
     if (said.text === '') return;
     const timer = setTimeout(() => {

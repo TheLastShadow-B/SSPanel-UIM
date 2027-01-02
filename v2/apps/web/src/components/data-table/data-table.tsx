@@ -37,6 +37,7 @@ import { EmptyState, FailedState, LoadingRows } from '../states.tsx';
 import { useComponentWording } from '../wording.ts';
 import { emptyList, isFiltered, type ListState } from './address.ts';
 import type { Column, Filter } from './column.ts';
+import { columnsIn } from './columns-in.ts';
 import { keepFocus } from './keep-focus.ts';
 import { ListTools } from './list-tools.tsx';
 import { useSteadyRows, type Entry } from './steady.ts';
@@ -103,8 +104,10 @@ export interface DataTableProps<Row extends object> {
   readonly failedTitle: string;
 }
 
-/** Below this width a list is not a table any more. */
+/** With less room than this a list is not a table any more. */
 const phoneWidth = 600;
+/** The column of the boxes, and that of the menus. */
+const extraColumn = 40;
 const headerHeight = 44;
 const tableRowHeight = 52;
 const phoneRowHeight = 56;
@@ -187,8 +190,8 @@ function Rows<Row extends object>({
   const wording = useComponentWording();
   const keysId = useId();
   const frame = useRef<HTMLDivElement>(null);
-  const { top, width } = usePlace(frame);
-  const phone = width < phoneWidth;
+  const { top, width, room, rem } = usePlace(frame);
+  const phone = room < phoneWidth;
   const [selection, setSelection] = useState<RowSelectionState>({});
   // where the keyboard is; only this row can be reached with Tab, so a long list is one stop and not thousands
   const [active, setActive] = useState<string | null>(openId);
@@ -245,7 +248,7 @@ function Rows<Row extends object>({
     onRowSelectionChange: setSelection,
   });
 
-  const somebody = useSomebodyThere();
+  const somebody = useSomebodyThere(isFromBefore);
   const rows = useSteadyRows({
     fresh: table.getRowModel().rows.map((row): Entry<Row> => ({ id: row.id, item: row.original })),
     data,
@@ -254,7 +257,6 @@ function Rows<Row extends object>({
     choice: wanted,
     isHeld: somebody.isThere,
     visit: somebody.visit,
-    isFromBefore,
     gone,
   });
   const chosen = rows.filter((row) => selection[row.id] === true);
@@ -362,8 +364,9 @@ function Rows<Row extends object>({
     }
   };
 
+  const extra = (selectionActions ? extraColumn : 0) + (rowMenu ? extraColumn : 0);
   const parts: RowParts<Row> = {
-    columns: phone ? columns : columns.filter((column) => column.fromWidth === undefined || width >= column.fromWidth),
+    columns: phone ? columns : columnsIn(columns, (width - extra) / rem),
     rows: view.rows.flatMap(({ index, key, gap }) => {
       const row = rows[index];
       if (!row) return [];
@@ -535,7 +538,7 @@ function TableRows<Row extends object>({
       <colgroup>
         {onSelect && <col className="w-10" />}
         {columns.map((column) => (
-          <col key={column.id} style={{ width: column.width }} />
+          <col key={column.id} style={{ width: column.width === undefined ? undefined : `${column.width}rem` }} />
         ))}
         {rowMenu && <col className="w-10" />}
       </colgroup>
@@ -742,7 +745,11 @@ function HeaderCell<Row extends object>({
   );
 }
 
-/** On a phone each item is one line: its name, its state, and the one fact that matters at a glance. */
+/**
+ * On a phone each item is one line: its name, its state, and the one fact that matters at a glance. Beside an open item a
+ * list on a computer looks the same, with the smaller letters that a table has; there the fact goes when the name would
+ * have less than 320 pixels.
+ */
 function PhoneRows<Row extends object>({
   name,
   columns,
@@ -763,7 +770,7 @@ function PhoneRows<Row extends object>({
   const detail = columns.find((column) => column.phone === 'detail');
   return (
     // "flow-root": the gap above the first row belongs to the list, and must not push the whole list down
-    <ul aria-label={name} className="flow-root" style={{ paddingBottom: after }}>
+    <ul aria-label={name} className="flow-root lg:text-sm" style={{ paddingBottom: after }}>
       {rows.map(({ index, key, gap, id, item, selected }) => {
         const reach = id === reachable ? 0 : -1;
         const parts = (
@@ -771,9 +778,9 @@ function PhoneRows<Row extends object>({
             <span className={cn('min-w-0 flex-1 truncate font-medium', id === openId && 'text-primary')}>
               {title && show(title, item)}
             </span>
-            {state && <span className="w-24 shrink-0">{show(state, item)}</span>}
+            {state && <span className="w-24 shrink-0 lg:w-20">{show(state, item)}</span>}
             {detail && (
-              <span className="w-14 shrink-0 text-right text-muted-foreground tabular-nums">
+              <span className="w-14 shrink-0 text-right text-muted-foreground tabular-nums lg:@max-[29.5rem]:hidden">
                 {detail.phoneText ? detail.phoneText(item) : show(detail, item)}
               </span>
             )}

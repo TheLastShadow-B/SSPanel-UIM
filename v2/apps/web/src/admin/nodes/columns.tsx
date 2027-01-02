@@ -52,8 +52,9 @@ const carrier = (name: CarrierName, words: Words): Column<Node> => ({
   cell: (node) => (node.visible ? <CarrierCell carrier={node.carriers[name]} words={words} /> : '–'),
   sortable: true,
   numeric: true,
-  width: '5.5rem',
-  fromWidth: 640,
+  width: 5.5,
+  // one of them alone would look as if the others were fine
+  givesWay: 3,
 });
 
 export const columnsOf = (words: Words): readonly Column<Node>[] => [
@@ -72,7 +73,7 @@ export const columnsOf = (words: Words): readonly Column<Node>[] => [
     value: rankOf,
     cell: (node) => <NodeState node={node} />,
     sortable: true,
-    width: '8rem',
+    width: 8,
     phone: 'state',
   },
   carrier('telecom', words),
@@ -84,7 +85,7 @@ export const columnsOf = (words: Words): readonly Column<Node>[] => [
     value: (node) => node.status.users_online,
     sortable: true,
     numeric: true,
-    width: '5rem',
+    width: 5,
     phone: 'detail',
     phoneText: (node) => words.users(node.status.users_online),
   },
@@ -95,8 +96,8 @@ export const columnsOf = (words: Words): readonly Column<Node>[] => [
     cell: (node) => <Amount bytes={node.traffic.used_bytes} />,
     sortable: true,
     numeric: true,
-    width: '7rem',
-    fromWidth: 880,
+    width: 7,
+    givesWay: 2,
   },
   {
     id: 'limit',
@@ -104,13 +105,13 @@ export const columnsOf = (words: Words): readonly Column<Node>[] => [
     value: (node) => node.traffic.limit_bytes,
     cell: ({ traffic: { limit_bytes: limit } }) => (limit === null ? words.noLimit : <Amount bytes={limit} />),
     numeric: true,
-    width: '7rem',
-    fromWidth: 880,
+    width: 7,
+    givesWay: 1,
   },
 ];
 
 /** The countries in Chinese, as the browser knows them. One that it does not know stays a code. */
-const countries = new Intl.DisplayNames(['zh-CN'], { type: 'region', style: 'short', fallback: 'code' });
+export const countries = new Intl.DisplayNames(['zh-CN'], { type: 'region', style: 'short', fallback: 'code' });
 
 const isCountry = (value: string): boolean => /^([A-Z]{2}|none)$/.test(value);
 const isNumber = (value: string): boolean => /^(0|[1-9]\d{0,4})$/.test(value);

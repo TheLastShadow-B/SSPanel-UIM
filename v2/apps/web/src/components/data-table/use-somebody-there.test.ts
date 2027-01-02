@@ -20,8 +20,8 @@ function look(isSeen: boolean): void {
   document.dispatchEvent(new Event('visibilitychange', { bubbles: true }));
 }
 
-function open() {
-  const hook = renderHook(useSomebodyThere);
+function open({ isBack = false } = {}) {
+  const hook = renderHook(() => useSomebodyThere(isBack));
   return {
     isThere: () => hook.result.current.isThere,
     visit: () => hook.result.current.visit,
@@ -100,16 +100,50 @@ describe('somebody at the page', () => {
     expect(page.isThere()).toBe(true);
   });
 
-  it('is not there while nobody sees the page, nor when it is seen again, which counts as another visit', () => {
+  it('is not there while nobody sees the page, nor because it is seen again', () => {
     const page = open();
     page.sees(false);
     expect(page.isThere()).toBe(false);
-    expect(page.visit()).toBe(0);
+    page.wait(60 * second);
     page.sees(true);
     expect(page.isThere()).toBe(false);
-    expect(page.visit()).toBe(1);
     page.gives(pointerAt(3));
     expect(page.isThere()).toBe(true);
+  });
+
+  it('is there again when the last sign of life is less than a minute old, until it is', () => {
+    const page = open();
+    page.gives(pointerAt(4));
+    page.wait(10 * second);
+    page.sees(false);
+    page.wait(20 * second);
+    page.sees(true);
+    expect(page.isThere()).toBe(true);
+    page.wait(30 * second - 1);
+    expect(page.isThere()).toBe(true);
+    page.wait(1);
+    expect(page.isThere()).toBe(false);
+  });
+
+  it('has just come back for five seconds, each time anew', () => {
+    const page = open();
+    expect(page.visit()).toBeNull();
+    for (const time of [1, 2]) {
+      page.sees(false);
+      page.sees(true);
+      page.gives(pointerAt(way++));
+      page.wait(5 * second - 1);
+      expect(page.visit()).toBe(time);
+      page.wait(1);
+      expect(page.visit()).toBeNull();
+    }
+  });
+
+  it('has just come back too when it comes from another page to a list that was known', () => {
+    const page = open({ isBack: true });
+    expect(page.visit()).toBe(0);
+    page.wait(5 * second);
+    expect(page.visit()).toBeNull();
   });
 
   it('is not there when the page was opened where nobody sees it', () => {

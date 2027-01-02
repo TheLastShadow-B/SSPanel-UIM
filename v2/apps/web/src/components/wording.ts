@@ -18,6 +18,18 @@ export interface ComponentWording {
     readonly hours: (count: number) => string;
     readonly days: (count: number) => string;
   };
+  /** When something was and how long it took: see `time.ts`. */
+  readonly time: {
+    readonly today: string;
+    readonly yesterday: string;
+    readonly date: (date: { readonly month: number; readonly day: number }) => string;
+    readonly year: (date: { readonly year: number }) => string;
+    readonly span: (from: string, to: string) => string;
+    readonly underAMinute: string;
+    readonly minutes: (count: number) => string;
+    readonly hours: (count: number) => string;
+    readonly days: (count: number) => string;
+  };
   /** The item before the open one in its list, and the one after it. */
   readonly previous: string;
   readonly next: string;
