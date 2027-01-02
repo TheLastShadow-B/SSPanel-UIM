@@ -10,7 +10,7 @@ const way = 'telegram';
 const longestWait = 600;
 /** How long nothing is sent after so many failures in a row. */
 const waitOfWay = (failures: number): number => Math.min(15 * 2 ** (failures - 1), 120);
-/** How long a message waits that Telegram refused so many times, while others go out. */
+/** How long a message waits by itself that Telegram refused, or whose answer was lost, so many times. Others go out. */
 const waitOfMessage = (failures: number): number => Math.min(60 * 2 ** (failures - 1), 3600);
 
 const id = z.string().regex(/^[0-9]+$/);
@@ -148,18 +148,20 @@ export class Sender {
       return true;
     }
     const at = this.#now();
-    const isRefused = outcome.result === 'refused';
-    const failures = (isRefused ? next.failures : sender.failures) + 1;
-    const wait = isRefused
-      ? waitOfMessage(failures)
-      : Math.min(outcome.waitSeconds ?? waitOfWay(failures), longestWait);
-    const { reason } = outcome;
+    const { result, reason } = outcome;
     this.#reason = reason;
-    this.#log.warn({ message: next.id, reason, failures, seconds: wait }, 'Telegram did not take a message');
-    if (isRefused) {
+    if (result !== 'failed') {
+      // it concerns this message alone, and when Telegram has taken it, every further try makes one more of it
+      const failures = next.failures + 1;
+      const what =
+        result === 'refused' ? 'Telegram did not take a message' : 'nobody knows whether Telegram took a message';
+      this.#log.warn({ message: next.id, reason, failures, seconds: waitOfMessage(failures) }, what);
       await trx.updateTable('health_message').set({ failures, tried_at: at }).where('id', '=', next.id).execute();
       return true;
     }
+    const failures = sender.failures + 1;
+    const wait = Math.min(outcome.waitSeconds ?? waitOfWay(failures), longestWait);
+    this.#log.warn({ message: next.id, reason, failures, seconds: wait }, 'Telegram did not take a message');
     const since = sender.failing_since !== null && sender.failing_since <= at ? sender.failing_since : at;
     const state: SenderState = { failures, failing_since: since, tried_at: at, wait_s: wait };
     await this.#keep(trx, state);
