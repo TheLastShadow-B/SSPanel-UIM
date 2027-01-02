@@ -64,4 +64,9 @@ jobs:
           --volume "$PWD:/work" --workdir /work panel-node v2/bin/panel check ${{ matrix.half }}
       - name: Details of the checks
         if: failure()
-        run: tail -n 100 v2/.out/*.txt
+        # what failed stands first in some of them and last in others
+        run: |
+          for file in v2/.out/*.txt; do
+            echo "==> $file"
+            if [ "$(wc -l < "$file")" -le 160 ]; then cat "$file"; else head -n 60 "$file"; echo ...; tail -n 100 "$file"; fi
+          done
