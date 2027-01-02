@@ -1,7 +1,7 @@
 import { expect } from './stage/expect.ts';
 import { flow } from './stage/flow.ts';
 import { atTheNodes, checkIn, later, onlyNodes, openNode, opener, row, statusRequest } from './stage/nodes.ts';
-import { count, expectSignInWindow, hearAll, signInAgain, signInWindow } from './stage/steps.ts';
+import { count, expectSignInWindow, hearAll, listen, signInAgain, signInWindow } from './stage/steps.ts';
 
 export default flow({
   goal: 'The session ends while a node is open. The operator signs in again over it, and the list goes on.',
@@ -31,8 +31,11 @@ export default flow({
     await expect(words).toHaveText(/^登录已失效，这是\s*1 小时前\s*的状态。$/);
 
     // closed: the page says what it shows, on a phone over the node, and does not bring the window back by itself
+    const said = await listen(page);
     await signInWindow(page).getByRole('button', { name: '关闭', exact: true }).click();
     await expect(page.getByRole('status').getByText('登录已失效')).toBeVisible();
+    await expect(page.getByRole('button', { name: '重新登录', exact: true })).toBeVisible();
+    expect((await said()).filter((text) => text.includes('正在更新'))).toEqual([]);
     await later(stage, operator, 60);
     await hearAll(page);
     expect(count(operator, statusRequest)).toBe(asked);

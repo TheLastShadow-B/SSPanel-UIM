@@ -124,8 +124,15 @@ describe('a session that has ended', () => {
     // also when the server was away before
     page.change({ isAsking: true, isSigningIn: true, error: failure(0) });
     expect(page.text()).toBe('登录已失效，这是1 小时前的状态。');
+  });
+
+  it('is over when that window goes: an answer that takes long is on its way then, and none when it was only closed', () => {
+    const page = saying(60 * minute, { isAsking: true, isSigningIn: true });
+    wait(minute);
     page.change({ isAsking: true });
-    wait(second);
+    wait(499);
+    expect(page.text()).toBe('');
+    wait(1);
     expect(page.text()).toBe('正在更新，这是1 小时前的状态。');
   });
 

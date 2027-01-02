@@ -50,10 +50,11 @@ export function Freshness({
   const words = useWording().nodes.freshness;
   const wording = useComponentWording();
   const age = useNow(1000) - at;
-  const isLate = useLate(isAsking, usuallyWithin);
+  // the time in the window does not count: once it is closed without signing in, nothing is on its way either
+  const isLate = useLate(isAsking && !isSigningIn, usuallyWithin);
   // a server that asks for a moment is no fault
   const isFault = error !== null && !isBusy(error);
-  const isOld = isFault || (age > freshFor && (error !== null || isLate));
+  const isOld = isFault || (age > freshFor && (error !== null || isLate || isSigningIn));
   const isWaiting = !isOld && nodes.some((node) => node.isAwaited);
   const why =
     isSigningIn || isSignedOut(error)
