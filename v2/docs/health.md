@@ -142,7 +142,11 @@ The third row is why the request is made with `node:http` and not with `fetch`, 
 - **It is not answered either: Telegram is away.** Nothing is sent for 15, 30, 60 and then 75 seconds, as in the last row, and then it is asked again. As soon as it answers, every message in doubt is due. So whatever waited is out within two minutes after Telegram is back.
 - **It is answered: it is about this message.** The others go on. When one of them goes out, those in doubt are due once more, in the same transaction. Otherwise a proxy that loses the answers about messages brings the same one again after 1, 2, 4, 8, 16, 32 and then every 60 minutes, and not every minute for ever.
 
-No message is given up, and none is removed while it waits. There is one exception: when a message failed by itself and its fault ends meanwhile, only the end is sent. It tells everything, and the old message after it would say that the node is broken when it works again. When the operator has heard nothing for five minutes, the log says so with the level `error`, and again every hour: `nobody hears of faults: Telegram takes no message`. Every round of sending decides about that, also one that tries nothing because it has to wait.
+**Messages about the same faults keep their order** (`line.ts`), because the last one that arrives is what the operator believes. So the end of one fault waits for the message that told of it together with others, and for the end of another one before it. A message that something newer waits for is tried once more at once, and not only when its own wait is over.
+
+No message is given up, and none is removed while it waits. There is one exception: when a message or a reminder failed by itself and **every** fault in it has ended meanwhile, only the ends are sent. They tell everything, and the old message after them would say that a node is broken when it works again. While one of its faults is still open the message goes out first, because nobody would hear otherwise where that one breaks and how many customers it concerns.
+
+When the operator has heard nothing for five minutes, the log says so with the level `error`, and again every hour: `nobody hears of faults: Telegram takes no message`. Every round of sending decides about that, also one that tries nothing because it has to wait.
 
 ## Two workers, and a worker that dies
 

@@ -124,6 +124,26 @@ export class World {
     return world;
   }
 
+  /** The same with a watcher in China and one outside, and so many nodes, each with an address of its own, for a while. */
+  static async running(database: Database, nodes = 4, settings?: Readonly<Record<string, string>>): Promise<World> {
+    const world = await World.begin(database, settings && { settings });
+    await world.addWatchers({ id: 1, name: '上海', inChina: true }, { id: 2, name: '东京', inChina: false });
+    await world.addNodes(
+      ...Array.from({ length: nodes }, (_, index) => ({
+        id: index + 1,
+        name: `节点 ${index + 1}`,
+        entries: [`192.0.2.${index + 1}`],
+      })),
+    );
+    await world.pass(240);
+    return world;
+  }
+
+  /** From now on nobody gets through to these nodes, and everybody to all others. */
+  die(...dead: readonly number[]): void {
+    this.path = ({ node }) => (dead.includes(node) ? 'name' : 'page');
+  }
+
   get db(): Unit {
     return this.database.unit({ newest: true });
   }
@@ -329,6 +349,8 @@ export class World {
     return news.map(({ text }) => text.split('\n')[0] ?? '');
   }
 
+  messages = () =>
+    this.db.selectFrom('health_message').select(['id', 'kind', 'sent_at', 'telegram_id']).orderBy('id').execute();
   faults = () =>
     this.db
       .selectFrom('health_fault')

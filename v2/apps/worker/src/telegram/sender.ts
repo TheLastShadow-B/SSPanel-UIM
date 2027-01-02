@@ -2,6 +2,7 @@ import { DatabaseError, transaction, type Database, type Unit } from '@panel/db'
 import { readRecipient, type Log, type Recipient } from '@panel/program';
 import { z } from 'zod';
 import type { Unheard } from '../unheard.ts';
+import { firstOf, isDue, nextOf, waitingRow, waitOfMessage, type Waiting } from './line.ts';
 import { askWhoItIs, sendMessage, type Failed, type Outcome } from './telegram.ts';
 
 const way = 'telegram';
@@ -10,10 +11,7 @@ const way = 'telegram';
 const longestWait = 600;
 /** How long nothing is sent after so many failures in a row. Whatever waits is out two minutes after Telegram is back. */
 const waitOfWay = (failures: number): number => Math.min(15 * 2 ** (failures - 1), 75);
-/** How long a message waits by itself that Telegram refused, or whose answer was lost, so many times. Others go out. */
-const waitOfMessage = (failures: number): number => Math.min(60 * 2 ** (failures - 1), 3600);
 
-const id = z.string().regex(/^[0-9]+$/);
 const senderRow = z.object({
   failures: z.int(),
   failing_since: z.int().nullable(),
@@ -21,32 +19,15 @@ const senderRow = z.object({
   wait_s: z.int(),
 });
 type SenderState = z.output<typeof senderRow>;
-const waitingRow = z.object({
-  id,
-  kind: z.enum(['begin', 'end', 'reminder']),
-  reply_to: id.nullable(),
-  failures: z.int(),
-  tried_at: z.int().nullable(),
-  in_doubt: z.int().transform((value) => value !== 0),
-  created_at: z.int(),
-});
-type Waiting = z.output<typeof waitingRow>;
 const messageRow = z.object({
   body: z.string(),
   reply_to_telegram: z.string().transform(Number).pipe(z.int()).nullable(),
 });
 
-/** Whether it is time again. A try that lies ahead is from before the clock was set back, and holds up nothing. */
-const isDue = (triedAt: number | null, wait: number, now: number): boolean =>
-  triedAt === null || triedAt > now || now - triedAt >= wait;
-
-/** The message about the fault whose end this one tells. */
-const answeredBy = ({ kind, reply_to }: Waiting): string | null => (kind === 'end' ? reply_to : null);
-
 interface Sent {
   readonly message: string;
-  /** What it answers, when it tells an end. */
-  readonly answers: string | null;
+  /** The first message about what it tells the end of. */
+  readonly ends: string | undefined;
   readonly telegramId: number;
   readonly at: number;
 }
@@ -131,14 +112,8 @@ export class Sender {
         this.#unheard.missed(nobody, { messages: messages.map(({ id }) => id) }, now);
         return false;
       }
-      // One that failed is not tried again when its end waits too: that tells everything, and has to be the last word.
-      const answered = new Set(messages.map(answeredBy));
       if (isDue(sender.tried_at, sender.wait_s, now)) {
-        const next = messages.find(
-          ({ id, failures, tried_at }) =>
-            !this.#tried.has(id) &&
-            (failures === 0 || (!answered.has(id) && isDue(tried_at, waitOfMessage(failures), now))),
-        );
+        const next = nextOf(messages, { stillOpen: await this.#stillOpen(trx, messages), tried: this.#tried, now });
         if (next) return this.#try(trx, { sender, messages, next, recipient });
         const isInDoubt = messages.some(({ in_doubt }) => in_doubt);
         if (sender.failures > 0 && isInDoubt) return this.#askWhetherItIsThere(trx, { sender, messages, recipient });
@@ -146,6 +121,19 @@ export class Sender {
     }
     this.#sayWhetherHeard(sender, messages, now);
     return false;
+  }
+
+  /** The first messages of those faults that are not over yet. */
+  async #stillOpen(trx: Unit, messages: readonly Waiting[]): Promise<ReadonlySet<string>> {
+    const ending = messages.filter(({ kind }) => kind === 'end').map(firstOf);
+    if (ending.length === 0) return new Set();
+    const rows = await trx
+      .selectFrom('health_fault')
+      .select('message_id')
+      .where('message_id', 'in', ending)
+      .where('open_name', 'is not', null)
+      .execute();
+    return new Set(rows.flatMap(({ message_id }) => message_id ?? []));
   }
 
   /** Sends this message and notes what came of it. Returns whether another one may follow it. */
@@ -168,7 +156,7 @@ export class Sender {
     if (outcome.result === 'sent') {
       const sent: Sent = {
         message: next.id,
-        answers: answeredBy(next),
+        ends: next.kind === 'end' ? firstOf(next) : undefined,
         telegramId: outcome.telegramId,
         at: this.#now(),
       };
@@ -304,7 +292,7 @@ export class Sender {
     );
   }
 
-  async #note(trx: Unit, { message, answers, telegramId, at }: Sent): Promise<void> {
+  async #note(trx: Unit, { message, ends, telegramId, at }: Sent): Promise<void> {
     await trx
       .updateTable('health_message')
       .set({ sent_at: at, telegram_id: BigInt(telegramId) })
@@ -318,13 +306,16 @@ export class Sender {
       .where('in_doubt', '=', 1)
       .where('id', 'not in', [message, ...this.#tried])
       .execute();
-    if (answers === null) return;
-    // the end has overtaken it, so it does not wait any more, and has no number that anything could answer
+    if (ends === undefined) return;
+    // what the end has overtaken does not wait any more, and has no number that anything could answer
     await trx
       .updateTable('health_message')
       .set({ sent_at: at })
-      .where('id', '=', answers)
       .where('sent_at', 'is', null)
+      .where('id', '<', message)
+      .where((row) =>
+        row.or([row('id', '=', ends), row.and([row('kind', '=', 'reminder'), row('reply_to', '=', ends)])]),
+      )
       .execute();
   }
 
