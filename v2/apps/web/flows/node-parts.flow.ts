@@ -6,7 +6,7 @@ import { contentOf, measured, openAndStay, part, troublesSeen } from './stage/op
 export default flow({
   goal: 'Somebody without a pointer opens a node, goes through its parts, on to the next one and back, and keeps the address of a part.',
   run: async (stage) => {
-    const { world, picture, named } = stage;
+    const { world, size, picture, named } = stage;
     await onlyNodes(
       world,
       [1, 2, 3].map((id) => ({ id, name: `香港 0${id}` })),
@@ -94,7 +94,8 @@ export default flow({
     await page.keyboard.press('Home');
     await expect(contentOf(page).getByRole('listitem').first()).toBeInViewport({ ratio: 1 });
 
-    // another one begins at its top
+    // another one begins at its top, also in a window so low that what is there at once does not fit
+    await page.setViewportSize({ width: size.width, height: 320 });
     const scrolled = (): Promise<number> => contentOf(page).evaluate((content) => content.scrollTop);
     const left = (): Promise<number> =>
       contentOf(page).evaluate(({ scrollHeight, clientHeight, scrollTop }) => scrollHeight - clientHeight - scrollTop);
@@ -105,6 +106,7 @@ export default flow({
     await expect(name).toHaveText('香港 01');
     await expect.poll(async () => (await troublesSeen(page)).length).toBe(5);
     await expect.poll(scrolled).toBe(0);
+    await page.setViewportSize({ width: size.width, height: size.height });
     await page.keyboard.press('j');
     await expect(name).toHaveText('香港 02');
     await expect.poll(async () => (await troublesSeen(page)).length).toBe(5);

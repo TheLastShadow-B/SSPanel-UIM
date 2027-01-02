@@ -1,7 +1,7 @@
 import { expect } from './stage/expect.ts';
 import { flow } from './stage/flow.ts';
 import { atTheNodes, onlyNodes, openNode, opener } from './stage/nodes.ts';
-import { dayRequest, factsSeen, factsToSee, hasNode, measured, troublesSeen, wholeRequest } from './stage/open-node.ts';
+import { dayRequest, factsSeen, factsToSee, measured, troublesSeen, wholeRequest } from './stage/open-node.ts';
 import { hearAll, hold } from './stage/steps.ts';
 
 export default flow({
@@ -33,14 +33,15 @@ export default flow({
     })()`);
     await page.keyboard.press('j');
     await expect(openNode(page).getByRole('heading')).toHaveText('香港 02');
-    await hasNode(operator, 2);
+    const wanted = await factsToSee(world);
+    await expect.poll(() => factsSeen(page)).toEqual(wanted.get('2'));
+    await expect.poll(() => troublesSeen(page)).toEqual([expect.stringContaining('移动缓慢')]);
     whole.release();
     day.release();
     await hearAll(page);
     await operator.hasAnswers();
-    const wanted = await factsToSee(world);
-    await expect.poll(() => factsSeen(page)).toEqual(wanted.get('2'));
-    await expect.poll(() => troublesSeen(page)).toEqual([expect.stringContaining('移动缓慢')]);
+    expect(await factsSeen(page)).toEqual(wanted.get('2'));
+    expect(await troublesSeen(page)).toEqual([expect.stringContaining('移动缓慢')]);
     const shown = await page.evaluate<string[]>('shown');
     expect(shown.length).toBeGreaterThan(0);
     const mixed = shown.filter((text) => text.includes('香港 02') && /one\.example\.com|联通中断/.test(text));
