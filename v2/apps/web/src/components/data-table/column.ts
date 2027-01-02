@@ -11,10 +11,13 @@ export interface Column<Row extends object> {
   readonly sortable?: boolean;
   /** Numbers stand at the right and line up. */
   readonly numeric?: boolean;
-  /** A width such as "8rem". Columns without one share the rest. */
-  readonly width?: string;
-  /** Leave the column out when the list is narrower than this many pixels. */
-  readonly fromWidth?: number;
+  /** In rem. Columns without a width share the rest; the first one, which is the name, has none. */
+  readonly width?: number;
+  /**
+   * In which order the columns go when there is not enough room for the name: 1 is the least important. Those with the
+   * same number go together, and one without a number always stays. See `columns-in.ts`.
+   */
+  readonly givesWay?: number;
   /**
    * On a phone a row has three places: "title" at the left, then "state", then one "detail" at the right. Leave it out
    * for columns that only matter on a wide screen; the item itself shows them.
