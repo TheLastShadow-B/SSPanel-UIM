@@ -1,4 +1,4 @@
-import { useEffect, useEffectEvent, useRef, useState, type RefCallback } from 'react';
+import { useEffect, useEffectEvent, useRef, useState, type ReactNode, type RefCallback } from 'react';
 import { isBusy } from '../../api/ask-again.ts';
 import { failedWith } from '../../api/problem.ts';
 import type { Load } from '../../components/data-table/data-table.tsx';
@@ -26,7 +26,9 @@ export function Beside({
   openId,
   load,
   asked,
+  isSigningIn,
   onSignIn,
+  outage,
   onClose,
   neighbours,
   onStep,
@@ -38,7 +40,11 @@ export function Beside({
   readonly load: Load<Node>;
   /** How old that is, once it is there. */
   readonly asked: Asked | undefined;
+  /** The window is open that asks for the password, so nothing that was asked is on its way. */
+  readonly isSigningIn: boolean;
   readonly onSignIn: () => void;
+  /** Says that many nodes stopped together. It is seen here only where the node covers the list. */
+  readonly outage: ReactNode;
   readonly onClose: () => void;
   readonly neighbours: Neighbours;
   readonly onStep: (id: string) => void;
@@ -72,7 +78,9 @@ export function Beside({
             nodes={load.state === 'ready' ? load.rows : []}
             list={asked}
             own={[whole, connectivity]}
+            isSigningIn={isSigningIn}
             onSignIn={onSignIn}
+            outage={outage}
           />
         )
       }
@@ -125,19 +133,24 @@ function useTriesAgain(list: Asked | undefined, own: readonly Question<unknown>[
 }
 
 /**
- * How old what is shown is. Where the node covers the list, that is the state of the nodes too. Beside the list only
- * what the node has alone is meant, and nothing is said as long as the list says it already.
+ * How old what is shown is. Where the node covers the list, that is the state of the nodes too, and what is said of many
+ * of them stands here as well. Beside the list only what the node has alone is meant, and nothing is said as long as the
+ * list says it already.
  */
 function HowOld({
   nodes,
   list,
   own,
+  isSigningIn,
   onSignIn,
+  outage,
 }: {
   readonly nodes: readonly Node[];
   readonly list: Asked;
   readonly own: readonly Question<unknown>[];
+  readonly isSigningIn: boolean;
   readonly onSignIn: () => void;
+  readonly outage: ReactNode;
 }) {
   const words = useWording().nodes.freshness;
   const isBeside = useRoomBeside();
@@ -145,7 +158,7 @@ function HowOld({
   const ofNode = own.flatMap(({ data, isFetching, error }) =>
     data ? [{ at: data.at, isAsking: isFetching, error, every: everyMinute }] : [],
   );
-  const onlyHere = list.error === null ? oldestOf(ofNode, now) : undefined;
+  const onlyHere = list.error === null && !isSigningIn ? oldestOf(ofNode, now) : undefined;
   const ofAll = oldestOf([{ ...list, every: 0 }, ...ofNode], now) ?? list;
   const { at, isAsking, error } = isBeside ? (onlyHere ?? asItShouldBe) : ofAll;
   return (
@@ -155,8 +168,10 @@ function HowOld({
       nodes={isBeside ? [] : nodes}
       at={at}
       isAsking={isAsking}
+      isSigningIn={isSigningIn}
       error={error}
       onSignIn={onSignIn}
+      note={isBeside ? undefined : outage}
     />
   );
 }

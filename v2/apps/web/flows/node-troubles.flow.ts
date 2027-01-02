@@ -104,7 +104,7 @@ export default flow({
     await expectSentence('暂无测量', '线路测量已开启，但没有收到结果。');
 
     await goOnTo(9);
-    await expectSentence('在线', '没有问题。');
+    await expectSentence('正常', '没有问题。');
     await goOnTo(8);
     await expectSentence('已隐藏', '客户看不到这个节点，它也不会上报。');
   },

@@ -20,3 +20,12 @@ export function useAccount(): Account {
   if (state.kind !== 'somebody') throw new Error('nobody is signed in');
   return state.session.account;
 }
+
+/**
+ * Whether the window is open that asks for the password, because the session has ended. What a page has asked then is not
+ * on its way: it waits for somebody to sign in.
+ */
+export function useIsSigningIn(): boolean {
+  const { request } = useSession();
+  return useSyncExternalStore(request.subscribe, request.isOpen);
+}

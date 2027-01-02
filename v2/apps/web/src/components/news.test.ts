@@ -45,12 +45,12 @@ describe('the news', () => {
     expect(page.said()).toEqual(['HK is down.', '']);
   });
 
-  it('are not what the first answer says, nor what was known from an earlier visit', () => {
-    const page = open(undefined, '', false);
-    page.answer(1, 'HK is down.', false);
-    expect(page.said()).toEqual(['', '']);
-    cleanup();
+  it('are not what was known from an earlier visit, but can be what the first answer says', () => {
     expect(open(1, 'HK is down.', false).said()).toEqual(['', '']);
+    cleanup();
+    const page = open(undefined, '', false);
+    page.answer(1, 'All of them stopped.', false);
+    expect(page.said()).toEqual(['All of them stopped.', '']);
   });
 
   it('are not said again when an item is opened or closed', () => {

@@ -24,8 +24,11 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-/** A list that is sorted by the size. */
-function open(sizes: Readonly<Record<string, number>>, more: { openId?: string; list?: ListState } = {}) {
+/** A list that is sorted by the size. With `isKnown` its rows are there at once, from an earlier visit to the page. */
+function open(
+  sizes: Readonly<Record<string, number>>,
+  more: { openId?: string; list?: ListState; isKnown?: boolean } = {},
+) {
   let answers = 0;
   let neighbours: Neighbours | undefined;
   const tell = (now: Neighbours): void => {
@@ -53,7 +56,7 @@ function open(sizes: Readonly<Record<string, number>>, more: { openId?: string; 
     return createElement(ComponentWordingProvider, { value: componentsZh }, table);
   }
   let shown = { rows: items(sizes), at: answers, openId: more.openId ?? null };
-  const page = render(createElement(Page, { ...shown, rows: null }));
+  const page = render(createElement(Page, more.isKnown ? shown : { ...shown, rows: null }));
   page.rerender(createElement(Page, shown));
   const draw = (change: Partial<typeof shown>): void => {
     shown = { ...shown, ...change };
@@ -95,6 +98,24 @@ describe('a list with an open item', () => {
     expect(page.neighbours()).toEqual({ previous: null, next: 'a' });
     page.open(null);
     expect(page.neighbours()).toEqual({ previous: null, next: null });
+  });
+});
+
+describe('a list that was known from an earlier visit', () => {
+  it('takes its right order with the answer that comes within five seconds, and with that one only', () => {
+    const page = open({ a: 1, b: 2, c: 3 }, { isKnown: true });
+    page.wait(4_900);
+    page.answer({ a: 9, b: 2, c: 3 });
+    expect(page.names()).toBe('b c a');
+    page.answer({ a: 1, b: 2, c: 3 });
+    expect(page.names()).toBe('b c a');
+  });
+
+  it('keeps its rows in their places when the answer comes later', () => {
+    const page = open({ a: 1, b: 2, c: 3 }, { isKnown: true });
+    page.wait(5_100);
+    page.answer({ a: 9, b: 2, c: 3 });
+    expect(page.names()).toBe('a b c');
   });
 });
 

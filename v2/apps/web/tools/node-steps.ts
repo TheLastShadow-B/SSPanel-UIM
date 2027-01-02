@@ -1,4 +1,4 @@
-import type { Page } from 'playwright';
+import type { Locator, Page } from 'playwright';
 import { until, type Step } from './steps.ts';
 
 function expect(holds: boolean, what: string): void {
@@ -19,6 +19,10 @@ export async function showFilters(page: Page): Promise<void> {
   await page.getByRole('searchbox').waitFor();
   if (await button.isVisible()) await button.click();
 }
+
+/** The sentence that is seen. The one that is read out is another element. */
+const stoppedTogether = (place: Page | Locator): Locator =>
+  place.locator('p:not([role="status"])', { hasText: '几乎同时停止上报' });
 
 /** The operator's list of nodes, with the made-up ones of sample/admin/fake-nodes.ts. */
 export const nodeSteps: readonly Step[] = [
@@ -316,6 +320,26 @@ export const nodeSteps: readonly Step[] = [
         async () => (await page.locator('[data-row]').getByText('等待上报').count()) > 5,
         'the nodes are not waited for',
       );
+    },
+  },
+  {
+    // the same, for somebody who opens the list only then
+    name: 'nodes-stopped-together',
+    path: 'nodes?nodes=stopped',
+    picture: true,
+    act: async (page) => {
+      await listIsThere(page);
+      await stoppedTogether(page).waitFor();
+    },
+  },
+  {
+    // over an open node, where it covers the list
+    name: 'nodes-stopped-open',
+    path: 'nodes?nodes=stopped&open=2',
+    only: 390,
+    picture: 'window',
+    act: async (page) => {
+      await stoppedTogether(page.getByRole('dialog')).waitFor();
     },
   },
   {

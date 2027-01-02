@@ -16,6 +16,9 @@ export interface Node extends NodeRow {
 export type Condition = NodeProblem | NodeState | 'awaited' | 'hidden' | 'gone';
 type Problem = NodeProblem | 'never';
 
+/** Nothing has been heard of it for a while: for three minutes, or for ten. */
+export const isSilent = ({ state }: NodeRow['status']): boolean => state === 'late' || state === 'offline';
+
 /** A hidden node cannot check in, so its state says nothing about it. */
 export function conditionOf(node: Node): Condition {
   if (node.isGone) return 'gone';
